@@ -71,6 +71,7 @@ var _lift_player: float = 16.0
 var _lift_enemy: float = 10.0
 var _scale_warned: bool = false
 var _eshots: Node2D = null            # 적 탄 층(z8)
+var _core_pts: PackedVector2Array = PackedVector2Array()   # 탄 한지 심선(선분 쌍) — _draw 끝에서 draw_multiline 1번
 var _ring_tex: Dictionary = {}        # [mode, wongwi] -> ImageTexture(가운데 맞춤)
 
 
@@ -360,6 +361,7 @@ func _visual(ws: int, tag: int, wm: WeaponManager) -> Dictionary:
 			push_warning("[ProjectilePool] proj_visual scale %s → 1 (정수 1|2만 허용)" % str(sc))
 		si = 1
 	out["scale_i"] = si
+	out["evo"] = w != null and w.kind != WeaponBase.KIND_WEAPON    # 진화·결합 탄(크게: 잔상 3장)
 	var orient0: StringName = StringName(out.get("orient", &"none"))
 	var snap: bool = orient0 == &"dir8" or orient0 == &"dir16" or orient0 == &"dir4"
 	var t0: Texture2D = out.get("tex")
@@ -377,6 +379,7 @@ func _draw() -> void:
 	var ghosts_ok: bool = player_alive <= 60
 	var ghost_cap: int = 2   # 내 탄 ≤60 이면 군중이어도 2장(검토 11-26 — 신칼 잔상이 무리 속에서 사라졌다). 60 넘으면 위 ghosts_ok 가 끈다
 	var fxa: float = WeaponBase.fx_alpha()   # 설정 '내 무기 효과' — 잔상(궤적)에만 곱한다
+	var big: bool = WeaponBase.fx_big()       # 크게(2회차): 진화·결합 탄은 잔상 3장(60개 넘으면 위 ghosts_ok 가 끈다 — 그대로)
 	for i in CAPACITY:
 		var f: int = flags[i]
 		if (f & F_ALIVE) == 0:
@@ -400,6 +403,8 @@ func _draw() -> void:
 			_draw_sheet(trd, pp, ang, scl, age, tint, true)
 		var fxd: Variant = vis.get("fxd")
 		var gn: int = mini(int(vis.get("ghosts", 0)), ghost_cap) if ghosts_ok else 0
+		if big and gn > 0 and bool(vis.get("evo", false)):
+			gn = 3
 		var vdir: Vector2 = Vector2(vx[i], vy[i])
 		if gn > 0 and vdir.length_squared() > 1.0:
 			# 잔상: 직전 프레임 자리(속도 1틱분, 최소 3px)에 같은 그림을 jk-hi/한지 α0.5·0.25 로
@@ -424,11 +429,14 @@ func _draw() -> void:
 				draw_texture(tex, -K.rndv(tex.get_size() * 0.5), tint)
 		var cl: int = int(vis.get("core_len", 0))
 		if cl > 0 and vdir.length_squared() > 1.0:
-			# 몸통 한지 심(진행 방향 1px 선): 어두운 붉은 탄도 L ≥0.5 로 읽힌다
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			# 몸통 한지 심(진행 방향 1px 선): 어두운 붉은 탄도 L ≥0.5 로 읽힌다 — 모았다가 루프 뒤 한 번에(탄마다 draw_line 1개였다)
 			var hd: Vector2 = vdir.normalized() * (float(cl) * 0.5)
-			draw_line(K.rndv(pp - hd), K.rndv(pp + hd), K.COL_HANJI, 1.0)
+			_core_pts.append(K.rndv(pp - hd))
+			_core_pts.append(K.rndv(pp + hd))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if not _core_pts.is_empty():
+		draw_multiline(_core_pts, K.COL_HANJI, -1.0)
+		_core_pts.resize(0)
 
 
 ## 적 탄 층(EnemyShots z8)의 draw 신호. 링 → 먹 테(±1px 4번) → 탄 그림 순.

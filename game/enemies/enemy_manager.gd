@@ -335,6 +335,73 @@ var _dust_dy: PackedFloat32Array = PackedFloat32Array()
 var _dust_t: PackedInt32Array = PackedInt32Array()
 var _dust_head: int = 0
 var _dust_node: Node2D
+# ─── 처치 반응(후반 3회차, Juice.kill_react · feedback_matrix kill_react.body) ─────────────────────
+## 렌더 전용: 시뮬 배열(px/py/dying_t/슬롯 수명/free_list/해시)·Rng 를 읽기만 하고 쓰지 않는다. 결정성 무영향.
+##   잔상(ghost) 링 버퍼: 처치 때 몸 그림 정보를 담아 같은 종 MultiMesh 에 인스턴스를 더 붙여 이어 그린다(dc +0).
+const KR_GCAP: int = 64                  # 링 크기(2의 거듭제곱). 동시 상한은 _kr_cap / _kr_cap_crowd(≤ 이 값)
+const KR_GMASK: int = 63
+var rdie_dx: PackedFloat32Array          # 처치 방향(단위 벡터) — kill_dir_of. 맞은 방향, 없으면 무당→적
+var rdie_dy: PackedFloat32Array
+var rdie_w: PackedByteArray              # 처치 무구 무게 0 경 / 1 중 / 2 중량
+var rg_of: PackedInt32Array              # 슬롯 → 잔상 번호(-1). g_slot/g_t0 가 맞을 때만 유효
+var r_fl_tick: PackedInt32Array          # 주변 움찔 시작 틱(렌더 오프셋)
+var r_fl_x: PackedFloat32Array
+var r_fl_y: PackedFloat32Array
+var g_s: PackedInt32Array = PackedInt32Array()
+var g_slot: PackedInt32Array = PackedInt32Array()
+var g_t0: PackedInt32Array = PackedInt32Array()
+var g_life: PackedInt32Array = PackedInt32Array()
+var g_kind: PackedInt32Array = PackedInt32Array()     # 0 퇴치 / 1 해원
+var g_bits: PackedInt32Array = PackedInt32Array()
+var g_xcode: PackedInt32Array = PackedInt32Array()
+var g_sc: PackedInt32Array = PackedInt32Array()
+var g_shw: PackedInt32Array = PackedInt32Array()
+var g_pdy: PackedInt32Array = PackedInt32Array()
+var g_live: PackedInt32Array = PackedInt32Array()
+var g_inpl: PackedInt32Array = PackedInt32Array()     # 1 = 무당 몸 상자+16 곁에서 죽음(제자리, 퇴치는 슬롯 2회차 그림) / 2 = 길이 상자+16 을 지남(제자리에서 녹음)
+var g_x: PackedFloat32Array = PackedFloat32Array()
+var g_y: PackedFloat32Array = PackedFloat32Array()
+var g_dx: PackedFloat32Array = PackedFloat32Array()
+var g_dy: PackedFloat32Array = PackedFloat32Array()
+var g_fly: PackedFloat32Array = PackedFloat32Array()
+var g_hop: PackedFloat32Array = PackedFloat32Array()
+var g_sgn: PackedFloat32Array = PackedFloat32Array()
+var g_rise: PackedFloat32Array = PackedFloat32Array()
+var _g_head: int = 0
+var _g_tail: int = 0
+var _kr_slot: int = -1                   # resolve_hits 가 지금 처리 중인 히트의 슬롯·방향(처치 방향 기록용)
+var _kr_dx: float = 0.0
+var _kr_dy: float = 0.0
+var _kr_w: int = 1
+var _kr_crit: bool = false
+var _kr_q: PackedInt32Array = PackedInt32Array()
+var _kr_body: bool = true                # 명령줄 --kill-react-body=0: 몸 반응만 끔(파편 A/B 비교용). Juice.kill_react 끔이면 늘 끔
+var _kr_cap: int = 48
+var _kr_cap_crowd: int = 32
+var _kr_t_life: int = 26
+var _kr_t_life_e: int = 32
+var _kr_fly: PackedFloat32Array = PackedFloat32Array([10.0, 14.0, 18.0])
+var _kr_fly_t: float = 12.0
+var _kr_hop: PackedFloat32Array = PackedFloat32Array([4.0, 5.0, 6.0])
+var _kr_fall0: int = 5
+var _kr_fall1: int = 9
+var _kr_mid: float = PI / 4.0
+var _kr_dis_t: float = 6.0
+var _kr_h_life: int = 33
+var _kr_h_life_e: int = 54
+var _kr_h_pop: float = 6.0
+var _kr_h_pop_t: float = 6.0
+var _kr_h_rise: float = 20.0
+var _kr_h_rise_e: float = 28.0
+var _kr_h_push: PackedFloat32Array = PackedFloat32Array([4.0, 6.0, 8.0])
+var _kr_h_sway: float = 2.0
+var _kr_h_flash: int = 2
+var _kr_h_dis0: float = 0.35
+var _kr_h_halo: int = 12                 # 해원 첫 N틱: 2px 빛 테(셰이더 비트 1 — 먹 안 테 + 백 바깥 테). 무리 속 처치 몸이 한 덩어리로 빛난다(r3 블라인드: '흰 빛 덩어리')
+var _kr_h_stretch: int = 8               # 해원 첫 N틱: 윗몸 2px 늘임(셰이더 dy −2 — '빨려 오름')
+var _kr_fl_r: float = 24.0
+var _kr_fl_px: float = 2.0
+var _kr_fl_t: int = 3
 var _freeze_ratio: float = 0.25
 var _flash_ticks: int = 2
 var _flash_min_iv: int = 12
@@ -404,6 +471,9 @@ func _ready() -> void:
 	_shader = load("res://enemies/enemy_crowd.gdshader") as Shader
 	_shadow_shader = load("res://shaders/enemy_shadow.gdshader") as Shader
 	_load_params()
+	for ua: String in OS.get_cmdline_user_args():
+		if ua.begins_with("--kill-react-body="):
+			_kr_body = ua.get_slice("=", 1) != "0"
 	_make_shadow_mm()
 	hazards = HazScript.new() as Node2D
 	hazards.name = "Hazards"
@@ -427,16 +497,18 @@ func _ready() -> void:
 
 func _alloc() -> void:
 	for arr_name: String in ["px", "py", "vx", "vy", "kbx", "kby", "han", "han_max", "radius", "speed", "mass", "contact", "contact_cd", "pullil_t", "grace_t", "flash", "dying_t", "ppx", "ppy", "aph", "arate", "kb_s", "kb_used",
+			"rdie_dx", "rdie_dy", "r_fl_x", "r_fl_y",
 			"ai_t", "ai_cd", "ai_x", "ai_y", "ai_vx", "ai_vy", "ai_sp", "ai_dir", "smult", "cmult", "dtaken"]:
 		var a: PackedFloat32Array = PackedFloat32Array()
 		a.resize(CAPACITY)
 		set(arr_name, a)
 	for arr_name: String in ["species", "flags", "gen", "cell_x", "cell_y", "next_in_cell", "active", "active_pos", "free_list", "hit_tick", "flash_tick", "nudge_tick", "freeze_until", "stagger_until", "kb_t", "kb_last", "kb_win_t", "die_tick",
+			"rg_of", "r_fl_tick",
 			"ai_link", "ai_tg", "spawn_tick", "intro_ticks", "last_dmg_tick", "pose_dy"]:
 		var b: PackedInt32Array = PackedInt32Array()
 		b.resize(CAPACITY)
 		set(arr_name, b)
-	for arr_name: String in ["facing", "nudge_d", "hit_w", "dir_hold", "ai_s", "ai_m", "zoim", "host_n", "rscale"]:
+	for arr_name: String in ["facing", "nudge_d", "hit_w", "dir_hold", "ai_s", "ai_m", "zoim", "host_n", "rscale", "rdie_w"]:
 		var c: PackedByteArray = PackedByteArray()
 		c.resize(CAPACITY)
 		set(arr_name, c)
@@ -461,6 +533,17 @@ func _alloc() -> void:
 	hq_src.resize(HIT_CAP)
 	_scratch.resize(256)
 	_scratch2.resize(64)
+	rg_of.fill(-1)
+	r_fl_tick.fill(-100000)
+	_kr_q.resize(32)
+	for gi_name: String in ["g_s", "g_slot", "g_t0", "g_life", "g_kind", "g_bits", "g_xcode", "g_sc", "g_shw", "g_pdy", "g_live", "g_inpl"]:
+		var gi: PackedInt32Array = PackedInt32Array()
+		gi.resize(KR_GCAP)
+		set(gi_name, gi)
+	for gf_name: String in ["g_x", "g_y", "g_dx", "g_dy", "g_fly", "g_hop", "g_sgn", "g_rise"]:
+		var gf: PackedFloat32Array = PackedFloat32Array()
+		gf.resize(KR_GCAP)
+		set(gf_name, gf)
 
 
 func _load_params() -> void:
@@ -518,6 +601,7 @@ func _load_params() -> void:
 	_nudge_ticks = int(Data.num("combat_core", "feel.nudge.ticks", 2))
 	_flash_big_iv = int(Data.num("combat_core", "feel.enemy_flash.big_min_interval_ticks", 30))
 	_flash_big_ratio = Data.num("combat_core", "feel.enemy_flash.big_dmg_ratio", 0.01)
+	_load_kill_react()
 	_w_default = clampi(int(Data.num("combat_core", "feel.weight_tiers.default", 1)), 0, 2)
 	_w_heavy_always = bool(Data.get_value("combat_core", "feel.weight_tiers.heavy_always_freeze", true))
 	_w_thrust_kb_px = Data.num("combat_core", "feel.weight_tiers.thrust_kb_u", 0.3) * K.UNIT_PX
@@ -611,6 +695,46 @@ func _load_params() -> void:
 	_gawi_dur = Data.num("enemies", "statuses_on_player.st_gawi.duration_s", 1.5)
 	_gawi_immune = Data.num("enemies", "statuses_on_player.st_gawi.post_immunity_s", 3.0)
 	_mul_hand_slow = Data.num("enemies", "statuses_on_player.st_mulgwisin_son.slow_pct", 40.0) / 100.0
+
+
+## 처치 반응 값(feedback_matrix kill_react.body). 렌더 전용.
+func _load_kill_react() -> void:
+	var b: String = "kill_react.body."
+	_kr_cap = clampi(int(Data.num("feedback_matrix", b + "ghost_cap", 48)), 0, KR_GCAP)
+	_kr_cap_crowd = clampi(int(Data.num("feedback_matrix", b + "ghost_cap_crowd", 32)), 0, KR_GCAP)
+	_kr_t_life = maxi(2, int(Data.num("feedback_matrix", b + "toechi_life_ticks", 26)))
+	_kr_t_life_e = maxi(2, int(Data.num("feedback_matrix", b + "toechi_life_ticks_elite", 32)))
+	_kr_fly = _kr_arr3(b + "fly_px", _kr_fly)
+	_kr_fly_t = maxf(1.0, Data.num("feedback_matrix", b + "fly_ticks", 12.0))
+	_kr_hop = _kr_arr3(b + "hop_px", _kr_hop)
+	var ft: Variant = Data.get_value("feedback_matrix", b + "fall_ticks", null)
+	if ft is Array and (ft as Array).size() >= 2:
+		_kr_fall0 = int(ft[0])
+		_kr_fall1 = maxi(_kr_fall0, int(ft[1]))
+	_kr_mid = deg_to_rad(Data.num("feedback_matrix", b + "fall_mid_deg", 45.0))
+	_kr_dis_t = maxf(1.0, Data.num("feedback_matrix", b + "dissolve_ticks", 6.0))
+	_kr_h_life = maxi(2, int(Data.num("feedback_matrix", b + "haewon_life_ticks", 33)))
+	_kr_h_life_e = maxi(2, int(Data.num("feedback_matrix", b + "haewon_life_ticks_elite", 54)))
+	_kr_h_pop = Data.num("feedback_matrix", b + "haewon_pop_px", 6.0)
+	_kr_h_pop_t = maxf(1.0, Data.num("feedback_matrix", b + "haewon_pop_ticks", 6.0))
+	_kr_h_rise = Data.num("feedback_matrix", b + "haewon_rise_px", 20.0)
+	_kr_h_rise_e = Data.num("feedback_matrix", b + "haewon_rise_px_elite", 28.0)
+	_kr_h_push = _kr_arr3(b + "haewon_push_px", _kr_h_push)
+	_kr_h_sway = Data.num("feedback_matrix", b + "haewon_sway_px", 2.0)
+	_kr_h_flash = int(Data.num("feedback_matrix", b + "haewon_flash_ticks", 2))
+	_kr_h_stretch = int(Data.num("feedback_matrix", b + "haewon_stretch_ticks", 8))
+	_kr_h_halo = int(Data.num("feedback_matrix", b + "haewon_halo_ticks", 12))
+	_kr_h_dis0 = clampf(Data.num("feedback_matrix", b + "haewon_dissolve_from", 0.35), 0.0, 0.9)
+	_kr_fl_r = Data.num("feedback_matrix", b + "flinch_r", 24.0)
+	_kr_fl_px = Data.num("feedback_matrix", b + "flinch_px", 2.0)
+	_kr_fl_t = int(Data.num("feedback_matrix", b + "flinch_ticks", 3))
+
+
+func _kr_arr3(path: String, def: PackedFloat32Array) -> PackedFloat32Array:
+	var v: Variant = Data.get_value("feedback_matrix", path, null)
+	if v is Array and (v as Array).size() >= 3:
+		return PackedFloat32Array([float(v[0]), float(v[1]), float(v[2])])
+	return def
 
 
 func _make_shadow_mm() -> void:
@@ -1938,7 +2062,12 @@ func resolve_hits() -> void:
 			var white: bool = eff == K.DmgColor.WHITE
 			if (pass_i == 0) != white:
 				continue
+			_kr_slot = i                            # 처치 방향 기록(렌더 전용, kill_dir_of)
+			_kr_dx = hq_kbx[q]
+			_kr_dy = hq_kby[q]
+			_kr_crit = hq_crit[q] == 1
 			_resolve_one(i, hq_dmg[q], eff, hq_crit[q] == 1, hq_kbx[q], hq_kby[q], hq_kb[q], hq_src[q])
+			_kr_slot = -1
 			hq_color[q] = K.DmgColor.NONE
 	hq_count = 0
 	_perf_resolve_us += Time.get_ticks_usec() - t0
@@ -1947,6 +2076,8 @@ func resolve_hits() -> void:
 func _resolve_one(i: int, dmg_in: float, color: int, crit: bool, dirx: float, diry: float, kb_px: float, src: int) -> void:
 	var f: int = flags[i]
 	var w: int = _weight_of(src)
+	if i == _kr_slot:
+		_kr_w = w
 	if (f & F_INVULN) != 0:
 		if big[i] != null:
 			_hit_react(i, 0.0, false, dirx, diry, 0.0, false, w)   # 묶임 중에도 맞는 반응(외곽 플래시, 드물게)은 보인다
@@ -2078,7 +2209,153 @@ func _kill(i: int, kind: StringName, cause: StringName) -> void:
 	_species_result(i, s, kind, pos)
 	if big[i] != null:
 		bigs.call("on_kill", i, kind)
+	_kr_record(i, kind, elite_plus)
 	Events.enemy_killed.emit(h, sid, pos, kind, cause, tier)
+
+
+## 처치 방향(단위 벡터): 맞은 방향, 없으면 무당→적. enemy_killed 신호 중(그리고 죽는 동안) 유효. 없으면 ZERO.
+func kill_dir_of(handle: int) -> Vector2:
+	var s: int = slot_of(handle)
+	if s < 0:
+		return Vector2.ZERO
+	return Vector2(rdie_dx[s], rdie_dy[s])
+
+
+## 처치된 몸이 날아가는 땅 위 거리(벡터, kill_dir_of 와 같은 때 유효). 잔상이 없거나 제자리면 ZERO — 파편이 몸에서 터지게(KillFx).
+func kill_body_off(handle: int) -> Vector2:
+	var s: int = slot_of(handle)
+	if s < 0:
+		return Vector2.ZERO
+	var g: int = rg_of[s]
+	if g < 0 or g_live[g] == 0 or g_slot[g] != s or g_t0[g] != die_tick[s]:
+		return Vector2.ZERO
+	return Vector2(g_dx[g], g_dy[g]) * g_fly[g]
+
+
+## 처치 무구 무게 0 경 / 1 중 / 2 중량(kill_dir_of 와 같은 때 유효, 없으면 1).
+func kill_w_of(handle: int) -> int:
+	var s: int = slot_of(handle)
+	return int(rdie_w[s]) if s >= 0 else 1
+
+
+## 처치 반응 기록(렌더 전용 — 시뮬 배열·Rng 를 쓰지 않는다): 방향·무게 + (켬이면) 잔상 링 버퍼 + 주변 움찔.
+func _kr_record(i: int, kind: StringName, elite_plus: bool) -> void:
+	var dx: float = 0.0
+	var dy: float = 0.0
+	var w: int = 1
+	var crit: bool = false
+	if i == _kr_slot:
+		dx = _kr_dx
+		dy = _kr_dy
+		w = clampi(_kr_w, 0, 2)
+		crit = _kr_crit
+	var ppos: Vector2 = Game.player.global_position if Game.player != null else Vector2(px[i], py[i] - 64.0)
+	var tx: float = px[i] - ppos.x
+	var ty: float = py[i] - ppos.y
+	var td: float = sqrt(tx * tx + ty * ty)
+	var l: float = sqrt(dx * dx + dy * dy)
+	if l > 0.001:
+		dx /= l
+		dy /= l
+	elif td > 0.001:
+		dx = tx / td
+		dy = ty / td
+	else:
+		dx = 1.0
+		dy = 0.0
+	rdie_dx[i] = dx
+	rdie_dy[i] = dy
+	rdie_w[i] = w
+	if not Juice.kill_react or not _kr_body or _kr_cap <= 0:
+		return
+	var f: int = flags[i]
+	if (f & (F_ALIVE | F_DYING)) != (F_ALIVE | F_DYING) or (f & (F_HIDDEN | F_VANISH)) != 0:
+		return
+	var s: int = species[i]
+	var tr: StringName = sp_tier[s]
+	if tr == K.TIER_MBOSS or tr == K.TIER_BOSS or tr == K.TIER_CHASER:
+		return
+	var haewon: bool = kind == K.KIND_HAEWON
+	var cap: int = _kr_cap_crowd if Juice.fx_crowd else _kr_cap
+	while _g_head - _g_tail >= cap:
+		g_live[_g_tail & KR_GMASK] = 0                 # 넘치면 오래된 것부터 버린다(그 슬롯은 2회차 그림으로)
+		_g_tail += 1
+	var g: int = _g_head & KR_GMASK
+	_g_head += 1
+	# 무당 쪽으로 날아가는 처치는 제자리(시체가 무당 위로 날아와 덮지 않게). 무당 곁(40px)이면 쓰러짐도 무당 반대쪽으로.
+	var toward: bool = dx * tx + dy * ty < 0.0
+	var sgn: float = signf(dx) if absf(dx) > 0.25 else (1.0 if ((i * 7 + Game.game_tick) & 1) == 0 else -1.0)
+	if toward or td < 40.0:
+		sgn = 1.0 if tx >= 0.0 else -1.0
+	var cols: int = sp_cols[s]
+	var frame: int = 0 if haewon else int(floorf(fposmod(aph[i], 1.0) * cols))
+	var fc: int = facing[i]
+	if fc == K.Dir.NORTH and sp_no_n[s] == 1:
+		fc = K.Dir.WEST if vx[i] < 0.0 else K.Dir.EAST
+	var bits: int = 4 if (f & F_WONGWI) != 0 else 0
+	if not haewon:
+		bits += 8
+		if (f & F_CHILD) != 0:
+			bits += 2
+	g_s[g] = s
+	g_slot[g] = i
+	g_t0[g] = die_tick[i]
+	g_kind[g] = 1 if haewon else 0
+	g_life[g] = (_kr_h_life_e if elite_plus else _kr_h_life) if haewon else (_kr_t_life_e if elite_plus else _kr_t_life)
+	g_bits[g] = bits
+	g_xcode[g] = mini(frame, 7) + 8 * K.DIR_ROW[fc] + (32 if fc == K.Dir.WEST else 0)
+	g_sc[g] = maxi(1, rscale[i])
+	g_shw[g] = sp_shadow[s].x
+	g_pdy[g] = pose_dy[i]
+	g_live[g] = 1
+	g_x[g] = K.rnd(px[i])
+	g_y[g] = K.rnd(py[i])
+	g_dx[g] = dx
+	g_dy[g] = dy
+	g_fly[g] = 0.0 if toward else (_kr_h_push[w] if haewon else _kr_fly[w])
+	g_hop[g] = _kr_hop[w]
+	g_sgn[g] = sgn
+	g_rise[g] = _kr_h_rise_e if elite_plus else _kr_h_rise
+	# 무당 몸 상자(발 ±14, −40~+4)+16 곁에서 죽은 몸은 제자리: 퇴치는 2회차 그림 그대로(슬롯), 해원은 외곽선만 한지로 서 있다 디졸브(순백 테) 전에 걷는다
+	#   길이 무당 몸 상자+16 을 지나면(밀려 들어옴·아래에서 떠오름·쓰러져 덮음) 2 = 제자리에서 녹는다(잔상은 지우지 않는다 — 지우면 그 밑 몸이 드러났다)
+	var bh0: float = float(sp_body_h[s] * maxi(1, rscale[i]))
+	g_inpl[g] = 1 if _kr_near(tx, ty, bh0) else 0
+	if g_inpl[g] == 0:
+		var mv: float = g_fly[g]
+		var ex: float = tx + dx * mv
+		var ey: float = ty + dy * mv
+		var hit: bool
+		if haewon:
+			hit = _kr_near(tx + dx * mv * 0.5, ty + dy * mv * 0.5 - _kr_h_pop, bh0) or _kr_near(ex, ey - g_rise[g] * 0.5, bh0) or _kr_near(ex, ey - g_rise[g], bh0)
+		else:
+			hit = _kr_near(tx + dx * mv * 0.5, ty + dy * mv * 0.5 - g_hop[g], bh0) or _kr_near(ex, ey, bh0 * 1.6)
+		if hit:
+			g_inpl[g] = 2
+	if g_inpl[g] != 0:
+		g_fly[g] = 0.0
+	rg_of[i] = g
+	# 큰 처치(정예·치명): 반경 안 살아 있는 적이 바깥쪽으로 움찔(렌더 오프셋만 — 시뮬 위치는 그대로)
+	if (elite_plus or crit) and _kr_fl_t > 0 and _kr_fl_px > 0.0:
+		var n: int = query_circle(Vector2(px[i], py[i]), _kr_fl_r, _kr_q)
+		for k in n:
+			var j: int = _kr_q[k]
+			if j == i or big[j] != null:
+				continue
+			if _kr_near(px[j] - ppos.x, py[j] - ppos.y, float(sp_body_h[species[j]] * maxi(1, rscale[j]))):
+				continue                                # 무당 몸 상자+16 곁 적은 움찔하지 않는다(무당을 덮는 면적이 늘지 않게)
+			var ex: float = px[j] - px[i]
+			var ey: float = py[j] - py[i]
+			var el: float = sqrt(ex * ex + ey * ey)
+			if el < 0.5:
+				continue
+			r_fl_tick[j] = Game.game_tick
+			r_fl_x[j] = roundf(ex / el * _kr_fl_px)
+			r_fl_y[j] = roundf(ey / el * _kr_fl_px)
+
+
+## (무당 발 기준 상대 위치 x,y 의 발, 몸 높이 bh) 몸이 무당 몸 상자(±14, −40~+4)+16 에 걸리나 — _render_ghosts 의 near 와 같은 식.
+func _kr_near(x: float, y: float, bh: float) -> bool:
+	return absf(x) < 30.0 + bh * 0.5 and y + bh * 0.5 > -56.0 and y - bh < 20.0
 
 
 ## 종별 결말 추가 결과(07 5장 toechi_result / haewon_result).
@@ -2352,6 +2629,7 @@ func render(alpha: float) -> void:
 	var adt: float = Game.anim_dt
 	var at: float = Game.anim_time()
 	var fmode: int = Juice.enemy_flash_mode
+	var kr: bool = Juice.kill_react and _kr_body
 	for s in sp_count.size():
 		sp_count[s] = 0
 		sp_count_front[s] = 0
@@ -2365,9 +2643,10 @@ func render(alpha: float) -> void:
 		sp_mat[s].set_shader_parameter("flash_mode", fm)
 	_send_crowd_base()
 	var smm: MultiMesh = _shadow_mm.multimesh
-	if smm.instance_count < active_count:
+	var sh_need: int = active_count + (KR_GCAP if kr else 0)
+	if smm.instance_count < sh_need:
 		var cap: int = smm.instance_count
-		while cap < active_count:
+		while cap < sh_need:
 			cap *= 2
 		smm.visible_instance_count = -1
 		smm.instance_count = cap
@@ -2391,6 +2670,10 @@ func render(alpha: float) -> void:
 		var f: int = flags[i]
 		if (f & F_HIDDEN) != 0:
 			continue
+		if kr and (f & F_DYING) != 0:
+			var g0: int = rg_of[i]
+			if g0 >= 0 and g_live[g0] == 1 and g_slot[g0] == i and g_t0[g0] == die_tick[i] and (g_inpl[g0] == 0 or g_kind[g0] == 1):
+				continue                                 # 처치 반응 잔상이 그린다(_render_ghosts)
 		var s: int = species[i]
 		var kyf: float = float(_ys_key_y(i, alpha))
 		var front: bool = kyf > ply
@@ -2501,6 +2784,11 @@ func render(alpha: float) -> void:
 				var nd: Vector2 = DIR8[nudge_d[i] & 7] * float(_w_nudge_px[hit_w[i]] if ne == 0 else 1)
 				ox = nd.x
 				oy = nd.y
+			if kr:
+				var fle: int = gt - r_fl_tick[i]
+				if fle >= 0 and fle < _kr_fl_t:
+					ox += r_fl_x[i]                      # 처치 반응: 곁의 큰 처치에 움찔(렌더 전용)
+					oy += r_fl_y[i]
 			# 예고 중 웅크림(돌진·비틀·조준 windup): 1px 눌림 — 몸으로도 '곧 온다'를 읽게
 			if ai_s[i] == S_WIND and big[i] == null:
 				dy -= 1
@@ -2535,6 +2823,8 @@ func render(alpha: float) -> void:
 			smm.set_instance_transform_2d(sn, Transform2D(0.0, Vector2(rx, ry)))
 			smm.set_instance_custom_data(sn, Color(float(shw) * sc, float(sp_shadow[s].y), 0.0, 0.0))
 			sn += 1
+	if kr:
+		sn = _render_ghosts(sn, smm, ply, plx)
 	for s in sp_count.size():
 		sp_mm[s].multimesh.visible_instance_count = sp_count[s]
 		sp_mm_front[s].multimesh.visible_instance_count = sp_count_front[s]
@@ -2543,6 +2833,146 @@ func render(alpha: float) -> void:
 	if hazards != null:
 		hazards.call("set_bars", _bar_buf, bar_n)
 	_overlay.queue_redraw()
+
+
+## 처치 반응 잔상(렌더 전용): 링 버퍼의 죽는 몸을 같은 종 MultiMesh 뒤에 붙여 그린다. 반환 = 그림자 수.
+##   퇴치 = 날아감 + 홉 + 쓰러짐(0 → 중간 1장 → 90°) + 끝 디졸브. 해원 = 튕겨 오름 → 감속 상승 + 밀림·흔들림 + 디졸브.
+func _render_ghosts(sn: int, smm: MultiMesh, ply: float, plx: float) -> int:
+	var now: float = Game.anim_time() * float(K.TICK_HZ)
+	while _g_tail < _g_head:
+		var gt0: int = _g_tail & KR_GMASK
+		if g_live[gt0] == 1 and float(g_t0[gt0] + g_life[gt0]) > now:
+			break
+		g_live[gt0] = 0
+		_g_tail += 1
+	var seq0: int = _toechi_seq[0]
+	var seq1: int = seq0 + _toechi_seq[1]
+	var seq2: int = seq1 + _toechi_seq[2]
+	var sh_cap: int = smm.instance_count
+	for k in range(_g_tail, _g_head):
+		var g: int = k & KR_GMASK
+		if g_live[g] == 0:
+			continue
+		var life: float = float(g_life[g])
+		var e: float = now - float(g_t0[g])
+		if e >= life:
+			g_live[g] = 0
+			continue
+		e = maxf(e, 0.0)
+		var ei: int = int(e)
+		var s: int = g_s[g]
+		var sc: int = g_sc[g]
+		var inpl: bool = g_inpl[g] == 1
+		var still: bool = g_inpl[g] == 2
+		if inpl and (g_kind[g] == 0 or e >= life * _kr_h_dis0):
+			continue                                    # 무당 곁: 퇴치는 슬롯이 2회차 그림 / 해원은 순백 테 디졸브 전에 걷는다(white_body)
+		var u: float = minf(e / _kr_fly_t, 1.0)
+		var eo: float = 1.0 - (1.0 - u) * (1.0 - u)
+		var gox: float = g_dx[g] * g_fly[g] * eo        # 땅 위 이동(그림자도 따라간다)
+		var goy: float = g_dy[g] * g_fly[g] * eo
+		var lift: float = 0.0                           # 몸만 위로(홉·상승)
+		var bx: float = 0.0                             # 몸만 옆으로(흔들림)
+		var rot: float = 0.0
+		var fl: int = 0
+		var dy: int = g_pdy[g]
+		var dx: int = 0
+		var dis: float = 0.0
+		var shw: int = g_shw[g]
+		var shadow: bool = true
+		var xb: int = 0                                 # 이번 장 추가 상태 비트
+		if g_kind[g] == 0:
+			lift = -g_hop[g] * 4.0 * u * (1.0 - u)
+			if ei >= _kr_fall1:
+				rot = g_sgn[g] * (PI * 0.5)
+			elif ei >= _kr_fall0:
+				rot = g_sgn[g] * _kr_mid
+			if ei < seq0:
+				fl = 1
+			elif ei < seq1:
+				fl = 2
+				dy -= 1
+				dx = 1
+			elif ei < seq2:
+				fl = 3
+				dy -= 2
+				dx = 1
+			var d0: float = life - _kr_dis_t
+			if e > d0:
+				dis = clampf((e - d0) / _kr_dis_t, 0.0, 1.0)
+			shadow = u < 1.0
+			shw = maxi(2, shw - int(u * float(shw) * 0.5))
+			if fl == 0 and u < 1.0:
+				xb = 64                                 # 날아가는 동안 외곽 #c8322d(넉백 표지와 같은 뜻)
+		else:
+			var pop: float = _kr_h_pop
+			if e < _kr_h_pop_t:
+				var p0: float = e / _kr_h_pop_t
+				lift = -pop * (1.0 - (1.0 - p0) * (1.0 - p0))
+			else:
+				var v: float = clampf((e - _kr_h_pop_t) / maxf(life - _kr_h_pop_t, 1.0), 0.0, 1.0)
+				lift = -(pop + (g_rise[g] - pop) * (1.0 - (1.0 - v) * (1.0 - v)))
+			var sv: float = clampf(e / life, 0.0, 1.0)
+			bx = -signf(g_dx[g]) * _kr_h_sway * sin(sv * TAU) * (1.0 - sv)
+			fl = 1
+			if ei >= _kr_h_flash:
+				xb = 512                                # 번쩍 뒤: 외곽선만 한지 — 떠오르는 몸이 산 적과 갈린다
+			if ei < _kr_h_stretch:
+				dy -= 2
+			if ei < _kr_h_halo:
+				xb += 1                                 # 빛 테(아래에서 무당 곁이면 뺀다)
+			dis = clampf((sv - _kr_h_dis0) / (1.0 - _kr_h_dis0), 0.0, 1.0)   # 몸이 다 보이는 채로 떠오르다 녹는다
+			shw = maxi(2, shw - (ei / _haewon_rise_every) * 2)
+		if still:
+			lift = 0.0                                  # 길이 무당 곁을 지난다: 제자리(번쩍·외곽·디졸브만)
+			bx = 0.0
+			rot = 0.0
+		if inpl:
+			lift = 0.0                                  # 무당 곁 해원: 제자리, 외곽선만 한지, 디졸브 없음
+			bx = 0.0
+			dis = 0.0
+			xb = 512
+		var cap2: Vector2i = sp_cap[s]
+		dy = clampi(dy, -cap2.x, cap2.x)
+		dx = clampi(dx, -cap2.y, cap2.y)
+		var fx: float = K.rnd(g_x[g] + gox)
+		var fy: float = K.rnd(g_y[g] + goy)
+		var rx: float = fx + K.rnd(bx)
+		var ry: float = fy + K.rnd(lift)
+		# 뒤/앞: 무당 발보다 아래 + 그 종 앞 MultiMesh 가 이미 그려질 때만 앞(dc +0). 무당 몸 상자+16 에 걸리면 늘 뒤.
+		var bh: float = float(sp_body_h[s] * sc)
+		var front: bool = fy > ply and sp_count_front[s] > 0
+		var near: bool = absf(rx - plx) < 30.0 + bh * 0.5 and ry + bh * 0.5 > ply - 56.0 and ry - bh < ply + 20.0
+		if near and not inpl and not still:
+			continue                                    # 날아가다/떠오르다 무당 몸 상자+16 에 들어온 몸은 생략(무당을 덮지 않게)
+		if (xb & 1) != 0 and (inpl or still or (absf(rx - plx) < 36.0 + bh * 0.5 and ry + bh * 0.5 > ply - 62.0 and ry - bh < ply + 26.0)):
+			xb -= 1                                     # 빛 테(바깥 2px + 떨림 1px)는 무당 몸 상자+16 에서 6px 더 떨어진 몸에만(white_body 0)
+		if near:
+			front = false
+		elif not front and sp_count[s] == 0 and sp_count_front[s] > 0:
+			front = true                                # 뒤 MultiMesh 가 비어 있으면 이미 그려지는 앞으로(dc +0)
+		var mcount: int = sp_count_front[s] if front else sp_count[s]
+		if mcount == 0:
+			# 그릴 MultiMesh 가 비어 있다(그 종 마지막 처치): 슬롯이 아직 죽는 중이면 2회차처럼 그 몸 1장(dc 동일), 풀린 뒤 잔상은 생략
+			var si: int = g_slot[g]
+			if (flags[si] & F_DYING) == 0 or die_tick[si] != g_t0[g]:
+				continue
+		var mm: MultiMesh = (sp_mm_front[s] if front else sp_mm[s]).multimesh
+		var idx: int = sp_count_front[s] if front else sp_count[s]
+		if idx >= mm.instance_count:
+			_grow(s, idx + 1, front)
+			mm = (sp_mm_front[s] if front else sp_mm[s]).multimesh
+		if front:
+			sp_count_front[s] = idx + 1
+		else:
+			sp_count[s] = idx + 1
+		var zcode: float = float(fl + 4 * (dy + 4) + 36 * (dx + 2))
+		mm.set_instance_transform_2d(idx, Transform2D(rot, Vector2(sc, sc), 0.0, Vector2(rx, ry)))
+		mm.set_instance_custom_data(idx, Color(float(g_xcode[g]), float(g_bits[g] + xb), zcode, dis))
+		if shadow and sn < sh_cap:
+			smm.set_instance_transform_2d(sn, Transform2D(0.0, Vector2(fx, fy)))
+			smm.set_instance_custom_data(sn, Color(float(shw * sc), float(sp_shadow[s].y), 0.0, 0.0))
+			sn += 1
+	return sn
 
 
 ## 무리 층 상시 배율(일반·미니언 머티리얼만). 설정 '무리 어둡게' 끔(Juice.crowd_dim_scale 0)이면 1.0.

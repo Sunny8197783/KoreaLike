@@ -511,15 +511,46 @@ static func ease_out_cubic(t: float) -> float:
 
 
 ## 무구 표지: 붉은 = ◆ 마름모, 흰 = ○ 원(한지). 결합 = 반반
+## 픽셀 사각형(px_dot/px_diamond)으로 — 다각형(draw_circle·draw_colored_polygon)은 앞뒤 글·사각형과 묶음을 끊었다(HUD dc).
 static func draw_kind_mark(ci: CanvasItem, c: Vector2, r: float, white: bool) -> void:
 	if white:
 		# ○ 고리(흰 무구 기호 통일 — 속은 먹)
-		ci.draw_circle(c, r + 1.0, MEOK)
-		ci.draw_circle(c, r, HANJI)
-		ci.draw_circle(c, maxf(0.75, r - 1.5), MEOK_2)
+		px_dot(ci, c, r + 1.0, MEOK)
+		px_dot(ci, c, r, HANJI)
+		px_dot(ci, c, maxf(0.75, r - 1.5), MEOK_2)
 	else:
-		draw_diamond(ci, c, r + 1.0, MEOK)
-		draw_diamond(ci, c, r, JEOK_HI)
+		px_diamond(ci, c, r + 1.0, MEOK)
+		px_diamond(ci, c, r, JEOK_HI)
+
+
+## 픽셀 원(채움, r ≤ 3 권장): 픽셀 가운데가 원 안인 칸을 행마다 draw_rect 1개로(draw_circle 과 같은 칸).
+static func px_dot(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
+	var y0: int = int(floorf(c.y - r))
+	var y1: int = int(ceilf(c.y + r))
+	for y in range(y0, y1 + 1):
+		var dy: float = float(y) + 0.5 - c.y
+		if absf(dy) >= r:
+			continue
+		var hw: float = sqrt(r * r - dy * dy)
+		var xa: int = int(ceilf(c.x - hw - 0.5))
+		var xb: int = int(floorf(c.x + hw - 0.5))
+		if xb >= xa:
+			ci.draw_rect(Rect2(float(xa), float(y), float(xb - xa + 1), 1.0), col)
+
+
+## 픽셀 마름모(채움): |dx|+|dy| ≤ r 인 칸을 행마다 draw_rect 1개로(draw_diamond 다각형 대신 — 테두리 칸까지 넣어 좌우 대칭).
+static func px_diamond(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
+	var y0: int = int(floorf(c.y - r))
+	var y1: int = int(ceilf(c.y + r))
+	for y in range(y0, y1 + 1):
+		var dy: float = absf(float(y) + 0.5 - c.y)
+		if dy > r:
+			continue
+		var hw: float = r - dy
+		var xa: int = int(ceilf(c.x - hw - 0.5))
+		var xb: int = int(floorf(c.x + hw - 0.5))
+		if xb >= xa:
+			ci.draw_rect(Rect2(float(xa), float(y), float(xb - xa + 1), 1.0), col)
 
 
 static var _glyph_cache: Dictionary = {}

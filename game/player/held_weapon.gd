@@ -55,6 +55,11 @@ var _back_def: Array[Dictionary] = []
 var _back_ci: Node2D = null
 var _reveal_id: StringName = &""          # 진화·결합 공개(design/19 §5.2 H): 무기 그림이 머리 위 24px 에 0.8초 → 손으로
 var _reveal_t: float = -100.0
+# 손 무기 고르기 캐시(렌더 전용): 쏨(note_fired)·무구 목록/선딜/방향이 바뀜·만료 시각·6 anim 틱 안전망일 때만 다시 고른다
+var _pick_dirty: bool = true
+var _pick_due_t: float = -1.0            # 다음 표시 만료 시각(Game.anim_time 초)
+var _pick_key_last: int = 0
+var _pick_tick: int = -100000
 var _main_side: float = 1.0              # 남쪽을 볼 때 주손 쪽(+1 오른쪽 / −1 왼쪽): 조준 쪽 손으로 든다(몸통을 가로지르지 않게)
 
 
@@ -115,6 +120,7 @@ func _ready() -> void:
 func _on_evolved(_from_id: StringName, to_id: StringName) -> void:
 	_reveal_id = to_id
 	_reveal_t = Game.anim_time()
+	_pick_dirty = true
 
 
 # ─── 손 기준점(§6.2) ─────────────────────────────────────────────────
@@ -208,7 +214,7 @@ func sync(hidden: bool) -> void:
 		var ax: float = player.aim_dir().x
 		if absf(ax) > 0.3:
 			_main_side = signf(ax)                             # 이력: |x| ≤ 0.3 이면 직전 쪽 유지
-	_pick_weapons()
+	_maybe_pick()
 	_emit_strikes()
 	var behind: bool = player != null and player.facing == K.Dir.NORTH
 	if behind != _behind:
@@ -245,6 +251,58 @@ func _emit_strikes() -> void:
 
 func note_fired(id: StringName) -> void:
 	_last_fire_t[id] = Game.anim_time()
+	_pick_dirty = true
+
+
+## 무구 목록(id)·선딜 여부·바라보는 방향을 한 정수로. 바뀌면 다시 고른다.
+func _pick_key(wm: WeaponManager) -> int:
+	var h: int = 17
+	if wm != null:
+		for i in wm.slot_count():
+			var w: WeaponBase = wm.weapon_at(i)
+			if w == null:
+				h = h * 31 + 7
+				continue
+			h = (h * 31 + hash(w.id)) & 0x3fffffffffffffff
+			if w.windup_prog() >= 0.0:
+				h ^= 1 << (i + 40)
+	if player != null:
+		h = h * 7 + int(player.facing)
+	return h
+
+
+## 지금 고른 표시가 바뀌는 가장 이른 시각(주손 1.2초·번쩍 0.25초·등 무기 다시 멤).
+func _next_due(wm: WeaponManager, now: float) -> float:
+	var due: float = now + 1e6
+	if wm == null:
+		return due
+	for i in wm.slot_count():
+		var w: WeaponBase = wm.weapon_at(i)
+		if w == null:
+			continue
+		var lf: float = float(_last_fire_t.get(w.id, -100.0))
+		due = _earlier(due, lf + FLASH_SEC, now)
+		due = _earlier(due, lf + HOLD_SEC, now)
+		due = _earlier(due, float(w.fire_anim_tick) / K.TICK_HZ + w.hold_s() + w.recovery_s() + 0.35, now)
+	return due
+
+
+static func _earlier(due: float, tt: float, now: float) -> float:
+	return tt if (tt > now and tt < due) else due
+
+
+func _maybe_pick() -> void:
+	var wm: WeaponManager = Game.weapons as WeaponManager
+	var key: int = _pick_key(wm)
+	var now: float = Game.anim_time()
+	var tk: int = Game.anim_tick_cur
+	if not _pick_dirty and key == _pick_key_last and now < _pick_due_t and tk - _pick_tick < 6 and tk >= _pick_tick:
+		return
+	_pick_weapons()
+	_pick_dirty = false
+	_pick_key_last = key
+	_pick_tick = tk
+	_pick_due_t = _next_due(wm, now)
 
 
 func _pick_weapons() -> void:

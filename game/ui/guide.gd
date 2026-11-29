@@ -886,6 +886,9 @@ func _draw_offscreen() -> void:
 
 func _draw_tags() -> void:
 	var n_rc: int = 0
+	# 고리 정리 층(4회차, Juice.ring_tidy · feedback_matrix ring_tidy.banner): 띠 + 글자 실제 높이로 판정, 피할 상자 = 무당 몸 상자 + 16
+	var rt_v: Variant = Juice.get(&"ring_tidy")
+	var rt: bool = rt_v != null and bool(rt_v)
 	for i in 4:
 		if _tag_t[i] <= 0.0:
 			continue
@@ -899,6 +902,26 @@ func _draw_tags() -> void:
 		var tw: float = roundf(ff.get_string_size(_tag_text[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fz).x)
 		var bh: float = 30.0 if _tag_brush[i] == 1 else 17.0
 		var br: Rect2 = Rect2(pos.x - roundf(tw * 0.5) - 6.0, pos.y - bh + (6.0 if _tag_brush[i] == 1 else 3.0), tw + 12.0, bh)
+		if rt:
+			# 붓 글자 획이 띠 아래로 ~9px 내려와 몸 상자+16 윗변에 닿았다(r3 0:40) → 띠와 글자(ascent/descent + 먹 테)를 합친 사각형으로 판정·쌓기
+			var ol: float = 2.0 if _tag_brush[i] == 1 else 1.0
+			var asc: float = ceilf(ff.get_ascent(fz))
+			var ink: Rect2 = Rect2(roundf(pos.x - tw * 0.5) - ol, pos.y - asc - ol, tw + ol * 2.0, asc + ceilf(ff.get_descent(fz)) + ol * 2.0)
+			br = br.merge(ink)
+		# 무당 몸(발 기준 ±26, −60~+22 — 머리·'넋 동무' 이름표 포함)에 걸리면 그 위로 올린다(블라인드 0:40 — 붓 '한꺼번에 풀림' 이 무당을 덮었다)
+		#   ring_tidy: 몸 상자(±14, −40~+4) + tag_body_grow_px, 위로 gap_px 띄움
+		var pl: Player = Game.player as Player
+		if pl != null:
+			var pf: Vector2 = _w2s(pl.render_pos)
+			var body: Rect2 = Rect2(pf + Vector2(-26, -60), Vector2(52, 82))
+			var gap: float = 4.0
+			if rt:
+				body = Rect2(pf + Vector2(-14, -40), Vector2(29, 45)).grow(Data.num("feedback_matrix", "ring_tidy.banner.tag_body_grow_px", 16.0))
+				gap = Data.num("feedback_matrix", "ring_tidy.banner.gap_px", 2.0)
+			if br.intersects(body):
+				var up: float = br.end.y - body.position.y + gap
+				br.position.y -= up
+				pos.y -= up
 		# 이름표끼리 겹치면(고리 '길닦음' 과 '천도' 가 같은 자리에 — 리뷰 11-24 t1000_midboss 10:15) 먼저 그린 것 위로 쌓는다
 		for _pass in 3:
 			var moved: bool = false
@@ -913,9 +936,12 @@ func _draw_tags() -> void:
 		if n_rc < 4:
 			_tag_rc[n_rc] = br
 			n_rc += 1
-		draw_rect(br, Color(UiKit.MEOK, 0.55 * a))
-		draw_rect(Rect2(br.position.x, br.position.y, br.size.x, 1), Color(UiKit.HANJI_4, 0.8 * a))
-		draw_rect(Rect2(br.position.x, br.end.y - 1.0, br.size.x, 1), Color(UiKit.HANJI_4, 0.8 * a))
+		var band: Rect2 = br
+		if rt:
+			band = Rect2(pos.x - roundf(tw * 0.5) - 6.0, pos.y - bh + (6.0 if _tag_brush[i] == 1 else 3.0), tw + 12.0, bh)
+		draw_rect(band, Color(UiKit.MEOK, 0.55 * a))
+		draw_rect(Rect2(band.position.x, band.position.y, band.size.x, 1), Color(UiKit.HANJI_4, 0.8 * a))
+		draw_rect(Rect2(band.position.x, band.end.y - 1.0, band.size.x, 1), Color(UiKit.HANJI_4, 0.8 * a))
 		UiKit.text_outline(self, ff, fz, pos, _tag_text[i], Color(UiKit.BAEK, a), 1, 2 if _tag_brush[i] == 1 else 1)
 
 

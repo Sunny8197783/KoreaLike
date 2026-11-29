@@ -15,7 +15,14 @@
   myatk_px 무당 64px 반경 안 jk-hi(#e4604f ±14) + 한지(#e9dcc0 ±14) 픽셀 수 — 내 공격의 첫 프레임·여운(§5.4)
   myatk_lit 같은 색을 조명 배율(×0.8~1.4, 255 에서 잘림)까지 허용하고 반경 96px(무당 몸 상자 ±16·−46~+10 제외)에서 센 수.
            무당 개인 광원(4.5u)·해원 광원 때문에 무당 곁 한지는 (255,252,207)처럼 떠 myatk_px 에 잡히지 않는다(검토 11-27).
+  en_bright96 (참고) 반경 96px(무당 몸 상자 제외) 안 밝고 흐린 픽셀(L≥90, S<0.30) 가운데 공격 색(myatk_lit 마스크)이 아닌 것의 비율(%)
+           — 적·바닥의 밝은 면이 내 공격 색과 얼마나 다투는지(후반 검토 11-27)
   goal_on 목표 줄이 그려진 장 비율(게임 수치 goal_on, %)
+  myatk_screen 놀이 영역 전체(위 HUD 46px 아래, 무당 몸 상자 ±16·−46~+10 제외)에서 myatk_lit 과 같은 조명 허용 공격색 픽셀 수
+           — '크게' 층(design/19 §5.1 big_fx)이 전체 화면에서 얼마나 읽히는가. 가장자리 글 레인의 한지 글자도 조금 든다(전후 같은 조건이면 상쇄).
+  eproj_vis 놀이 영역 적 탄 청(#2a5caa·#5f93de·#a9caf5 ±14, 조명 ×0.8~1.4) 픽셀 수 — 새 연출이 적 탄을 가리면 줄어든다(같은 시뮬 A/B 로 비교)
+  white_body 무당 몸 상자(±14, −40~+4) + 16px 안 순백(#ffffff) 픽셀 수 — 0 이어야 한다(순백은 풀어 줌 심에만, 무당 곁 금지)
+폴더 요약(모든 장): myatk_px·myatk_lit 의 p50/p90/max, moment_frames(myatk_px ≥90 인 장 비율 %).
 최소값(avg/min) 계산에서 빼는 장: 레벨업 화면이 가운데를 차지한 장(center_owner=level_up 또는 center:levelup)과
   무적 점멸 숨김 틱(pl_hidden — 몸 대신 실루엣이라 p_red·p_gold 가 0 에 가깝게 나온다). 평균에는 넣는다. 뺀 장 수는 ex 열.
 """
@@ -141,13 +148,31 @@ def measure(png, st):
         pred = np.minimum(255.0, k[..., None] * cv)
         lit |= (k >= 0.8) & (k <= 1.4) & (np.abs(af - pred).max(-1) <= 12)
     myatk_lit = int((lit & near96).sum())
-    return {"p_red": p_red, "p_con": p_con, "white%": white_p, "red%": red_p, "busy": busy,
+    scr = np.zeros((H, W), bool)
+    scr[HUD_TOP:, :] = True
+    scr[max(0, py - 46):py + 11, max(0, px - 16):px + 17] = False
+    myatk_screen = int((lit & scr).sum())
+    blue = np.zeros((H, W), bool)
+    for c in ((0x2A, 0x5C, 0xAA), (0x5F, 0x93, 0xDE), (0xA9, 0xCA, 0xF5)):
+        cv = np.array(c, np.float32)
+        k = (af * cv).sum(-1) / float((cv * cv).sum())
+        pred = np.minimum(255.0, k[..., None] * cv)
+        blue |= (k >= 0.8) & (k <= 1.4) & (np.abs(af - pred).max(-1) <= 14)
+    eproj_vis = int(blue[HUD_TOP:].sum())
+    wb = np.all(a[max(0, py - 56):py + 21, max(0, px - 30):px + 31] == 255, axis=-1)
+    white_body = int(wb.sum())
+    bright = (L >= 90) & (s < 0.30) & near96 & ~lit
+    n96 = int(near96.sum())
+    en_bright96 = float(bright.sum() * 100.0 / n96) if n96 else 0.0
+    return {"en_bright96": en_bright96, "p_red": p_red, "p_con": p_con, "white%": white_p, "red%": red_p, "busy": busy,
             "p_gold": p_gold, "white_sat": white_sat, "hj_area": hj_area, "held_px": held_px, "myatk_px": myatk_px, "myatk_lit": myatk_lit,
+            "myatk_screen": myatk_screen, "eproj_vis": eproj_vis, "white_body": white_body,
             "goal_on": 100.0 if st.get("goal_on") else 0.0}
 
 
 KEYS_G = ["en_screen", "near32", "near64", "wongwi", "eproj", "pproj", "vfx", "particles", "dmgnum", "dmglabel", "yeongga", "texts_n", "center_n"]
-KEYS_I = ["p_red", "p_con", "white%", "red%", "busy", "p_gold", "white_sat", "hj_area", "held_px", "myatk_px", "myatk_lit", "goal_on"]
+KEYS_I = ["p_red", "p_con", "white%", "red%", "busy", "p_gold", "white_sat", "hj_area", "held_px", "myatk_px", "myatk_lit",
+          "myatk_screen", "eproj_vis", "white_body", "goal_on"]
 KEYS_MIN = ("p_red", "p_con", "p_gold")
 
 
@@ -185,12 +210,28 @@ def run(folder):
             agg[k] = (sum(vals) / len(vals), min(mvals))
             if k in KEYS_MIN:
                 cells.append(f"{agg[k][0]:.1f}/{agg[k][1]:.0f}")
-            elif k in ("white_sat", "hj_area", "held_px", "myatk_px", "myatk_lit", "goal_on"):
+            elif k in ("white_sat", "hj_area", "held_px", "myatk_px", "myatk_lit", "myatk_screen", "eproj_vis", "white_body", "goal_on"):
                 cells.append(f"{agg[k][0]:.0f}")
             else:
                 cells.append(f"{agg[k][0]:.2f}")
         out[at] = agg
         print("| " + " | ".join(cells) + " |")
+    # 폴더 요약: 내 공격 분포와 '순간' 장 비율(촘촘 캡처 p90 용)
+    def pct(v, q):
+        v = sorted(v)
+        return v[min(len(v) - 1, int(round(q * (len(v) - 1))))] if v else 0.0
+    summ = {}
+    for k in ("myatk_px", "myatk_lit", "myatk_screen"):
+        v = [float(r[k]) for r in rows]
+        summ[k] = (pct(v, 0.5), pct(v, 0.9), max(v) if v else 0.0, sum(v) / len(v) if v else 0.0)
+        print(f"- {k}: avg {summ[k][3]:.0f} · p50 {summ[k][0]:.0f} · p90 {summ[k][1]:.0f} · max {summ[k][2]:.0f} (n={len(v)})")
+    mf = sum(1 for r in rows if float(r["myatk_px"]) >= 90) * 100.0 / max(1, len(rows))
+    eb = sum(float(r["en_bright96"]) for r in rows) / max(1, len(rows))
+    print(f"- moment_frames(myatk_px ≥90): {mf:.0f}% · en_bright96(참고) avg {eb:.2f}%")
+    wbm = max((float(r["white_body"]) for r in rows), default=0.0)
+    print(f"- white_body max(무당 상자+16 안 순백, 0 이어야 함): {wbm:.0f} · eproj_vis avg {sum(float(r['eproj_vis']) for r in rows) / max(1, len(rows)):.0f}")
+    out["_summary"] = {"myatk_px": summ["myatk_px"], "myatk_lit": summ["myatk_lit"], "myatk_screen": summ["myatk_screen"],
+                       "moment_frames": mf, "en_bright96": eb, "white_body_max": wbm}
     texts = defaultdict(set)
     for r in rows:
         for t in r.get("texts", []):

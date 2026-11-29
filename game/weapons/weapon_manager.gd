@@ -49,6 +49,26 @@ var _verdict_ready_tick: int = 0
 var _add_ci: Node2D = null
 var add_cmds: Array = []                 # [texture, dst Rect2, src Rect2, Transform2D, modulate]
 var big_sheets: int = 0                  # 이번 프레임 그린 64px 넘는 원샷 시트 수(design/19 §5.1: 동시 4, 군중 3)
+## 고리 묶음(렌더 전용): 본 층·바닥 층 고리·점선을 색마다 draw_multiline 1번으로(WeaponBase.draw_ring/draw_dotted_ring 이 넣는다).
+var rb_main: RingBatch = null
+var rb_ground: RingBatch = null
+## 큰 순간 예산(렌더 전용, 후반 보강): 방울 큰 박·작두 갈라짐·큰 호·넋전 번쩍이 동시에 2칸, 시작 간격 9틱. 밀어내기 없음.
+## 빙의(HitFeedback._hapil_until) 중과 고리 해원 직후 0.6초는 거절한다(그 순간의 주인공은 고리·강림).
+## 크게(2회차, Juice.fx_big): 동시 3칸(시작 간격 9틱은 그대로). 끄면 1회차 2칸.
+const MOMENT_SLOTS: int = 2
+const MOMENT_SLOTS_BIG: int = 3
+const MOMENT_GAP: int = 9
+var _m_end: PackedInt32Array = PackedInt32Array([-1, -1, -1])
+var _m_prio: PackedInt32Array = PackedInt32Array([0, 0, 0])
+## 진화·결합 발동 첫 프레임 크게 겹침(scale 2): 화면 전체 30 anim 틱(0.5초)에 1번 = 1초에 2번까지. 렌더 전용.
+const EVO_FF_GAP: int = 30
+var _evo_ff_last: int = -100000
+var stat_evo_ff: int = 0
+var _m_last_start: int = -100000
+var _ring_tick: int = -100000
+var stat_m_granted: int = 0
+var stat_m_denied: int = 0
+var _m_kinds: Dictionary = {}            # kind -> 허락 수(로그)
 
 
 func _ready() -> void:
@@ -77,8 +97,67 @@ func _ready() -> void:
 	_add_ci.material = am
 	add_child(_add_ci)
 	_add_ci.draw.connect(_draw_add)
+	rb_main = RingBatch.new(self)
+	rb_ground = RingBatch.new(_ground)
 	Events.levelup_chosen.connect(_on_levelup_chosen)
 	Events.enemy_killed.connect(_on_enemy_killed)
+	Events.ring_closed.connect(_on_ring_closed_fx)
+
+
+func _on_ring_closed_fx(_area: int, haewon_count: int, _c: Vector2) -> void:
+	if haewon_count > 0:
+		_ring_tick = Game.game_tick
+
+
+## 큰 순간 한 칸 요청(렌더 전용 — 시뮬·판정·난수 무관). prio 1(넋전 번쩍)은 prio ≥2 순간이 떠 있으면 거절.
+## dur: 틱. 허락되면 true.
+func moment_grant(prio: int, dur: int, kind: StringName = &"") -> bool:
+	var now: int = Game.game_tick
+	var ok: bool = now - _m_last_start >= MOMENT_GAP and not _moment_hushed()
+	var free: int = -1
+	if ok:
+		for k in (MOMENT_SLOTS_BIG if WeaponBase.fx_big() else MOMENT_SLOTS):
+			if _m_end[k] <= now:
+				if free < 0:
+					free = k
+			elif prio <= 1 and _m_prio[k] >= 2:
+				ok = false
+	if not ok or free < 0:
+		stat_m_denied += 1
+		return false
+	_m_end[free] = now + maxi(1, dur)
+	_m_prio[free] = prio
+	_m_last_start = now
+	stat_m_granted += 1
+	if kind != &"":
+		_m_kinds[kind] = int(_m_kinds.get(kind, 0)) + 1
+	return true
+
+
+## 빙의 중·고리 해원 직후 0.6초(그 순간의 주인공은 고리·강림)면 true.
+func _moment_hushed() -> bool:
+	if Game.game_tick - _ring_tick < int(0.6 * K.TICK_HZ):
+		return true
+	var fb: Node = Game.run_root.get("feedback") as Node if Game.run_root != null else null
+	return fb != null and Game.time_sec() < float(fb.get("_hapil_until"))
+
+
+## 진화·결합 첫 프레임 크게 겹침 한 번 요청(렌더 시각 기준). 허락되면 true.
+func evo_ff_grant() -> bool:
+	var nowk: int = Game.anim_tick_cur
+	if nowk - _evo_ff_last < EVO_FF_GAP or _moment_hushed():
+		return false
+	_evo_ff_last = nowk
+	stat_evo_ff += 1
+	return true
+
+
+func moment_stats() -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	for k: StringName in _m_kinds:
+		parts.append("%s:%d" % [k, _m_kinds[k]])
+	var fb: int = (rb_main.stat_fallback if rb_main != null else 0) + (rb_ground.stat_fallback if rb_ground != null else 0)
+	return "moment granted=%d denied=%d kinds=%s rb_fallback=%d evo_ff=%d big=%s" % [stat_m_granted, stat_m_denied, ",".join(parts), fb, stat_evo_ff, str(WeaponBase.fx_big())]
 
 
 func setup_character(char_id: StringName) -> void:
@@ -1013,6 +1092,9 @@ func debug_hits_summary() -> String:
 func _exit_tree() -> void:
 	if Game.autotest:
 		print("[combat] weapons ", debug_hits_summary())
+		# 순간 예산 통계는 HitFeedback._stats() 의 [juice] 줄(| wm moment …)에 붙는다. 여기는 종료 순서 대비 사본이라 머리를 [combat] 으로 둔다
+		# ('[juice] end' 로 시작하는 마지막 줄을 읽는 도구가 전체 통계 대신 이 짧은 줄을 읽지 않게).
+		print("[combat] wm ", moment_stats())
 
 
 func _process(_delta: float) -> void:
@@ -1024,8 +1106,40 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	add_cmds.clear()
 	big_sheets = 0
+	_assign_strong()
 	for w in slots:
 		w.draw_all(self)
+	rb_main.flush(self)
+
+
+## 진한 고리 칸(고리 정리 4회차, 렌더 전용): 이번 프레임 무당 중심 고리를 진하게 그릴 무구를 우선순위(strong_want)대로
+## ring_tidy.rings.strong_rings_max(2)개만 고른다(같으면 슬롯 앞 순). 칸을 못 받은 무구는 고리를 1px α0.25 로 낮춘다. 끄면 모두 허락.
+var _strong: Dictionary = {}             # instance_id -> true
+var _strong_cand: Array = []
+
+
+func _assign_strong() -> void:
+	_strong.clear()
+	if not WeaponBase.ring_tidy():
+		return
+	_strong_cand.clear()
+	var order: int = 0
+	for w in slots:
+		for x: WeaponBase in [w] + w.subs:
+			var pr: int = x.strong_want()
+			if pr > 0:
+				_strong_cand.append([pr, order, x.get_instance_id()])
+			order += 1
+	if _strong_cand.is_empty():
+		return
+	_strong_cand.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0] or (a[0] == b[0] and a[1] < b[1]))
+	var n: int = mini(int(WeaponBase.rt_num("strong_rings_max", 2.0)), _strong_cand.size())
+	for k in n:
+		_strong[_strong_cand[k][2]] = true
+
+
+func strong_ok(w: WeaponBase) -> bool:
+	return not WeaponBase.ring_tidy() or _strong.has(w.get_instance_id())
 
 
 ## 가산 층 명령 한 개(본 층 _draw 안에서만 부른다).
@@ -1044,3 +1158,4 @@ func _draw_add() -> void:
 func _draw_ground() -> void:
 	for w in slots:
 		w.draw_ground_all(_ground)
+	rb_ground.flush(_ground)

@@ -659,10 +659,88 @@ static func fx_crowd() -> bool:
 	return v != null and v.atmosphere != null and v.atmosphere.crowd_n >= 40
 
 
+## '크게' 층(후반 2회차 — 연출 하나하나를 전체 화면에서 한눈에): Juice.fx_big(명령줄 --fx-big=0 이면 false). 없으면 true.
+## 같은 실행 안 A/B·되돌리기용 — 끄면 1회차 그림 그대로다. 렌더 전용(시뮬·판정·난수 무관).
+## 디버그 빌드의 --fx-big-wpn=0 은 무구 쪽 크게 층만 끈다(처치·해원 쪽 크게 층은 그대로 — 같은 실행 A/B 로 무구 몫만 보기).
+static var _fxb_wpn: int = -1
+static func fx_big() -> bool:
+	var v: Variant = Juice.get(&"fx_big")
+	if v is bool and not (v as bool):
+		return false
+	if _fxb_wpn < 0:
+		_fxb_wpn = 0 if (OS.is_debug_build() and DebugTools.arg("fx-big-wpn") == "0") else 1
+	return _fxb_wpn == 1
+
+
 ## 설정 '내 무기 효과'(a11y.my_fx 100/70/40%) 배율: ③궤적·④여운·원판 채움 α 에 곱한다(손 무기·②첫 프레임 제외).
 static func fx_alpha() -> float:
 	var v: Variant = Juice.get(&"my_fx_alpha")
 	return clampf(float(v), 0.0, 1.0) if (v is float or v is int) else 1.0
+
+
+## 고리 정리(후반 4회차, feedback_matrix ring_tidy.rings): 무당 둘레 고리를 한눈에 읽히는 2~3겹으로 — 같은 무구 1겹,
+## 상시 범위 표시는 옅게 1겹, 맥동 순간만 진하게(짧고 굵게, 빠르게 사라짐), 진한 고리 동시 2칸(WeaponManager), 무당 몸 상자+16 안 0.
+## Juice.ring_tidy(명령줄 --ring-tidy=0 이면 false). Juice 에 없으면 명령줄을 직접 보고, 그것도 없으면 켬.
+## 끄면 3회차 그림 그대로다. 렌더 전용(시뮬·판정·난수 무관).
+static var _rtd: int = -1
+static func ring_tidy() -> bool:
+	var v: Variant = Juice.get(&"ring_tidy")
+	if v is bool:
+		return v as bool
+	if _rtd < 0:
+		_rtd = 1
+		for ua: String in OS.get_cmdline_user_args():
+			if ua.begins_with("--ring-tidy="):
+				_rtd = 0 if ua.get_slice("=", 1) == "0" else 1
+	return _rtd == 1
+
+
+## 고리 정리 수치(feedback_matrix ring_tidy.rings.<key>, 없으면 기본값). 처음 읽을 때 담아 둔다.
+static var _rtn: Dictionary = {}
+static func rt_num(key: String, default: float) -> float:
+	var v: Variant = _rtn.get(key, null)
+	if v == null:
+		v = Data.num("feedback_matrix", "ring_tidy.rings." + key, default)
+		_rtn[key] = v
+	return float(v)
+
+
+## 내 고리·시트가 비우는 구멍: 고리 정리 켬이면 무당 몸 상자 +body_grow_px(16 — design/19 §5 '몸 상자+16 안 0'), 끔이면 몸 상자.
+func tidy_hole() -> Rect2:
+	if ring_tidy():
+		return body_hole().grow(rt_num("body_grow_px", 16.0))
+	return body_hole()
+
+
+## 진한 고리 칸 요청(고리 정리, 렌더 전용): 이번 프레임 진하게 그릴 무당 중심 고리가 있으면 우선순위(>0, 클수록 먼저). 기본 0.
+func strong_want() -> int:
+	return 0
+
+
+## 이번 프레임 진한 고리 칸을 받았는가(고리 정리 꺼짐·관리자 없음이면 늘 true). 못 받으면 1px α0.25 로 낮춰 그린다.
+func strong_ok() -> bool:
+	var wm: WeaponManager = mgr as WeaponManager
+	return wm == null or wm.strong_ok(self)
+
+
+## 칸을 못 받은 고리 색(1px, α ring_tidy.rings.weak_alpha 0.25).
+static func weak_col(c: Color) -> Color:
+	return Color(c, rt_num("weak_alpha", 0.25))
+
+
+## 원샷 시트 겹침(고리 정리 켬일 때만 묻는다): 1 = 첫 프레임 가산 겹침(ovl), 2 = 진화·결합 ×2 겹침(ff2, ovl 이 있을 때만). 하위 원형이 덮어쓴다.
+func sheet_overlay_mask(_fx_id: StringName) -> int:
+	return 3
+
+
+## 시트 재생 fps(시트 없으면 0).
+func sheet_fps(fx_id: StringName) -> float:
+	if fx_id == &"":
+		return 0.0
+	var fx: Dictionary = VfxLib.get_fx(fx_id)
+	if bool(fx.get("placeholder", true)):
+		return 0.0
+	return float(fx["fps"])
 
 
 ## 손 무기 무게(design/19 §5.0 J 단계): heavy | mid | light. 표에 없으면 light.
@@ -858,16 +936,42 @@ func draw_sheet(ci: CanvasItem, fx_id: StringName, pos: Vector2, t: float, d4: i
 	# 덮지 않게(design/19 §5.1 '몸 상자 안 손 무기만 불투명', 검토 11-26 p_red 최소 162→25).
 	var xf0: Transform2D = Transform2D(ang, Vector2(sx * float(scl), float(scl)), 0.0, K.rndv(pos))
 	var dst0: Rect2 = Rect2(-K.rndv(fx["pivot"]), r.size)
+	# 고리 정리(4회차): 구멍을 몸 상자+16 으로(tidy_hole), 오라형 시트는 ovl·ff2 를 뺀다(sheet_overlay_mask).
+	var tidy: bool = ring_tidy()
 	if big_side * float(scl) > 32.0 and pos.distance_squared_to(render_origin()) < 400.0:
-		_draw_holed(ci, fx["texture"], dst0, r, xf0, tint, body_hole())
+		_draw_holed(ci, fx["texture"], dst0, r, xf0, tint, tidy_hole())
 	else:
 		ci.draw_set_transform_matrix(xf0)
 		ci.draw_texture_rect_region(fx["texture"], dst0, r, tint)
 		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if one_shot and (is_red() or kind != KIND_WEAPON):
+	var om: int = sheet_overlay_mask(fx_id) if tidy else 3
+	if one_shot and (is_red() or kind != KIND_WEAPON) and (om & 1) != 0:
 		var two_f: bool = kind != KIND_WEAPON and big_side > 32.0
 		if fi <= (1 if two_f else 0) and _first_frame_ok(fx_id, t):
-			add_overlay(fx_id, pos, fi, d4, 0.6, scl, body_hole())
+			add_overlay(fx_id, pos, fi, d4, 0.6, scl, tidy_hole())
+			# 진화·결합 발동 순간(크게, 2회차): 32px 넘는 시트는 첫 2f 겹침을 scale 2 로 한 장 더 — 화면 전체 1초에 2번까지(WeaponManager.evo_ff_grant).
+			# 바깥 고리만: 안쪽(본 겹침 자리)과 무당 몸 상자 +16px 은 비운다(가산 두 겹 포화·순백 방지). α0.5.
+			if two_f and scl == 1 and fx_big() and (om & 2) != 0 and _evo_ff_ok(wm, fx_id, t):
+				var inner: Rect2 = xf0 * dst0
+				var bh: Rect2 = body_hole().grow(16.0)
+				var big_r: Rect2 = Rect2(K.rndv(pos) - dst0.size, dst0.size * 2.0)
+				add_overlay(fx_id, pos, fi, d4, 0.5, 2, inner.merge(bh) if big_r.intersects(bh) else inner)
+	return true
+
+
+var _eff_t0: float = -100.0              # 크게 첫 프레임 겹침을 받은 재생의 시작 시각(anim time)
+var _eff_fx: StringName = &""
+
+
+## 이 재생이 크게(scale 2) 첫 프레임 겹침을 받는가. 같은 재생이면 첫 2f 동안 계속 true. 렌더 전용.
+func _evo_ff_ok(wm: WeaponManager, fx_id: StringName, t: float) -> bool:
+	var t0: float = Game.anim_time() - maxf(t, 0.0)
+	if fx_id == _eff_fx and absf(t0 - _eff_t0) < 0.02:
+		return true
+	if wm == null or not wm.evo_ff_grant():
+		return false
+	_eff_t0 = t0
+	_eff_fx = fx_id
 	return true
 
 
@@ -1015,17 +1119,38 @@ static func _ring_needs_ink(col: Color) -> bool:
 	return col.a > 0.5 and (0.299 * col.r + 0.587 * col.g + 0.114 * col.b) > 0.3
 
 
-## 1px 점선 원(장판 경계: 불투명 팔레트색, 반투명 금지). every: 몇 조각마다 하나 그릴지.
-func draw_dotted_ring(ci: CanvasItem, c: Vector2, r: float, col: Color, every: int = 2, phase: float = 0.0) -> void:
-	var seg: int = clampi(int(r / 3.0), 12, 72)
-	for k in seg:
+## 무구 층(본 층·바닥 층)의 고리 묶음(RingBatch). 그 밖의 ci 면 null(즉시 그리기).
+func ring_batch(ci: CanvasItem) -> RingBatch:
+	var wm: WeaponManager = mgr as WeaponManager
+	if wm == null:
+		return null
+	if ci == wm:
+		return wm.rb_main
+	if ci == wm._ground:
+		return wm.rb_ground
+	return null
+
+
+## 1px 점선 원(장판 경계: 불투명 팔레트색, 반투명 금지). every: 몇 조각마다 하나 그릴지. seg ≤0 이면 반경으로(12~72).
+## 무구 층이면 RingBatch 로 모아 색마다 한 번에 그린다(점선 조각마다 draw_arc 1개였다 — 방울 여운 한 바퀴 32개).
+func draw_dotted_ring(ci: CanvasItem, c: Vector2, r: float, col: Color, every: int = 2, phase: float = 0.0, seg: int = -1) -> void:
+	var sg: int = seg if seg > 0 else clampi(int(r / 3.0), 12, 72)
+	var rb: RingBatch = ring_batch(ci)
+	if rb != null:
+		rb.dotted(c, r, col, every, phase, sg)
+		return
+	for k in sg:
 		if k % every == 0:
-			var a0: float = TAU * float(k) / float(seg) + phase
-			ci.draw_arc(K.rndv(c), roundf(r), a0, a0 + TAU / float(seg), 2, col, 1.0)
+			var a0: float = TAU * float(k) / float(sg) + phase
+			ci.draw_arc(K.rndv(c), roundf(r), a0, a0 + TAU / float(sg), 2, col, 1.0)
 
 
-## 정수 1px 원(점선 없이). 선딜 예고·판정 원.
-func draw_ring(ci: CanvasItem, c: Vector2, r: float, col: Color, w: float = 1.0) -> void:
+## 정수 원(점선 없이). 선딜 예고·판정 원. 굵기 w 선(draw_arc 와 같은 두께, 묶음 경로도 같다). hole: 그 안 선분은 버린다(묶음 경로만).
+func draw_ring(ci: CanvasItem, c: Vector2, r: float, col: Color, w: float = 1.0, hole: Rect2 = Rect2()) -> void:
+	var rb: RingBatch = ring_batch(ci)
+	if rb != null:
+		rb.ring(c, r, col, maxi(1, int(roundf(w))), r >= 3.0 and _ring_needs_ink(col), hole)
+		return
 	var seg: int = clampi(int(r * 0.5), 12, 64)
 	if r >= 3.0 and _ring_needs_ink(col):
 		ci.draw_arc(K.rndv(c), roundf(r) + (w + 1.0) * 0.5, 0.0, TAU, seg, COL_RING_INK, 1.0)

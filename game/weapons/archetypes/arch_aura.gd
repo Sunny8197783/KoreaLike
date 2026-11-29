@@ -57,6 +57,24 @@ var _fl_tick: PackedInt32Array = PackedInt32Array()
 var _fl_head: int = 0
 var _fl_last: PackedInt32Array = PackedInt32Array()      # 적 슬롯별 마지막 꽃 틱
 var _j2_tick: int = -100000                              # 작두 J2 무구당 0.5초 쿨다운
+# 후반 보강(렌더 전용 기록 — 판정·난수 무관, 흔들기는 KillFx._h 해시만):
+# 방울 '큰 박' — 많이 맞힌 박(≥6)을 1.2초에 한 번 크게: 휩쓸기 r+6 + 맞은 자리 십자. 예산은 WeaponManager.moment_grant.
+const BH_CAP: int = 16
+const SWEEP_SLOW: int = 10            # 보통 박 휩쓸기 틱 수(렌더 전용, 큰 박은 5틱)
+const SWEEP_BIG: int = 6              # 크게(2회차): 충격파 퍼짐 0~5틱(보통·큰 박 같다), 그 뒤 4틱 띠 여운
+const BH_NEAR_PX: float = 40.0        # 크게 큰 박 십자: 이 거리 안(무당 곁)은 그리지 않는다
+const BH_BIG_MAX: int = 3             # 크게 큰 박 십자 수 상한
+const COL_HWANG_DK: Color = Color(169.0 / 255.0, 124.0 / 255.0, 27.0 / 255.0)   # #a97c1b 황 어둠(진화 강조)
+var _big_tick: int = -100000
+var _down_pend: bool = false                             # 박 머리 틱 이후 아직 발사 전
+var _bh_pos: PackedVector2Array = PackedVector2Array()   # 큰 박에 맞은 자리(십자)
+var _bh_d: PackedFloat32Array = PackedFloat32Array()     # 그 자리까지 거리(px) — 휩쓸기 앞쪽이 지난 뒤 3틱
+var _bh_n: int = 0
+var _hit_c: PackedInt32Array = PackedInt32Array()        # 이번 박 적중 슬롯(재사용)
+# 작두 갈라짐(jakdu_slam 순간): 땅이 갈래 6(대작두·작두다리 8)로 갈라진다. 54틱 쿨다운.
+var _crack_tick: int = -100000
+var _crack_org: Vector2 = Vector2.ZERO
+var _crack_seed: int = 0
 
 
 func _on_setup() -> void:
@@ -74,6 +92,9 @@ func _on_setup() -> void:
 	p_slam.resize(PULSE_CAP)
 	p_slam.fill(0)
 	_hit_pulse.resize(PULSE_CAP * EnemyManager.CAPACITY)
+	_bh_pos.resize(BH_CAP)
+	_bh_d.resize(BH_CAP)
+	_hit_c.resize(512)
 	_fl_pos.resize(FLOWER_CAP)
 	_fl_tick.resize(FLOWER_CAP)
 	_fl_tick.fill(-100000)
@@ -127,6 +148,8 @@ func fire() -> void:
 			if (em.flags[i] & EnemyManager.F_DYING) != 0:
 				continue
 			deal(i, s("dmg", 3.0), (em.pos_of(i) - player_pos()).normalized(), s("kb", 0.0))
+			if _aura_hits < _hit_c.size():
+				_hit_c[_aura_hits] = i             # 큰 박 십자 자리(렌더 전용)
 			_aura_hits += 1
 			if not _fl_last.is_empty() and (em.flags[i] & EnemyManager.F_PULLIL) != 0 and Game.game_tick - _fl_last[i] >= K.TICK_HZ:
 				_fl_last[i] = Game.game_tick       # 풀림 꽃(렌더 전용 기록 — 판정 무관)
@@ -135,6 +158,7 @@ func fire() -> void:
 				_fl_head = (_fl_head + 1) % FLOWER_CAP
 			if slow > 0.0 and (em.flags[i] & EnemyManager.F_PULLIL) != 0:
 				apply_status(i, &"st_dunhwa", s("cd", 0.6) + 0.1, slow)
+		_try_big_beat(em)
 		return
 	var mult: float = _jakdu_mult()
 	var main_p: int = _start_pulse(_radius(), s("dmg", 8.0) * mult, s("kb", 0.5))
@@ -159,6 +183,34 @@ func fire() -> void:
 			schedule_action(0.4, 3, Vector2.ZERO, s("wave2_mult", 0.6))
 		for k2 in mini(sinjang(), int(limit("amt_cap", 2))):
 			schedule_action(0.4 * float(k2 + 1) + (0.4 if bool(params.get("wave2", false)) else 0.0), 4, Vector2.ZERO, 0.5)
+
+
+## 방울 큰 박 판정(렌더 전용): 적중 ≥6 · 지난 큰 박에서 72틱 · (박 머리 뒤 첫 발사 또는 120틱 넘김) · 순간 예산 통과.
+## 통과하면 맞은 자리를 기록한다(64px 안 먼저, 16칸). 시뮬·판정·난수는 건드리지 않는다.
+func _try_big_beat(em: EnemyManager) -> void:
+	var down: bool = _down_pend
+	_down_pend = false
+	var gt: int = Game.game_tick
+	if _aura_hits < 6 or gt - _big_tick < 72 or not (down or gt - _big_tick > 120):
+		return
+	var wm: WeaponManager = mgr as WeaponManager
+	if wm == null or not wm.moment_grant(2, 14, &"big_beat"):
+		return
+	_big_tick = gt
+	_bh_n = 0
+	var o: Vector2 = player_pos()
+	var m: int = mini(_aura_hits, _hit_c.size())
+	for pass_i in 2:
+		for k in m:
+			if _bh_n >= BH_CAP:
+				return
+			var i: int = _hit_c[k]
+			var d: float = em.pos_of(i).distance_to(o)
+			if (pass_i == 0) != (d <= 64.0):
+				continue
+			_bh_pos[_bh_n] = em.pos_of(i) + Vector2(0, -roundf(float(em.body_h_of(i)) * 0.5))
+			_bh_d[_bh_n] = d
+			_bh_n += 1
 
 
 func _action(code: int, _dir: Vector2, mult: float) -> void:
@@ -206,6 +258,8 @@ func _on_player_damaged(_amount: float, _src: StringName, _hp: float, _hpm: floa
 
 func tick(dt: float) -> void:
 	_counter_cd = maxf(0.0, _counter_cd - dt)
+	if Beat.is_downbeat_tick:
+		_down_pend = true
 	if bool(params.get("resonance", false)) and Beat.is_beat_tick and Beat.beat_index != _last_beat:
 		_last_beat = Beat.beat_index
 		_beats += 1
@@ -259,6 +313,11 @@ func tick(dt: float) -> void:
 			if p_slam[p] == 2:
 				Juice.kick(Vector2.DOWN, 2)      # 대작두(진화): 킥 2px(가장 무거운 무구)
 			p_slam[p] = -1
+			# 작두 갈라짐(렌더 전용 기록): 무구당 54틱, 순간 예산 통과 시
+			if Game.game_tick - _crack_tick >= 54 and mgr != null and (mgr as WeaponManager).moment_grant(3, 21, &"crack"):
+				_crack_tick = Game.game_tick
+				_crack_org = o
+				_crack_seed = fires_total
 
 
 ## 천음방울 공명: 반경 res_r 피해 + 풀릴 기색 끌어오기(초당 pull_spd u, 2박 주기분을 한 번에).
@@ -348,14 +407,21 @@ func draw_ground(ci: CanvasItem) -> void:
 		# 무당 몸 상자 채움은 0(design/19 §5.1 그리기 순서 '−2 장판 채움'). 군중이면 끔.
 		# 견본 리뷰: 반경 전체 원판은 너무 컸다 → 원판은 반경 64px 까지만(그 너머는 고리만), 큰 반경이면 α0.12.
 		var bage: int = Game.anim_tick_cur - fire_anim_tick
-		if bage >= 0 and bage < 2 and not fx_crowd():
+		# 고리 정리 조정(4회차): 회색 원판은 '흙탕물 얼룩'으로 읽혔다(r4 블라인드 0:40 미술) → beat_disc 0 이면 뺀다.
+		if bage >= 0 and bage < 2 and not fx_crowd() and (not ring_tidy() or rt_num("beat_disc", 0.0) > 0.0):
 			var dr: float = minf(roundf(r), 64.0)
 			ci.draw_circle(K.rndv(o), dr, Color(K.COL_HANJI, (0.12 if r > 64.0 else 0.14) * fx_alpha()))
-		var seg: int = clampi(int(r / 3.0), 16, 64)
-		for k in seg:
-			if k % 2 == 0:
-				var a0: float = TAU * float(k) / float(seg)
-				ci.draw_arc(K.rndv(o), roundf(r), a0, a0 + TAU / float(seg), 2, Color(K.COL_HANJI, 0.35), 1.0)
+		# 묶음 경로(RingBatch): 조각마다 draw_arc 1개 → 색마다 1개. 군중이면 조각 반(4개마다 1개)
+		if ring_tidy():
+			# 고리 정리(4회차): 상시 범위 표시는 이 점선 하나(aura_dot_alpha). 휩쓸기·점선 여운이 끝 반경(같은 반경)에 머무는 동안·큰 박 동안은 생략.
+			var ns: int = int(rt_num("beat_strong_ticks", 6.0))
+			var nf: int = int(rt_num("beat_fade_ticks", 4.0)) + int(rt_num("beat_echo_ticks", 10.0))
+			var bg: int = Game.anim_tick_cur - _big_tick
+			if (bage >= ns - 1 and bage < ns + nf) or (bg >= 0 and bg < ns + nf):
+				return
+			draw_dotted_ring(ci, o, r, Color(K.COL_HANJI, rt_num("aura_dot_alpha", 0.22)), 2 if not fx_crowd() else 4, 0.0, clampi(int(r / 3.0), 16, 64))
+			return
+		draw_dotted_ring(ci, o, r, Color(K.COL_HANJI, 0.35), 2 if not fx_crowd() else 4, 0.0, clampi(int(r / 3.0), 16, 64))
 
 
 func draw(ci: CanvasItem) -> void:
@@ -367,6 +433,9 @@ func draw(ci: CanvasItem) -> void:
 		if (now / 2) % 2 == 0 or wp > 0.6:
 			draw_ring(ci, o, _radius(), col_dk())
 	var sf: float = since_fire()
+	if _is_aura() and ring_tidy():
+		_draw_aura_tidy(ci, o, now, sf)
+		return
 	if _is_aura():
 		if sf < 0.5:
 			if not draw_sheet(ci, fx_name("fx_cast"), o + Vector2(0, -2), sf):
@@ -381,6 +450,7 @@ func draw(ci: CanvasItem) -> void:
 		return
 	if bool(params.get("jakdu", false)):
 		_draw_slam(ci, o, Game.anim_tick_cur)
+		_draw_crack(ci, Game.anim_tick_cur)
 	for p in PULSE_CAP:
 		var age: float = float(now - p_tick[p]) / K.TICK_HZ
 		var ln: float = maxf(p_len[p], 0.1)
@@ -390,7 +460,20 @@ func draw(ci: CanvasItem) -> void:
 			draw_sheet(ci, fx_name("fx_cast"), o + Vector2(0, -4), age)
 		var prog: float = clampf(age / ln, 0.0, 1.0)
 		var r: float = p_r[p] * prog
-		if age <= ln:
+		if age <= ln and ring_tidy():
+			# 고리 정리(4회차): 펄스는 2px 1겹(r−3 겹·손 고리 뺌), 몸 상자+16 안은 비움. 칸을 못 받으면 1px α0.25.
+			var th: Rect2 = tidy_hole()
+			if strong_ok():
+				if age < 0.04:
+					draw_ring(ci, o, maxf(r, 6.0), K.COL_HANJI, 2.0, th)
+				else:
+					draw_ring(ci, o, r, col_main(), 2.0, th)
+					# 조정(r4 블라인드 12:00 '붉은 고리가 어둡고 가늘어 배경에 묻힘'): 퍼지는 동안 안쪽 3px 에 밝은 1px(같은 무구 한 겹으로 읽힌다)
+					if rt_num("pulse_hi", 1.0) > 0.0 and r - 3.0 >= 6.0:
+						draw_ring(ci, o, r - 3.0, col_hi(), 1.0, th)
+			else:
+				draw_ring(ci, o, r, weak_col(col_main()), 1.0, th)
+		elif age <= ln:
 			if age < 0.04:
 				# 첫 프레임(design/19 §5.0 ②): 2px 한지 고리 — 장구는 손 악기에서 시작(손 고리 1f)
 				draw_ring(ci, o, maxf(r, 6.0), K.COL_HANJI, 2.0)   # ② 첫 프레임은 군중이어도 2px(design/19 §5.1 '끄지 않는다')
@@ -404,7 +487,7 @@ func draw(ci: CanvasItem) -> void:
 		else:
 			# 후딜: 최대 반경 테가 2f 간격으로 점멸하며 사라짐
 			if (now / 3) % 2 == 0:
-				draw_ring(ci, o, p_r[p], col_dk())
+				draw_ring(ci, o, p_r[p], Color(col_dk(), rt_num("rec_alpha", 0.25)) if ring_tidy() else col_dk())
 
 
 ## 방울 박 맥동 3f(design/19 §5.2 C): 손 악기에서 시작 — 1f 2px 한지 고리 + 손 고리 + 안쪽 원판 한지 α0.14(바닥 층)
@@ -416,24 +499,385 @@ func _draw_beat_pulse(ci: CanvasItem, o: Vector2, now: int) -> void:
 	# 군중이어도 같다 — 예전 1px·16틱은 후반 무리(18:00 weak) 캡처에서 박 순간이 아니면 아무것도 남지 않았다(myatk_px 158).
 	# 예산은 점선 여운(④)으로 맞춘다: 선 굵기는 2px 그대로, 마디 수만 반.
 	var age: int = now - fire_anim_tick
+	var bage: int = now - _big_tick
+	var big: bool = bage >= 0 and bage < 14
+	if big:
+		_draw_big_beat(ci, o, bage)
 	if age < 0 or age >= 28:
 		return
 	var r: float = _radius()
 	var pl: Player = Game.player as Player
 	var hp: Vector2 = pl.hand_world(&"off") if pl != null else o + Vector2(0, -16)
+	# 보통 박 휩쓸기는 0.17초(SWEEP_SLOW 틱)에 걸쳐 퍼진다 — 0.08초(5틱)는 무리 한가운데(64px 안)를 1~2틱만 지나갔다(검토: myatk_px 7347720 과 같음).
+	if age < SWEEP_SLOW and not (big and bage == age):
+		if fx_big():
+			# 크게(2회차): 충격파 — 0~5틱에 퍼지고 6~9틱은 끝 반경에서 띠만 옅어진다
+			_draw_sweep(ci, o, hp, r, mini(age, SWEEP_BIG - 1), false, SWEEP_BIG, age)
+		else:
+			_draw_sweep(ci, o, hp, r, age, false, SWEEP_SLOW)
+	# 손 고리는 손 앵커(몸 옆) 중심이라 몸 상자를 가로지른다 — 상자 안 선분은 버린다(design/19 §5 새 표지 0px).
+	var hole: Rect2 = body_hole()
 	if age < 6:
 		# (안쪽 원판은 바닥 층 draw_ground 에서 — 잡귀 위에 덮으면 무리가 뿌옇게 바랜다)
-		draw_ring(ci, o, r, K.COL_HANJI, 2.0)
-		draw_ring(ci, o, r - 4.0, K.COL_HANJI, 1.0)
-		draw_ring(ci, hp, 4.0, K.COL_HANJI, 2.0)
+		draw_ring(ci, o, r, K.COL_HANJI, 2.0, hole)
+		draw_ring(ci, o, r - 4.0, K.COL_HANJI, 1.0, hole)
+		draw_ring(ci, hp, 4.0, K.COL_HANJI, 2.0, hole)
 	elif age < 14:
 		var g: float = floorf(float(age - 6) * 0.5)
-		draw_ring(ci, o, r + g, K.COL_HANJI, 2.0)
-		draw_ring(ci, hp, 7.0, K.COL_HANJI_DK, 1.0)
+		draw_ring(ci, o, r + g, K.COL_HANJI, 2.0, hole)
+		draw_ring(ci, hp, 7.0, K.COL_HANJI, 1.0, hole)       # 손 고리: 한지_dk 는 무리 위에서 묻혔다(후반 보강)
 	else:
 		var rr: float = r + 4.0
-		draw_dotted_ring(ci, o, rr, K.COL_HANJI if age < 24 else K.COL_HANJI_DK, 2)
-		draw_dotted_ring(ci, o, rr + 1.0, K.COL_HANJI if age < 24 else K.COL_HANJI_DK, 2)
+		# 점선 여운: 군중이면 끝까지 한지(한지_dk 로 내려가면 후반 무리 속에서 사라졌다)
+		var dc: Color = K.COL_HANJI if (age < 24 or fx_crowd()) else K.COL_HANJI_DK
+		draw_dotted_ring(ci, o, rr, dc, 2)
+		draw_dotted_ring(ci, o, rr + 1.0, dc, 2)
+
+
+## 박 휩쓸기(후반 보강, 렌더 전용): age 0~span−1(보통 박 SWEEP_SLOW=10, 큰 박 5) 에 손 앵커 hp → 발밑 o 로 중심이 옮겨 가며 반경 12 → r_end 로 ease-out.
+## 먹 1px(바깥) · 한지 2px · 한지_dk 1px(안쪽 3px). 64px 안(무리 한가운데)을 고리가 지나가게. 무당 몸 상자 안 선분은 버린다.
+## evo_hi(천음 큰 박): 0~1틱 바깥 겹을 황 어둠 #a97c1b, 2~3틱 황 #e8b931 1px 한 바퀴.
+func _draw_sweep(ci: CanvasItem, o: Vector2, hp: Vector2, r_end: float, age: int, evo_hi: bool, span: int = 5, real_age: int = -1) -> void:
+	var t: float = float(age) / float(span)
+	var k: float = 1.0 - (1.0 - t) * (1.0 - t)
+	if span == SWEEP_BIG and fx_big():
+		k = 1.0 - pow(1.0 - float(age) / float(span - 1), 2.0)    # 0~5틱: 5틱째 끝 반경에 닿는다
+	var rr: float = roundf(lerpf(12.0, r_end, k))
+	var c: Vector2 = K.rndv(hp.lerp(o, k))
+	var hole: Rect2 = body_hole()
+	var rb: RingBatch = ring_batch(ci)
+	if rb == null:
+		draw_ring(ci, c, rr, K.COL_HANJI, 2.0)
+		return
+	if fx_big():
+		_draw_shock(rb, c, rr, evo_hi, real_age if real_age >= 0 else age, hole)
+		return
+	var gold: bool = evo_hi and kind != KIND_WEAPON
+	if gold and age < 2:
+		rb.ring(c, rr + 2.0, COL_HWANG_DK, 1, false, hole)
+		rb.ring(c, rr, K.COL_HANJI, 2, false, hole)
+	else:
+		rb.ring(c, rr, K.COL_HANJI, 2, true, hole)
+	if gold and age >= 2 and age < 4:
+		rb.ring(c, rr + 3.0, K.COL_HWANG, 1, false, hole)
+	if rr - 3.0 >= 4.0:
+		rb.ring(c, rr - 3.0, K.COL_HANJI_DK, 1, false, hole)
+
+
+## 충격파(크게, 2회차): 바깥 먹 1px · 한지 2px · 그 안쪽 한지 띠(보통 박 폭 6 α0.28, 큰 박 폭 10 α0.35 — draw_multiline 1번).
+## 6~9틱(real_age)은 2px 선 없이 띠만 옅어진다. 무당 몸 상자 안(띠 굵기만큼 넓혀)은 비운다. 진화 큰 박은 0~1틱 바깥 겹 황 어둠.
+func _draw_shock(rb: RingBatch, c: Vector2, rr: float, big: bool, real_age: int, hole: Rect2) -> void:
+	var bw: int = 10 if big else 6
+	var ba: float = (0.35 if big else 0.28) * fx_alpha()
+	if real_age >= SWEEP_BIG:
+		ba *= 1.0 - float(real_age - SWEEP_BIG + 1) / 5.0
+	var br: float = rr - 1.0 - float(bw) * 0.5
+	if br >= float(bw) * 0.5 + 2.0 and ba > 0.02:
+		rb.band(c, br, Color(K.COL_HANJI, snappedf(ba, 0.01)), bw, hole)
+	if real_age >= SWEEP_BIG:
+		return
+	var gold: bool = big and kind != KIND_WEAPON
+	if gold and real_age < 2:
+		rb.ring(c, rr + 2.0, COL_HWANG_DK, 1, false, hole)
+	rb.ring(c, rr, K.COL_HANJI, 2, true, hole)
+	if gold and real_age >= 2 and real_age < 4:
+		rb.ring(c, rr + 3.0, K.COL_HWANG, 1, false, hole)
+
+
+## 큰 박 14틱: 0~4 휩쓸기 r+6 · 5~8 r 한지 1px + 한지_dk(r−2) · 9~13 한지_dk. 휩쓸기 앞쪽이 지난 자리에 3틱 7px 십자.
+func _draw_big_beat(ci: CanvasItem, o: Vector2, bage: int) -> void:
+	var r: float = _radius()
+	var pl: Player = Game.player as Player
+	var hp: Vector2 = pl.hand_world(&"off") if pl != null else o + Vector2(0, -16)
+	var hole: Rect2 = body_hole()
+	var rb: RingBatch = ring_batch(ci)
+	if fx_big() and rb != null:
+		_draw_big_beat_big(rb, o, hp, r, bage, hole)
+		return
+	if bage < 5:
+		_draw_sweep(ci, o, hp, r + 6.0, bage, true)
+	elif bage < 9:
+		draw_ring(ci, o, r, K.COL_HANJI, 1.0, hole)
+		draw_ring(ci, o, r - 2.0, K.COL_HANJI_DK, 1.0, hole)
+	else:
+		draw_ring(ci, o, r, K.COL_HANJI_DK, 1.0, hole)
+	# 맞은 자리 십자: 휩쓸기 반경이 그 거리를 넘은 틱부터 3틱(먹 3px 받침 + 한지 1px, rect 4개)
+	var off: Vector2 = render_origin() - player_pos()
+	for k in _bh_n:
+		var a0: int = 4
+		for a in 5:
+			var kk: float = 1.0 - (1.0 - float(a) / 5.0) * (1.0 - float(a) / 5.0)
+			if lerpf(12.0, r + 6.0, kk) >= _bh_d[k]:
+				a0 = a
+				break
+		if bage < a0 or bage >= a0 + 3:
+			continue
+		var p: Vector2 = K.rndv(_bh_pos[k] + off)
+		if hole.intersects(Rect2(p - Vector2(4, 4), Vector2(9, 9))):
+			continue
+		ci.draw_rect(Rect2(p + Vector2(-3, -1), Vector2(7, 3)), WeaponBase.COL_RING_INK)
+		ci.draw_rect(Rect2(p + Vector2(-1, -3), Vector2(3, 7)), WeaponBase.COL_RING_INK)
+		ci.draw_rect(Rect2(p + Vector2(-3, 0), Vector2(7, 1)), K.COL_HANJI)
+		ci.draw_rect(Rect2(p + Vector2(0, -3), Vector2(1, 7)), K.COL_HANJI)
+
+
+## 큰 박(크게, 2회차) 14틱: 0~5 충격파 r+6(띠 폭 10 α0.35) → 6~9 띠 여운 + 끝 반경 한지 1px + 4방위 빛살(2px, 먹 받침)
+## → 10~13 한지_dk 1px. 맞은 자리 십자는 충격파 앞쪽이 지난 틱부터 3틱 7→9→11px(2px, 먹 4px 받침). 모두 RingBatch.
+func _draw_big_beat_big(rb: RingBatch, o: Vector2, hp: Vector2, r: float, bage: int, hole: Rect2) -> void:
+	var re: float = r + 6.0
+	if bage < 10:
+		_draw_sweep(rb_ci(), o, hp, re, mini(bage, SWEEP_BIG - 1), true, SWEEP_BIG, bage)
+	if bage >= 6 and bage < 10:
+		rb.ring(o, re, K.COL_HANJI, 1, false, hole)
+		# 4방위 빛살: 끝 반경 바깥으로 12→6px(땅 원근 — 위아래는 반 길이)
+		var ln: float = 12.0 if bage < 8 else 6.0
+		var ray: PackedVector2Array = PackedVector2Array()
+		var oc: Vector2 = K.rndv(o)
+		for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP]:
+			var f: float = 1.0 if d.y == 0.0 else 0.5
+			ray.append(K.rndv(oc + d * (re + 3.0)))
+			ray.append(K.rndv(oc + d * (re + 3.0 + ln * f)))
+		rb.ink_lines(ray, 4, hole)
+		rb.lines(ray, K.COL_HANJI, 2.0, hole)
+	elif bage >= 10:
+		rb.ring(o, r, K.COL_HANJI_DK, 1, false, hole)
+	var off: Vector2 = render_origin() - player_pos()
+	var cr: PackedVector2Array = PackedVector2Array()
+	var nc: int = 0
+	for k in _bh_n:
+		# 크게: 십자는 무당에서 40px 밖 3개까지, 5→9px(2px, 먹 4px 받침 — 같은 묶음 칸) — 큰 흰 반짝이 6~8개가 무당 둘레에 하얗게 번졌다(블라인드 18:13)
+		if _bh_d[k] <= BH_NEAR_PX or nc >= BH_BIG_MAX:
+			continue
+		var a0: int = SWEEP_BIG - 1
+		for a in SWEEP_BIG:
+			var kk: float = 1.0 - pow(1.0 - float(a) / float(SWEEP_BIG - 1), 2.0)
+			if lerpf(12.0, re, kk) >= _bh_d[k]:
+				a0 = a
+				break
+		var ca: int = bage - a0
+		if ca < 0 or ca >= 3:
+			continue
+		var p: Vector2 = K.rndv(_bh_pos[k] + off)
+		var h: int = 2 + ca                     # 반 길이 2 → 4 (5 → 9px)
+		if hole.intersects(Rect2(p - Vector2(h + 2, h + 2), Vector2(h * 2 + 5, h * 2 + 5))):
+			continue
+		nc += 1
+		cr.append(p + Vector2(-h, 0))
+		cr.append(p + Vector2(h + 1, 0))
+		cr.append(p + Vector2(0, -h))
+		cr.append(p + Vector2(0, h + 1))
+	if not cr.is_empty():
+		rb.ink_lines(cr, 4)
+		rb.lines(cr, K.COL_HANJI, 2.0)
+
+
+# ─── 고리 정리(후반 4회차, Juice.ring_tidy — 렌더 전용) ─────────────────────────
+# 방울·천음: 한 박 = 휩쓸기 고리 1겹(0~5틱 2px+먹·띠로 퍼짐 → 6~9틱 끝 반경 1px α0.6→0.15 로 빨리 사라짐).
+#   박 고리 2겹·점선 여운·손 고리는 뺀다. 큰 박은 같은 휩쓸기를 r+6·띠 10 으로 + 빛살·십자(10~13틱 한지_dk 고리 뺌).
+#   방울 시트는 bangul_sheet_from_frame(4)째부터(고리 r57 은 실제 범위의 절반이라 뺀다 — 방울 흩어짐만).
+#   공명(천음): 박 휩쓸기와 res_delay_ticks(6) 시차 — 시트는 res_sheet_from_frame(2)째부터(f0 동심원 5겹·f1 3겹 뺌 — 방울 흩어짐만),
+#   공명 범위(res_r)까지 퍼지는 고리 1겹(88 → res_r, 0~5틱 2px+먹 → 6~11틱 1px α0.6→0.1).
+# 상시 범위 표시는 바닥 층 점선 하나(α0.22, draw_ground). 무당 몸 상자+16 안은 비운다(tidy_hole).
+
+func strong_want() -> int:
+	if not ring_tidy():
+		return 0
+	var nowc: int = Game.anim_tick_cur
+	if _is_aura():
+		var span: int = int(rt_num("beat_strong_ticks", 6.0)) + int(rt_num("beat_fade_ticks", 4.0))
+		var age: int = nowc - fire_anim_tick
+		var bg: int = nowc - _big_tick
+		if (age >= 0 and age < span) or (bg >= 0 and bg < span):
+			return 2
+		# 점선 여운(beat_echo_ticks): 칸은 뒤 순위(1) — 진한 칸이 남을 때만 밝게
+		var ec: int = int(rt_num("beat_echo_ticks", 10.0))
+		if ec > 0 and ((age >= span and age < span + ec) or (bg >= span and bg < span + ec)):
+			return 1
+		var ra: int = Game.anim_tick() - _res_tick - int(rt_num("res_delay_ticks", 6.0))
+		if rt_num("res_range_ring", 1.0) > 0.0 and ra >= 0 and ra < 12:
+			return 2
+		return 0
+	var now: int = Game.anim_tick()
+	for p in PULSE_CAP:
+		var a: float = float(now - p_tick[p]) / K.TICK_HZ
+		if a >= 0.0 and a <= maxf(p_len[p], 0.1):
+			return 3 if bool(params.get("jakdu", false)) else 2   # 작두 펄스가 방울 박보다 먼저
+	return 0
+
+
+func sheet_overlay_mask(_fx_id: StringName) -> int:
+	if _is_aura():
+		return (1 if rt_num("aura_sheet_ovl", 0.0) > 0.0 else 0) | (2 if rt_num("aura_sheet_ff2", 0.0) > 0.0 else 0)
+	if bool(params.get("jakdu", false)):
+		return 1 | (2 if rt_num("jakdu_ff2", 0.0) > 0.0 else 0)
+	return 3
+
+
+func _draw_aura_tidy(ci: CanvasItem, o: Vector2, now: int, sf: float) -> void:
+	if sf < 0.5:
+		var fx: StringName = fx_name("fx_cast")
+		var fps: float = sheet_fps(fx)
+		var f0: float = rt_num("bangul_sheet_from_frame", 4.0)
+		if fps > 0.0 and rt_num("bangul_bells_early", 1.0) > 0.0:
+			# 조정(r4 블라인드 0:40·12:00 '금색 불티가 빠져 밋밋'): 고리 있는 f0~f3 대신 첫 순간부터 방울 흩어짐(f4~)을 반 속도로 —
+			# 범위를 잘못 알리는 r57 고리는 계속 뺀다. 같은 시트·같은 길이(0.5초).
+			draw_sheet(ci, fx, o + Vector2(0, -2), f0 / fps + maxf(sf, 0.0) * rt_num("bangul_bell_speed", 0.5))
+		elif fps > 0.0 and int(maxf(sf, 0.0) * fps) >= int(f0):
+			draw_sheet(ci, fx, o + Vector2(0, -2), sf)
+	var rb: RingBatch = ring_batch(ci)
+	var hole: Rect2 = tidy_hole()
+	var strong: bool = strong_ok()
+	var nowc: int = Game.anim_tick_cur
+	var ns: int = int(rt_num("beat_strong_ticks", 6.0))
+	var nf: int = int(rt_num("beat_fade_ticks", 4.0))
+	var age: int = nowc - fire_anim_tick
+	var bage: int = nowc - _big_tick
+	var big: bool = bage >= 0 and bage < 14
+	var pl: Player = Game.player as Player
+	var hp: Vector2 = pl.hand_world(&"off") if pl != null else o + Vector2(0, -16)
+	var r: float = _radius()
+	if rb != null:
+		if big:
+			var re: float = r + 6.0
+			if bage < ns + nf:
+				_draw_sweep_tidy(rb, o, hp, re, bage, true, hole, strong)
+			if strong and bage >= ns and bage < ns + nf:
+				# 4방위 빛살: 끝 반경 바깥으로 12→6px(땅 원근 — 위아래는 반 길이)
+				var ln: float = 12.0 if bage < ns + 2 else 6.0
+				var ray: PackedVector2Array = PackedVector2Array()
+				var oc: Vector2 = K.rndv(o)
+				for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP]:
+					var f: float = 1.0 if d.y == 0.0 else 0.5
+					ray.append(K.rndv(oc + d * (re + 3.0)))
+					ray.append(K.rndv(oc + d * (re + 3.0 + ln * f)))
+				rb.ink_lines(ray, 4, hole)
+				rb.lines(ray, K.COL_HANJI, 2.0, hole)
+			_draw_bh_crosses_tidy(rb, re, bage, ns, hole)
+		if age >= 0 and age < ns + nf and not (big and bage < ns + nf):
+			_draw_sweep_tidy(rb, o, hp, r, age, false, hole, strong)
+		elif not (big and bage < ns + nf):
+			# 점선 여운: 큰 박이 끝난 뒤면 큰 박 끝 반경(r+6), 아니면 박 끝 반경
+			var bgk: int = nowc - _big_tick
+			var ec: int = int(rt_num("beat_echo_ticks", 10.0))
+			if bgk >= ns + nf and bgk < ns + nf + ec:
+				_draw_echo_tidy(rb, o, r + 6.0, bgk - ns - nf, hole, strong)
+			else:
+				_draw_echo_tidy(rb, o, r, age - ns - nf, hole, strong)
+		# 공명: 박과 시차를 두고 시트(f1~) + 범위 고리 1겹
+		var ra: int = Game.anim_tick() - _res_tick - int(rt_num("res_delay_ticks", 6.0))
+		if ra >= 0 and ra < 21:
+			var fxr: StringName = fx_name("fx_ring")
+			var fpr: float = sheet_fps(fxr)
+			if fpr > 0.0:
+				draw_sheet(ci, fxr, o, float(ra) / K.TICK_HZ + rt_num("res_sheet_from_frame", 2.0) / fpr)
+			if rt_num("res_range_ring", 1.0) > 0.0 and ra < 12:
+				var rr_end: float = s("res_r", 6.0) * K.UNIT_PX * area_mult()
+				var r0: float = minf(88.0, rr_end * 0.5)
+				if ra < 6:
+					var k: float = 1.0 - pow(1.0 - float(ra) / 5.0, 2.0)
+					var rr: float = roundf(lerpf(r0, rr_end, k))
+					if strong:
+						rb.ring(o, rr, K.COL_HANJI, 2, true, hole)
+					else:
+						rb.ring(o, rr, weak_col(K.COL_HANJI), 1, false, hole)
+				elif strong:
+					var a: float = snappedf(0.6 * (1.0 - float(ra - 6) / 6.0), 0.05)
+					if a > 0.02:
+						rb.ring(o, rr_end, Color(K.COL_HANJI, a), 1, false, hole)
+	_draw_flowers(ci, nowc)
+
+
+## 휩쓸기 1겹(고리 정리): 0~ns−1틱 손 → 발로 중심을 옮기며 sweep_r0(24) → r_end 로 퍼짐(2px 한지 + 바깥 먹, 크게면 안쪽 띠) →
+## ns~ns+nf−1틱 끝 반경 1px 한지 α0.6 → 0.15. 칸을 못 받으면(strong=false) 퍼지는 동안만 1px α0.25.
+func _draw_sweep_tidy(rb: RingBatch, o: Vector2, hp: Vector2, r_end: float, age: int, big: bool, hole: Rect2, strong: bool) -> void:
+	var ns: int = int(rt_num("beat_strong_ticks", 6.0))
+	var nf: int = int(rt_num("beat_fade_ticks", 4.0))
+	var ga: int = mini(age, ns - 1)
+	var k: float = 1.0 - pow(1.0 - float(ga) / float(maxi(1, ns - 1)), 2.0)
+	var rr: float = roundf(lerpf(rt_num("sweep_r0", 24.0), r_end, k))
+	var c: Vector2 = K.rndv(hp.lerp(o, k))
+	if age < ns:
+		if not strong:
+			rb.ring(c, rr, weak_col(K.COL_HANJI), 1, false, hole)
+			return
+		if fx_big() and rt_num("sweep_crisp", 1.0) > 0.0:
+			# 조정(r4 블라인드 0:40·18:00 미술 '두꺼운 회색 반투명 띠·흐림 필터'): 띠 대신 정수 픽셀 겹선 —
+			# 바깥 먹 1px + 한지 2px + 안쪽 2px 틈 뒤 한지 1px(큰 박은 그 안 1px 한지_dk 하나 더). 진화 큰 박은 0~1틱 바깥 황 어둠, 2~3틱 황 1px.
+			var gold: bool = big and kind != KIND_WEAPON
+			if gold and age < 2:
+				rb.ring(c, rr + 2.0, COL_HWANG_DK, 1, false, hole)
+			rb.ring(c, rr, K.COL_HANJI, 2, true, hole)
+			if rr - 4.0 >= 6.0:
+				rb.ring(c, rr - 4.0, K.COL_HANJI, 1, false, hole)
+			if big and rr - 7.0 >= 6.0:
+				rb.ring(c, rr - 7.0, K.COL_HANJI_DK, 1, false, hole)
+			if gold and age >= 2 and age < 4:
+				rb.ring(c, rr + 3.0, K.COL_HWANG, 1, false, hole)
+			return
+		if fx_big():
+			var bw: int = 10 if big else 6
+			var ba: float = (0.35 if big else 0.28) * fx_alpha()
+			var br: float = rr - 1.0 - float(bw) * 0.5
+			if br >= float(bw) * 0.5 + 2.0 and ba > 0.02:
+				rb.band(c, br, Color(K.COL_HANJI, snappedf(ba, 0.01)), bw, hole)
+		rb.ring(c, rr, K.COL_HANJI, 2, true, hole)
+		return
+	if not strong or age >= ns + nf:
+		return
+	var a: float = snappedf(0.6 * (1.0 - float(age - ns) / float(maxi(1, nf))), 0.05)
+	if a > 0.02:
+		rb.ring(c, rr, Color(K.COL_HANJI, a), 1, false, hole)
+
+
+## 점선 여운 1겹(고리 정리 조정, r4 블라인드 18:13·12:00 '쓸어내는 흰 줄기가 사라져 밋밋'): 휩쓸기가 사라진 뒤 e = 0~beat_echo_ticks−1틱,
+## 끝 반경 +3 에 2px 한지 점선(1px 점선 둘을 붙여 한 겹) — 3회차 여운(2겹·14틱)보다 짧고 한 겹. 뒤 절반은 한지_dk. 칸을 못 받으면 그리지 않는다.
+func _draw_echo_tidy(rb: RingBatch, o: Vector2, r_end: float, e: int, hole: Rect2, strong: bool) -> void:
+	var ec: int = int(rt_num("beat_echo_ticks", 10.0))
+	if e < 0 or e >= ec or not strong:
+		return
+	var dc: Color = K.COL_HANJI if (e * 2 < ec or fx_crowd()) else K.COL_HANJI_DK
+	var rr: float = r_end + 3.0
+	var sg: int = clampi(int(rr / 3.0), 12, 72)
+	var ph: float = float(e) * 0.012
+	rb.dotted(o, rr, dc, 2, ph, sg, hole)
+	rb.dotted(o, rr + 1.0, dc, 2, ph, sg, hole)
+
+
+## 큰 박 맞은 자리 십자(고리 정리판 — _draw_big_beat_big 과 같은 그림, 휩쓸기 시작 반경만 sweep_r0).
+func _draw_bh_crosses_tidy(rb: RingBatch, re: float, bage: int, ns: int, hole: Rect2) -> void:
+	var off: Vector2 = render_origin() - player_pos()
+	var cr: PackedVector2Array = PackedVector2Array()
+	var nc: int = 0
+	var r0: float = rt_num("sweep_r0", 24.0)
+	for k in _bh_n:
+		if _bh_d[k] <= BH_NEAR_PX or nc >= BH_BIG_MAX:
+			continue
+		var a0: int = ns - 1
+		for a in ns:
+			var kk: float = 1.0 - pow(1.0 - float(a) / float(maxi(1, ns - 1)), 2.0)
+			if lerpf(r0, re, kk) >= _bh_d[k]:
+				a0 = a
+				break
+		var ca: int = bage - a0
+		if ca < 0 or ca >= 3:
+			continue
+		var p: Vector2 = K.rndv(_bh_pos[k] + off)
+		var h: int = 2 + ca
+		if hole.intersects(Rect2(p - Vector2(h + 2, h + 2), Vector2(h * 2 + 5, h * 2 + 5))):
+			continue
+		nc += 1
+		cr.append(p + Vector2(-h, 0))
+		cr.append(p + Vector2(h + 1, 0))
+		cr.append(p + Vector2(0, -h))
+		cr.append(p + Vector2(0, h + 1))
+	if not cr.is_empty():
+		rb.ink_lines(cr, 4)
+		rb.lines(cr, K.COL_HANJI, 2.0)
+
+
+## 본 층(묶음 고리가 있는 ci). _draw_sweep 에 넘길 ci — 묶음 경로만 쓰므로 무구 관리자 본 층이면 된다.
+func rb_ci() -> CanvasItem:
+	return mgr as CanvasItem
 
 
 ## 풀림 꽃: 흰 무기에 맞은 흰 테두리 귀신 위 3색 꽃잎(적·황·한지 — 청은 적 탄 전용이라 뺀다), 0.3초.
@@ -464,6 +908,26 @@ func _draw_slam(ci: CanvasItem, o: Vector2, now: int) -> void:
 	if age < 0 or age > 20:
 		return
 	var r: float = _radius()
+	if ring_tidy() and rt_num("jakdu_slam_rings", 0.0) <= 0.0:
+		# 고리 정리(4회차): 원판 r14·0.45r·0.6r 고리·발밑 획은 뺀다(펄스 1겹이 충격파). 흙먼지는 몸 상자+16 밖만.
+		var th: Rect2 = tidy_hole()
+		var k1: float = float(fires_total % 6) * 0.37
+		var kt1: float = float(age) / 20.0
+		var e1: float = 1.0 - (1.0 - kt1) * (1.0 - kt1)
+		for m in 6:
+			var ang1: float = k1 + TAU * float(m) / 6.0
+			var d1: Vector2 = Vector2(cos(ang1), sin(ang1) * 0.5)
+			var q1: Vector2 = K.rndv(o + d1 * (6.0 + 18.0 * e1) + Vector2(0, -2.0 - 4.0 * sin(kt1 * PI)))
+			if th.has_point(q1):
+				continue
+			var c1: Color = K.COL_HANJI_DK if m % 2 == 0 else K.COL_JEOK_DK
+			ci.draw_rect(Rect2(q1, Vector2(2, 1) if kt1 < 0.5 else Vector2.ONE), Color(c1, 1.0 - kt1))
+		return
+	if age <= 2 and fx_big():
+		# 크게(2회차): 내려찍은 자리 지름 28px 한지 원판 α0.3(0~2틱, 몸 상자 구멍 — 발밑 아래 반달만 남는다)
+		var rb: RingBatch = ring_batch(ci)
+		if rb != null:
+			rb.disc(o, 14.0, Color(K.COL_HANJI, snappedf(0.3 * fx_alpha(), 0.01)), body_hole())
 	if age < 2:
 		# 충격파 첫 프레임 한지 겹침은 draw_sheet 공통 경로(붉은 시트 전부, 예산 포함)가 낸다
 		draw_ring(ci, o, r * 0.45, K.COL_HANJI, 2.0)
@@ -480,3 +944,112 @@ func _draw_slam(ci: CanvasItem, o: Vector2, now: int) -> void:
 		var q: Vector2 = K.rndv(o + d * (6.0 + 18.0 * e) + Vector2(0, -2.0 - 4.0 * sin(kt * PI)))
 		var c: Color = K.COL_HANJI_DK if m % 2 == 0 else K.COL_JEOK_DK
 		ci.draw_rect(Rect2(q, Vector2(2, 1) if kt < 0.5 else Vector2.ONE), Color(c, 1.0 - kt))
+
+
+## 작두 갈라짐(후반 보강, 렌더 전용): 갈래 6(대작두·작두다리 8), 꺾임 4마디, y ×0.5(땅 원근).
+## 0~2틱 먹(+1,+1) + 한지 2px → 3~5틱 jk-hi 1px → 6~20틱 jk 1px(끝에서부터 줄어듦). 몸 상자 밖에서 시작.
+## 모양은 발사 횟수 해시(KillFx._h)로만 흔든다(난수 없음). 선은 RingBatch(색마다 1번)로.
+func _draw_crack(ci: CanvasItem, now: int) -> void:
+	var age: int = now - _crack_tick
+	if age < 0 or age > 20:
+		return
+	var rb: RingBatch = ring_batch(ci)
+	if rb == null:
+		return
+	var o: Vector2 = K.rndv(_crack_org - player_pos() + render_origin())
+	var nb: int = 8 if (bool(params.get("wave2", false)) or bool(params.get("ring_judge", false))) else 6
+	if fx_big():
+		_draw_crack_big(rb, o, nb, age)
+		return
+	var ln: float = clampf(_radius() * 0.6, 24.0, 60.0)
+	var keep: float = 1.0 if age < 6 else clampf(1.0 - float(age - 5) / 15.0, 0.0, 1.0)
+	var total: float = ln * keep
+	var k0: float = KillFx._h(_crack_seed, 97) * TAU
+	var pts: PackedVector2Array = PackedVector2Array()
+	for b in nb:
+		var a: float = k0 + TAU * float(b) / float(nb) + (KillFx._h(_crack_seed, b * 7 + 1) - 0.5) * 0.5
+		var ca: float = cos(a)
+		var sa: float = sin(a)
+		if sa < 0.0 and absf(ca) < 0.375:
+			continue                                   # 바로 위로 가는 갈래는 무당 몸을 지난다 — 뺀다
+		var r0: float = 18.0 if sa >= 0.0 else maxf(18.0, 15.0 / absf(ca))
+		var dirv: Vector2 = Vector2(ca, sa * 0.5)
+		var perp: Vector2 = Vector2(-sa, ca * 0.5)
+		var prev: Vector2 = K.rndv(o + dirv * r0)
+		for j in 4:
+			var seg_from: float = ln * float(j) / 4.0
+			if seg_from >= total:
+				break
+			var full_to: float = ln * float(j + 1) / 4.0
+			var seg_to: float = minf(full_to, total)
+			var jit: float = (KillFx._h(_crack_seed, b * 31 + j * 5 + 3) - 0.5) * 6.0 * (seg_to / full_to)
+			var q: Vector2 = K.rndv(o + dirv * (r0 + seg_to) + perp * jit)
+			pts.append(prev)
+			pts.append(q)
+			prev = q
+	if pts.is_empty():
+		return
+	pts = RingBatch._clip(pts, body_hole())
+	if pts.is_empty():
+		return
+	if age <= 2:
+		rb.ink_lines(Transform2D(0.0, Vector2(1, 1)) * pts)
+		rb.lines(pts, K.COL_HANJI)
+		rb.lines(Transform2D(0.0, Vector2(0, 1)) * pts, K.COL_HANJI)   # 2px(아래로 1px 겹)
+	elif age <= 5:
+		rb.lines(pts, K.COL_JEOK_HI)
+	else:
+		rb.lines(pts, K.COL_JEOK)
+
+
+## 작두 갈라짐(크게, 2회차) 21틱: 갈래 길이 최대 60px — 0~2틱 한지 2px · 3~8틱 jk-hi 2px(둘 다 먹 4px 받침) · 9~20틱 jk 1px(끝에서부터 줄어듦).
+## (내려찍은 자리 원판은 _draw_slam — 내려찍을 때마다) 0~12틱 갈래 끝마다 흙먼지 점 3개(2×2 한지_dk, 바깥으로 번짐).
+## 모양은 _crack_seed 해시(KillFx._h)로만 흔든다. 무당 몸 상자 안은 비운다(선은 굵기만큼 넓혀). 모두 RingBatch.
+func _draw_crack_big(rb: RingBatch, o: Vector2, nb: int, age: int) -> void:
+	var hole: Rect2 = body_hole()
+	var ln: float = clampf(_radius() * 0.8, 36.0, 60.0)
+	var keep: float = 1.0 if age < 9 else clampf(1.0 - float(age - 8) / 12.0, 0.0, 1.0)
+	var total: float = ln * keep
+	var k0: float = KillFx._h(_crack_seed, 97) * TAU
+	var pts: PackedVector2Array = PackedVector2Array()
+	var dust: PackedVector2Array = PackedVector2Array()
+	var de: float = 1.0 - pow(1.0 - clampf(float(age) / 12.0, 0.0, 1.0), 2.0)
+	for b in nb:
+		var a: float = k0 + TAU * float(b) / float(nb) + (KillFx._h(_crack_seed, b * 7 + 1) - 0.5) * 0.5
+		var ca: float = cos(a)
+		var sa: float = sin(a)
+		if sa < 0.0 and absf(ca) < 0.375:
+			continue                                   # 바로 위로 가는 갈래는 무당 몸을 지난다 — 뺀다
+		var r0: float = 18.0 if sa >= 0.0 else maxf(18.0, 15.0 / absf(ca))
+		var dirv: Vector2 = Vector2(ca, sa * 0.5)
+		var perp: Vector2 = Vector2(-sa, ca * 0.5)
+		var bl: float = ln * (0.8 + 0.2 * KillFx._h(_crack_seed, b * 13 + 5))   # 갈래마다 80~100%
+		var bt: float = minf(total, bl)
+		var prev: Vector2 = K.rndv(o + dirv * r0)
+		for j in 4:
+			var seg_from: float = bl * float(j) / 4.0
+			if seg_from >= bt:
+				break
+			var full_to: float = bl * float(j + 1) / 4.0
+			var seg_to: float = minf(full_to, bt)
+			var jit: float = (KillFx._h(_crack_seed, b * 31 + j * 5 + 3) - 0.5) * 8.0 * (seg_to / full_to)
+			var q: Vector2 = K.rndv(o + dirv * (r0 + seg_to) + perp * jit)
+			pts.append(prev)
+			pts.append(q)
+			prev = q
+		if age <= 12:
+			var tip: Vector2 = o + dirv * (r0 + bl)
+			for m in 3:
+				var da: float = a + (float(m) - 1.0) * 0.55
+				var dd: Vector2 = Vector2(cos(da), sin(da) * 0.5) * (3.0 + 9.0 * de * (0.7 + 0.3 * float(m % 2)))
+				var dp: Vector2 = K.rndv(tip + dd + Vector2(0, -3.0 * sin(de * PI)))
+				dust.append(dp + Vector2(0, 1))
+				dust.append(dp + Vector2(2, 1))
+	if not pts.is_empty():
+		if age <= 8:
+			rb.ink_lines(pts, 4, hole)
+			rb.lines(pts, K.COL_HANJI if age <= 2 else K.COL_JEOK_HI, 2.0, hole)
+		else:
+			rb.lines(RingBatch.half(pts), K.COL_JEOK, 1.0, hole)
+	if not dust.is_empty():
+		rb.lines(dust, K.COL_HANJI_DK, 2.0, hole)

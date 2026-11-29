@@ -277,7 +277,11 @@ func _spawn_power_sheets() -> void:
 				vfx.play(&"vfx_hit_spark_white" if white else &"vfx_hit_spark_red", p + Vector2(0, -4), 0.0, 2.0,
 					{"delay": 0.1, "snap": false, "modulate": Color(0.82, 0.80, 0.76, 1.0) if white else Color.WHITE})
 			Powers.Fx.PULSE:
-				vfx.play(&"vfx_janggu_deong", p + Vector2(0, -6), 0.0, 1.0, {"snap": false, "modulate": Color(dc.lightened(0.25), 0.85)})
+				# 고리 정리 조정(4회차): 무당 발밑 권능 맥동의 금빛 동심원 시트(128px, 몸 상자를 비울 수 없는 VfxPlayer)는
+				# 무당 금과 비슷하고 몸 위에 2~3겹을 더 얹었다(r4 통합 '남은 겹의 주 원인') → 무당 곁(24px 안)이면 빼고 코드 고리 1겹(밝은 안선)으로.
+				var pl0: Player = Game.player as Player
+				if not (WeaponBase.ring_tidy() and WeaponBase.rt_num("deity_pulse_sheet", 0.0) <= 0.0 and pl0 != null and pl0.render_pos.distance_to(p) < 24.0):
+					vfx.play(&"vfx_janggu_deong", p + Vector2(0, -6), 0.0, 1.0, {"snap": false, "modulate": Color(dc.lightened(0.25), 0.85)})
 			Powers.Fx.CLAW:
 				vfx.play(&"vfx_gyeoldanta_cut", p + Vector2(0, -12), 0.0, 1.0, {"snap": false, "modulate": C_HWANG.lightened(0.3)})
 			Powers.Fx.WAVE:
@@ -397,7 +401,15 @@ func _draw_ground() -> void:
 	var pl: Player = Game.player as Player
 	var pp: Vector2 = pl.render_pos if pl != null else Vector2.ZERO
 	# 빙의 오라(최근 1신) / 합일 오방 순환
-	if ph == TrialDirector.Ph.HAPIL_ACTIVE and not td.hapil_ids.is_empty():
+	var tidy: bool = WeaponBase.ring_tidy()
+	var fa: float = WeaponBase.rt_num("deity_foot_alpha", 0.15)
+	if ph == TrialDirector.Ph.HAPIL_ACTIVE and not td.hapil_ids.is_empty() and tidy:
+		# 고리 정리(4회차): 발밑 고리는 무당 몸 상자+16 안 — α ≤0.15, 청(적 탄 전용)은 순환에서 뺀다(적·황·한지·흑).
+		var cj: int = 1 + int(Beat.beat_index) % 4
+		var pulse3: float = 1.0 - Beat.beat_phase()
+		_ring(pp + Vector2(0, -1), 15.0 + 2.0 * pulse3, Color(OBANG[cj], fa), 2.0)
+		_ring(pp + Vector2(0, -1), 19.0 + 3.0 * pulse3, Color(OBANG[1 + (cj + 2) % 4], minf(0.35, fa)), 1.0)
+	elif ph == TrialDirector.Ph.HAPIL_ACTIVE and not td.hapil_ids.is_empty():
 		var ci: int = int(Beat.beat_index) % 5
 		var pulse: float = 1.0 - Beat.beat_phase()
 		_ring(pp + Vector2(0, -1), 15.0 + 2.0 * pulse, Color(OBANG[ci], 0.85), 2.0)
@@ -405,11 +417,13 @@ func _draw_ground() -> void:
 	elif td.overlay_deity != &"" and pl != null:
 		var pulse2: float = 1.0 - Beat.beat_phase()
 		var oc: Color = _deity_col(td.overlay_deity, 0.55 + 0.3 * pulse2)
+		if tidy:
+			oc.a = minf(oc.a, fa)
 		draw_arc(K.rndv(pp), 14.0 + pulse2 * 1.5, 0.0, TAU, 40, oc, 1.0, false)
 		if td.overlay_face == &"wieom":
-			draw_arc(K.rndv(pp), 11.0, PI * 0.1, PI * 0.9, 12, Color(C_JEOK, 0.5 * pulse2), 1.0, false)
+			draw_arc(K.rndv(pp), 11.0, PI * 0.1, PI * 0.9, 12, Color(C_JEOK, minf(0.5 * pulse2, fa) if tidy else 0.5 * pulse2), 1.0, false)
 		else:
-			draw_arc(K.rndv(pp), 17.0 + pulse2 * 2.0, 0.0, TAU, 40, Color(C_HANJI, 0.25 * pulse2), 1.0, false)
+			draw_arc(K.rndv(pp), 17.0 + pulse2 * 2.0, 0.0, TAU, 40, Color(C_HANJI, minf(0.25 * pulse2, fa) if tidy else 0.25 * pulse2), 1.0, false)
 	_draw_power_ground(td, now)
 	# 합일 화신 고스트: 지면 층(z−2)에 옅게 — 무당·적·내 공격 위를 덮지 않는다(design/18 §1.3)
 	if ph >= TrialDirector.Ph.HAPIL_DESCEND and ph <= TrialDirector.Ph.HAPIL_CALL:
@@ -1070,7 +1084,10 @@ func _draw_power_foot() -> void:
 		if d == &"":
 			continue
 		_fx_frame(_fx_of("vfx_confirm_ring_", d), pl.render_pos, 99.0, Color.WHITE, false)   # 마지막 프레임 = 다 찬 고리(첫 프레임은 빈 진행 고리)
-		_ring(pl.render_pos + Vector2(0, -1), 13.0, _obang_of(d), 2.0)
+		var foc: Color = _obang_of(d)
+		if WeaponBase.ring_tidy():
+			foc.a = minf(foc.a, WeaponBase.rt_num("deity_foot_alpha", 0.15))   # 고리 정리: 몸 상자+16 안 α ≤0.15
+		_ring(pl.render_pos + Vector2(0, -1), 13.0, foc, 2.0)
 		return
 
 
@@ -1081,6 +1098,7 @@ func _draw_power_fx(td: TrialDirector, now: float) -> void:
 	var cap: int = PW_CAP_CROWD if bool(Juice.get(&"fx_crowd")) else PW_CAP
 	var drawn: int = 0
 	var has_d: bool = pw.fx_deity.size() == Powers.FX_CAP
+	var tidy0: bool = WeaponBase.ring_tidy()
 	for j in Powers.FX_CAP:
 		var i: int = (pw._fx_head - 1 - j + Powers.FX_CAP * 2) % Powers.FX_CAP   # 새 것부터(동시 상한에서 새 것을 남긴다)
 		var age: float = now - pw.fx_t0[i]
@@ -1096,7 +1114,10 @@ func _draw_power_fx(td: TrialDirector, now: float) -> void:
 		if age < PW_FIRST and has_d and pw.fx_deity[i] != &"":
 			var fr: float = maxf(10.0, r) if pw.fx_kind[i] != Powers.Fx.LINE else 6.0
 			var fc: Vector2 = p + Vector2(pw.fx_dx[i], pw.fx_dy[i]) if pw.fx_kind[i] == Powers.Fx.LINE else p
-			_ring(fc, fr, _obang_of(pw.fx_deity[i]), 2.0)
+			var oc0: Color = _obang_of(pw.fx_deity[i])
+			if tidy0 and oc0 == C_CHEONGNOK:
+				oc0 = C_HANJI          # 고리 정리: 청록은 적 탄 청과 헷갈린다(design/19 §5 청 계열 내 연출 금지)
+			_ring(fc, fr, oc0, 2.0)
 		match pw.fx_kind[i]:
 			Powers.Fx.STAR_FALL:
 				if age < 0.12:
@@ -1137,6 +1158,9 @@ func _draw_power_fx(td: TrialDirector, now: float) -> void:
 			Powers.Fx.PULSE:
 				var k6: float = clampf(age / 0.35, 0.0, 1.0)
 				_ring(p, r * ease(k6, 0.4), Color(col, 1.0 - k6), 2.0)
+				if tidy0 and k6 < 0.5 and WeaponBase.rt_num("pulse_hi", 1.0) > 0.0 and r * ease(k6, 0.4) - 3.0 >= 56.0:
+					# 고리 정리: 빼낸 금빛 시트 대신 퍼지는 동안 안쪽 3px 밝은 1px(같은 고리 한 겹으로 읽힌다 — 몸 상자+16 밖에서만)
+					_ring(p, r * ease(k6, 0.4) - 3.0, Color(C_HANJI, 1.0 - k6 * 1.6), 1.0)
 			Powers.Fx.CLAW:
 				var k7: float = clampf(age / 0.18, 0.0, 1.0)
 				if k7 < 1.0:
@@ -1145,7 +1169,7 @@ func _draw_power_fx(td: TrialDirector, now: float) -> void:
 						draw_line(o, o + Vector2(4, 10) * k7, Color(col, 1.0 - k7), 1.0)
 			Powers.Fx.SPLASH:
 				var k8: float = clampf(age / 0.3, 0.0, 1.0)
-				_ring(p, r * (0.4 + 0.6 * k8), Color(C_CHEONGNOK.lightened(0.3), 1.0 - k8), 2.0 if k8 < 0.3 else 1.0)
+				_ring(p, r * (0.4 + 0.6 * k8), Color(C_HANJI if tidy0 else C_CHEONGNOK.lightened(0.3), 1.0 - k8), 2.0 if k8 < 0.3 else 1.0)
 			Powers.Fx.LINE:
 				# 영가 사격: 한지빛 화살 줄기(0.12s) — 끝에서 짧게 번진다
 				var k9: float = clampf(age / 0.12, 0.0, 1.0)

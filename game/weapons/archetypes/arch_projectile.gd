@@ -32,6 +32,7 @@ var _out_n: int = 0                    # 손을 떠난 귀환 탄 수(신칼: 0 
 const HS_CAP: int = 8                  # 꽂힘 hit_spark scale 2 1f 링 버퍼
 var _hs_pos: PackedVector2Array = PackedVector2Array()
 var _hs_tick: PackedInt32Array = PackedInt32Array()
+var _hs_slot: PackedInt32Array = PackedInt32Array()     # 크게(2회차): 맞은 적 슬롯 — 그리는 틱에 처치(해원)로 이어졌으면 scale 3
 var _hs_head: int = 0
 
 
@@ -40,6 +41,8 @@ func _on_setup() -> void:
 	_hs_pos.resize(HS_CAP)
 	_hs_tick.resize(HS_CAP)
 	_hs_tick.fill(-100000)
+	_hs_slot.resize(HS_CAP)
+	_hs_slot.fill(-1)
 	if _tracks():
 		_trav.resize(ProjectilePool.CAPACITY)
 		_lastp.resize(ProjectilePool.CAPACITY)
@@ -153,7 +156,16 @@ func on_projectile_hit(enemy_slot: int, dmg: float, dir: Vector2, tag: int = 0, 
 		# 꽂힘(design/19 §5.2 B③): hit_spark 첫 프레임 scale 2 를 1f — 관통 탄은 마지막 대상(관통 1 = 첫 대상)만
 		_hs_pos[_hs_head] = em.pos_of(enemy_slot) + Vector2(0, -roundf(em.body_h_of(enemy_slot) * 0.5))
 		_hs_tick[_hs_head] = Game.game_tick
+		_hs_slot[_hs_head] = enemy_slot
 		_hs_head = (_hs_head + 1) % HS_CAP
+
+
+## 꽂힌 적이 그 틱에 쓰러졌나(죽음·해원 대기·사라짐). 렌더 전용 읽기.
+static func _hs_killed(em: EnemyManager, i: int) -> bool:
+	if i < 0 or i >= em.flags.size():
+		return false
+	var f: int = em.flags[i]
+	return (f & EnemyManager.F_ALIVE) == 0 or (f & (EnemyManager.F_DYING | EnemyManager.F_PENDING_HAEWON)) != 0
 
 
 ## 노잣돈 연쇄 해원: chain_r 안 다른 풀릴 기색 일반 잡귀 1체(연쇄의 연쇄 없음).
@@ -332,9 +344,18 @@ func draw(ci: CanvasItem) -> void:
 		ci.draw_rect(Rect2(hp3 - Vector2(0, 4), Vector2(1, 9)), K.COL_HANJI)
 		ci.draw_rect(Rect2(hp3 - Vector2(4, 0), Vector2(9, 1)), K.COL_HANJI)
 	# 꽂힘 1f: hit_spark 첫 프레임 scale 2(24~32px)
+	# 크게(2회차): 처치(해원)로 이어진 꽂힘은 첫 틱 scale 3(36~48px). 흰 스파크 심이 순백이라 무당 몸 상자 +16px 에 닿으면 2 그대로.
+	var big: bool = fx_big()
+	var em5: EnemyManager = enemies() if big else null
+	var hole5: Rect2 = body_hole().grow(16.0)
 	for k5 in HS_CAP:
-		if Game.anim_tick_cur - _hs_tick[k5] >= 0 and Game.anim_tick_cur - _hs_tick[k5] < 2:
-			draw_sheet_frame(ci, &"vfx_hit_spark_white" if is_white() else &"vfx_hit_spark_red", _hs_pos[k5], 0, 2)
+		var ha: int = Game.anim_tick_cur - _hs_tick[k5]
+		if ha >= 0 and ha < 2:
+			var sfx5: StringName = &"vfx_hit_spark_white" if is_white() else &"vfx_hit_spark_red"
+			var sc5: int = 2
+			if ha == 0 and em5 != null and _hs_killed(em5, _hs_slot[k5]) and not hole5.intersects(Rect2(_hs_pos[k5] - Vector2(24, 24), Vector2(48, 48))):
+				sc5 = 3
+			draw_sheet_frame(ci, sfx5, _hs_pos[k5], 0, sc5)
 	if fx_name("fx_cast") != &"" and sf < 0.6 and not bool(params.get("catch", false)):
 		draw_sheet(ci, fx_name("fx_cast"), hand_point(fire_dir, 4.0), sf, dir4_of(fire_dir))
 	# 신장칼 귀환 참격

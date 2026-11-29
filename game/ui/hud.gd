@@ -100,6 +100,17 @@ var _h_s: String = "0"
 var _t_s: String = "0"
 var _h_last: int = -1
 var _t_last: int = -1
+const HUD_CHIP_OL: Array[Vector2] = [Vector2(-1, 0), Vector2(2, 0), Vector2(0, -1), Vector2(1, -1), Vector2(0, 1), Vector2(1, 1)]   # 굵은 칩 글(x, x+1) 둘레 1px
+var _h_short: String = "0"          # _short_num(_h_last) — 값이 바뀔 때만 만든다
+var _t_short: String = "0"
+var _h_short_w: float = -1.0        # 위 문자열 폭(-1 = 다시 잼)
+var _t_short_w: float = -1.0
+var _lbl_w: PackedFloat32Array = PackedFloat32Array([-1, -1])   # '풀어 줌'·'처치' 폭
+# 시계 글 폭 캐시(_clock_s·_end_s 가 바뀔 때만 다시 잰다)
+var _tc_cs: String = ""
+var _tc_es: String = ""
+var _tc_w1: float = 0.0
+var _tc_w2: float = 0.0
 var _knot_crossed: PackedByteArray = PackedByteArray([0, 0, 0])
 var _knot_flash: PackedFloat32Array = PackedFloat32Array([0, 0, 0])
 var _giun_flash: float = 0.0
@@ -580,9 +591,17 @@ func _process(delta: float) -> void:
 	if Game.kills_haewon != _h_last:
 		_h_last = Game.kills_haewon
 		_h_s = "%d" % _h_last
+		var hs: String = _short_num(_h_last)
+		if hs != _h_short:
+			_h_short = hs
+			_h_short_w = -1.0
 	if Game.kills_toechi != _t_last:
 		_t_last = Game.kills_toechi
 		_t_s = "%d" % _t_last
+		var tss: String = _short_num(_t_last)
+		if tss != _t_short:
+			_t_short = tss
+			_t_short_w = -1.0
 	# 타이머들
 	_beat_k = maxf(0.0, _beat_k - delta * 6.0)
 	_lv_pop = maxf(0.0, _lv_pop - delta)
@@ -1005,8 +1024,13 @@ func _draw_tc(ci: Control) -> void:
 	elif Game.tutorial_mode:
 		UiKit.text(ci, _f_bold, UiKit.SZ_BODY, Vector2(cx, 24), _clock_s, col, 1)
 	else:
-		var w1: float = _f_bold.get_string_size(_clock_s, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BODY).x
-		var w2: float = _f_small.get_string_size(_end_s, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_SMALL).x
+		if _clock_s != _tc_cs or _end_s != _tc_es:
+			_tc_cs = _clock_s
+			_tc_es = _end_s
+			_tc_w1 = _f_bold.get_string_size(_clock_s, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BODY).x
+			_tc_w2 = _f_small.get_string_size(_end_s, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_SMALL).x
+		var w1: float = _tc_w1
+		var w2: float = _tc_w2
 		var x0: float = roundf(cx - (w1 + w2) * 0.5)
 		UiKit.text(ci, _f_bold, UiKit.SZ_BODY, Vector2(x0, 24), _clock_s, col, 0)
 		UiKit.text(ci, _f_small, UiKit.SZ_SMALL, Vector2(x0 + w1, 24), _end_s, UiKit.HANJI_3, 0)
@@ -1016,8 +1040,8 @@ func _draw_tc(ci: Control) -> void:
 	# 박 징 표지(시계 양옆 작은 마름모, 박마다 밝아짐 · 박 머리 황)
 	var bc: Color = UiKit.HWANG_HI if _beat_down else UiKit.HANJI
 	var ba: float = 0.25 + 0.75 * _beat_k
-	UiKit.draw_diamond(ci, Vector2(cx - half_l, 19), 2.0, Color(bc, ba))
-	UiKit.draw_diamond(ci, Vector2(cx + half_r, 19), 2.0, Color(bc, ba))
+	UiKit.px_diamond(ci, Vector2(cx - half_l, 19), 2.0, Color(bc, ba))
+	UiKit.px_diamond(ci, Vector2(cx + half_r, 19), 2.0, Color(bc, ba))
 	# 거리 줄(장단·BPM)과 다음 시련 칩은 없앤다(design/19 §4.4) — 그 자리(y31~44)는 '지금 할 일' 목표 줄이 늘 쓴다.
 	# 시련·보스·중간보스 중에는 목표 줄이 그 한 줄(할 일)이 된다 — 이름표를 따로 그리지 않는다.
 	if _goal_s != "":
@@ -1056,8 +1080,8 @@ func _draw_progress(ci: Control, cx: float, t: float) -> void:
 	var mx: float = roundf(x0 + w * 600.0 / _boss_time)
 	ci.draw_rect(Rect2(mx - 1.0, y - 1.0, 3.0, 4.0), UiKit.MEOK)
 	ci.draw_rect(Rect2(mx, y - 1.0, 1.0, 4.0), UiKit.JEOK_HI if t < 600.0 else UiKit.HANJI_4)
-	UiKit.draw_diamond(ci, Vector2(x0 + w + 1.0, y + 1.0), 3.0, UiKit.MEOK)
-	UiKit.draw_diamond(ci, Vector2(x0 + w + 1.0, y + 1.0), 2.0, UiKit.JEOK_HI)
+	UiKit.px_diamond(ci, Vector2(x0 + w + 1.0, y + 1.0), 3.0, UiKit.MEOK)
+	UiKit.px_diamond(ci, Vector2(x0 + w + 1.0, y + 1.0), 2.0, UiKit.JEOK_HI)
 
 
 ## 목표 줄: 먹 띠 α0.55(글 폭 + 12, 높이 14, y31~45) + 아이콘 8px + Bold 12 한지. 바뀐 순간 0.3초 황 테 깜박.
@@ -1159,17 +1183,40 @@ func _draw_sal_track(ci: Control, cx: float) -> void:
 
 func _draw_giun_labels(ci: Control, cx: float) -> void:
 	# 양 끝 라벨(Galmuri9 10 — 한글 8px 금지, design/19 §4.4): 왼쪽 '풀어 줌 ○ N', 오른쪽 '◆ 처치 N'. 숫자는 2:00 전엔 숨긴다.
-	var show_n: bool = Game.time_sec() >= 120.0
-	var lx: float = cx - 66.0
 	# 라벨은 바 바깥 전장 위에 놓이므로 그림자 대신 먹 외곽선 1(바쁜 바닥·붉은 바닥 위 주색 '처치' 대비, 검토 11-26)
+	# 그리기 순서: 도형 → 외곽선 글 4 → 채움 글 4(같은 종류끼리 이어 그려 묶음이 끊기지 않게). 폭은 글이 바뀔 때만 잰다.
+	var show_n: bool = Game.time_sec() >= 120.0
+	var f: Font = _f_small
+	var fs: int = UiKit.SZ_SMALL
+	if _h_short_w < 0.0:
+		_h_short_w = f.get_string_size(_h_short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	if _t_short_w < 0.0:
+		_t_short_w = f.get_string_size(_t_short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	if _lbl_w[0] < 0.0:
+		_lbl_w[0] = f.get_string_size("풀어 줌", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		_lbl_w[1] = f.get_string_size("처치", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var lx: float = cx - 66.0
+	var x_h: float = 0.0
 	if show_n:
-		lx -= UiKit.text_outline(ci, _f_small, UiKit.SZ_SMALL, Vector2(lx, 57), _short_num(_h_last), UiKit.HANJI, 2, 1) + 3.0
+		x_h = lx - _h_short_w
+		lx -= _h_short_w + 3.0
+	var x_pj: float = lx - 7.0 - _lbl_w[0]
+	var x_cc: float = cx + 72.0
+	var x_t: float = cx + 75.0 + _lbl_w[1]
 	UiKit.draw_kind_mark(ci, Vector2(lx - 2.0, 52), 2.0, true)
-	UiKit.text_outline(ci, _f_small, UiKit.SZ_SMALL, Vector2(lx - 7.0, 57), "풀어 줌", UiKit.HANJI_2, 2, 1)
 	UiKit.draw_kind_mark(ci, Vector2(cx + 67, 52), 2.0, false)
-	var tw2: float = UiKit.text_outline(ci, _f_small, UiKit.SZ_SMALL, Vector2(cx + 72, 57), "처치", UiKit.JEOK_HI, 0, 1)
+	var ol: Color = UiKit.MEOK
 	if show_n:
-		UiKit.text_outline(ci, _f_small, UiKit.SZ_SMALL, Vector2(cx + 75.0 + tw2, 57), _short_num(_t_last), UiKit.HANJI, 0, 1)
+		ci.draw_string_outline(f, Vector2(x_h, 57), _h_short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 2, ol)
+	ci.draw_string_outline(f, Vector2(x_pj, 57), "풀어 줌", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 2, ol)
+	ci.draw_string_outline(f, Vector2(x_cc, 57), "처치", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 2, ol)
+	if show_n:
+		ci.draw_string_outline(f, Vector2(x_t, 57), _t_short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 2, ol)
+		ci.draw_string(f, Vector2(x_h, 57), _h_short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiKit.HANJI)
+	ci.draw_string(f, Vector2(x_pj, 57), "풀어 줌", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiKit.HANJI_2)
+	ci.draw_string(f, Vector2(x_cc, 57), "처치", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiKit.JEOK_HI)
+	if show_n:
+		ci.draw_string(f, Vector2(x_t, 57), _t_short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiKit.HANJI)
 	# 신명 오름: 오방색 1px 순환 테
 	if _oreum:
 		var oc: Color = OBANG[int(_oreum_t * 8.0) % 5]
@@ -1304,22 +1351,65 @@ func _draw_misc(ci: Control) -> void:
 	var any: bool = _streak_vis[0] > 0.0 or _streak_vis[1] > 0.0
 	if any:
 		var nowr: float = Time.get_ticks_msec() / 1000.0
+		# 군중(design/19 §5.1)이면 칩 하나만 가운데에: 0.15초 주색 테(_streak_hot)인 칩 우선, 아니면 수가 큰 칩
+		# 크게(Juice.fx_big)면 군중이어도 두 칩 다(블라인드 19:30 — '처치 ×N' 이 몰아 잡는 느낌을 가장 잘 전했다. 하단이라 무당을 가리지 않는다)
+		var only: int = -1
+		var fxb_chip: bool = WeaponBase.fx_big()
+		if WeaponBase.fx_crowd() and not fxb_chip:
+			if _streak_vis[0] <= 0.0 or _streak_vis[1] <= 0.0:
+				only = 0 if _streak_vis[0] > 0.0 else 1
+			else:
+				var hot0: bool = _streak_hot[0] > 0.0
+				var hot1: bool = _streak_hot[1] > 0.0
+				if hot0 != hot1:
+					only = 0 if hot0 else 1
+				else:
+					only = 0 if _streak[0] >= _streak[1] else 1
 		for k in 2:
-			if _streak_vis[k] <= 0.0:
+			if _streak_vis[k] <= 0.0 or (only >= 0 and k != only):
 				continue
 			var a3: float = _streak_vis[k]
 			# '처치 ×N' / '풀어 줌 ×N'(design/19 §4.4): 처치마다 1f +2px 팝, 10·25·50·100 에 테 주색 0.15초
 			var r: Rect2 = Rect2(cx - 84 + k * 88, h - 34, 80, 14)
-			if nowr - _streak_pop[k] < 0.034:
-				r = r.grow(2.0)
-			ci.draw_rect(r, Color(UiKit.MEOK_1, 0.8 * a3))
+			# 크게: 연속 10 이상이면 칩을 키운다(96×18 · 글 15) — 몰아 잡는 수가 전체 화면에서 읽히게(블라인드 19:30 '처치 ×22')
+			var bigc: bool = fxb_chip and _streak[k] >= 10
+			if bigc:
+				r = Rect2(cx - 100 + k * 104, h - 38, 96, 18)
+			if only >= 0:
+				r.position.x = cx - roundf(r.size.x * 0.5)
+			if nowr - _streak_pop[k] < (0.05 if bigc else 0.034):
+				r = r.grow(3.0 if bigc else 2.0)
+			# 처치 반응 층(3회차) 켬 + 큰 칩: 바탕을 더 짙게·테 2px·글을 굵게(1px 겹쳐 찍기 + 먹 외곽선) — 15px 글이 가늘어 번져 보였다(r3 블라인드 미술 high)
+			var crisp: bool = bigc and Juice.kill_react
 			var bc2: Color = UiKit.JEOK_HI if _streak_hot[k] > 0.0 else (UiKit.HANJI_4 if k == 0 else UiKit.JEOK_DK)
-			ci.draw_rect(r, Color(bc2, a3), false, 1.0)
-			var cs: int = UiKit.sz(&"bold")
+			if crisp:
+				# 바탕 + 테 2px 를 모두 채운 사각으로(테 선 그리기가 묶음을 끊어 dc +1/칩이었다)
+				var bcc: Color = Color(bc2, a3)
+				ci.draw_rect(r.grow(-2.0), Color(UiKit.MEOK_1, 0.92 * a3))
+				ci.draw_rect(Rect2(r.position, Vector2(r.size.x, 2.0)), bcc)
+				ci.draw_rect(Rect2(r.position.x, r.end.y - 2.0, r.size.x, 2.0), bcc)
+				ci.draw_rect(Rect2(r.position.x, r.position.y + 2.0, 2.0, r.size.y - 4.0), bcc)
+				ci.draw_rect(Rect2(r.end.x - 2.0, r.position.y + 2.0, 2.0, r.size.y - 4.0), bcc)
+			else:
+				ci.draw_rect(r, Color(UiKit.MEOK_1, 0.8 * a3))
+				ci.draw_rect(r, Color(bc2, a3), false, 1.0)
+			var cs: int = UiKit.SZ_BIG if bigc else UiKit.sz(&"bold")
 			if cs > UiKit.SZ_BODY:
 				r = r.grow_individual(8.0, 3.0, 8.0, 0.0)
-			UiKit.text(ci, UiKit.font_sz(cs, true), cs, Vector2(r.get_center().x, r.end.y - 3.0), _streak_s[k],
-				Color(UiKit.HANJI if k == 0 else UiKit.JEOK_HI, a3), 1)
+			if crisp:
+				var fc: Font = UiKit.font_sz(cs, true)
+				var tw: float = fc.get_string_size(_streak_s[k], HORIZONTAL_ALIGNMENT_LEFT, -1, cs).x
+				var tp: Vector2 = Vector2(roundf(r.get_center().x - (tw + 1.0) * 0.5), r.end.y - 4.0)
+				var tc: Color = Color(UiKit.HANJI if k == 0 else UiKit.JEOK_HI, a3)
+				# 먹 외곽선 = 같은 글꼴 텍스처로 4방 1px 찍기(draw_string_outline 은 외곽선 글리프 텍스처라 묶음이 끊겨 dc +1/칩이었다)
+				var oc: Color = Color(UiKit.MEOK, a3)
+				for o: Vector2 in HUD_CHIP_OL:
+					ci.draw_string(fc, tp + o, _streak_s[k], HORIZONTAL_ALIGNMENT_LEFT, -1, cs, oc)
+				for ox2: float in [0.0, 1.0]:
+					ci.draw_string(fc, tp + Vector2(ox2, 0.0), _streak_s[k], HORIZONTAL_ALIGNMENT_LEFT, -1, cs, tc)
+			else:
+				UiKit.text(ci, UiKit.font_sz(cs, true), cs, Vector2(r.get_center().x, r.end.y - 3.0), _streak_s[k],
+					Color(UiKit.HANJI if k == 0 else UiKit.JEOK_HI, a3), 1)
 	# 추임새 슬램(붓, 0.9초): 크기 단계 팝(정수 크기만)
 	if _slam_t > 0.0:
 		var el: float = 1.0 - _slam_t

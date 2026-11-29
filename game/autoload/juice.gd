@@ -86,6 +86,16 @@ var _streak_h_last: float = -100.0
 const FX_CROWD_ON: int = 40
 const FX_CROWD_OFF: int = 30
 var fx_crowd: bool = false
+## '크게' 층(design/19 §5.1 big_fx, 후반 2회차): 처치·풀어 줌·무기 연출을 전체 화면에서 읽히는 크기로. 기본 켬.
+##   명령줄 --fx-big=0 이면 끈다(같은 실행 A/B·되돌리기). 다른 분할은 bool(Juice.get(&"fx_big")) 로 읽는다.
+var fx_big: bool = true
+## 처치 반응 층(후반 3회차, feedback_matrix kill_react): 죽는 적 몸 자체의 반응(날아감·쓰러짐·빨려 오름·주변 움찔, enemy_manager)과
+##   처치 파편(kill_fx). 기본 켬. 명령줄 --kill-react=0 이면 끈다(끄면 2회차 그림). 다른 분할은 bool(Juice.get(&"kill_react")) 로 읽는다.
+var kill_react: bool = true
+## 고리 정리 층(후반 4회차, feedback_matrix ring_tidy): 무당 둘레 무기 고리 겹을 한눈에 읽히는 2~3겹으로(렌더만, 시뮬 무영향),
+##   해원 넋 오름 테 색(청록 → 따뜻한 한지), 붓 이름표 피하기 상자(몸 상자+16). 기본 켬. 명령줄 --ring-tidy=0 이면 끈다(끄면 3회차 그림).
+##   다른 분할은 bool(Juice.get(&"ring_tidy")) 로 읽는다.
+var ring_tidy: bool = true
 ## 히트스톱 전역 상한(design/19 §5.0 J 표 아래): 초당 2회, 1초 합 120ms. 티어 3 이상(빙의·합일·보스 J4·큰 고리 J3)은 늘 통과하지만 합에는 든다.
 var _hs_per_sec: int = 2
 var _hs_ms_per_sec: int = 120
@@ -182,6 +192,14 @@ func _ready() -> void:
 	_noise.fractal_type = FastNoiseLite.FRACTAL_NONE   # 기본 FBM 은 출력이 ±0.6 에 머물러 trauma 항이 문턱을 못 넘는다(리뷰 vfx#1)
 	_load_params()
 	Data.reloaded.connect(_load_params)
+	# DebugTools 보다 먼저 뜨는 autoload 라 명령줄을 직접 읽는다(--fx-big=0)
+	for ua: String in OS.get_cmdline_user_args():
+		if ua.begins_with("--fx-big="):
+			fx_big = ua.get_slice("=", 1) != "0"
+		elif ua.begins_with("--kill-react="):
+			kill_react = ua.get_slice("=", 1) != "0"
+		elif ua.begins_with("--ring-tidy="):
+			ring_tidy = ua.get_slice("=", 1) != "0"
 	lt_x.resize(LIGHT_CAP)
 	lt_y.resize(LIGHT_CAP)
 	lt_r.resize(LIGHT_CAP)

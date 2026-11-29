@@ -31,6 +31,13 @@ const SHEET_WIN: int = 15
 const SHEET_WIN_CAP: int = 6
 var _win_t0: int = -1000
 var _win_n: int = 0
+# '크게' 층(Juice.fx_big, feedback_matrix big_fx.sheet): 성능 여유로 창 상한 6→10, 무리 해원 시트 3→6. HW_NEAR_PX·몸 상자 규칙은 그대로.
+#   퇴치 파열 반전값(Rng.int_s(&"fx"))은 1회차 예산(_win_n_rng·_kill_sheets_rng)으로만 뽑는다 — fx 난수 호출 수·순서가 켜고 끔과 무관
+#   (fx 흐름은 시련 연출 고르기 등과도 같이 쓴다). 늘어난 시트의 반전은 적 핸들 해시(KillFx._h).
+var _sheet_win_cap_big: int = 10
+var _hw_crowd_cap_big: int = 6
+var _win_n_rng: int = 0
+var _kill_sheets_rng: int = 0
 var stat_sheet_skipped: int = 0
 # 해원 빛기둥 층(design/18 §1.5 — '백은 해원 한 뜻만'): 가산 #f2ece0 시트가 어두운 바닥 위에서 #ffffff 로 타 흰 귀신·흰 무구와
 #   같은 층에 섞였다. 순백(세기 1.0)은 정예 이상·런 처음 HW_FULL_FIRST 해원에만. 나머지는 가산·풀 길이·광원 1.0 그대로, 세기만
@@ -51,8 +58,16 @@ var stat_hw_soft: int = 0
 var stat_hw_norm: int = 0
 var stat_hw_near: int = 0
 var stat_hw_cut: int = 0
-# 흰 무구 스파크: 한지 P 층(≤0.72) — 에셋 그대로, 색만 낮춘다
-const SPARK_WHITE_MOD: Color = Color(0.82, 0.80, 0.76, 1.0)
+# 흰 무구 스파크: 에셋 그대로, 색만 낮춘다 — #fffdf6 심 × 이 값 ≈ 한지 #e9dcc0(순백 아님, 후반 검토 11-27: 0.82 는 바닥에 묻혔다)
+const SPARK_WHITE_MOD: Color = Color(0.914, 0.870, 0.780, 1.0)
+const SPARK_WHITE_MOD_BODY: Color = Color(0.82, 0.80, 0.76, 1.0)   # 무당 몸 상자(+8px) 위 스파크: 예전 톤(몸 위 연한 덩어리 방지)
+# 피격 표지(KillFx.hit_mark): 스파크 예산에 깎인 타격에 5px 십자 2틱. 틱당 스파크+표지 MARK_TICK_CAP, 같은 적 MARK_IV 틱 간격.
+#   _spark_last·_spark_n 은 건드리지 않는다(스파크 쪽 Rng.int_s(&"fx") 호출 위치·횟수 그대로).
+const MARK_TICK_CAP: int = 12
+const MARK_IV: int = 6
+var _mark_last: PackedInt32Array = PackedInt32Array()
+var _mark_tick: int = -1
+var _mark_n: int = 0
 # 숫자 군중 모드 이력(design/18 §3): 켜기 = 잡귀 ≥40 또는 숫자 ≥24 가 0.5초, 끄기 = 잡귀 <30 이고 숫자 <14 가 1초
 const NC_ON_CROWD: int = 40
 const NC_ON_NUMS: int = 24
@@ -152,12 +167,16 @@ func _ready() -> void:
 	_spark_iv_ticks = int(roundf(Data.num("combat_core", "feel.spark.per_enemy_ms", 100) * 0.06))
 	_spark_last.resize(EnemyManager.CAPACITY)
 	_spark_last.fill(-100000)
+	_mark_last.resize(EnemyManager.CAPACITY)
+	_mark_last.fill(-100000)
 	_pend_t.resize(PEND_CAP)
 	_pend_t.fill(-1)
 	_pend_x.resize(PEND_CAP)
 	_pend_y.resize(PEND_CAP)
 	_pend_f.resize(PEND_CAP)
 	_pend_h.resize(PEND_CAP)
+	_sheet_win_cap_big = int(Data.num("feedback_matrix", "big_fx.sheet.sheet_win_cap", 10))
+	_hw_crowd_cap_big = int(Data.num("feedback_matrix", "big_fx.sheet.hw_crowd_cap", 6))
 	var ts: Variant = Data.get_value("combat_core", "feel.toechi_seq_ticks", [2, 4, 3])
 	if ts is Array and ts.size() >= 2:
 		_burst_delay = int(ts[0]) + int(ts[1])
@@ -405,7 +424,13 @@ func _on_hit(h: int, _sp: StringName, pos: Vector2, dmg: float, color: int, crit
 			var spos: Vector2 = pos + Vector2(0, -roundf(bh * 0.5)) + face
 			if color == K.DmgColor.WHITE and _spark_white_ok:
 				# 흰 무구 스파크는 한지 톤(P ≤0.72) — 순백은 해원 빛기둥 몫(design/18 §1.1)
-				vfx.play_ex(_spark_white_fx, spos, Rng.int_s(&"fx", 0, 3), -1, SPARK_WHITE_MOD)
+				var smod: Color = SPARK_WHITE_MOD
+				var spl: Player = Game.player as Player
+				if spl != null:
+					var srel: Vector2 = spos - spl.render_pos
+					if absf(srel.x) < 22.0 and srel.y > -48.0 and srel.y < 12.0:
+						smod = SPARK_WHITE_MOD_BODY
+				vfx.play_ex(_spark_white_fx, spos, Rng.int_s(&"fx", 0, 3), -1, smod)
 			else:
 				vfx.play_flip(_spark_fx, spos, Rng.int_s(&"fx", 0, 3))
 			# 치명: 타격 지점에 결단 베기 1f scale 2(design/19 §5.2 I) — 전역 0.15초 간격(군중 상시 번쩍임 방지)
@@ -413,6 +438,16 @@ func _on_hit(h: int, _sp: StringName, pos: Vector2, dmg: float, color: int, crit
 				_crit_cut_last = now
 				stat_crit_cut += 1
 				vfx.play(&"vfx_gyeoldanta_cut", spos, 0.0, 2.0, {"flip": (slot & 3), "life": 2.0 / 60.0, "snap": false})
+		elif kfx != null and slot < _mark_last.size() and now - _mark_last[slot] >= MARK_IV:
+			# 스파크 예산에 깎인 타격: 피격 표지(아틀라스 도장 1개, 난수 없음). 이번 틱 스파크+표지 < 12
+			if now != _mark_tick:
+				_mark_tick = now
+				_mark_n = 0
+			if _spark_n + _mark_n < MARK_TICK_CAP:
+				_mark_n += 1
+				_mark_last[slot] = now
+				var face2: Vector2 = -K.dir8(away) * 3.0
+				kfx.hit_mark(pos + Vector2(0, -roundf(bh * 0.5)) + face2, color == K.DmgColor.WHITE, crit)
 
 
 func _on_killed(_h: int, _sp: StringName, pos: Vector2, kind: StringName, cause: StringName, tier: StringName) -> void:
@@ -428,18 +463,27 @@ func _on_killed(_h: int, _sp: StringName, pos: Vector2, kind: StringName, cause:
 		_kill_tick = Game.game_tick
 		_kill_n = 0
 		_kill_sheets = 0
+		_kill_sheets_rng = 0
 		_kill_lights = 0
 	_kill_n += 1
 	if Game.game_tick - _win_t0 >= SHEET_WIN:
 		_win_t0 = Game.game_tick
 		_win_n = 0
+		_win_n_rng = 0
 		_hw_win_n = 0
-	var sheet_ok: bool = (_kill_sheets < KILL_SHEET_CAP and (_win_n < SHEET_WIN_CAP or _ab_off)) or elite
+	var big_on: bool = Juice.fx_big
+	var win_cap: int = _sheet_win_cap_big if big_on else SHEET_WIN_CAP
+	var sheet_ok: bool = (_kill_sheets < KILL_SHEET_CAP and (_win_n < win_cap or _ab_off)) or elite
 	if sheet_ok:
 		_kill_sheets += 1
 		_win_n += 1
 	else:
 		stat_sheet_skipped += 1
+	# 1회차 예산 그대로의 판정(fx 난수 호출 자리 고정용)
+	var sheet_rng: bool = (_kill_sheets_rng < KILL_SHEET_CAP and (_win_n_rng < SHEET_WIN_CAP or _ab_off)) or elite
+	if sheet_rng:
+		_kill_sheets_rng += 1
+		_win_n_rng += 1
 	if kind == K.KIND_HAEWON:
 		# 빛기둥 층 결정(design/18 §1.5). 창 예산(sheet_ok)·퇴치 파열 순서는 그대로 — 해원만 세기·블렌드·상한을 고른다.
 		_hw_total += 1
@@ -452,8 +496,8 @@ func _on_killed(_h: int, _sp: StringName, pos: Vector2, kind: StringName, cause:
 			var fp0: Vector2 = pl.render_pos
 			var col_r: Rect2 = Rect2(pos.x - 8.0, pos.y - 48.0, 16.0, 56.0)
 			near_pl = col_r.intersects(Rect2(fp0.x - 16.0, fp0.y - 40.0, 32.0, 44.0)) or (not elite and pos.distance_squared_to(fp0) < HW_NEAR_PX * HW_NEAR_PX)
+		var crowd40: bool = atmo != null and atmo.crowd_n >= HW_CROWD_N and not _ab_off
 		if vfx != null and sheet_ok:
-			var crowd40: bool = atmo != null and atmo.crowd_n >= HW_CROWD_N and not _ab_off
 			if near_pl:
 				light = 0.6                               # 무당 곁: 시트 없이 재·광원만(무당 몸을 흰 기둥이 덮지 않게)
 				ash = 3
@@ -468,7 +512,7 @@ func _on_killed(_h: int, _sp: StringName, pos: Vector2, kind: StringName, cause:
 				_hw_win_n += 1
 				stat_hw_soft += 1
 				vfx.play_ex(&"vfx_haewon_rise", pos, 0, 1, HW_SOFT)               # 가산 그대로, 포화 없이
-			elif _hw_win_n < HW_CROWD_CAP:
+			elif _hw_win_n < (_hw_crowd_cap_big if big_on else HW_CROWD_CAP):
 				_hw_win_n += 1
 				stat_hw_norm += 1
 				light = 0.5
@@ -490,6 +534,9 @@ func _on_killed(_h: int, _sp: StringName, pos: Vector2, kind: StringName, cause:
 			_agg_tick = Game.game_tick
 		if atmo != null:
 			atmo.burst(pos, true, ash)
+		# 해원 처치 표지(풀림 점·한지 고리·넋 오름): 빛기둥 시트 예산(sheet_ok·near_pl·창 상한)과 관계없이 처치마다 — KillFx 자기 예산(24/16)
+		if kfx != null:
+			kfx.release(pos, elite, _h, crowd40 or Juice.number_crowd)
 	else:
 		# 퇴치 파열은 적 스프라이트의 번쩍(hj 2 → jk 4틱) 뒤 틱 6에(GAME_FEEL 4.4). 4변형 반전, 회전 없음
 		# 시트 예산을 넘긴 처치도 십자·넋 빠짐은 KillFx 자기 예산(군중 4/3)으로 낸다(bit3 = 시트 없음)
@@ -498,13 +545,18 @@ func _on_killed(_h: int, _sp: StringName, pos: Vector2, kind: StringName, cause:
 		_pend_t[_pend_head] = Game.game_tick + _burst_delay
 		_pend_x[_pend_head] = pos.x
 		_pend_y[_pend_head] = pos.y
-		_pend_f[_pend_head] = (Rng.int_s(&"fx", 0, 3) if sheet_ok else 0) | (4 if big else 0) | (0 if sheet_ok else 8) | (16 if multi else 0)
+		var flip: int = Rng.int_s(&"fx", 0, 3) if sheet_rng else (int(KillFx._h(_h, 31) * 4.0) & 3)
+		_pend_f[_pend_head] = (flip if sheet_ok else 0) | (4 if big else 0) | (0 if sheet_ok else 8) | (16 if multi else 0)
 		_pend_h[_pend_head] = _h
 		_pend_head = (_pend_head + 1) % PEND_CAP
 		if atmo != null:
 			atmo.burst(pos, false, 4 if elite else (2 if sheet_ok else 1))
 		if cause == &"gyeoldan" and vfx != null:
 			vfx.play_flip(&"vfx_gyeoldanta_cut", pos + Vector2(0, -12), Rng.int_s(&"fx", 0, 3))
+	# 처치 파편(3회차 kill_react.debris — KillFx 가 Juice.kill_react 를 보고 끄면 아무것도 안 한다). 난수 없음, 처치 방향은 이 순간에 읽는다
+	if kfx != null:
+		kfx.debris(_h, _sp, pos, kind == K.KIND_HAEWON, elite or cause == &"gyeoldan",
+			Juice.number_crowd or (atmo != null and atmo.crowd_n >= HW_CROWD_N and not _ab_off))
 	# 글자 표식: 처음 몇 번 + 정예 이상(같은 틱에는 하나만 — 무리 처치 때 글자가 쌓이지 않게)
 	# 글자 표식 간격 0.5초(30틱): 시련·정예 무리 해원 때 흰 글자가 영가 행렬 위에 쌓이지 않게(리드 11-24, ui 요청)
 	if _label_tick < 0 or Game.game_tick - _label_tick >= 30:
@@ -656,7 +708,10 @@ func _stats() -> String:
 		_hw_total, stat_hw_full, stat_hw_soft, stat_hw_norm, stat_hw_near, stat_hw_cut, stat_nc_on_s]
 	s += " | kill multi_j2=%d ovl=%d crit_cut=%d" % [stat_multi_j2, stat_burst_ovl, stat_crit_cut]
 	if kfx != null:
-		s += " bursts=%d souls=%d cut=%d absorbed=%d" % [kfx.stat_bursts, kfx.stat_souls, kfx.stat_cut, kfx.stat_soul_absorbed]
+		s += " " + kfx.stats_line()
+	var wm: WeaponManager = Game.weapons as WeaponManager if is_instance_valid(Game.weapons) else null
+	if wm != null:
+		s += " | wm " + wm.moment_stats()
 	if procs != null and procs.has_method("stats_line"):
 		s += " | " + String(procs.call("stats_line"))
 	var dn: Node = Juice.damage_numbers

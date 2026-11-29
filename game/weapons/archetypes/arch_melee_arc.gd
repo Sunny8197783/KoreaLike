@@ -31,6 +31,17 @@ var _dash_from: Vector2 = Vector2.ZERO
 var _dash_to: Vector2 = Vector2.ZERO
 var _dash_tick: int = -100000
 var _spin_n: int = 0
+# 큰 호(후반 보강, 렌더 전용 기록): 한 번에 4마리 이상 베면 54틱에 한 번 바깥 3겹 호 + 검광. 예산은 WeaponManager.moment_grant.
+var _ba_tick: int = -100000
+var _ba_dir: Vector2 = Vector2.RIGHT
+var _ba_r: float = 0.0
+# 큰 찌름(크게, 2회차 — 장창·삼지창): 한 줄에 3마리 이상 꿰면 54틱에 한 번 굵은 3겹 획 + 끝 검광. 같은 틱의 다른 갈래도 함께(최대 5).
+const BT_CAP: int = 5
+var _bt_tick: int = -100000
+var _bt_n: int = 0
+var _bt_dir: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+var _bt_len: PackedFloat32Array = PackedFloat32Array([0, 0, 0, 0, 0])
+var _bt_org: Vector2 = Vector2.ZERO
 
 
 func _on_setup() -> void:
@@ -211,6 +222,11 @@ func _swing(code: int, dir: Vector2, mult: float) -> void:
 			deal(i, _dmg(), kd, kb, mult)
 		hits += 1
 	batch_feedback(hits, dir)
+	if hits >= 4 and Game.game_tick - _ba_tick >= 54 and mgr != null:
+		if (mgr as WeaponManager).moment_grant(3 if held_weight() == "heavy" else 2, 12, &"big_arc"):
+			_ba_tick = Game.game_tick
+			_ba_dir = dir
+			_ba_r = r
 	_spin_n += 1
 	_record(code, origin, dir, r, spin and (_spin_n % 2 == 0))
 	if code != C_SWING:
@@ -282,6 +298,19 @@ func _line_hit(dir: Vector2, ln: float, width: float, mult: float, mark: bool) -
 			wm.set_mark(i, 5.0 * dur_mult(), s("mark", 0.15))
 	batch_feedback(hits, dir)
 	_record(C_THRUST, origin, dir, ln, false)
+	# 큰 찌름 기록(렌더 전용 — 판정·난수 무관). 크게 층에서만 그린다.
+	if hits >= 3 and mgr != null and WeaponBase.fx_big():
+		if Game.game_tick == _bt_tick:
+			if _bt_n < BT_CAP:
+				_bt_dir[_bt_n] = dir
+				_bt_len[_bt_n] = ln
+				_bt_n += 1
+		elif Game.game_tick - _bt_tick >= 54 and (mgr as WeaponManager).moment_grant(3 if held_weight() == "heavy" else 2, 10, &"big_thrust"):
+			_bt_tick = Game.game_tick
+			_bt_org = origin
+			_bt_n = 1
+			_bt_dir[0] = dir
+			_bt_len[0] = ln
 
 
 func tick(dt: float) -> void:
@@ -403,6 +432,126 @@ func draw(ci: CanvasItem) -> void:
 				draw_ring(ci, wp2, 8.0, K.COL_HANJI)
 		if now - _dash_tick < 10:
 			_stroke(ci, _dash_to, (_dash_from - _dash_to).normalized(), _dash_from.distance_to(_dash_to), K.COL_HANJI, K.COL_HANJI_DK, 1)
+	_draw_big_arc(ci, o, now)
+
+
+## 큰 호 12틱(후반 보강): 0~1틱 r+3 3겹(먹 · jk-hi(흰 무구 한지_dk) · 한지) — spin 은 8방위 6px 한지 검광, cone 은 a±half 호만.
+## 2~3틱 r+6 1px 한지_dk. 고리·호·검광은 RingBatch(색마다 1번). 무당 몸 상자 안 선분은 버린다.
+func _draw_big_arc(ci: CanvasItem, o: Vector2, now: int) -> void:
+	var rb: RingBatch = ring_batch(ci)
+	if rb == null:
+		return
+	if fx_big():
+		_draw_big_arc_big(rb, o, now - _ba_tick)
+		_draw_big_thrust(rb, o, now - _bt_tick)
+		return
+	var age: int = now - _ba_tick
+	if age < 0 or age > 3:
+		return
+	var spin: bool = _shape() == "spin"
+	var c: Vector2 = o if spin else o + Vector2(0, -14)
+	var hole: Rect2 = body_hole()
+	var a0: float = 0.0
+	var a1: float = TAU
+	if not spin:
+		var half: float = deg_to_rad(s("angle", 90.0)) * 0.5
+		a0 = _ba_dir.angle() - half
+		a1 = _ba_dir.angle() + half
+	var rr: float = roundf(_ba_r)
+	if age <= 1:
+		var mid: Color = K.COL_JEOK_HI if is_red() else K.COL_HANJI_DK
+		rb.arc(c, rr + 4.0, a0, a1, 48, COL_RING_INK, false, hole, true)
+		rb.arc(c, rr + 3.0, a0, a1, 48, mid, false, hole)
+		rb.arc(c, rr + 2.0, a0, a1, 48, K.COL_HANJI, false, hole)
+		if spin:
+			var gl: PackedVector2Array = PackedVector2Array()
+			var cc: Vector2 = K.rndv(c)
+			for k in 8:
+				var d: Vector2 = Vector2.from_angle(TAU * float(k) / 8.0 + float(_spin_n % 2) * PI / 8.0)
+				gl.append(K.rndv(cc + d * (rr + 5.0)))
+				gl.append(K.rndv(cc + d * (rr + 11.0)))
+			rb.lines(RingBatch._clip(gl, hole), K.COL_HANJI)
+	else:
+		rb.arc(c, rr + 6.0, a0, a1, 48, K.COL_HANJI_DK, false, hole)
+
+
+## 큰 호(크게, 2회차) 6틱: 0~1틱 반경 r+4 에 5px 호(먹 5 · jk-hi 3(흰 무구 한지_dk) · 한지 1 심) →
+## 1~4틱 r+8 한지 1px(바깥 먹) → 검광 8방위(cone 은 호 안쪽 방위만) 10px: 1~2틱 2px(먹 4 받침), 3틱 1px. RingBatch, 몸 상자 구멍.
+func _draw_big_arc_big(rb: RingBatch, o: Vector2, age: int) -> void:
+	if age < 0 or age > 4:
+		return
+	var spin: bool = _shape() == "spin"
+	var c: Vector2 = K.rndv(o if spin else o + Vector2(0, -14))
+	var hole: Rect2 = body_hole()
+	var a0: float = 0.0
+	var a1: float = TAU
+	if not spin:
+		var half: float = deg_to_rad(s("angle", 90.0)) * 0.5
+		a0 = _ba_dir.angle() - half
+		a1 = _ba_dir.angle() + half
+	var rr: float = roundf(_ba_r)
+	var seg: int = 64 if spin else 40
+	if age <= 1:
+		var mid: Color = K.COL_JEOK_HI if is_red() else K.COL_HANJI_DK
+		rb.ink_lines(RingBatch.arc_pts(c, rr + 4.0, a0, a1, seg), 5, hole, 0.0)
+		rb.arc(c, rr + 4.0, a0, a1, seg, mid, false, hole, false, 3.0)
+		rb.top_lines(RingBatch.arc_pts(c, rr + 4.0, a0, a1, seg), K.COL_HANJI, hole)   # 한지 심은 윗겹(색 칸 순서와 무관하게 위)
+	if age >= 1 and (not ring_tidy() or rt_num("arc_outer", 0.0) > 0.0):   # 고리 정리(4회차): r+8 1px 겹은 뺀다(같은 무구 2겹)
+		rb.arc(c, rr + 8.0, a0, a1, seg, K.COL_HANJI, true, hole)
+	if age >= 1 and age <= 3:
+		var gl: PackedVector2Array = PackedVector2Array()
+		var rot: float = float(_spin_n % 2) * PI / 8.0
+		for k in 8:
+			var ang: float = TAU * float(k) / 8.0 + rot
+			if not spin:
+				ang = _ba_dir.angle() + PI / 4.0 * (float(k) - 3.5) * 0.5
+				if ang < a0 - 0.01 or ang > a1 + 0.01:
+					continue
+			var d: Vector2 = Vector2.from_angle(ang)
+			gl.append(K.rndv(c + d * (rr + 10.0)))
+			gl.append(K.rndv(c + d * (rr + 20.0)))
+		if age <= 2:
+			rb.ink_lines(gl, 4, hole)
+			rb.lines(gl, K.COL_HANJI, 2.0, hole)
+		else:
+			rb.lines(RingBatch.half(gl), K.COL_HANJI, 1.0, hole)
+
+
+## 큰 찌름(크게, 2회차) 5틱: 0~2틱 손(몸 −14)에서 끝+4 까지 5px 획(먹 5 · 무구색 3 · 한지 1 심) → 1~4틱 끝에 8방위 검광(가로세로 10px, 대각 6px; 1~3틱 2px).
+func _draw_big_thrust(rb: RingBatch, o: Vector2, age: int) -> void:
+	if age < 0 or age > 4 or _bt_n <= 0:
+		return
+	var hole: Rect2 = body_hole()
+	var org: Vector2 = K.rndv(_bt_org - player_pos() + o) + Vector2(0, -14)
+	var mid: Color = K.COL_JEOK_HI if is_red() else K.COL_HANJI_DK
+	var body: PackedVector2Array = PackedVector2Array()
+	var star: PackedVector2Array = PackedVector2Array()
+	for k in _bt_n:
+		var d: Vector2 = _bt_dir[k].normalized()
+		var tip: Vector2 = K.rndv(org + d * (_bt_len[k] + 4.0))
+		# 시작점은 무당 몸 상자(먹 굵기만큼 넓힘) 밖으로 — 선분 하나라 끝점이 상자 안이면 통째로 잘렸다
+		var hg: Rect2 = hole.grow(4.0)
+		var s0: float = 10.0
+		while s0 < _bt_len[k] and hg.has_point(org + d * s0):
+			s0 += 2.0
+		body.append(K.rndv(org + d * s0))
+		body.append(tip)
+		for m in 8:
+			var sd: Vector2 = Vector2.from_angle(d.angle() + PI / 4.0 * float(m))
+			var l2: float = 10.0 if m % 2 == 0 else 6.0
+			star.append(K.rndv(tip + sd * 3.0))
+			star.append(K.rndv(tip + sd * (3.0 + l2)))
+	if age <= 2:
+		var bh: PackedVector2Array = RingBatch.half(body)    # 홀수 굵기(5·3·1)는 반 픽셀 옮겨 화소 줄에 맞춘다
+		rb.ink_lines(bh, 5, hole, 1.0)
+		rb.lines(bh, mid, 3.0, hole)
+		rb.top_lines(bh, K.COL_HANJI, hole)
+	if age >= 1:
+		if age <= 3:
+			rb.ink_lines(star, 4, hole)
+			rb.lines(star, K.COL_HANJI, 2.0, hole)
+		else:
+			rb.lines(RingBatch.half(star), K.COL_HANJI, 1.0, hole)
 
 
 func _draw_swing(ci: CanvasItem, body: Vector2, d: Vector2, r: float, age: float, flip: bool, back: bool) -> void:
@@ -427,21 +576,35 @@ func _draw_swing(ci: CanvasItem, body: Vector2, d: Vector2, r: float, age: float
 		var half2: float = deg_to_rad(s("angle", 90.0)) * 0.5
 		var a2: float = d.angle()
 		if age < 0.034:
-			ci.draw_arc(K.rndv(body), roundf(r) + 1.5, a2 - half2, a2 + half2, 24, COL_RING_INK, 1.0)
-			ci.draw_arc(K.rndv(body), roundf(r) + 0.5, a2 - half2, a2 + half2, 24, K.COL_HANJI, 2.0)   # ② 첫 프레임 군중도 2px
+			var rb0: RingBatch = ring_batch(ci)
+			if rb0 != null:
+				rb0.arc(body, roundf(r), a2 - half2, a2 + half2, 24, K.COL_HANJI, true, Rect2(), false, 2.0)   # ② 첫 프레임 군중도 2px
+			else:
+				ci.draw_arc(K.rndv(body), roundf(r) + 1.5, a2 - half2, a2 + half2, 24, COL_RING_INK, 1.0)
+				ci.draw_arc(K.rndv(body), roundf(r) + 0.5, a2 - half2, a2 + half2, 24, K.COL_HANJI, 2.0)
 		else:
 			_judge_arc(ci, body, r, a2 - half2, a2 + half2, 24)
 
 
-## 판정 호 2px: 먹 받침(바깥 1px) → jk-hi(바깥) → 한지(안). 군중이면 먹 받침만 뺀다(2색 2px 는 그대로).
+## 판정 호 2px: 먹 받침(바깥 1px) → jk-hi(바깥, 흰 무구는 한지) → 한지(안). 먹 받침은 늘 — 군중이면 안쪽 먹(rr−2)도 더한다
+## (후반 무리 속에서 2색 호가 잡귀 테와 섞였다). 묶음 경로(RingBatch)면 색마다 1번에 그린다.
 func _judge_arc(ci: CanvasItem, c: Vector2, r: float, a0: float, a1: float, seg: int) -> void:
 	var cc: Vector2 = K.rndv(c)
 	var rr: float = roundf(r)
-	# 군중: 먹 받침만 뺀다(2색 호는 남김 — 가는 1px 한지로 줄이면 후반 무리 속에서 내 공격이 사라졌다, 검토 11-26)
-	if not fx_crowd():
-		ci.draw_arc(cc, rr + 1.0, a0, a1, seg, COL_RING_INK, 1.0)
-	ci.draw_arc(cc, rr, a0, a1, seg, K.COL_JEOK_HI if is_red() else K.COL_HANJI_DK, 1.0)
+	var outer: Color = K.COL_JEOK_HI if is_red() else K.COL_HANJI
+	var crowd: bool = fx_crowd()
+	var rb: RingBatch = ring_batch(ci)
+	if rb != null:
+		rb.arc(cc, rr, a0, a1, seg, outer, true)
+		rb.arc(cc, rr - 1.0, a0, a1, seg, K.COL_HANJI)
+		if crowd:
+			rb.arc(cc, rr - 2.0, a0, a1, seg, COL_RING_INK, false, Rect2(), true)
+		return
+	ci.draw_arc(cc, rr + 1.0, a0, a1, seg, COL_RING_INK, 1.0)
+	ci.draw_arc(cc, rr, a0, a1, seg, outer, 1.0)
 	ci.draw_arc(cc, rr - 1.0, a0, a1, seg, K.COL_HANJI, 1.0)
+	if crowd:
+		ci.draw_arc(cc, rr - 2.0, a0, a1, seg, COL_RING_INK, 1.0)
 
 
 func _draw_thrust(ci: CanvasItem, org: Vector2, d: Vector2, ln: float, age: float) -> void:

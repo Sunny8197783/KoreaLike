@@ -34,6 +34,8 @@ var _light: int = -1
 var _light_full: bool = false
 var _jusa_t0: int = -1000
 var _jusa_n: int = 0
+var _ring_until: float = -10.0                            # 마지막 고리가 끝나는 연출 시각 — 빈 프레임은 다시 그리지 않는다
+var _drew_last: bool = false
 var stat_procs: Dictionary = {}
 
 
@@ -96,6 +98,7 @@ func _ring(pos: Vector2, r: float, col: int) -> void:
 	_r_t[_r_head] = Game.anim_time()
 	_r_col[_r_head] = col
 	_r_head = (_r_head + 1) % RING_CAP
+	_ring_until = maxf(_ring_until, Game.anim_time() + RING_LIFE)
 
 
 func _on_killed(_h: int, _sp: StringName, pos: Vector2, kind: StringName, cause: StringName, _tier: StringName) -> void:
@@ -163,16 +166,20 @@ func _process(_dt: float) -> void:
 	elif _light >= 0:
 		Juice.light_remove(_light)
 		_light = -1
-	queue_redraw()
+	# 살아 있는 고리가 있거나 지난 프레임에 그렸을 때만(빈 프레임 다시 그리기 0)
+	if _drew_last or Game.anim_time() < _ring_until:
+		queue_redraw()
 
 
 func _draw() -> void:
 	var now: float = Game.anim_time()
 	var my_a: float = clampf(float(Juice.my_fx_alpha), 0.0, 1.0)
+	var drew: bool = false
 	for i in RING_CAP:
 		var age: float = now - _r_t[i]
 		if age < 0.0 or age >= RING_LIFE:
 			continue
+		drew = true
 		var c: Vector2 = K.rndv(_r_pos[i] + Vector2(0, -6))
 		var r: float = roundf(_r_rad[i] * (0.7 + 0.3 * minf(1.0, age / (3.0 / 60.0))))
 		var seg: int = clampi(int(r * 0.6), 16, 64)
@@ -182,6 +189,7 @@ func _draw() -> void:
 			draw_arc(c, r - 0.5, 0.0, TAU, seg, COL_HANJI, 1.0, false)
 		else:
 			draw_arc(c, r + 2.0, 0.0, TAU, seg, Color(COL_HANJI, 0.45 * my_a), 1.0, false)
+	_drew_last = drew
 
 
 func stats_line() -> String:
