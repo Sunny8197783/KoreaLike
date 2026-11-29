@@ -575,7 +575,7 @@ func _guide_steps(delta: float) -> void:
 	if _step_move == 0 and t >= 1.0 and not _seen.has("move"):
 		_step_move = 1
 		_move_from = p.global_position
-		_hint("move", UiCopy.HINT["move"], 6.0, 3)
+		_hint("move", TouchUi.pick(UiCopy.HINT["move"], "화면을 누른 채 끌어 걸으며 귀신을 피해요"), 6.0, 3)
 	elif _step_move == 1:
 		_move_t += delta
 		if p.global_position.distance_to(_move_from) >= 2.0 * K.UNIT_PX or _move_t > 8.0:

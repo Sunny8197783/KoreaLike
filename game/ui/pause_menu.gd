@@ -264,4 +264,4 @@ func _draw() -> void:
 			UiKit.text(self, _f_body, UiKit.SZ_BODY, Vector2(gp.position.x + 14, y), ln, Color(UiKit.TXT_ON_DARK, a))
 			y += 15.0
 		y += 6.0
-	UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(cx, h - 12), "↑↓ 고르기   Enter 확인   Esc 이어가기", Color(UiKit.HANJI_3, a), 1)
+	UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(cx, h - 12), TouchUi.pick("↑↓ 고르기   Enter 확인   Esc 이어가기", "탭해서 고르기"), Color(UiKit.HANJI_3, a), 1)

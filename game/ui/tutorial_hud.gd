@@ -239,7 +239,7 @@ func _on_card(step_id: StringName, card: Dictionary) -> void:
 		return
 	_card_step = step_id
 	_card_pages = pages
-	_card_confirm = String(card.get("confirm", "Enter / A 다음"))
+	_card_confirm = TouchUi.pick(String(card.get("confirm", "Enter / A 다음")), "탭하면 다음")
 	_card_lines.clear()
 	_card_tex.clear()
 	_card_scale.clear()
@@ -737,7 +737,7 @@ func _draw_end(ci: Control, cx: float, w: float, h: float) -> void:
 		UiKit.text(ci, _f_bold, UiKit.SZ_BODY, Vector2(r.get_center().x + (4.0 if foc else 0.0), r.position.y + 15.0), END_BTNS[i], UiKit.HWANG_HI if foc else UiKit.HANJI, 1)
 		if foc:
 			UiKit.draw_diamond(ci, Vector2(r.position.x + 8, r.position.y + 11), 2.0, UiKit.JEOK)
-	UiKit.text(ci, _f_small, UiKit.SZ_SMALL, Vector2(cx, p.end.y - 12.0), "더 알고 싶으면 쉼 메뉴(Esc) → 굿 안내서", UiKit.HANJI_5, 1, false)
+	UiKit.text(ci, _f_small, UiKit.SZ_SMALL, Vector2(cx, p.end.y - 12.0), TouchUi.pick("더 알고 싶으면 쉼 메뉴(Esc) → 굿 안내서", "더 알고 싶으면 쉼 메뉴(‖) → 굿 안내서"), UiKit.HANJI_5, 1, false)
 
 
 ## ◆/○ 기호를 무구 표지(마름모·고리)로 바꿔 그린다

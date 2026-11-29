@@ -498,7 +498,7 @@ func _draw() -> void:
 		var tc: Color = UiKit.HANJI_UI if (i == 0 and _primary) else (UiKit.HWANG_HI if foc else UiKit.HANJI)
 		UiKit.text(self, _f_bold, UiKit.SZ_BODY, Vector2(r2.get_center().x, r2.position.y + 15), _btn_labels[i], Color(tc, a3), 1)
 	if _t < _t_end and _t > T_BTN + 0.4:
-		UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(w - 8, h - 6), "Enter 건너뛰기", Color(UiKit.HANJI_3, 0.8), 2, false)
+		UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(w - 8, h - 6), TouchUi.pick("Enter 건너뛰기", "탭하면 건너뛰기"), Color(UiKit.HANJI_3, 0.8), 2, false)
 
 
 ## 진행 막대: 지난 부분 한지 / 남은 부분 먹, 시험 금 점·큰 귀신 주 점·신령 모두 내림 백 점·역려 주 마름모, 최고 기록 금 눈금.

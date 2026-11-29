@@ -92,10 +92,10 @@ func _build_text() -> void:
 	var minutes: int = int(roundf(boss / 60.0))
 	var src: Array = [
 		# 1 조작
-		["걷기: **WASD · 방향키** / 패드 **왼쪽 스틱 · D-패드**",
+		["걷기: **화면을 누른 채 끌기**(폰) · **WASD · 방향키** · 패드 **왼쪽 스틱**" if TouchUi.touch_mode else "걷기: **WASD · 방향키** / 패드 **왼쪽 스틱 · D-패드**",
 			"공격은 모두 저절로. 하는 일은 **어디로 걷느냐** 하나",
-			"쉼: **Esc · P** / 패드 **Start**",
-			"새 힘 고르기: **1 · 2 · 3** 또는 **← →** + **Enter** / 패드 **D-패드 + A**",
+			"쉼: 오른쪽 위 **‖** 탭 · **Esc · P** / 패드 **Start**" if TouchUi.touch_mode else "쉼: **Esc · P** / 패드 **Start**",
+			"새 힘 고르기: 카드를 **탭**" if TouchUi.touch_mode else "새 힘 고르기: **1 · 2 · 3** 또는 **← →** + **Enter** / 패드 **D-패드 + A**",
 			"전체 화면: **Alt+Enter · F11**"],
 		# 2 흐름
 		["목표: **%s까지 버티고, 마지막에 오는 역병 귀신 역려를 보낸다**" % _mmss(boss),
@@ -415,7 +415,7 @@ func _draw_footer(p: Rect2) -> void:
 			UiKit.draw_diamond(self, tr.get_center(), 3.0, UiKit.HANJI_4, false)
 	draw_rect(Rect2(p.position.x + 14, p.end.y - 22, p.size.x - 28, 1), UiKit.HANJI_3)
 	UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(p.get_center().x, p.end.y - 9),
-		"← → 쪽 넘기기 · 1~8 바로 가기 · Esc 닫기     패드: D-패드 쪽 넘기기 · B 닫기", UiKit.HANJI_5, 1, false)
+		TouchUi.pick("← → 쪽 넘기기 · 1~8 바로 가기 · Esc 닫기     패드: D-패드 쪽 넘기기 · B 닫기", "◀ ▶ 탭 쪽 넘기기 · 위 칸 탭 바로 가기 · 바깥 탭 닫기"), UiKit.HANJI_5, 1, false)
 
 
 func _anim(key: String, fps: float = 6.0) -> Texture2D:

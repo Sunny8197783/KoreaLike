@@ -369,7 +369,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _skip_rect() -> Rect2:
-	return Rect2(size.x - 100, 2, 98, 18)
+	return Rect2(size.x - 110, 0, 110, 30)     # 손가락으로도 맞게 넉넉히
 
 
 # ─── 그리기 ─────────────────────────────────────────────────────────────
@@ -435,10 +435,10 @@ func _draw_fg() -> void:
 			UiKit.draw_diamond(_fg, p, 3.0, UiKit.HWANG)
 		else:
 			_fg.draw_rect(Rect2(p - Vector2(1, 1), Vector2(2, 2)), UiKit.HANJI_3 if i < _idx else UiKit.HANJI_5)
-	UiKit.text(_fg, _f_small, UiKit.SZ_SMALL, Vector2(w - 8, 344), "Enter 다음   ← 이전", UiKit.HANJI_3, 2)
+	UiKit.text(_fg, _f_small, UiKit.SZ_SMALL, Vector2(w - 8, 344), TouchUi.pick("Enter 다음   ← 이전", "탭하면 다음"), UiKit.HANJI_3, 2)
 	UiKit.text(_fg, _f_small, UiKit.SZ_SMALL, Vector2(8, 344), "%d / %d" % [_idx + 1, n], UiKit.HANJI_4)
 	# 건너뛰기(항상)
-	UiKit.text(_fg, _f_small, UiKit.SZ_SMALL, Vector2(w - 8, 14), "건너뛰기 Esc ▶▶", UiKit.HANJI_2, 2)
+	UiKit.text(_fg, _f_small, UiKit.SZ_SMALL, Vector2(w - 8, 14), TouchUi.pick("건너뛰기 Esc ▶▶", "건너뛰기 ▶▶"), UiKit.HANJI_2, 2)
 
 
 func _draw_card_fx(id: String, cx: float) -> void:

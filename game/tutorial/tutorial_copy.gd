@@ -6,6 +6,20 @@ extends RefCounted
 
 const L4: String = "막히면 Esc → 이 단계 건너뛰기"
 
+## 폰(터치)일 때 키보드 안내를 터치 안내로 바꾼다(autoload/touch_ui.gd).
+const TOUCH_SWAP: Dictionary = {
+	"막히면 Esc → 이 단계 건너뛰기": "막히면 오른쪽 위 ‖ → 이 단계 건너뛰기",
+	"WASD·방향키 / 왼쪽 스틱 — 하는 일은 걷기 하나뿐입니다": "화면을 누른 채 끌면 걷습니다 — 하는 일은 걷기 하나뿐입니다",
+	"키를 누르고 있으면 무당이 걷습니다": "화면을 누른 채 손가락을 끌면 무당이 걷습니다",
+	"Enter / A 로 넘깁니다": "화면을 탭해 넘깁니다",
+	"Enter / A 다음": "탭하면 다음",
+}
+
+
+static func touchify(s: String) -> String:
+	return String(TOUCH_SWAP.get(s, s)) if TouchUi.touch_mode else s
+
+
 const STEPS: Dictionary = {
 	&"move": {
 		"goal": "걸어 보세요",

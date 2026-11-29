@@ -200,4 +200,4 @@ func _draw() -> void:
 			yy += 11
 	if _list.size() > ROWS:
 		UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(x0 + 150, p.end.y - 10), "%d–%d / %d" % [_scroll + 1, mini(_scroll + ROWS, _list.size()), _list.size()], UiKit.HANJI_5, 1, false)
-	UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(cx, h - 14), "↑↓ 넘기기   Esc 닫기", UiKit.HANJI_3, 1)
+	UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(cx, h - 14), TouchUi.pick("↑↓ 넘기기   Esc 닫기", "탭하면 닫기"), UiKit.HANJI_3, 1)

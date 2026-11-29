@@ -359,6 +359,13 @@ func _gui_input(event: InputEvent) -> void:
 				_sel = i
 		if click and _start_rect().has_point(mp):
 			_start()
+		elif click and TouchUi.touch_mode and _back_rect().has_point(mp):
+			_set_mode(MODE_MENU)
+
+
+## 폰: 무당 고르기에서 Esc 대신 누르는 '뒤로'
+func _back_rect() -> Rect2:
+	return Rect2(8, size.y - 40, 64, 22)
 
 
 func _start_rect() -> Rect2:
@@ -434,7 +441,7 @@ func _draw_menu(cx: float, h: float) -> void:
 			draw_rect(Rect2(r.get_center().x - tw * 0.5, r.position.y + 14, tw, 1), Color(UiKit.HWANG, a))
 	UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(size.x - 6, h - 5), "v0.9", Color(UiKit.TXT_DIM_DARK, a), 2)
 	if not _overlay_open():
-		var foot: String = "↑↓ 고르기   Enter 확인   Esc 뒤로" if _mode == MODE_GUIDE else "↑↓ 고르기   Enter 확인"
+		var foot: String = ("↑↓ 고르기   Enter 확인   Esc 뒤로" if _mode == MODE_GUIDE else "↑↓ 고르기   Enter 확인") if not TouchUi.touch_mode else "탭해서 고르기"
 		UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(cx, h - 8), foot, Color(UiKit.HANJI_3, a), 1)
 
 
@@ -517,4 +524,8 @@ func _draw_chars(cx: float, w: float, h: float) -> void:
 	var pulse: bool = fposmod(_t, 1.0) < 0.5
 	UiKit.draw_meok_panel(self, sr, 0.95, true, UiKit.HWANG if pulse else UiKit.HWANG_DK)
 	UiKit.text(self, _f_bold, UiKit.SZ_BODY, Vector2(sr.get_center().x, sr.position.y + 15), "출정 ▶", UiKit.HWANG_HI, 1)
-	UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(cx - 60, h - 24), "← → 무당   Enter 출정   Esc 뒤로", UiKit.HANJI_3, 1)
+	if TouchUi.touch_mode:
+		var br: Rect2 = _back_rect()
+		UiKit.draw_meok_panel(self, br, 0.95, true, UiKit.HANJI_3)
+		UiKit.text(self, _f_bold, UiKit.SZ_BODY, Vector2(br.get_center().x, br.position.y + 15), "◀ 뒤로", UiKit.HANJI_2, 1)
+	UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(cx - 60, h - 24), TouchUi.pick("← → 무당   Enter 출정   Esc 뒤로", "무당을 탭해 고르고 출정"), UiKit.HANJI_3, 1)

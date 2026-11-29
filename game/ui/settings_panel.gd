@@ -149,6 +149,8 @@ func _gui_input(event: InputEvent) -> void:
 					_do_reset()
 				elif i >= UiSettings.OPTIONS.size():
 					close()
+				elif TouchUi.touch_mode and mb.position.x < rr.end.x - 76.0:
+					queue_redraw()     # 폰: 이름 쪽 탭은 고르기만(◀ ▶ 쪽을 탭해 바꾼다)
 				else:
 					_step(-1 if mb.position.x < rr.end.x - 46.0 else 1)
 				accept_event()
@@ -192,8 +194,8 @@ func _draw() -> void:
 		var vw: float = _f_bold.get_string_size(v, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BODY).x
 		var vx: float = rr.end.x - 30.0
 		draw_string(_f_bold, Vector2(roundf(vx - vw * 0.5), rr.position.y + 12.0), v, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BODY, UiKit.JEOK_DK if foc else ink)
-		if foc:
+		if foc or TouchUi.touch_mode:
 			draw_string(_f_small, Vector2(vx - 30.0, rr.position.y + 12.0), "◀", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_SMALL, UiKit.JEOK_DK)
 			draw_string(_f_small, Vector2(vx + 22.0, rr.position.y + 12.0), "▶", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_SMALL, UiKit.JEOK_DK)
-	var hint: String = "↑↓ 항목   ←→ 바꾸기   Esc 닫기"
+	var hint: String = TouchUi.pick("↑↓ 항목   ←→ 바꾸기   Esc 닫기", "◀ ▶ 를 탭해 바꾸기")
 	UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(p.get_center().x, p.end.y + 14.0), hint, UiKit.HANJI_2, 1)

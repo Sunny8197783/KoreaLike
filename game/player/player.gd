@@ -374,6 +374,8 @@ func _process(_delta: float) -> void:
 		move_input = _bot.input(self)
 	else:
 		var v: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
+		if TouchUi.stick != Vector2.ZERO:   # 폰: 화면 조이스틱(autoload/touch_ui.gd)
+			v = TouchUi.stick
 		var l: float = v.length()
 		if l > _outer_dz:
 			v = v / l

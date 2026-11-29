@@ -228,7 +228,7 @@ func _start_step(i: int) -> void:
 		run.jeomji_gate = false
 		_gate_reopen_at = _t0 + GATE_HOLD_S
 	var d: Dictionary = Copy.STEPS[step_id]
-	_lines(String(d.get("goal", "")), String(d.get("sub", "")))
+	_lines(String(d.get("goal", "")), Copy.touchify(String(d.get("sub", ""))))
 	print("[tutorial] step=%s start t=%.1f" % [step_id, _t0])
 	_shot(1.0, "a_goal")
 	call("_enter_" + String(step_id))
@@ -499,7 +499,7 @@ func _tick_help() -> void:
 			continue
 		_help = lv
 		_help_max = maxi(_help_max, lv)
-		var text: String = Copy.L4 if lv == 4 else String((Copy.STEPS[step_id].get("help", {}) as Dictionary).get(lv, ""))
+		var text: String = Copy.touchify(Copy.L4 if lv == 4 else String((Copy.STEPS[step_id].get("help", {}) as Dictionary).get(lv, "")))
 		print("[tutorial] step=%s help=%d t=%.1f" % [step_id, lv, Game.time_sec()])
 		Events.tutorial_help.emit(step_id, lv, _fmt(text))
 		_shot(1.5, "help%d" % lv)

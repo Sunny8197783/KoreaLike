@@ -145,7 +145,7 @@ func open(cards: Array[Dictionary], deity: StringName, face: StringName, complet
 			_s_sub = "절반 성공 — %d장 중 하나를 고르세요" % _n
 	_opens += 1
 	_s_keep = "받은 힘은 이번 판 끝까지 간다" if _opens == 1 else ""
-	_s_hint = "1~%d 바로 고르기   ·   ← → 옮기고 Enter" % _n
+	_s_hint = TouchUi.pick("1~%d 바로 고르기   ·   ← → 옮기고 Enter" % _n, "고를 것을 탭하세요")
 	_open = true
 	_t = 0.0
 	_lock = LOCK_S

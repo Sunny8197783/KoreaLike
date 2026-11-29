@@ -501,6 +501,8 @@ func _gui_input(event: InputEvent) -> void:
 				_focus = i
 				_dirty = true
 	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		if _t < 0.45:
+			return     # 걷던 손가락이 열리자마자 카드를 누르지 않게(폰)
 		var mp2: Vector2 = (event as InputEventMouseButton).position
 		for i in _choices.size():
 			if _card_rect(i).has_point(mp2):
@@ -532,7 +534,7 @@ func _draw() -> void:
 		_draw_card(i, fade_out)
 	# 아래 조작 안내
 	var lock: bool = _lock_left > 0.0 or _need_release
-	var hint: String = "1 · 2 · 3  고르기     ← →  옮기기     Enter  받기"
+	var hint: String = TouchUi.pick("1 · 2 · 3  고르기     ← →  옮기기     Enter  받기", "받을 것을 탭하세요")
 	var by: float = _card_rect(0).end.y
 	# 첫 점지 안내(카드 아래, 카드와 겹치지 않게): 붉은 = 베어 처치 / 흰 = 풀어 줌
 	if _first_note:
