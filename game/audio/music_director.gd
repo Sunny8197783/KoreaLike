@@ -47,6 +47,13 @@ const PLL_GAIN: float = 0.6           # 오차 1s 당 속도 보정(1/s)
 const PLL_MAX: float = 0.008
 const ERR_TAU: float = 0.3
 const HARD_RESYNC_S: float = 0.25
+## 웹(스레드 없는 빌드): 7스템 OGG seek 한 번이 메인 스레드 25~35ms(프레임 끊김). 믹스가 덩어리로 돌아 오차 측정도 출렁인다
+## → seek 문턱을 높이고 간격을 둔다(작은 어긋남은 재생 속도 PLL 이 끌어온다).
+const WEB_RESYNC_MS: float = 150.0
+const WEB_HARD_S: float = 0.5
+const WEB_SEEK_GAP: float = 8.0
+var _web: bool = OS.has_feature("web")
+var _last_seek_t: float = -100.0
 
 enum Mode { NONE, TITLE, LOBBY, RUN, BOSS_SILENCE, BOSS, RESULT }
 
@@ -164,6 +171,9 @@ func _ready() -> void:
 		_pl.append(p)
 	_pause_pl = AudioStreamPlayer.new()
 	_pause_pl.bus = &"Music"
+	if _web:
+		# 웹: 긴 베드 스템을 '샘플'로 틀면 처음 한 번 파일 전체를 메인 스레드에서 풀어 100ms+ 멈춘다 → 스트림(믹서)으로
+		_pause_pl.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	add_child(_pause_pl)
 	_load_index()
 	Events.geori_changed.connect(_on_geori_changed)
@@ -334,7 +344,10 @@ func _start(tier_id: String, synced: bool, fade_in: float, xfade: float) -> void
 		from = fposmod(_expected_beats() * _spb[n], _loop_len[n]) + _lead() * _pbase[n]
 	p.pitch_scale = _pbase[n] * (Beat.heung_mult if _hfollow[n] == 1 else 1.0)
 	if not Audio.silent:
+		var u0: int = Time.get_ticks_usec() if DebugTools.perf_on else 0
 		p.play(from)
+		if DebugTools.perf_on:
+			DebugTools.perf_add(&"m_start", Time.get_ticks_usec() - u0)
 	_cur = n
 	_err_ema = 0.0
 	_resync_pending = false
@@ -914,7 +927,7 @@ func _sync_check(now: float, dt: float) -> void:
 			_lead_adj = clampf(_lead_adj - err * 0.5, -0.04, 0.04)
 		# 시작·재개 직후 한 번: 프레임 지터로 생긴 18ms 이상 어긋남은 PLL(±0.8%, 수 초) 대신 즉시 맞춘다.
 		# 이 시점은 새 슬롯이 아직 페이드인 중이라 seek 가 들리지 않는다.
-		if _snap_left > 0 and ae >= 0.018 and ae <= HARD_RESYNC_S:
+		if _snap_left > 0 and ae >= 0.018 and ae <= HARD_RESYNC_S and not _web:
 			_snap_left -= 1
 			_seek(p, expect, L, base, now)
 			st_resyncs += 1
@@ -928,13 +941,13 @@ func _sync_check(now: float, dt: float) -> void:
 	w_n += 1
 	if ae > w_max:
 		w_max = ae
-	if ae > HARD_RESYNC_S:
+	if ae > (WEB_HARD_S if _web else HARD_RESYNC_S) and (not _web or now - _last_seek_t > 20.0):
 		_seek(p, expect, L, base, now)
 		st_hard += 1
 		return
 	_err_ema = lerpf(_err_ema, err, 1.0 - exp(-dt / ERR_TAU))
 	_set_pitch(p, base * (1.0 - clampf(_err_ema * PLL_GAIN, -PLL_MAX, PLL_MAX)))
-	if absf(_err_ema) * 1000.0 > RESYNC_MS:
+	if absf(_err_ema) * 1000.0 > (WEB_RESYNC_MS if _web else RESYNC_MS) and (not _web or now - _last_seek_t > WEB_SEEK_GAP):
 		_resync_pending = true
 	# 재동기 seek 은 박 경계 직후(장구 타점의 어택이 가린다). 각(마디) 단위로 기다리면 진양조는 4s 나 끌린다.
 	var gi: int = int(floor(eb))
@@ -945,7 +958,11 @@ func _sync_check(now: float, dt: float) -> void:
 
 
 func _seek(p: AudioStreamPlayer, expect: float, L: float, base: float, now: float) -> void:
+	var u0: int = Time.get_ticks_usec() if DebugTools.perf_on else 0
 	p.seek(fposmod(expect + _lead() * base, L))
+	if DebugTools.perf_on:
+		DebugTools.perf_add(&"m_seek", Time.get_ticks_usec() - u0)
+	_last_seek_t = now
 	_set_pitch(p, base)
 	_resync_pending = false
 	_calib = true

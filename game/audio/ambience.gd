@@ -34,19 +34,28 @@ var _boss: bool = false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# 웹: 루프(베드·시련·길베 등)를 '샘플'로 틀면 처음 한 번 파일 전체를 메인 스레드에서 풀고(수십 ms 멈춤),
+	# 루프가 돌 때마다 브라우저 쪽에서 오디오 버퍼 전체를 복사한다 → 스트림(엔진 믹서)으로 튼다.
+	var stream_type: bool = OS.has_feature("web")
 	for i in 2:
 		var p: AudioStreamPlayer = AudioStreamPlayer.new()
 		p.bus = &"Ambience"
 		p.volume_db = MUTE
+		if stream_type:
+			p.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 		add_child(p)
 		_bed.append(p)
 	_trial = AudioStreamPlayer.new()
 	_trial.bus = &"Ambience"
+	if stream_type:
+		_trial.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	add_child(_trial)
 	for i in NLOOP:
 		var lp: AudioStreamPlayer = AudioStreamPlayer.new()
 		lp.bus = _loop_bus[i]
 		lp.volume_db = MUTE
+		if stream_type:
+			lp.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 		add_child(lp)
 		_loops.append(lp)
 	Events.trial_start.connect(func(_s: int, _d: StringName) -> void: _trial_on = true)
@@ -130,7 +139,7 @@ func update(now: float, dt: float) -> void:
 				_bed[i].stop()
 				_bed[i].stream = null
 				_bed_id[i] = ""
-			else:
+			elif absf(_bed[i].volume_db - g) > 0.02:
 				_bed[i].volume_db = g
 	_update_trial(dt)
 	_update_loops(dt)
@@ -159,7 +168,8 @@ func _update_trial(dt: float) -> void:
 	if _trial.stream == null:
 		return
 	_trial_gain = minf(want, _trial_gain + 25.0 * dt) if want > _trial_gain else maxf(want, _trial_gain - 30.0 * dt)
-	_trial.volume_db = _trial_gain
+	if absf(_trial.volume_db - _trial_gain) > 0.02:
+		_trial.volume_db = _trial_gain
 	if _trial_gain <= MUTE + 0.5 and want <= MUTE:
 		_trial.stop()
 		_trial.stream = null
@@ -187,12 +197,15 @@ func _update_loops(dt: float) -> void:
 				p.play()
 		if p.stream == null:
 			continue
-		p.stream_paused = paused
+		# 값이 바뀔 때만 넣는다 — 웹(샘플 재생)은 세터마다 JS 를 부르고, stream_paused=false 는 소리를 처음부터 다시 튼다
+		if p.stream_paused != paused:
+			p.stream_paused = paused
 		var g: float = _loop_gain[i]
 		g = minf(want, g + 20.0 * dt) if want > g else maxf(want, g - 30.0 * dt)
 		_loop_gain[i] = g
-		p.volume_db = g
-		if i == 4:
+		if absf(p.volume_db - g) > 0.02:
+			p.volume_db = g
+		if i == 4 and absf(p.pitch_scale - _hold_pitch) > 0.001:
 			p.pitch_scale = _hold_pitch
 		if g <= MUTE + 0.5 and want <= MUTE:
 			p.stop()

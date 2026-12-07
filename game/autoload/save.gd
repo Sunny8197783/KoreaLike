@@ -562,6 +562,12 @@ func runs_done() -> int:
 	return MetaRules.runs_done(profile)
 
 
+## 연습 굿판 필수: 연습을 끝내지 않았고 실전도 한 번 안 했으면 실전 대신 연습으로 보낸다.
+## (이미 실전을 해 본 프로필은 그대로 둔다. 자동 테스트는 예외.)
+func tutorial_required() -> bool:
+	return not Game.autotest and not flag("practice_done") and runs_done() == 0
+
+
 func facility_open(key: String) -> bool:
 	return MetaRules.facility_open(profile, key)
 

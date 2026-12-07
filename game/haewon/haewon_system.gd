@@ -788,39 +788,64 @@ func _process(delta: float) -> void:
 
 func _draw_sal() -> void:
 	var t: float = Game.anim_time()
+	# 알갱이 크기(텍스처)별로 세 번 나눠 그린다 — 텍스처가 번갈아 바뀌면 묶음 그리기가 끊겨 draw call 이 알갱이 수만큼 는다
+	_sal_b0.clear()
+	_sal_b1.clear()
+	_sal_b2.clear()
 	for i in GRAIN_CAP:
-		if g_alive[i] == 0:
-			continue
-		var w: float = g_w[i]
-		var fx: Dictionary = _sal_fx[0 if w < 2.0 else (1 if w < 5.0 else 2)]
-		var regions: Array = fx["regions"]
-		if regions.is_empty():
-			continue
-		var fps: float = float(fx["fps"])
+		if g_alive[i] != 0:
+			var w: float = g_w[i]
+			if w < 2.0:
+				_sal_b0.append(i)
+			elif w < 5.0:
+				_sal_b1.append(i)
+			else:
+				_sal_b2.append(i)
+	for sz in 3:
+		_draw_sal_pass(t, sz)
+	# 원귀 회귀 모트: 먹 알갱이가 떠올라(0.3) 원귀 자리로 빨려 듦, 붉은 심 — 선·바깥 점·붉은 심을 종류별로 모아 그린다(같은 이유)
+	for pass_i in 3:
+		for k in m_n:
+			if m_delay[k] > 0.0 or m_t[k] >= 1.0:
+				continue
+			var u: float = m_t[k]
+			var rise: float = minf(u / 0.3, 1.0)
+			var fly: float = clampf((u - 0.3) / 0.7, 0.0, 1.0)
+			fly = fly * fly * fly
+			var a: Vector2 = Vector2(m_x[k], m_y[k] - 14.0 * rise)
+			var b: Vector2 = Vector2(m_tx[k], m_ty[k] - 18.0)
+			var p: Vector2 = a.lerp(b, fly).round()
+			if pass_i == 0:
+				var tail: Vector2 = a.lerp(b, maxf(0.0, fly - 0.12)).round()
+				_sal_layer.draw_line(tail, p, Color(K.COL_MEOK_2, 0.8), 1.0)
+			elif pass_i == 1:
+				_sal_layer.draw_rect(Rect2(p - Vector2(1, 1), Vector2(3, 3)), K.COL_MEOK)
+			else:
+				_sal_layer.draw_rect(Rect2(p, Vector2(1, 1)), K.COL_JEOK)
+
+
+var _sal_b0: PackedInt32Array = PackedInt32Array()   # 크기별 알갱이 번호(그리기 묶음용)
+var _sal_b1: PackedInt32Array = PackedInt32Array()
+var _sal_b2: PackedInt32Array = PackedInt32Array()
+
+
+func _draw_sal_pass(t: float, sz: int) -> void:
+	var fx: Dictionary = _sal_fx[sz]
+	var regions: Array = fx["regions"]
+	if regions.is_empty():
+		return
+	var fps: float = float(fx["fps"])
+	var pv: Vector2 = fx["pivot"]
+	var tex: Texture2D = fx["texture"]
+	for i: int in (_sal_b0 if sz == 0 else (_sal_b1 if sz == 1 else _sal_b2)):
 		var fi: int = int(floorf(t * fps + float(i) * 0.37)) % regions.size()
 		var age: float = t - g_born[i]
 		var lift: float = 0.0
 		if age < 0.2:
 			lift = -3.0 if age < 0.1 else -1.0   # 떨어져 박힘
-		var pv: Vector2 = fx["pivot"]
 		var pos: Vector2 = Vector2(roundf(g_x[i] - pv.x), roundf(g_y[i] - pv.y + lift))
 		var r: Rect2 = regions[fi]
-		_sal_layer.draw_texture_rect_region(fx["texture"], Rect2(pos, r.size), r)
-	# 원귀 회귀 모트: 먹 알갱이가 떠올라(0.3) 원귀 자리로 빨려 듦, 붉은 심
-	for k in m_n:
-		if m_delay[k] > 0.0 or m_t[k] >= 1.0:
-			continue
-		var u: float = m_t[k]
-		var rise: float = minf(u / 0.3, 1.0)
-		var fly: float = clampf((u - 0.3) / 0.7, 0.0, 1.0)
-		fly = fly * fly * fly
-		var a: Vector2 = Vector2(m_x[k], m_y[k] - 14.0 * rise)
-		var b: Vector2 = Vector2(m_tx[k], m_ty[k] - 18.0)
-		var p: Vector2 = a.lerp(b, fly).round()
-		var tail: Vector2 = a.lerp(b, maxf(0.0, fly - 0.12)).round()
-		_sal_layer.draw_line(tail, p, Color(K.COL_MEOK_2, 0.8), 1.0)
-		_sal_layer.draw_rect(Rect2(p - Vector2(1, 1), Vector2(3, 3)), K.COL_MEOK)
-		_sal_layer.draw_rect(Rect2(p, Vector2(1, 1)), K.COL_JEOK)
+		_sal_layer.draw_texture_rect_region(tex, Rect2(pos, r.size), r)
 
 
 func _draw_border() -> void:

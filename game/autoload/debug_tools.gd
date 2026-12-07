@@ -11,6 +11,8 @@ extends Node
 ##   --start-sec=<sec>     런 시작 시각 건너뛰기(스폰 디렉터 테스트)
 ##   --speed=<n>           시뮬레이션 배속
 ##   --quit-at=<sec>       런 시각 sec 에 종료(봇 테스트용, 게임 시각 기준)
+##   --perf-log            (릴리스 포함) 2초마다 [perf] 한 줄: fps·프레임 CPU·시뮬/렌더 단계별 ms(웹 성능 비교용)
+##   --speed-until=<sec>   --speed 배속을 런 시각 sec 까지만(그 뒤 1배속 — 성능 측정 장면까지 빨리 감기)
 ##   --autotest-die=<sec>|settle  그 시각(또는 보스 해결 뒤 정산 단계)에 봇 부활을 끄고 정기 0 → 사망/굿판 거둠 경로 시험
 ##   --bot-pick=greedy|random|pair  봇 점지 정책(pair: 짝 패시브 > 빈 칸 새 무구 > 진화 짝 패시브 > 강화)
 ##   --result-hold=<sec> / --autotest-lobby  정산 화면 유지 시간 / 정산 뒤 신당 로비 거치기
@@ -18,6 +20,18 @@ extends Node
 ##   (릴리스 포함) Alt+Enter·F11 전체 화면 토글 = Game._input
 
 var args: Dictionary = {}
+var perf_on: bool = false
+var _perf: Dictionary = {}          # 구간 이름 → 누적 µs
+var _perf_frames: int = 0
+var _perf_proc_s: float = 0.0
+var _perf_phys_s: float = 0.0
+var _perf_t0: int = 0
+var _perf_fstart: int = 0
+var _perf_pre: int = 0
+var _perf_post: int = 0
+var _perf_ph: int = 0
+var _perf_last_us: int = 0
+var _perf_fmax_us: int = 0         # 창(2초) 안 가장 긴 프레임 간격 — 끊김(히치) 확인
 
 
 func _ready() -> void:
@@ -33,6 +47,21 @@ func _ready() -> void:
 		else:
 			args[s] = "true"
 	Game.autotest = args.has("autotest")
+	perf_on = args.has("perf-log")
+	if perf_on:
+		process_priority = -1000     # 프레임의 _process 중 가장 먼저 → 그리기 직전까지 = 처리+그리기 준비
+		RenderingServer.frame_pre_draw.connect(func() -> void:
+			_perf_pre = Time.get_ticks_usec()
+			perf_mark(&"")
+			_perf_draw_tick(&"")
+			if _perf_fstart > 0:
+				perf_add(&"f_process", _perf_pre - _perf_fstart))
+		RenderingServer.frame_post_draw.connect(func() -> void:
+			_perf_post = Time.get_ticks_usec()
+			if _perf_pre > 0:
+				perf_add(&"f_render", _perf_post - _perf_pre))
+		process_physics_priority = -1000
+	_perf_t0 = Time.get_ticks_msec()
 	if args.has("seed"):
 		Rng.reseed(int(args["seed"]))
 	if args.has("quit-at"):
@@ -42,6 +71,159 @@ func _ready() -> void:
 	# --vis-stats: 가시성 기준 캡처(tests/vis_probe.gd, 디버그 빌드 전용 — 내보내기에서 tests/ 제외)
 	if args.has("vis-stats") and OS.is_debug_build() and ResourceLoader.exists("res://tests/vis_probe.gd"):
 		add_child.call_deferred((load("res://tests/vis_probe.gd") as GDScript).new())
+	# --dc-probe=<초>: draw call 출처 조사(tests/dc_probe.gd, 디버그 빌드 전용)
+	if args.has("dc-probe") and OS.is_debug_build() and ResourceLoader.exists("res://tests/dc_probe.gd"):
+		add_child.call_deferred((load("res://tests/dc_probe.gd") as GDScript).new())
+
+
+## --perf-log: 구간 시간 누적(호출 쪽이 perf_on 일 때만 부른다)
+func perf_add(k: StringName, usec: int) -> void:
+	_perf[k] = int(_perf.get(k, 0)) + usec
+
+
+func _process(_delta: float) -> void:
+	if not perf_on:
+		return
+	_perf_fstart = Time.get_ticks_usec()
+	if _perf_last_us > 0:
+		var fint: int = _perf_fstart - _perf_last_us
+		_perf_fmax_us = maxi(_perf_fmax_us, fint)
+		if fint > 45000 and Game.sim_speed == 1:
+			_perf_spike(fint)
+	_perf_last_us = _perf_fstart
+	_perf_snap = _perf.duplicate()
+	if _perf_ph > 0:
+		perf_add(&"f_physics_all", _perf_fstart - _perf_ph)
+		_perf_ph = 0
+	elif _perf_post > 0:
+		perf_add(&"f_gap_before_proc", _perf_fstart - _perf_post)
+	perf_mark(&"AL_first")
+	_perf_frames += 1
+	_perf_proc_s += Performance.get_monitor(Performance.TIME_PROCESS)
+	_perf_phys_s += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)
+	var now: int = Time.get_ticks_msec()
+	if now - _perf_t0 < 2000:
+		return
+	var f: float = float(maxi(_perf_frames, 1))
+	var n: int = int(Game.enemies.get("active_count")) if Game.enemies != null else 0
+	var parts: PackedStringArray = PackedStringArray()
+	var keys: Array = _perf.keys()
+	keys.sort()
+	for k: Variant in keys:
+		parts.append("%s=%.2f" % [String(k), float(_perf[k]) / 1000.0 / f])
+	print("[perf] t=%s fps=%.1f fmax_ms=%.1f frame_ms=%.2f proc_ms=%.2f phys_ms=%.2f enemies=%d dc=%d speed=%d | %s" % [
+		K.fmt_time(Game.time_sec()), f * 1000.0 / float(now - _perf_t0), float(_perf_fmax_us) / 1000.0, float(now - _perf_t0) / f,
+		_perf_proc_s * 1000.0 / f, _perf_phys_s * 1000.0 / f, n,
+		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Game.sim_speed, " ".join(parts)])
+	_perf.clear()
+	_perf_frames = 0
+	_perf_proc_s = 0.0
+	_perf_phys_s = 0.0
+	_perf_fmax_us = 0
+	_perf_t0 = now
+
+
+var _perf_snap: Dictionary = {}
+
+
+## 45ms 넘는 프레임: 직전 프레임 동안 가장 많이 늘어난 구간 6개(끊김 원인 찾기)
+func _perf_spike(fint: int) -> void:
+	var rows: Array = []
+	for k: Variant in _perf:
+		var dv: int = int(_perf[k]) - int(_perf_snap.get(k, 0))
+		if dv > 1500 and not String(k).begins_with("f_") and String(k) != "n_plays":
+			rows.append([dv, String(k)])
+	rows.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
+	var parts: PackedStringArray = PackedStringArray()
+	for r: Array in rows.slice(0, 6):
+		parts.append("%s=%.1f" % [r[1], float(r[0]) / 1000.0])
+	print("[spike] t=%s ms=%.1f | %s" % [K.fmt_time(Game.time_sec()), float(fint) / 1000.0, " ".join(parts)])
+
+
+## --perf-log: 노드 묶음별 _process 시간. 각 자식 앞에 표지 노드를 끼워, 표지 사이 시간 = 그 묶음의 처리 시간.
+var _mk_last: int = 0
+var _mk_name: StringName = &""
+
+
+func perf_mark(name: StringName) -> void:
+	var now: int = Time.get_ticks_usec()
+	if _mk_name != &"" and _mk_last > 0:
+		perf_add(StringName("p_" + String(_mk_name)), now - _mk_last)
+	_mk_last = now
+	_mk_name = name
+
+
+func perf_install_marks(root: Node) -> void:
+	if not perf_on:
+		return
+	var tr: Window = get_tree().root
+	for al: Node in tr.get_children():
+		if al == self or al is _PerfMark:
+			continue
+		var am: _PerfMark = _PerfMark.new()
+		am.label = StringName("AL/" + String(al.name))
+		tr.add_child(am)
+		tr.move_child(am, al.get_index())
+	var groups: Array[Node] = [root]
+	for n: Node in root.get_children():
+		if n.get_child_count() > 0 and (n.name == &"World" or n.name == &"Systems"):
+			groups.append(n)
+	for g: Node in groups:
+		var kids: Array[Node] = g.get_children()
+		for k: Node in kids:
+			var m: _PerfMark = _PerfMark.new()
+			m.label = StringName(String(g.name) + "/" + String(k.name))
+			g.add_child(m)
+			g.move_child(m, k.get_index())
+		var tail: _PerfMark = _PerfMark.new()
+		tail.label = StringName(String(g.name) + "/_after")
+		g.add_child(tail)
+	# 맨 끝(뒤에 붙는 런타임 노드 다음): 이후 ~ 그리기 직전 = 지연 호출·_draw
+	# _draw 별: 각 CanvasItem 의 draw 신호(= 그 _draw 직전) 사이 시간을 앞 항목 스크립트에 돌린다
+	for n: Node in root.find_children("*", "CanvasItem", true, false):
+		_perf_hook_draw(n)
+	get_tree().node_added.connect(_perf_hook_draw)
+	var endm: _PerfMark = _PerfMark.new()
+	endm.label = &"zz_deferred_draw"
+	endm.process_priority = 1000
+	root.add_child(endm)
+
+
+var _dr_last: int = 0
+var _dr_key: StringName = &""
+
+
+func _perf_hook_draw(n: Node) -> void:
+	if not (n is CanvasItem) or n.has_meta(&"_perf_dr"):
+		return
+	n.set_meta(&"_perf_dr", true)
+	var sc: Script = n.get_script() as Script
+	var key: StringName = StringName("d_" + (sc.resource_path.get_file().get_basename() if sc != null else n.get_class()))
+	(n as CanvasItem).draw.connect(func() -> void: _perf_draw_tick(key))
+
+
+func _perf_draw_tick(key: StringName) -> void:
+	var now: int = Time.get_ticks_usec()
+	if _dr_key != &"" and _dr_last > 0:
+		perf_add(_dr_key, now - _dr_last)
+	_dr_key = key
+	_dr_last = now
+
+
+class _PerfMark extends Node:
+	var label: StringName = &""
+	func _ready() -> void:
+		process_mode = Node.PROCESS_MODE_ALWAYS
+	func _process(_d: float) -> void:
+		DebugTools.perf_mark(label)
+
+
+func _physics_process(_d: float) -> void:
+	if not perf_on or _perf_ph > 0:
+		return
+	_perf_ph = Time.get_ticks_usec()
+	if _perf_post > 0:
+		perf_add(&"f_gap_before_phys", _perf_ph - _perf_post)
 
 
 func arg(name: String, default: String = "") -> String:

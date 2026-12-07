@@ -205,16 +205,40 @@ func _process(delta: float) -> void:
 		_clock += delta * float(maxi(1, Game.sim_speed))
 	var t: float = now()
 	_last_now = t
-	buses.update(t, delta)
-	router.flush(t)
-	_flush_agg(t)
-	_flush_queue(t)
-	music.update(t, delta)
-	ambience.update(t, delta)
+	if DebugTools.perf_on:
+		_process_timed(t, delta)
+	else:
+		buses.update(t, delta)
+		router.flush(t)
+		_flush_agg(t)
+		_flush_queue(t)
+		music.update(t, delta)
+		ambience.update(t, delta)
 	if log_enabled and t >= _log_next:
 		_log_next = t + 30.0
 		if Game.state == Game.State.RUN:
 			print_stats("periodic")
+
+
+## --perf-log: _process 와 같은 순서, 단계별 시간만 잰다
+func _process_timed(t: float, delta: float) -> void:
+	var u0: int = Time.get_ticks_usec()
+	buses.update(t, delta)
+	var u1: int = Time.get_ticks_usec()
+	router.flush(t)
+	var u2: int = Time.get_ticks_usec()
+	_flush_agg(t)
+	_flush_queue(t)
+	var u3: int = Time.get_ticks_usec()
+	music.update(t, delta)
+	var u4: int = Time.get_ticks_usec()
+	ambience.update(t, delta)
+	var u5: int = Time.get_ticks_usec()
+	DebugTools.perf_add(&"a_buses", u1 - u0)
+	DebugTools.perf_add(&"a_router", u2 - u1)
+	DebugTools.perf_add(&"a_agg_queue", u3 - u2)
+	DebugTools.perf_add(&"a_music", u4 - u3)
+	DebugTools.perf_add(&"a_ambience", u5 - u4)
 
 
 # ─── 공개 API (ARCHITECTURE §2) ─────────────────────────────────────────
@@ -433,24 +457,106 @@ func play_def(d: int, volume_db: float = 0.0, pitch: float = 1.0, pos: Vector2 =
 		var p2: AudioStreamPlayer2D = _pool_2d[slot - POOL_SIZE]
 		if p2.playing:
 			p2.stop()
-		p2.stream = s
+		var fsp2: AudioStream = _fast_stream(s)
+		if _web:
+			# 웹: WAV 로 못 바꾼 긴 OGG 는 스트림(믹서)으로 — 샘플로 틀면 처음 한 번 파일 전체를 풀어 멈춘다
+			var ptp2: int = AudioServer.PLAYBACK_TYPE_STREAM if fsp2 is AudioStreamOggVorbis else AudioServer.PLAYBACK_TYPE_DEFAULT
+			if int(p2.playback_type) != ptp2:
+				p2.playback_type = ptp2 as AudioServer.PlaybackType
+		p2.stream = fsp2
 		p2.bus = b
 		p2.volume_db = vol
 		p2.pitch_scale = ps
 		p2.global_position = pos
 		if not silent:
-			p2.play()
+			if DebugTools.perf_on:
+				var u: int = Time.get_ticks_usec()
+				p2.play()
+				DebugTools.perf_add(&"a_play_call", Time.get_ticks_usec() - u)
+				DebugTools.perf_add(&"n_plays", 1000)
+			else:
+				p2.play()
 	else:
 		var p: AudioStreamPlayer = _pool[slot]
 		if p.playing:
 			p.stop()
-		p.stream = s
+		var fsp: AudioStream = _fast_stream(s)
+		if _web:
+			# 웹: WAV 로 못 바꾼 긴 OGG 는 스트림(믹서)으로 — 샘플로 틀면 처음 한 번 파일 전체를 풀어 멈춘다
+			var ptp: int = AudioServer.PLAYBACK_TYPE_STREAM if fsp is AudioStreamOggVorbis else AudioServer.PLAYBACK_TYPE_DEFAULT
+			if int(p.playback_type) != ptp:
+				p.playback_type = ptp as AudioServer.PlaybackType
+		p.stream = fsp
 		p.bus = b
 		p.volume_db = vol
 		p.pitch_scale = ps
 		if not silent:
-			p.play()
+			if DebugTools.perf_on:
+				var u: int = Time.get_ticks_usec()
+				p.play()
+				DebugTools.perf_add(&"a_play_call", Time.get_ticks_usec() - u)
+				DebugTools.perf_add(&"n_plays", 1000)
+			else:
+				p.play()
 	return slot
+
+
+## 웹 전용: 짧은 OGG 테이크를 처음 울릴 때 한 번 PCM(AudioStreamWAV)으로 풀어 둔다.
+## OGG 는 play() 마다 보비스 디코더를 새로 만든다(코드북 해석, 네이티브 0.38ms·웹 1ms+) — 웹은 이것이 프레임마다 쌓인다.
+## WAV 는 1µs 대. 보이스 장부(_v_stream·합침 판정)는 원래 OGG 를 그대로 쓰고, 플레이어에 넣는 것만 바꾼다.
+const FAST_MAX_SEC: float = 4.0
+var _web: bool = OS.has_feature("web")
+var _wav_cache: Dictionary = {}       # AudioStreamOggVorbis -> AudioStream(WAV, 변환 실패면 원본)
+var _conv_frame: int = -1
+
+
+func _fast_stream(s: AudioStream) -> AudioStream:
+	if not _web or not (s is AudioStreamOggVorbis):
+		return s
+	var c: Variant = _wav_cache.get(s)
+	if c != null:
+		return c
+	# 변환은 한 프레임에 하나만 — 후반에 처음 듣는 소리가 한꺼번에 몰리면 한 프레임에 수십 ms 가 쌓인다.
+	# 이번 프레임 몫을 이미 썼으면 이번엔 OGG 그대로 울리고(캐시 안 함) 다음 첫 재생 때 변환한다.
+	var fr: int = Engine.get_process_frames()
+	if fr == _conv_frame:
+		return s
+	_conv_frame = fr
+	var w: AudioStream = _ogg_to_wav(s as AudioStreamOggVorbis)
+	_wav_cache[s] = w
+	return w
+
+
+static func _ogg_to_wav(s: AudioStreamOggVorbis) -> AudioStream:
+	var len_s: float = s.get_length()
+	if s.loop or len_s <= 0.0 or len_s > FAST_MAX_SEC:
+		return s
+	var rate: int = int(AudioServer.get_mix_rate())
+	var pb: AudioStreamPlayback = s.instantiate_playback()
+	if pb == null:
+		return s
+	pb.start(0.0)
+	var buf: PackedVector2Array = pb.mix_audio(1.0, int(ceilf(len_s * float(rate))))
+	if buf.is_empty():
+		return s
+	var data: PackedByteArray = buf.to_byte_array()       # float32 L,R 교차
+	var h: PackedByteArray = PackedByteArray()
+	h.resize(44)
+	h.encode_u32(0, 0x46464952)       # "RIFF"
+	h.encode_u32(4, 36 + data.size())
+	h.encode_u32(8, 0x45564157)       # "WAVE"
+	h.encode_u32(12, 0x20746d66)      # "fmt "
+	h.encode_u32(16, 16)
+	h.encode_u16(20, 3)               # IEEE float
+	h.encode_u16(22, 2)
+	h.encode_u32(24, rate)
+	h.encode_u32(28, rate * 8)
+	h.encode_u16(32, 8)
+	h.encode_u16(34, 32)
+	h.encode_u32(36, 0x61746164)      # "data"
+	h.encode_u32(40, data.size())
+	var w: AudioStreamWAV = AudioStreamWAV.load_from_buffer(h + data, {"compress/mode": 0})
+	return w if w != null else s
 
 
 ## 합칠 수 있는가: 같은 음(피치 비 3% 안) + 둘 다 기본 테이크이거나 같은 스트림(집계 군집·큰 변주는 작은 것에 묻히지 않는다).

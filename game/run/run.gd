@@ -32,6 +32,7 @@ var _ended: bool = false
 var _tick_ms_acc: float = 0.0
 var _tick_ms_n: int = 0
 var tick_ms_avg: float = 0.0
+var _speed_until: float = -1.0     # --speed-until
 var _next_report_tick: int = 0
 # 봇 계측(--autotest): 스폰·발사·피격·처치·이동 거리 누계
 var _st_spawned: int = 0
@@ -116,6 +117,9 @@ func _ready() -> void:
 			Events.levelup_offer.connect(_on_bot_offer)
 	if Game.autotest and DebugTools.arg("speed") != "":
 		Game.set_sim_speed(int(DebugTools.arg("speed")))
+		_speed_until = float(DebugTools.arg("speed-until", "-1"))
+	if DebugTools.perf_on:
+		DebugTools.perf_install_marks.call_deferred(self)
 
 
 func setup(p_char_id: StringName) -> void:
@@ -125,12 +129,40 @@ func setup(p_char_id: StringName) -> void:
 ## 렌더 동기 단계(GAME_FEEL 1.3, 호출 순서 고정): R1 연출 시계 → R2 플레이어 → R3 카메라 → R4 적 → R5 투사체.
 ## (R6 vfx·데미지 숫자는 자식 노드 _process 가 이 뒤에 Game.anim_dt 로 진행한다.)
 func _process(delta: float) -> void:
+	if DebugTools.perf_on:
+		_process_timed(delta)
+	else:
+		_render_sync(delta)
+	_process_tail(delta)
+
+
+func _render_sync(delta: float) -> void:
 	Game.update_anim_clock()                  # R1
 	var a: float = Game.render_alpha
 	player.render(a)                          # R2 보간·반올림 → 애니·스쿼시·기울기·반동
 	camera.render(a, delta)                   # R3 정수 카메라(2.6 공식)
 	enemies.render(a)                         # R4
 	projectiles.render(a)                     # R5
+
+
+## --perf-log: 같은 순서로 부르고 단계별 시간만 잰다
+func _process_timed(delta: float) -> void:
+	var t: int = Time.get_ticks_usec()
+	Game.update_anim_clock()
+	var a: float = Game.render_alpha
+	player.render(a)
+	camera.render(a, delta)
+	var t1: int = Time.get_ticks_usec()
+	enemies.render(a)
+	var t2: int = Time.get_ticks_usec()
+	projectiles.render(a)
+	var t3: int = Time.get_ticks_usec()
+	DebugTools.perf_add(&"r_player_cam", t1 - t)
+	DebugTools.perf_add(&"r_enemies", t2 - t1)
+	DebugTools.perf_add(&"r_proj", t3 - t2)
+
+
+func _process_tail(delta: float) -> void:
 	if _dying and not _ended:
 		_death_wait -= delta
 		if _death_wait <= 0.0:
@@ -160,7 +192,10 @@ func _physics_process(_delta: float) -> void:
 		if Game.advance_tick():
 			# 보간 기준점(GAME_FEEL 1.2): 시뮬이 진행된 틱의 시작에서 prev = cur. 적·투사체는 각자 sim 루프 시작에서 복사.
 			player.store_prev()
-			_sim_step(K.TICK_DT)
+			if DebugTools.perf_on:
+				_sim_step_timed(K.TICK_DT)
+			else:
+				_sim_step(K.TICK_DT)
 			advanced = true
 	if not advanced and not _prev_frozen:
 		# 히트스톱·일시정지: prev = cur 로 동결(보간이 움직이지 않게)
@@ -170,6 +205,8 @@ func _physics_process(_delta: float) -> void:
 	_prev_frozen = not advanced
 	Game.anim_tick_cur = Game.game_tick
 	var dt_ms: float = float(Time.get_ticks_usec() - t0) / 1000.0
+	if DebugTools.perf_on:
+		DebugTools.perf_add(&"f_sim", Time.get_ticks_usec() - t0)
 	_tick_ms_acc += dt_ms
 	_tick_ms_n += 1
 	if _tick_ms_n >= 60:
@@ -185,6 +222,9 @@ func _physics_process(_delta: float) -> void:
 		if _next_report_tick > 0:
 			_print_autotest_report()
 		_next_report_tick = Game.game_tick - Game.game_tick % step + step
+	if _speed_until > 0.0 and Game.time_sec() >= _speed_until:
+		_speed_until = -1.0
+		Game.set_sim_speed(1)
 	if Game.autotest_quit_sec > 0.0 and Game.time_sec() >= Game.autotest_quit_sec:
 		_print_autotest_report()
 		_ended = true
@@ -214,6 +254,74 @@ func _sim_step(dt: float) -> void:
 	# 종료는 waves 의 Events.stage_finished(보스 → 저승사자 정산 → DONE)로만 한다. 아래는 신호가 끝내 오지 않을 때의 안전망.
 	if Game.time_sec() >= HARD_END_SEC:
 		_finish(false, {"ending": &"hard_cap"})   # timeout 과 같은 정산(사망 환산) — 결과 문구 '사자가 판을 거두었다'와 일치
+
+
+## --perf-log: _sim_step 과 같은 순서·같은 호출, 단계별 시간만 잰다(결정성 동일).
+func _sim_step_timed(dt: float) -> void:
+	var t: int = Time.get_ticks_usec()
+	var t2: int = 0
+	player.sim_step(dt)
+	t2 = Time.get_ticks_usec()
+	DebugTools.perf_add(&"s_p_move", t2 - t)
+	t = t2
+	gilbe.sim_record(dt)
+	t2 = Time.get_ticks_usec()
+	DebugTools.perf_add(&"s_gilbe", t2 - t)
+	t = t2
+	ring.sim_check(dt)
+	t2 = Time.get_ticks_usec()
+	DebugTools.perf_add(&"s_ring", t2 - t)
+	t = t2
+	spawn.sim_step(dt)
+	t2 = Time.get_ticks_usec()
+	DebugTools.perf_add(&"s_spawn", t2 - t)
+	t = t2
+	trials.sim_step(dt)
+	t2 = Time.get_ticks_usec()
+	DebugTools.perf_add(&"s_trials", t2 - t)
+	t = t2
+	enemies.sim_think_move(dt)
+	t2 = Time.get_ticks_usec()
+	DebugTools.perf_add(&"s_e_think", t2 - t)
+	t = t2
+	enemies.rebuild_hash()
+	t2 = Time.get_ticks_usec()
+	DebugTools.perf_add(&"s_e_hash", t2 - t)
+	t = t2
+	weapons.sim_step(dt)
+	t2 = Time.get_ticks_usec()
+	DebugTools.perf_add(&"s_weapons", t2 - t)
+	t = t2
+	projectiles.sim_step(dt)
+	t2 = Time.get_ticks_usec()
+	DebugTools.perf_add(&"s_proj", t2 - t)
+	t = t2
+	enemies.resolve_hits()
+	t2 = Time.get_ticks_usec()
+	DebugTools.perf_add(&"s_hits", t2 - t)
+	t = t2
+	yeongga.sim_step(dt)
+	t2 = Time.get_ticks_usec()
+	DebugTools.perf_add(&"s_yeongga", t2 - t)
+	t = t2
+	player.crowd_touching = enemies.sim_contact_player(dt)
+	t2 = Time.get_ticks_usec()
+	DebugTools.perf_add(&"s_contact", t2 - t)
+	t = t2
+	pickups.sim_step(dt)
+	t2 = Time.get_ticks_usec()
+	DebugTools.perf_add(&"s_pickups", t2 - t)
+	t = t2
+	haewon.sim_thresholds(dt)
+	t2 = Time.get_ticks_usec()
+	DebugTools.perf_add(&"s_haewon", t2 - t)
+	t = t2
+	if Game.autotest:
+		if _st_last_pos != Vector2.INF:
+			_st_dist += player.global_position.distance_to(_st_last_pos)
+		_st_last_pos = player.global_position
+	if Game.time_sec() >= HARD_END_SEC:
+		_finish(false, {"ending": &"hard_cap"})
 
 
 func _on_player_died() -> void:

@@ -56,6 +56,10 @@ func _go_lobby() -> void:
 
 
 func _go_run(char_id: StringName) -> void:
+	if Save.tutorial_required():
+		print("[tutorial] required — 실전 대신 연습 굿판으로")
+		start_tutorial(&"")
+		return
 	Game.tutorial_mode = false
 	_last_char = char_id
 	var r: Run = RUN_SCENE.instantiate() as Run
