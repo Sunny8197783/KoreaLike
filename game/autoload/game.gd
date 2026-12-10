@@ -32,6 +32,24 @@ var _hs_post_cd_ticks: int = 18
 var _hs_end_tick: int = -100000
 var hitstop_scale: float = 1.0               # 접근성(GAME_FEEL 7): 1 기본 / 0.5 짧게 / 0 끔(국소 정지만 유지)
 
+# --- 슬로모션(재설계 M2-F, docs/redesign/06 M2): 부분 히트스톱 ---
+# 박 틱(advance_tick 호출)마다 slowmo_scale 를 누산하고 1 을 넘을 때만 시뮬 틱을 돈다(나머지 틱은 히트스톱처럼 박만 흐름).
+# 길이는 '박 틱 수'로 센다(= 1배속 실시간 초 × 60) — 배속(--speed)과 무관하게 같은 시뮬 결과(결정론).
+# 겹친 요청은 더 강한 쪽(작은 배율·긴 남은 시간)으로. 예산: 10초 창 안 슬로모션 합 SLOWMO_BUDGET_S(티어 2 이상은 예산 무시, 단일 상한만).
+const SLOWMO_BUDGET_S: float = 1.6
+const SLOWMO_WINDOW_TICKS: int = 600
+const SLOWMO_MAX_SINGLE_S: float = 1.0
+var slowmo_scale: float = 1.0                # 지금 배율(1 = 꺼짐)
+var slowmo_left: int = 0                     # 남은 박 틱
+var slowmo_total: int = 0                    # 이번 슬로모션 전체 박 틱(연출 진행률용)
+var slowmo_tier: int = 0
+var slowmo_acc: float = 0.0                  # 누산기(0..1) — 렌더 보간 비율로도 쓴다
+var _sm_log_tick: PackedInt32Array = PackedInt32Array()   # 슬로모션 시작 박 틱(고리 버퍼)
+var _sm_log_len: PackedInt32Array = PackedInt32Array()
+var _sm_log_head: int = 0
+var stat_slowmo_n: int = 0
+var stat_slowmo_denied: int = 0
+
 # --- 런 상태 (런 시작 시 reset_run) ---
 var char_id: StringName = &"char_mansin"
 var run_active: bool = false
@@ -75,6 +93,9 @@ func _ready() -> void:
 	_hs_log_ms.resize(32)
 	_hs_log_tier.resize(32)
 	_hs_log_tick.fill(-100000)
+	_sm_log_tick.resize(16)
+	_sm_log_len.resize(16)
+	_sm_log_tick.fill(-100000)
 	_install_input_map()
 	# 창 닫기(X/Alt+F4)도 quit_game 경로로: 오디오 정리 후 종료(재생 중 playback 누수 방지)
 	get_tree().auto_accept_quit = false
@@ -201,9 +222,81 @@ func advance_tick() -> bool:
 	if hitstop_remaining > 0:
 		hitstop_remaining -= 1
 		hitstop_ticks_total += 1
+		if slowmo_left > 0:
+			slowmo_left -= 1          # 슬로모션 시간은 히트스톱 중에도 흐른다(실시간 길이)
 		return false
+	if slowmo_left > 0:
+		slowmo_left -= 1
+		slowmo_acc += slowmo_scale
+		if slowmo_acc < 1.0:
+			hitstop_ticks_total += 1  # beat_tick = game_tick + hitstop_ticks_total 유지
+			if slowmo_left <= 0:
+				slowmo_acc = 0.0
+			return false
+		slowmo_acc -= 1.0
+		game_tick += 1
+		if slowmo_left <= 0:
+			slowmo_acc = 0.0
+		return true
 	game_tick += 1
 	return true
+
+
+## 슬로모션 중인가(남은 시간이 있으면). levelup 은 이것이 끝난 뒤 카드를 연다.
+func is_slowmo() -> bool:
+	return slowmo_left > 0
+
+
+## 슬로모션 진행률 0..1(연출용, 없으면 1).
+func slowmo_progress() -> float:
+	if slowmo_left <= 0 or slowmo_total <= 0:
+		return 1.0
+	return 1.0 - float(slowmo_left) / float(slowmo_total)
+
+
+## 슬로모션 요청(재설계 M2-F). scale: 시뮬 배율(0.05..1), real_sec: 1배속 실시간 길이(초 — 박 틱으로 센다), tier: 1 레벨업 · 2 진화 · 3 보스.
+## 겹치면 더 강한 쪽: 배율은 작은 값, 남은 시간은 긴 값. 예산: 10초 창 안 합 SLOWMO_BUDGET_S 초(티어 ≥2 는 예산 무시).
+## 시뮬 상태를 바꾸므로 시뮬 경로(run.gd·weapon_manager 의 시뮬 단계)에서만 부른다. 반환: 실제로 걸린 박 틱 수(0 = 거절).
+func request_slowmo(scale: float, real_sec: float, tier: int = 1) -> int:
+	if not run_active or real_sec <= 0.0 or scale >= 1.0:
+		return 0
+	scale = clampf(scale, 0.05, 1.0)
+	var want: int = int(roundf(minf(real_sec, SLOWMO_MAX_SINGLE_S) * K.TICK_HZ))
+	if tier < 2:
+		var used: int = 0
+		for i in _sm_log_tick.size():
+			if beat_tick - _sm_log_tick[i] < SLOWMO_WINDOW_TICKS:
+				used += _sm_log_len[i]
+		want = mini(want, int(SLOWMO_BUDGET_S * K.TICK_HZ) - used)
+		if want < 6:
+			stat_slowmo_denied += 1
+			return 0
+	var add: int = maxi(0, want - slowmo_left)
+	if slowmo_left <= 0:
+		slowmo_acc = 0.0
+		slowmo_total = want
+		slowmo_scale = scale
+		slowmo_tier = tier
+	else:
+		slowmo_scale = minf(slowmo_scale, scale)
+		slowmo_tier = maxi(slowmo_tier, tier)
+		slowmo_total += add
+	slowmo_left = maxi(slowmo_left, want)
+	if add > 0:
+		_sm_log_tick[_sm_log_head] = beat_tick
+		_sm_log_len[_sm_log_head] = add
+		_sm_log_head = (_sm_log_head + 1) % _sm_log_tick.size()
+	stat_slowmo_n += 1
+	return want
+
+
+func _clear_slowmo() -> void:
+	slowmo_scale = 1.0
+	slowmo_left = 0
+	slowmo_total = 0
+	slowmo_tier = 0
+	slowmo_acc = 0.0
+	_sm_log_tick.fill(-100000)
 
 
 ## 전역 히트스톱 요청(ms). 규칙(GAME_FEEL 5.2): max_remaining 누적, 10초 창 400ms 예산(combat_core.hitstop),
@@ -269,8 +362,15 @@ func anim_tick() -> int:
 
 
 ## 렌더 단계 R1(run.gd._process). 반환: anim_dt.
+## 슬로모션 중(재설계 M2-F): run.gd 가 prev/cur 를 '마지막 시뮬 틱 직전·직후'로 붙잡아 두므로(동결 안 함) 보간 비율 =
+## 누산기(+ 물리 프레임 사이 비율 × 배율) — 시뮬이 4프레임에 한 번 돌아도 화면은 매끄럽게 느려진다(한 틱 늦게 보임).
 func update_anim_clock() -> float:
 	render_alpha = clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0)
+	if slowmo_left > 0 and anim_tick_cur > anim_tick_prev:
+		# 통합: 슬로모션 중 히트스톱·일시정지(점지 카드 안전망·메뉴)에는 누산기가 안 움직인다 → 물리 프레임 비율을 빼고
+		# 누산기 자리에 멈춘다(빼지 않으면 프레임마다 0..배율 사이를 오가며 몸이 앞뒤로 떤다).
+		var frac: float = 0.0 if (hitstop_remaining > 0 or is_sim_paused()) else render_alpha
+		render_alpha = clampf(slowmo_acc + frac * slowmo_scale, 0.0, 1.0)
 	var t: float = anim_time()
 	anim_dt = clampf(t - _anim_last, 0.0, 0.25)
 	_anim_last = t
@@ -310,6 +410,9 @@ func reset_run(p_char_id: StringName) -> void:
 	_hs_max_single_ms = int(Data.num("combat_core", "hitstop.max_single_ms", 200))
 	_hs_post_cd_ticks = int(Data.num("combat_core", "hitstop.post_cooldown_low_tier", 0.3) * K.TICK_HZ)
 	_hs_end_tick = -100000
+	_clear_slowmo()
+	stat_slowmo_n = 0
+	stat_slowmo_denied = 0
 	anim_tick_prev = 0
 	anim_tick_cur = 0
 	render_alpha = 0.0
@@ -335,6 +438,10 @@ func end_run(victory: bool, extra: Dictionary = {}) -> void:
 		return
 	run_active = false
 	state = State.RESULT
+	# 통합: 판이 끝나면 슬로모션을 남기지 않는다(advance_tick 이 멈춰 slowmo_left 가 줄지 않아 is_slowmo() 가 계속 참이 된다)
+	slowmo_scale = 1.0
+	slowmo_left = 0
+	slowmo_acc = 0.0
 	var total: int = kills_toechi + kills_haewon
 	var result: Dictionary = {
 		"victory": victory, "time_sec": time_sec(), "char_id": char_id, "level": level,

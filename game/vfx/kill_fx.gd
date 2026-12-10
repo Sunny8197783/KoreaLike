@@ -14,7 +14,7 @@ extends Node2D
 ## 예산(design/19 §5.1): 파열 동시 20(군중 14) · 넋 빠짐 0.25초 창 6(군중 3) · 해원 표지 동시 24(군중 16) · 피격 표지 화면 24. 정예 이상은 상한 밖.
 ## '크게' 층(Juice.fx_big, 후반 2회차 — 값은 data/feedback_matrix.json big_fx): 1회차 표지가 3~9px 라 170마리 무리에 묻혔다.
 ##   풀어 줌 = 빛 터짐(값은 big_fx.release — 판정 3회차: 0~1틱 빛살(순백 심은 정예만) / 한지 2px 고리(군중 보통은 없음)
-##   / 종이 조각 8개 터져 흩어짐 / 넋 그림(청록 테) 떠오름, 화면 6개는 ×2 / 정예 24px 빛기둥 도장). 무당 곁 40px 은 조각·넋만.
+##   / 종이 조각 8개 터져 흩어짐 / 넋 그림(금빛 한지 테 — M2-E 청록 폐지) 떠오름, 화면 6개는 ×2 / 정예 24px 빛기둥 도장). 무당 곁 40px 은 조각·넋만.
 ##   동시 28(군중 18), 넘치면 작은 판(1회차)으로 — 잘라 버리지 않는다.
 ##   연쇄 풀림: big_fx.chain 창·반경 안 풀어 줌 min_n 이상 → 무리 중심에 큰 풀림(고리 + 꽃잎 6장), 동시 2.
 ##   처치 = 십자 15px(정예·치명 21px) · 고리 r ≤18 · 조각 8개 0.3초, 동시 24(군중 16) — 넘치면 작은 판. 피격 표지 8×8(2px 십자).
@@ -77,7 +77,7 @@ const PETAL_COLS: Array[Color] = [
 	Color(233.0 / 255.0, 220.0 / 255.0, 192.0 / 255.0),   # 한지
 	Color(200.0 / 255.0, 50.0 / 255.0, 45.0 / 255.0),     # 적 #c8322d
 	Color(232.0 / 255.0, 185.0 / 255.0, 49.0 / 255.0),    # 황 #e8b931 (금 #f5d66b 아님)
-	Color(85.0 / 255.0, 184.0 / 255.0, 170.0 / 255.0)]    # 청록 #55b8aa (청 #2a5caa 아님 — 적 탄 전용)
+	Color(1.0, 244.0 / 255.0, 196.0 / 255.0)]             # 연금 #fff4c4 (M2-E: 예전 청록 #55b8aa 폐지 — 청록은 작은 구슬·적 탄 청과 헷갈렸다)
 
 # '크게' 층 도장 번호(_build_atlas 가 넋 그림 뒤에 채운다)
 static var _id_star: int = -1          # [틱0 빛살 7, 틱1 빛살 12] × [순백 심, 한지 심]
@@ -96,7 +96,7 @@ static var _bring_n: int = 0
 static var _id_bshard: int = -1        # 8조각 4형 × 5단계, 큰 8조각 2형 × 5단계
 static var _id_bhit: int = -1          # [붉은, 흰] 8×8
 static var _id_rsoul: int = -1         # 풀어 줌 넋 오름: vfx_neok_pickup 프레임을 한지_dk 테로 구운 것(_soul_f_n 장)
-const RSOUL_RIM: Color = Color(0.36, 0.84, 0.88, 1.0)    # 넋 그림 × 이 값 ≈ 청록 #55b8aa(넋 동무·영가와 같은 넋 빛 — 무리의 회색·황토 위에서 한지 테는 묻혔다)
+const RSOUL_RIM: Color = Color(1.0, 0.86, 0.50, 1.0)     # 넋 그림 × 이 값 ≈ 금빛 한지 #e8c87a(M2-E: 예전 청록 #55b8aa 폐지 — 고리 정리 층을 끈 3회차 그림에서도 청록 없음)
 const RSOUL_CORE: Color = Color(0.97, 0.95, 0.90, 1.0)   # 심: 한지보다 밝게(순백 아님)
 const RSOUL_RIM_TIDY: Color = Color(1.0, 0.93, 0.80, 1.0)  # 고리 정리 층(4회차) 기본값: 따뜻한 한지 테 ≈ #e9cd9a(청·청록·무당 금 아님)
 const RSOUL_CORE_TIDY: Color = Color(1.1, 1.16, 1.33, 1.0) # 심: 흰 쪽(한지 #e9dcc0 → 순백 — 해원 넋)
@@ -167,6 +167,26 @@ var _rt_draw: bool = false                        # 고리 정리 층(4회차, J
 var rt_soul_grow: float = 16.0                    # ring_tidy.souls.body_grow_px: 해원 넋 오름은 무당 몸 상자 + 이만큼 안에서 ×2 없이 near_tint 로만
 var rt_soul_near_tint: Color = Color(0.94, 0.90, 0.82, 1.0)   # ring_tidy.souls.near_tint: 그 안 ×1 넋 물들임(심 순백 0 — 3회차처럼 넋이 그 밑 몸 디졸브 순백을 덮게)
 var _deb_off: bool = false                               # 디버그 A/B: --kfx-deb-off 면 파편만 끈다(2회차 정리·몸 반응은 그대로)
+# ─── M2-E 금박·흰 팡(퇴치 처치 — feedback_matrix kill_react.debris.gold_*·pop_ticks) ───
+## 금박: 처치 방향 부채꼴로 날아가 떠올랐다가 펄럭이며 내려앉는 금 조각(파편 링 버퍼 _d_k 2 — 같은 아틀라스 넋 조각 도장, 1 dc 그대로).
+## 흰 팡: 처치 순간 몸 가운데 5px #fffaf0 + 순백 심 2틱(_mark — 무당 몸 상자에 걸리면 생략). 군중 flash_keep 으로 몸 번쩍이 빠져도 '터졌다'.
+const GOLD_COLS: Array[Color] = [Color(1.0, 200.0 / 255.0, 50.0 / 255.0), Color(1.0, 215.0 / 255.0, 90.0 / 255.0)]   # 금 #ffc832 · 밝은 금 #ffd75a(무당 #f5d66b 아님 — 2회차: #e8b931 은 저녁 색보정에서 올리브로 죽었다)
+const GOLD_GLINT: Color = Color(1.0, 244.0 / 255.0, 196.0 / 255.0)   # 반짝 연금 #fff4c4
+const POP_CAP: int = 32
+var dg_n: Vector3i = Vector3i(3, 5, 2)            # 금박 수 [보통, 정예, 군중]
+var dg_dist: Vector2 = Vector2(26, 46)
+var dg_rise: Vector2 = Vector2(10, 18)
+var dg_fall: float = 34.0
+var dg_life: Vector2 = Vector2(0.5, 0.7)
+var pop_life: float = 2.5 / 60.0
+static var _id_pop: int = -1                       # [보통 0틱, 보통 1틱, 큰 0틱, 큰 1틱]
+var _p_pos: PackedVector2Array = PackedVector2Array()
+var _p_t: PackedFloat32Array = PackedFloat32Array()
+var _p_big: PackedByteArray = PackedByteArray()
+var _p_head: int = 0
+var _p_until: float = -1.0
+var stat_gold: int = 0
+var stat_pop: int = 0
 var _em_dir: int = -1                                    # EnemyManager.kill_dir_of 있음(1)/없음(0)/모름(-1)
 var stat_deb: int = 0
 var stat_deb_kill: int = 0
@@ -298,6 +318,10 @@ func _ready() -> void:
 	_hist_pos.resize(HIST_N)
 	_hist_t.resize(HIST_N)
 	_hist_t.fill(-100.0)
+	_p_pos.resize(POP_CAP)
+	_p_t.resize(POP_CAP)
+	_p_t.fill(-1.0)
+	_p_big.resize(POP_CAP)
 	_load_big()
 	_load_debris()
 	_deb_off = DebugTools.arg("kfx-deb-off") != ""
@@ -439,6 +463,12 @@ func _load_debris() -> void:
 	kr_rel_soul_small = _kd("r2_release_soul_small_crowd", 0.0) > 0.5
 	_guard_no_teal = _kd("no_teal", 1.0) > 0.5
 	df_grp = clampi(int(_kd("haewon_flake_grp", 1.0)), 0, 1)
+	dg_n = _kd3("gold_n", dg_n)
+	dg_dist = _kd2("gold_dist_px", dg_dist)
+	dg_rise = _kd2("gold_rise_px", dg_rise)
+	dg_fall = _kd("gold_fall_px_s", dg_fall)
+	dg_life = _kd2("gold_life_s", dg_life)
+	pop_life = (maxf(1.0, _kd("pop_ticks", 2.0)) + 0.5) / 60.0
 
 
 ## 처치 파편 한 건(hit_feedback._on_killed 에서 처치 순간에). haewon = 풀어 줌(흰), big = 정예 이상·치명·결단.
@@ -484,6 +514,13 @@ func debris(h: int, sid: StringName, pos: Vector2, haewon: bool, big: bool, crow
 		if bo is Vector2:
 			boff = (bo as Vector2) * 0.84
 	var nred: int = 0 if haewon else mini(n - 1, dk_red.y if crowd else dk_red.x)
+	# M2-E 금박(퇴치만): 조각 수와 같은 비율로 줄인다(최소 1)
+	var ngold: int = 0
+	if not haewon:
+		var nfull: int = dk_n.y if big else (dk_n.z if crowd else dk_n.x)
+		var ng0: int = dg_n.y if big else (dg_n.z if crowd else dg_n.x)
+		ngold = ng0 if n >= nfull else maxi(1, int(roundf(float(ng0) * float(n) / float(maxi(1, nfull)))))
+		ngold = mini(ngold, ng0)
 	var pair: bool = haewon and crowd and not big and df_pair and _id_dpair >= 0
 	if pair:
 		n = (n + 1) / 2                     # 짝 도장 1개 = 조각 2장
@@ -536,6 +573,40 @@ func debris(h: int, sid: StringName, pos: Vector2, haewon: bool, big: bool, crow
 			_d_until = maxf(_d_until, t02 + life2)
 		stat_deb += 1
 		_d_new += 1
+	# 금박: 파열 틱에 몸에서 처치 방향(±부채꼴 0.8)으로 — 떠올랐다가(0.25초) 펄럭이며 내려앉는다
+	for gi in ngold:
+		var s1: int = h * 37 + gi * 11 + 5
+		var gf: float = (float(gi) + 0.5) / float(ngold) * 2.0 - 1.0
+		var gang: float = base_ang + fan * 0.8 * clampf(gf + (_h(s1, 1) - 0.5) * 0.6, -1.0, 1.0)
+		var jg: int = _d_slot()
+		var glife: float = lerpf(dg_life.x, dg_life.y, _h(s1, 3)) * (1.15 if big else 1.0)
+		var gt0: float = now + dk_delay
+		_d_k[jg] = 2
+		_d_col[jg] = GOLD_COLS[gi & 1]
+		_d_t0[jg] = gt0
+		_d_t1[jg] = gt0 + glife
+		_d_g[jg] = foot + boff + Vector2(roundf((_h(s1, 4) - 0.5) * 6.0), 0.0)
+		_d_v[jg] = Vector2.from_angle(gang) * lerpf(dg_dist.x, dg_dist.y, _h(s1, 6)) * (1.2 if big else 1.0)
+		_d_z0[jg] = lerpf(8.0, 14.0, _h(s1, 5))                      # 시작 높이(몸 가운데쯤)
+		_d_vz[jg] = _h(s1, 8) * TAU                                   # 펄럭임 위상
+		_d_tl[jg] = lerpf(dg_rise.x, dg_rise.y, _h(s1, 7))            # 떠오름 px
+		_d_vb[jg] = dg_fall * lerpf(0.8, 1.2, _h(s1, 9))              # 내려앉는 속도 px/s
+		_d_id[jg] = 0 if big else 1                                   # 넋 조각 도장 단(0 큰 / 1 보통)
+		_d_until = maxf(_d_until, gt0 + glife)
+		stat_gold += 1
+		_d_new += 1
+	# 흰 팡(처치 순간 2틱): 퇴치만 — 해원은 풀림 점·빛살이 같은 자리를 맡는다
+	if not haewon and _id_pop >= 0:
+		var bh: float = 24.0
+		var emn: Node = Game.enemies
+		if emn != null and emn.has_method(&"body_h_of"):
+			bh = float(int(emn.call(&"body_h_of", h & 4095)))
+		_p_pos[_p_head] = foot + Vector2(0.0, -roundf(minf(bh, 48.0) * 0.5))
+		_p_t[_p_head] = now
+		_p_big[_p_head] = 1 if big else 0
+		_p_head = (_p_head + 1) % POP_CAP
+		_p_until = maxf(_p_until, now + pop_life)
+		stat_pop += 1
 
 
 ## 링 버퍼 다음 칸(가득 차면 가장 오래된 칸을 덮는다 — 거의 끝난 조각).
@@ -663,8 +734,12 @@ static func _guard_col(c: Color) -> Color:
 		ss = w.s
 		vv = minf(w.v, 0.82)
 	if hh >= 0.53 and hh <= 0.70 and ss > 0.25:
-		hh = 0.75 if hh > 0.615 else 0.48
-		ss *= 0.8
+		# 청(적 탄) 쪽 몸 색: 보라 쪽은 보라로, 청록 쪽은 무채(한지 회백)로 — M2-E: 청록 파편 없음(예전 0.48 청록 이동 폐지)
+		if hh > 0.615:
+			hh = 0.75
+			ss *= 0.8
+		else:
+			ss = minf(ss, 0.12)
 	if _guard_no_teal and hh >= 0.40 and hh <= 0.70:
 		ss = minf(ss, 0.12)                          # kill_react 켬: 청록·청 파편 없음(적 탄 청과 헷갈렸다 — r3 블라인드 가시성) → 무채(먹·회백)
 	if hh >= 0.10 and hh <= 0.175 and ss > 0.30 and vv > 0.72:
@@ -865,7 +940,7 @@ static func _in_box_ext(rel: Vector2) -> bool:
 func _process(_dt: float) -> void:
 	# 살아 있는 칸이 있거나 지난 프레임에 그렸을 때만(빈 프레임 다시 그리기 0)
 	var now: float = Game.anim_time()
-	if _drew_last or now < _b_until or now < _s_until or now < _r_until or now < _h_until or now < _bl_until or now < _d_until:
+	if _drew_last or now < _b_until or now < _s_until or now < _r_until or now < _h_until or now < _bl_until or now < _d_until or now < _p_until:
 		queue_redraw()
 
 
@@ -1104,11 +1179,33 @@ func _draw() -> void:
 				continue
 			drew = true
 			_mark(int(_h_id[k4]), K.rndv(_h_pos[k4]), 1.0)
+	# 흰 팡(M2-E, 처치 순간 2틱) — 맨 위
+	if now < _p_until:
+		drew = _draw_pops(now) or drew
 	_drew_last = drew
 	if Game.autotest and drew:
 		var us: int = Time.get_ticks_usec() - us0
 		stat_draw_us = float(us) if stat_draw_us <= 0.0 else lerpf(stat_draw_us, float(us), 0.02)
 		stat_draw_us_max = maxi(stat_draw_us_max, us)
+
+
+## 흰 팡(M2-E): 처치 순간 몸 가운데 2틱. 0틱째 마름모·1틱째 4갈래(같은 도장 번호 + 0/1). 무당 몸 상자에 걸리면 생략(_mark).
+func _draw_pops(now: float) -> bool:
+	var any: bool = false
+	for k in POP_CAP:
+		var t0: float = _p_t[k]
+		if t0 < 0.0:
+			continue
+		var age: float = now - t0
+		if age >= pop_life:
+			_p_t[k] = -1.0
+			continue
+		if age < 0.0:
+			continue
+		any = true
+		var fr: int = 0 if age < 1.0 / 60.0 else 1
+		_mark(_id_pop + (2 if _p_big[k] != 0 else 0) + fr, K.rndv(_p_pos[k]), 1.0)
+	return any
 
 
 ## 처치 파편 그리기. 산 조각 수를 _d_live 에(예산), 앞쪽 끝난 칸은 꼬리를 당긴다. 도장 1개/조각, 몸 상자+clip 에 걸리면 생략.
@@ -1155,6 +1252,19 @@ func _draw_debris(now: float, my_a: float, clip: Rect2) -> bool:
 			p = _d_g[j] + _d_v[j] * (1.0 - (1.0 - u) * (1.0 - u)) - Vector2(0.0, maxf(0.0, z))
 			al = clampf((t1 - now) / 0.12, 0.0, 1.0) * my_a
 			sid = _d_id[j]
+		elif _d_k[j] == 2:
+			# 금박(M2-E): 처치 방향으로 날아가며(0.25초 ease-out) 떠올랐다가 펄럭이며 내려앉는다. 도장 3장 돌림 = 뒤집히는 금박, 0장째는 연금 반짝
+			var life3: float = t1 - _d_t0[j]
+			var pu3: float = minf(1.0, a / 0.25)
+			var ph3: float = _d_vz[j]
+			var zr: float = _d_z0[j] + _d_tl[j] * (1.0 - (1.0 - pu3) * (1.0 - pu3)) - _d_vb[j] * maxf(0.0, a - 0.22)
+			var sw3: float = sin(a * 11.0 + ph3) * 2.0 * minf(1.0, a * 5.0)
+			p = _d_g[j] + _d_v[j] * (1.0 - (1.0 - pu3) * (1.0 - pu3)) + Vector2(sw3, -maxf(0.0, zr))
+			var fr3: int = int(a * 15.0 + ph3 * 3.0) % 3
+			if fr3 == 0 and a < life3 * 0.7:
+				col = GOLD_GLINT
+			al = clampf((t1 - now) / 0.15, 0.0, 1.0) * my_a
+			sid = _id_dflake + mini(2, (_d_id[j] & 3) + (1 if a > life3 * 0.6 else 0)) * 3 + fr3
 		else:
 			# 해원 넋 조각: 처치 방향으로 떨어져 나와(0.22초) 위로 흩날리며 펄럭이고(크기 3장 돌림) 몸 색 → 한지로 바랜다
 			var life: float = t1 - _d_t0[j]
@@ -1249,7 +1359,7 @@ func _draw_release_big(c: Vector2, age: float, elite: bool, sd: int, no_white: R
 		_mark_clip(_id_star + 1, c, 0.6)                    # 여운: 한지 심 짧은 빛살 α0.6(군중이면 생략 — 반짝이가 무리 위에 쌓였다)
 
 
-## 큰 풀림 하나(연쇄): 고리 + 꽃잎 6장(한지·적·황·청록 차례).
+## 큰 풀림 하나(연쇄): 고리 + 꽃잎 6장(한지·적·황·연금 차례 — M2-E 청록 폐지).
 func _draw_bloom(c: Vector2, age: float, sd: int, my_a: float) -> void:
 	var rl: float = bf_ch_life * 0.7
 	var k: float = minf(1.0, age / rl)
@@ -1267,14 +1377,14 @@ func _draw_bloom(c: Vector2, age: float, sd: int, my_a: float) -> void:
 	for i in n:
 		var ang: float = spin + TAU * float(i) / float(n)
 		var p: Vector2 = c + Vector2(cos(ang), sin(ang)) * pr + Vector2(0, maxf(0.0, age - rl) * 30.0)
-		_mark_clip(_id_petal + (i % (3 if _kr_draw else 4)), K.rndv(p), fa)   # kill_react 켬: 청록 꽃잎 없음(적 탄 청과 헷갈림 — r3 블라인드 가시성)
+		_mark_clip(_id_petal + (i % (3 if _kr_draw else 4)), K.rndv(p), fa)   # kill_react 켬: 3색(넷째 연금은 끔 그림에서만)
 
 
 func stats_line() -> String:
 	return "bursts=%d souls=%d cut=%d absorbed=%d release=%d rel_cut=%d rel_body=%d hitmk=%d hitmk_cut=%d kfx_us=%.1f/%d big=%d burst_big=%d rel_big=%d rel_small=%d rel_clump=%d bloom=%d" % [
 		stat_bursts, stat_souls, stat_cut, stat_soul_absorbed, stat_release, stat_release_cut, stat_release_body,
 		stat_hit_marks, stat_hit_cut, stat_draw_us, stat_draw_us_max, 1 if _fx_big() else 0, stat_burst_big, stat_rel_big, stat_rel_small, stat_rel_clump, stat_bloom] + " kr=%d deb=%d deb_k=%d deb_thin=%d deb_over=%d deb_clip=%d deb_dir=%d deb_live=%d pal=%d deb_us=%.1f" % [
-		1 if _kr_on() else 0, stat_deb, stat_deb_kill, stat_deb_thin, stat_deb_over, stat_deb_clip, stat_deb_dir, _d_live, _pal.size(), stat_deb_us]
+		1 if _kr_on() else 0, stat_deb, stat_deb_kill, stat_deb_thin, stat_deb_over, stat_deb_clip, stat_deb_dir, _d_live, _pal.size(), stat_deb_us] + " gold=%d pop=%d" % [stat_gold, stat_pop]
 
 
 # ─── 도장 아틀라스(코드로 그린다 — 새 그림 파일 아님) ───────────────────────────
@@ -1529,6 +1639,35 @@ static func _deb_img(sz: Vector2i, ink: bool = true) -> Image:
 	return im
 
 
+## 흰 팡 도장(M2-E): [보통 0틱 5px 마름모, 보통 1틱 4갈래 11px, 큰 0틱 7px 마름모, 큰 1틱 4갈래 15px]. #fffaf0 + 순백 심 + 먹 테.
+static func _add_pop_stamps(stamps: Array, ctr: Callable) -> void:
+	_id_pop = stamps.size()
+	var warm: Color = Color(1.0, 250.0 / 255.0, 240.0 / 255.0)
+	for spec: Vector2i in [Vector2i(2, 5), Vector2i(3, 7)]:
+		var r0: int = spec.x
+		var r1: int = spec.y
+		var n0: int = r0 * 2 + 1
+		var im0: Image = _img(n0 + 2, n0 + 2)
+		for y in n0:
+			for x in n0:
+				if absi(x - r0) + absi(y - r0) <= r0:
+					im0.set_pixel(x + 1, y + 1, warm)
+		_fill(im0, r0, r0, 3, 3, COL_WHITE)
+		_ink_outline(im0)
+		stamps.append(["pop0_%d" % r0, im0, ctr.call(im0)])
+		var n1: int = r1 * 2 + 1
+		var im1: Image = _img(n1 + 2, n1 + 2)
+		for d in range(1, r1 + 1):
+			var c1: Color = warm if d < r1 - 1 else COL_HANJI
+			_pset(im1, r1 + 1 + d, r1 + 1, c1)
+			_pset(im1, r1 + 1 - d, r1 + 1, c1)
+			_pset(im1, r1 + 1, r1 + 1 + d, c1)
+			_pset(im1, r1 + 1, r1 + 1 - d, c1)
+		_pset(im1, r1 + 1, r1 + 1, COL_WHITE)
+		_ink_outline(im1)
+		stamps.append(["pop1_%d" % r1, im1, ctr.call(im1)])
+
+
 static func _add_debris_stamps(stamps: Array) -> void:
 	_id_dchunk = stamps.size()
 	for sz: Vector2i in DEB_CHUNK:
@@ -1706,6 +1845,7 @@ static func _build_atlas(soul_fx: Dictionary) -> void:
 				stamps.append(["rsoul_f%d" % fi2, pad, -(K.rndv((regions[fi2] as Rect2).size * 0.5) + Vector2(2, 2))])
 	_add_big_stamps(stamps, ctr)
 	_add_debris_stamps(stamps)
+	_add_pop_stamps(stamps, ctr)
 	# 선반 배치(높은 것부터, 1px 간격)
 	var n: int = stamps.size()
 	var order: Array = range(n)

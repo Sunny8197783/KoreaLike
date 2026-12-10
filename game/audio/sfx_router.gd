@@ -5,6 +5,12 @@ extends Node
 ##   해원 = 방울 토리 사다리(11.1: 1.5초 안 연속이면 한 칸씩 위로, 같은 프레임 3개는 화음 i,i−1,i−2, 넘치면 마지막 음 +1.5dB/개)
 ##        + 풍경(처마 바람종) 한 겹(0.22s 간격 상한) — '딸랑' 위에 맑은 여운이 번진다. 첫 해원은 즉시, 다발은 연출 스냅(≤250ms).
 ##   퇴치 = 한 파열 '탁'(40ms 히트 집계 → __agg2..4 군집 테이크), 결단타 '싹', 정예 이상은 개별.
+##        + M2-E 처치 똑딱 가락(M2 반복 2): 일반 퇴치마다 밝은 '똑'(sfx_kill_tick)이 0.6초 창 안에서 경토리 한 칸씩 오른다
+##          (D6 E6 G6 A6 B6 D7 → D6 강세 +1.5dB 로 돌아 계속, 창을 넘기면 D6 부터). 최소 간격 35ms·동시 3보이스 — 같은 순간 처치는
+##          한 똑딱(한 칸)으로 묶어 더 크게, 보이스가 다 차면 버리지 않고 다음 빈 칸에 합친다.
+##          sfx_kill_tick 이 없으면 한파 '탁'을 사다리 음정으로(이때 한파 집계 대신).
+##   큰 무리 처치(Events.mass_kill — HitFeedback 이 보냄) = 낮은 '쿵' sfx_mass_kill(없으면 한파 __agg4 를 낮게).
+##   벽사 부적 = sfx_talisman_blast(없으면 결단타 낮게 + 한파 __agg4) · 초혼발 = sfx_vacuum(없으면 집음 소리 + 풍경 오름 5음).
 ## 무구: 발동음은 그리드 위(신호가 이미 양자화) + 슬롯 플램 15ms(최대 75ms). 적중음은 즉시·40ms 집계,
 ##   무구별 고유 적중음(sfx_wpn_<id>_hit). 적중 신호에 무구 id 가 없어서 색별 '가장 최근 발동 무구'로 귀속한다
 ##   (TODO(enemies): enemy_hit 에 source 무구 슬롯을 실으면 정확해진다 — queue_hit 의 source_slot).
@@ -59,6 +65,41 @@ var _orb_c: int = -1
 var _orb_last: float = -10.0
 var _orb_n: int = 0
 var _orb_amt: float = 0.0
+# M2-E 처치 똑딱 가락(M2 반복 2): 경토리 D6 E6 G6 A6 B6 D7 를 한 칸씩 오르고, D7 다음은 D6(+1.5dB 강세)로 돌아 계속 간다.
+# sfx_kill_tick 기본음 C6 → 으뜸 D = +2반음(KT_ROOT_MUL), 칸 i 의 음 = _ladder_pitch(i) × KT_ROOT_MUL × (i ≥ 5 면 ×2).
+const KT_WINDOW: float = 0.6
+const KT_GAP: float = 0.035
+const KT_PHRASE: int = 6                  # D6 E6 G6 A6 B6 D7
+const KT_ROOT_MUL: float = 1.122462048309373   # 2^(2/12): C6 → D6
+const KT_WRAP_DB: float = 1.5             # D7 → D6 로 돌아올 때 첫 음 강세
+const KT_VOICES: int = 3
+const KT_DUR: float = 0.12
+const KT_LOG_N: int = 32                  # 검증용 최근 음 고리(반음, 강세는 +100)
+var _d_ktick: int = -1
+var _d_mass: int = -1
+var _d_tal: int = -1
+var _d_vac: int = -1
+var _d_lvb: int = -1                    # 통합(M2-F·H): sfx_levelup_burst — 있으면 PowerFx 가 레벨업 사건에서 울린다
+var _d_evb: int = -1                    # 통합(M2-F·H): sfx_evolve_burst — 있으면 PowerFx 가 진화 사건에서 울린다
+var _kt_n: int = 0
+var _kt_x: float = 0.0
+var _kt_y: float = 0.0
+var _kt_step: int = -1                  # 가락 칸 0..KT_PHRASE-1(-1 = 창 밖, 다음 처치는 D6 부터)
+var _kt_lap: int = 0                    # 이번 연속에서 D7 → D6 로 돈 횟수
+var _kt_run: int = 0                    # 이번 연속에서 울린 음 수
+var _kt_last: float = -10.0             # 마지막으로 울린 시각(창·간격 기준)
+var _kt_vend: PackedFloat32Array = PackedFloat32Array([-1.0, -1.0, -1.0])
+var _kt_held: bool = false              # 보이스가 다 차서 기다리는 중(다음 빈 칸에 한 번에 더 크게)
+var _mass_snd_last: float = -10.0
+var stat_kt_plays: int = 0
+var stat_kt_drop: int = 0               # 보이스가 차서 묶음을 미룬 횟수(버리지 않는다 — 다음 똑딱에 합쳐진다)
+var stat_kt_top: int = 0                # D7 를 울린 횟수
+var stat_kt_wrap: int = 0               # D7 → D6 강세로 돈 횟수
+var stat_kt_run_max: int = 0            # 한 연속(0.6초 창)에서 울린 가장 긴 음 수
+var stat_kt_hist: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0, 0])
+var _kt_log: PackedInt32Array = PackedInt32Array()
+var _kt_log_head: int = 0
+var stat_mass_snd: int = 0
 var _orb_play_last: float = -10.0
 # 시련 게이지 사다리
 var _gauge_w: int = 0
@@ -113,12 +154,13 @@ func _ready() -> void:
 	_d_doryang = Audio.def_of(&"sfx_sys_doryang")
 	_d_giun = Audio.def_of(&"sfx_sys_giun_cross")
 	_md_area = int(Data.num("combat_core", "ring.mandala_area", 60))
+	_resolve_m2()
 	# combat
 	Events.weapon_fired.connect(_on_weapon_fired)
 	Events.enemy_hit.connect(_on_enemy_hit)
 	Events.player_damaged.connect(_on_player_damaged)
 	Events.player_died.connect(_on_player_died)
-	Events.weapon_evolved.connect(func(_f: StringName, _t: StringName) -> void: _play(&"sfx_evo_reveal"))
+	Events.weapon_evolved.connect(_on_weapon_evolved)
 	# enemies
 	Events.enemy_killed.connect(_on_enemy_killed)
 	Events.pullil_entered.connect(_on_pullil)
@@ -126,7 +168,9 @@ func _ready() -> void:
 	Events.elite_spawned.connect(_on_elite_spawned)
 	Events.boss_spawned.connect(func(_h: int, sp: StringName, _f: StringName) -> void: _snap_play(StringName("sfx_" + _species_root(sp)), 0.0))
 	Events.xp_collected.connect(_on_xp)
-	Events.level_up.connect(func(_l: int) -> void: _play(&"sfx_plr_levelup_ready"))
+	Events.level_up.connect(_on_level_up)
+	if Events.has_signal(&"mass_kill"):
+		Events.mass_kill.connect(func(n: int, p: Vector2) -> void: mass_kill(p, n))
 	Events.enemy_pattern.connect(_on_enemy_pattern)
 	Events.pickup_collected.connect(_on_pickup)
 	Events.enemy_spawned.connect(_on_enemy_spawned)
@@ -159,7 +203,50 @@ func _ready() -> void:
 	Events.run_started.connect(_on_run_started)
 
 
+## M2-E 새 소리 id(Package H). 없으면 -1 → 기존 소리로 대신한다. 판 시작마다 다시 찾는다(데이터 다시 읽기 뒤에도).
+func _resolve_m2() -> void:
+	_d_ktick = _exact(&"sfx_kill_tick")
+	_d_mass = _exact(&"sfx_mass_kill")
+	_d_tal = _exact(&"sfx_talisman_blast")
+	_d_vac = _exact(&"sfx_vacuum")
+	_d_lvb = _exact(&"sfx_levelup_burst")
+	_d_evb = _exact(&"sfx_evolve_burst")
+
+
+## 레벨업: 예전 '점지 직전' 스웰(sfx_plr_levelup_ready). 통합(M2-F·H): sfx_levelup_burst 가 있으면 레벨업 사건(run._level_burst →
+## PowerFx)이 밀어내기 '훅'+화음을 울리므로 겹치지 않게 생략. 연습 굿판(사건 없음)·burst 없음은 예전 그대로.
+func _on_level_up(_l: int) -> void:
+	if _d_lvb >= 0 and not Game.tutorial_mode:
+		return
+	_play(&"sfx_plr_levelup_ready")
+
+
+## 진화·결합 공개: 예전 스팅어(sfx_evo_reveal). 통합(M2-F·H): sfx_evolve_burst 가 있으면 진화 사건(WeaponManager._evolve_burst →
+## PowerFx)이 징 부풀음+상행을 울리므로 스팅어는 생략(징·스팅어·신명 소리 세 겹이 되지 않게).
+func _on_weapon_evolved(_f: StringName, _t: StringName) -> void:
+	if _d_evb >= 0 and Game.run_active:
+		return
+	_play(&"sfx_evo_reveal")
+
+
+## 정확히 그 id 가 있을 때만(뱅크 대체 규칙으로 엉뚱한 소리에 붙지 않게 — 대체 슬롯은 names[d] 가 다르다).
+func _exact(id: StringName) -> int:
+	if Audio.bank == null:
+		return -1
+	var d: int = Audio.def_of(id)
+	if d < 0 or d >= Audio.bank.names.size() or Audio.bank.names[d] != id:
+		return -1
+	return d
+
+
 func _on_run_started(_c: StringName) -> void:
+	_resolve_m2()
+	_kt_n = 0
+	_kt_step = -1
+	_kt_lap = 0
+	_kt_run = 0
+	_kt_held = false
+	_kt_last = -10.0
 	_hw_c = -1
 	_orb_c = -1
 	_last_red = &""
@@ -364,7 +451,111 @@ func _on_enemy_killed(_h: int, _sp: StringName, pos: Vector2, kind: StringName, 
 		var s: AudioStream = Audio.bank.named_stream(_d_hanpa, "__agg4")
 		Audio.play_def(_d_hanpa, 2.0, 0.84, pos, s)
 		return
-	Audio.agg_add(_d_hanpa, pos, false, -1.0)
+	# M2-E 처치 똑딱 사다리: 같은 순간 처치는 flush 에서 한 번에(최소 간격 35ms)
+	_kt_n += 1
+	_kt_x += pos.x
+	_kt_y += pos.y
+	if _d_ktick >= 0:
+		Audio.agg_add(_d_hanpa, pos, false, -1.0)
+
+
+## M2-E 처치 똑딱 한 번(M2 반복 2 — 가락): 창(0.6초) 안이면 경토리 한 칸 위로. D6 E6 G6 A6 B6 D7 다음은 D6 로 돌아
+## +1.5dB 강세를 주고 계속 오른다(예전 반음 사다리는 +12 상한에 405번 중 369번 머물러 평평해졌다). 같은 순간 처치 묶음은
+## 한 똑딱 = 한 칸(묶음이 클수록 조금 크게) — 몇 마리를 한 번에 잡아도 가락이 건너뛰지 않는다. 3보이스가 다 차 있으면
+## 이번 묶음을 버리지 않고 남겨 둔다 → 보이스가 비는 프레임에 뒤 처치와 합쳐 한 번 더 크게(들리는 가락은 늘 이어진다).
+func _flush_kill_tick(now: float) -> void:
+	var vk: int = -1
+	for k in KT_VOICES:
+		if _kt_vend[k] <= now:
+			vk = k
+			break
+	if vk < 0:
+		if not _kt_held:
+			_kt_held = true
+			stat_kt_drop += 1
+		return
+	_kt_held = false
+	var n: int = _kt_n
+	var pos: Vector2 = Vector2(_kt_x / float(n), _kt_y / float(n))
+	_kt_n = 0
+	_kt_x = 0.0
+	_kt_y = 0.0
+	if now - _kt_last > KT_WINDOW:
+		_kt_step = -1
+		_kt_lap = 0
+		_kt_run = 0
+	_kt_last = now
+	_kt_step += 1
+	var accent: float = 0.0
+	if _kt_step >= KT_PHRASE:
+		_kt_step = 0
+		_kt_lap += 1
+		stat_kt_wrap += 1
+		accent = KT_WRAP_DB
+	var i: int = _kt_step
+	var pitch: float = _ladder_pitch(i) * KT_ROOT_MUL * (2.0 if i >= 5 else 1.0)
+	if i == KT_PHRASE - 1:
+		stat_kt_top += 1
+	stat_kt_hist[i] += 1
+	_kt_run += 1
+	stat_kt_run_max = maxi(stat_kt_run_max, _kt_run)
+	_kt_log_push(2 + tori[i % 5] + (12 if i >= 5 else 0) + (100 if accent > 0.0 else 0))
+	_kt_vend[vk] = now + KT_DUR
+	var gain: float = minf(float(n - 1), 8.0) * 0.9 + accent
+	stat_kt_plays += 1
+	if _d_ktick >= 0:
+		Audio.play_def(_d_ktick, -7.0 + gain, pitch, pos, null, &"", false)
+	else:
+		# 대신: 한파 '탁' 군집 테이크를 가락 음정으로(한파 집계 대신이라 겹치지 않는다)
+		var tier: int = 1 if n <= 1 else (2 if n <= 5 else (3 if n <= 20 else 4))
+		var st: AudioStream = Audio.bank.agg_stream(_d_hanpa, tier, Audio.rng())
+		Audio.play_def(_d_hanpa, -1.0 + gain * 0.6, pitch, pos, st, &"", false)
+
+
+func _kt_log_push(semi: int) -> void:
+	if _kt_log.size() < KT_LOG_N:
+		_kt_log.append(semi)
+		return
+	_kt_log[_kt_log_head] = semi
+	_kt_log_head = (_kt_log_head + 1) % KT_LOG_N
+
+
+## 검증용: 최근 처치 똑딱 음(C6 기준 반음, 오래된 것부터, 강세는 뒤에 '!'). 예: "2,4,7,9,11,14,2!,4".
+func kt_log_line(last_n: int = KT_LOG_N) -> String:
+	var m: int = _kt_log.size()
+	var out: PackedStringArray = PackedStringArray()
+	var start: int = _kt_log_head if m >= KT_LOG_N else 0
+	for k in m:
+		if k < m - last_n:
+			continue
+		var v: int = _kt_log[(start + k) % m]
+		out.append(("%d!" % (v - 100)) if v >= 100 else str(v))
+	return ",".join(out)
+
+
+## 검증 로그(HitFeedback 의 [juice] 줄에 붙는다). d* = 새 소리 id 를 찾았는가(Package H).
+## hist = 가락 칸 D6/E6/G6/A6/B6/D7 별 횟수, wrap = D7→D6 강세 수, run_max = 한 연속(0.6초 창) 최장 음 수, held = 보이스가 차서 미룬 수.
+func stats_line() -> String:
+	return "kt plays=%d held=%d top=%d wrap=%d run_max=%d hist=%s last=[%s] mass_snd=%d ids[tick=%d mass=%d tal=%d vac=%d lvb=%d evb=%d]" % [
+		stat_kt_plays, stat_kt_drop, stat_kt_top, stat_kt_wrap, stat_kt_run_max,
+		"/".join(PackedStringArray(Array(stat_kt_hist).map(func(v: int) -> String: return str(v)))),
+		kt_log_line(24), stat_mass_snd,
+		1 if _d_ktick >= 0 else 0, 1 if _d_mass >= 0 else 0, 1 if _d_tal >= 0 else 0, 1 if _d_vac >= 0 else 0,
+		1 if _d_lvb >= 0 else 0, 1 if _d_evb >= 0 else 0]
+
+
+## M2-E 큰 무리 처치 '쿵'(Events.mass_kill(n, pos) 구독 — HitFeedback._mass_note 가 보낸다). 0.5초 안 두 번은 없음.
+func mass_kill(pos: Vector2, n: int) -> void:
+	var t: float = Audio.now()
+	if t - _mass_snd_last < 0.5:
+		return
+	_mass_snd_last = t
+	stat_mass_snd += 1
+	var extra: float = minf(float(n - 15), 15.0) * 0.1
+	if _d_mass >= 0:
+		Audio.play_def(_d_mass, -1.0 + extra, 1.0, pos)
+	elif _d_hanpa >= 0:
+		Audio.play_def(_d_hanpa, 3.0 + extra, 0.6, pos, Audio.bank.named_stream(_d_hanpa, "__agg4"), &"", false)
 
 
 ## 중간보스 등장 스팅어. waves 가 예고 때 같은 스팅어를 music_cue 로 이미 울렸으면(8s 안) 생략.
@@ -401,7 +592,36 @@ func _on_enemy_pattern(_h: int, _sp: StringName, _pat: StringName, pos: Vector2,
 
 
 func _on_pickup(kind: StringName, _value: float, pos: Vector2) -> void:
-	var d: int = Audio.def_of(StringName("sfx_pick_" + String(kind)))
+	# M2-E 특수 픽업 사건음
+	if kind == &"pick_byeoksa_bujeok":
+		if _d_tal >= 0:
+			Audio.play_def(_d_tal, 0.0, 1.0, Audio.NO_POS)
+		else:
+			if _d_gyeoldan >= 0:
+				Audio.play_def(_d_gyeoldan, 1.0, 0.75, Audio.NO_POS, null, &"", false)
+			if _d_hanpa >= 0:
+				Audio.schedule(0.05, _d_hanpa, 2.0, 0.7, Audio.NO_POS, Audio.bank.named_stream(_d_hanpa, "__agg4"))
+		return
+	if kind == &"pick_chohon_bal":
+		if _d_vac >= 0:
+			Audio.play_def(_d_vac, -1.0, 1.0, Audio.NO_POS)
+			return
+		# 대신: 집음 소리 + 풍경 오름 5음(경토리 0..4, 0.1초 간격)
+		var dc: int = Audio.def_of(&"sfx_pick_chohon_bal")
+		if dc >= 0:
+			Audio.play_def(dc, -2.0, 1.0, pos)
+		if _d_pung >= 0:
+			for k in 5:
+				Audio.schedule(0.06 + 0.1 * float(k), _d_pung, -8.0 + float(k) * 0.5, _ladder_pitch(k), Audio.NO_POS)
+		return
+	# kind 는 KIND_IDS 그대로(pick_* · box_* · cur_*) → 정의 id: sfx_pick_* · sfx_box_* · cur_* 는 sfx_pick_*
+	var sk: String = String(kind)
+	var sid: String = "sfx_" + sk
+	if sk.begins_with("cur_"):
+		sid = "sfx_pick_" + sk.substr(4)
+	var d: int = Audio.def_of(StringName(sid))
+	if d < 0:
+		d = Audio.def_of(StringName("sfx_pick_" + sk))   # 예전 규칙(호환)
 	if d >= 0:
 		Audio.play_def(d, -2.0, 1.0, pos)
 
@@ -585,6 +805,8 @@ func flush(now: float) -> void:
 		_flush_haewon(now)
 	if _orb_n > 0 and now - _orb_play_last >= 0.05:
 		_flush_orbs(now)
+	if _kt_n > 0 and now - _kt_last >= KT_GAP:
+		_flush_kill_tick(now)
 	if _trial_t0 > 0.0 and Game.run_active and not Game.is_sim_paused():
 		var left: float = _trial_len - (now - _trial_t0)
 		if left <= 10.0 and left > 0.0 and _trial_warned < 10:

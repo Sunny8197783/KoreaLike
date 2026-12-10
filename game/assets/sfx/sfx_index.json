@@ -3833,5 +3833,263 @@
    "water_drop",
    "wind_night_a"
   ]
+ },
+ "sfx_kill_tick": {
+  "class": "L1",
+  "note": "처치 연속음 사다리 한 칸: 꽹과리 결 금속 '깽' 62ms, 기준음 C6(1046.5Hz). 3테이크(바닥음 같음) — 합성(tools/synth_sfx.py)",
+  "files": {
+   "sfx_kill_tick": {
+    "path": "assets/sfx/sfx_kill_tick.ogg",
+    "dur_s": 0.062,
+    "lufs_s": -18.0,
+    "peak_db": -3.5,
+    "stereo": false,
+    "loop": false
+   },
+   "sfx_kill_tick__v2": {
+    "path": "assets/sfx/sfx_kill_tick__v2.ogg",
+    "dur_s": 0.062,
+    "lufs_s": -18.0,
+    "peak_db": -3.1,
+    "stereo": false,
+    "loop": false
+   },
+   "sfx_kill_tick__v3": {
+    "path": "assets/sfx/sfx_kill_tick__v3.ogg",
+    "dur_s": 0.062,
+    "lufs_s": -19.0,
+    "peak_db": -3.2,
+    "stereo": false,
+    "loop": false
+   }
+  },
+  "samples": []
+ },
+ "sfx_mass_kill": {
+  "class": "L1",
+  "note": "대량 처치 순간: 낮은 '쿵'(서브 하강+몸통) + 금빛 반짝임(토리 방울 낟알) 0.5s. 2테이크 — 합성(tools/synth_sfx.py)",
+  "files": {
+   "sfx_mass_kill": {
+    "path": "assets/sfx/sfx_mass_kill.ogg",
+    "dur_s": 0.5,
+    "lufs_s": -17.0,
+    "peak_db": -6.8,
+    "stereo": true,
+    "loop": false
+   },
+   "sfx_mass_kill__v2": {
+    "path": "assets/sfx/sfx_mass_kill__v2.ogg",
+    "dur_s": 0.5,
+    "lufs_s": -17.0,
+    "peak_db": -7.4,
+    "stereo": true,
+    "loop": false
+   }
+  },
+  "samples": []
+ },
+ "sfx_levelup_burst": {
+  "class": "RIT",
+  "note": "레벨업 사건: 밀어내기 '훅' + 솔장조 상행 아르페지오(G5 B5 D6 G6) 방울 배음 + 끝 반짝임 0.6s — 합성(tools/synth_sfx.py)",
+  "files": {
+   "sfx_levelup_burst": {
+    "path": "assets/sfx/sfx_levelup_burst.ogg",
+    "dur_s": 0.6,
+    "lufs_s": -17.0,
+    "peak_db": -8.3,
+    "stereo": true,
+    "loop": false
+   }
+  },
+  "samples": []
+ },
+ "sfx_evolve_burst": {
+  "class": "STG",
+  "note": "진화 사건: 즉시 충격(서브+타격) + 징 부풀음 '우웅'(D3) + 두 옥타브 솔장조 상행 + 화음 반짝임 1.2s — 합성(tools/synth_sfx.py)",
+  "files": {
+   "sfx_evolve_burst": {
+    "path": "assets/sfx/sfx_evolve_burst.ogg",
+    "dur_s": 1.2,
+    "lufs_s": -16.0,
+    "peak_db": -4.6,
+    "stereo": true,
+    "loop": false
+   }
+  },
+  "samples": []
+ },
+ "sfx_talisman_blast": {
+  "class": "L1",
+  "note": "벽사 부적 폭발: 종이 휘날림 + 밝은 상행 쓸림(충격파) + 낮은 '쿵' + 방울 한 점 0.8s — 합성(tools/synth_sfx.py)",
+  "files": {
+   "sfx_talisman_blast": {
+    "path": "assets/sfx/sfx_talisman_blast.ogg",
+    "dur_s": 0.8,
+    "lufs_s": -16.5,
+    "peak_db": -3.2,
+    "stereo": true,
+    "loop": false
+   }
+  },
+  "samples": []
+ },
+ "sfx_vacuum": {
+  "class": "RIT",
+  "note": "초혼발 흡수: 올라가는 바람 '휘이잉'(띠 잡음 250→4.5kHz) + 빨라지는 토리 방울 상행 + 끝 반짝 1.0s — 합성(tools/synth_sfx.py)",
+  "files": {
+   "sfx_vacuum": {
+    "path": "assets/sfx/sfx_vacuum.ogg",
+    "dur_s": 1.0,
+    "lufs_s": -17.0,
+    "peak_db": -5.5,
+    "stereo": true,
+    "loop": false
+   }
+  },
+  "samples": []
+ },
+ "sfx_heartbeat": {
+  "class": "RIT",
+  "note": "심장박 북: 깊은 두 번 박동 '쿵-쿵'(46/52Hz + 2·3배음 + 막힌 두드림) 0.9s, 약 66BPM 반복용 — 합성(tools/synth_sfx.py)",
+  "files": {
+   "sfx_heartbeat": {
+    "path": "assets/sfx/sfx_heartbeat.ogg",
+    "dur_s": 0.9,
+    "lufs_s": -18.0,
+    "peak_db": -7.4,
+    "stereo": true,
+    "loop": false
+   }
+  },
+  "samples": []
+ },
+ "sfx_dragon_roar": {
+  "class": "STG",
+  "note": "흑룡 포효(가까이) 2.2s: 으르렁 성문 + 모음 쓸림(닫힘→열림→닫힘) + 금속 갈림 + 비명 층 + 서브. 2테이크 — 합성(tools/synth_sfx.py)",
+  "files": {
+   "sfx_dragon_roar": {
+    "path": "assets/sfx/sfx_dragon_roar.ogg",
+    "dur_s": 2.2,
+    "lufs_s": -15.0,
+    "peak_db": -4.2,
+    "stereo": true,
+    "loop": false
+   },
+   "sfx_dragon_roar__v2": {
+    "path": "assets/sfx/sfx_dragon_roar__v2.ogg",
+    "dur_s": 2.2,
+    "lufs_s": -15.0,
+    "peak_db": -3.2,
+    "stereo": true,
+    "loop": false
+   }
+  },
+  "samples": []
+ },
+ "sfx_dragon_roar_far": {
+  "class": "STG",
+  "note": "흑룡 먼 포효 2.5s: 낮은 몸통 포효를 1.4kHz 로 걸러 멀리 — 젖은 잔향 + 산 메아리(0.42s) — 합성(tools/synth_sfx.py)",
+  "files": {
+   "sfx_dragon_roar_far": {
+    "path": "assets/sfx/sfx_dragon_roar_far.ogg",
+    "dur_s": 2.5,
+    "lufs_s": -20.0,
+    "peak_db": -7.2,
+    "stereo": true,
+    "loop": false
+   }
+  },
+  "samples": []
+ },
+ "sfx_dragon_breath_charge": {
+  "class": "STG",
+  "note": "브레스 예고 1.0s: 올라가는 숨 쉭(띠 잡음 700→7.5kHz) + 휘파람 + 저역 부풂 — 끝에서 끊겨 sfx_dragon_breath 로 — 합성(tools/synth_sfx.py)",
+  "files": {
+   "sfx_dragon_breath_charge": {
+    "path": "assets/sfx/sfx_dragon_breath_charge.ogg",
+    "dur_s": 1.0,
+    "lufs_s": -17.0,
+    "peak_db": -3.4,
+    "stereo": true,
+    "loop": false
+   }
+  },
+  "samples": []
+ },
+ "sfx_dragon_breath": {
+  "class": "STG",
+  "note": "흑룡 불 토함 1.2s: 불길 굉음(난류 잡음·움직이는 띠) + 탁탁 불티 + 첫 '훅'. 2테이크 — 합성(tools/synth_sfx.py)",
+  "files": {
+   "sfx_dragon_breath": {
+    "path": "assets/sfx/sfx_dragon_breath.ogg",
+    "dur_s": 1.2,
+    "lufs_s": -16.0,
+    "peak_db": -7.8,
+    "stereo": true,
+    "loop": false
+   },
+   "sfx_dragon_breath__v2": {
+    "path": "assets/sfx/sfx_dragon_breath__v2.ogg",
+    "dur_s": 1.2,
+    "lufs_s": -16.0,
+    "peak_db": -6.9,
+    "stereo": true,
+    "loop": false
+   }
+  },
+  "samples": []
+ },
+ "sfx_dragon_thunder": {
+  "class": "STG",
+  "note": "용 낙뢰 1.5s: 찢는 번개 '쩍'(짧은 크랙 5연타 + 찢김) + 구르는 우레 + 서브. 2테이크 — 합성(tools/synth_sfx.py)",
+  "files": {
+   "sfx_dragon_thunder": {
+    "path": "assets/sfx/sfx_dragon_thunder.ogg",
+    "dur_s": 1.5,
+    "lufs_s": -17.2,
+    "peak_db": -3.2,
+    "stereo": true,
+    "loop": false
+   },
+   "sfx_dragon_thunder__v2": {
+    "path": "assets/sfx/sfx_dragon_thunder__v2.ogg",
+    "dur_s": 1.5,
+    "lufs_s": -17.7,
+    "peak_db": -3.2,
+    "stereo": true,
+    "loop": false
+   }
+  },
+  "samples": []
+ },
+ "sfx_dragon_death": {
+  "class": "STG",
+  "note": "흑룡 처치 3.0s: 큰 폭발 + 몸마디 연쇄 폭발 4번 + 하강하는 마지막 포효(128→34Hz) + 긴 잔향 — 합성(tools/synth_sfx.py)",
+  "files": {
+   "sfx_dragon_death": {
+    "path": "assets/sfx/sfx_dragon_death.ogg",
+    "dur_s": 3.0,
+    "lufs_s": -14.4,
+    "peak_db": -3.2,
+    "stereo": true,
+    "loop": false
+   }
+  },
+  "samples": []
+ },
+ "sfx_ascend": {
+  "class": "STG",
+  "note": "흰 용 승천 3.0s: 합창 같은 솔장조 '아' 패드(G3 D4 G4 B4 D5) + 위로 올라가는 토리 반짝임 + 맑은 바람 — 합성(tools/synth_sfx.py)",
+  "files": {
+   "sfx_ascend": {
+    "path": "assets/sfx/sfx_ascend.ogg",
+    "dur_s": 3.0,
+    "lufs_s": -17.0,
+    "peak_db": -6.7,
+    "stereo": true,
+    "loop": false
+   }
+  },
+  "samples": []
  }
 }

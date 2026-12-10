@@ -518,3 +518,42 @@ func draw(ci: CanvasItem) -> void:
 				elif k == 1 and on_pl and age > 0.1:
 					tn = Color(1, 1, 1, 0.5)
 				draw_sheet(ci, PILLAR_FX[k], pp, maxf(t2, 0.0), 0, tn)
+
+
+func tier_area_k() -> float:
+	return 0.5
+
+
+## M2-F 발자국: 내려앉은 장판 = 원(상시 반짝) · 길베 천(줄) = 천 띠 선분(시작점에서 이동 방향으로 길이 zr, 폭 width).
+## 길베 트레일(무당 고리 궤적)은 그 궤적이 실제로 피해를 줄 때(gilbe_trail: 베가르기·작두다리)만 측정 전용 선분으로 더한다.
+## (M2-G 고침: 천을 반경 zr(6.5u = 208px) 원으로 재 9:00 덮음 0.66 이 나왔고, 피해 없는 고리 궤적까지 더했다.)
+func footprint(fp: TierFx) -> void:
+	var t: int = vis_tier()
+	var line: bool = _is_line()
+	var lw: float = maxf(s("width", 0.8), 0.4) * K.UNIT_PX * sqrt(area_mult())
+	for z in MAX_ZONES:
+		if zlife[z] <= 0.0 or zlife[z] > zdur[z]:
+			continue
+		var lf: float = clampf(zlife[z] / 0.3, 0.0, 1.0)
+		var zc: Vector2 = Vector2(zx[z], zy[z])
+		if line:
+			fp.seg(zc, zc + Vector2(zdx[z], zdy[z]) * zr[z], lw, t, col_hi(), lf)
+		else:
+			fp.circle(zc, zr[z], t, col_hi(), TierFx.M_AREA, lf)
+	if not bool(params.get("gilbe_trail", false)):
+		return
+	var rr: Run = Game.run_root as Run
+	if rr == null or rr.gilbe == null:
+		return
+	var tr: GilbeTrail = rr.gilbe
+	var w: float = s("trail_width", 0.8) * K.UNIT_PX
+	var last: Vector2 = Vector2.INF
+	for k in tr.count:
+		var p: Vector2 = tr.point(k)
+		if last == Vector2.INF:
+			last = p
+			continue
+		if p.distance_squared_to(last) < 144.0:
+			continue
+		fp.mseg(last, p, w)
+		last = p

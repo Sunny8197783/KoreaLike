@@ -120,7 +120,8 @@ void fragment() {
 		vec3 fc = fidx < 1.5 ? col_hj.rgb : (fidx < 2.5 ? col_jk.rgb : col_jkhi.rgb);
 		bool outline = distance(c.rgb, col_outline.rgb) < 0.04;
 		int fm = has_bit(bits, 512.0) ? 1 : flash_mode;   // 백 무구 피격: 외곽선만 번쩍
-		if (fm == 0 && flash_keep < 0.999) {
+		// 통합 M2(E 요청): 퇴치 연출 중(bit 8 — 죽는 몸 팝)은 군집 감쇠 해시를 건너뛴다 → 처치 순간 몸은 늘 하얗게 번쩍
+		if (fm == 0 && flash_keep < 0.999 && !has_bit(bits, 8.0)) {
 			// 인스턴스 번호 + 0.2초 창 해시로 고른다(플래시 2틱 동안은 같은 판정, 창마다 번쩍일 개체가 돌아간다)
 			float hk = fract(sin(v_iid * 12.9898 + floor(anim_time * 5.0) * 7.233 + 4.1414) * 43758.5453);
 			if (hk >= flash_keep) {

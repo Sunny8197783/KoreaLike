@@ -99,6 +99,7 @@ func draw_ground(ci: CanvasItem) -> void:
 	var now: int = Game.anim_tick()
 	var at: float = Game.anim_time()
 	var fx: StringName = fx_name("fx_prop")
+	var tsc: float = tier_scale()       # M2-F 시각 단계
 	for z in MAX_ITEMS:
 		if ilife[z] <= 0.0:
 			continue
@@ -111,7 +112,7 @@ func draw_ground(ci: CanvasItem) -> void:
 		if now - ihit[z] < 2:
 			ci.draw_rect(Rect2(K.rndv(p) - Vector2(2, 2), Vector2(5, 5)), K.COL_HANJI)
 			continue
-		if not draw_sheet(ci, fx, p, at + float(z) * 0.31, 0, Color.WHITE, true):
+		if not draw_sheet_t(ci, fx, p, at + float(z) * 0.31, 0, Color.WHITE, true, tsc):
 			var q: Vector2 = K.rndv(p)
 			ci.draw_line(q + Vector2(-2, -2), q + Vector2(2, 2), K.COL_JEOK_HI, 1.0)
 			ci.draw_line(q + Vector2(-2, 2), q + Vector2(2, -2), K.COL_JEOK_HI, 1.0)
@@ -121,3 +122,18 @@ func draw(ci: CanvasItem) -> void:
 	var ft: float = float(Game.anim_tick() - _form_tick) / K.TICK_HZ
 	if ft >= 0.0 and ft < 0.3:
 		draw_ring(ci, render_origin(), s("formation_r", 3.0) * K.UNIT_PX, col_hi())
+
+
+## M2-F 발자국: 깔린 물체마다 작은 원(측정 + 단계 반짝 고리 — 많으면 측정만).
+func footprint(fp: TierFx) -> void:
+	var t: int = vis_tier()
+	var hr: float = maxf(maxf(s("hitbox", 0.3), 0.2) * K.UNIT_PX * sqrt(area_mult()), 5.0 * tier_scale())
+	var n: int = 0
+	for z in MAX_ITEMS:
+		if ilife[z] <= 0.0:
+			continue
+		n += 1
+		if n <= 16:
+			fp.circle(Vector2(ix[z], iy[z]), hr, t, col_hi(), TierFx.M_SMALL)
+		else:
+			fp.mcircle(Vector2(ix[z], iy[z]), hr)

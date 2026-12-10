@@ -14,3 +14,29 @@
 | ★ | 처치 사다리용 악기 샘플(꽹과리·징 짧은 타격 12음) | 합성 금속음 | 우리 정체성(굿 악기)으로 연속 처치음 | 짧은 OGG 12개 |
 
 (마일스톤이 끝나면 갱신)
+
+## 합성 효과음 자리표시(M2 H, `tools/synth_sfx.py`)
+
+> 아래 14개 소리는 외부 샘플 없이 **numpy + ffmpeg 로 합성한 자리표시**다(시드 고정 → 다시 돌려도 같은 파일). 지금 빌드에서 그대로 쓴다. 실제 녹음·전문 사운드 디자인으로 바꿀 때는 **같은 id·같은 길이**로 `game/assets/sfx/<id>[__vN].ogg` 만 덮어쓰고 `tools/synth_sfx.py` 의 `REG` 항목을 지우면 된다(`sfx_index.json` 항목은 남긴다).
+> 다시 만들기: `python -I tools/synth_sfx.py` → `godot --headless --path game --import` → 검사 `godot --headless --path game res://tests/sfx_synth_check.tscn`.
+> 레벨: 기존 자산과 같은 단기 라우드니스 기준 + 피크 ≤ −3 dBFS(volumedetect 실측 평균 −15.7 ~ −23.0 dB, 피크 −2.9 ~ −8.6 dBFS · 기준 자산 평균 −15.0 ~ −21.6 dB, 피크 −1.0 ~ −6.2 dBFS).
+
+| 우선 | id(테이크) | 길이 | 버스 | 지금 합성 내용 | 바꾸면 좋은 것 |
+|---|---|---|---|---|---|
+| ★★★ | `sfx_dragon_roar`(2) | 2.2s | Ritual | 톱니 성문 + 반주기 AM 으르렁 + 빗살 금속 갈림 + 시간 변화 포먼트 + 비명 층 + 서브 | 실제 짐승 포효(사자·호랑이·코끼리) 겹쳐 피치 내림 |
+| ★★★ | `sfx_dragon_roar_far` | 2.5s | Ritual | 위 엔진을 1.4kHz 로 걸러 젖은 잔향 + 0.42s 메아리 | 같은 녹음의 먼 버전 |
+| ★★★ | `sfx_dragon_death` | 3.0s | Ritual | 폭발 5연쇄(크랙·몸통·구르는 저역·하강 서브·파편) + 128→34Hz 하강 포효 | 큰 폭발 라이브러리 + 포효 녹음 |
+| ★★ | `sfx_dragon_breath_charge` | 1.0s | Enemy | 700→7.5kHz 띠 잡음 쉭 + 휘파람 + 저역 부풂(끝에서 끊김) | 들숨·불 모으는 녹음 |
+| ★★ | `sfx_dragon_breath`(2) | 1.2s | Enemy | 난류 잡음 굉음 + 움직이는 띠 + 불티 튐 + 첫 '훅' | 화염 방사·불길 녹음 |
+| ★★ | `sfx_dragon_thunder`(2) | 1.5s | Enemy | 짧은 크랙 5연타 + 찢김 + 갈색 잡음 우레 + 서브 | 실제 낙뢰 녹음 |
+| ★★ | `sfx_ascend` | 3.0s | Ritual | 솔장조 톱니 합창 패드('아' 포먼트) + 올라가는 토리 방울 64알 + 맑은 바람 | 실제 합창·정가 한 소절, 풍경 |
+| ★★ | `sfx_kill_tick`(3) | 62ms | Red | 꽹과리 모드 비(1, 1.52, 2, 2.08 …) 금속 '깽', 기준음 **C6**(사다리용, 10kHz 위 걸러 +12반음에서도 접힘 없음) | 꽹과리·징 짧은 타격 녹음(위 ★ 행과 같은 것) |
+| ★ | `sfx_mass_kill`(2) | 0.5s | Player | 서브 하강 '쿵' + 몸통 + 토리 방울 낟알 14개 | — |
+| ★ | `sfx_levelup_burst` | 0.6s | Player | 상승 띠 잡음 '훅' + G5-B5-D6-G6 방울 아르페지오 + 끝 반짝 | — |
+| ★ | `sfx_evolve_burst` | 1.2s | Player | 즉시 충격 + 징(D3, 맥놀이·피치 올라옴·0.35s 부풂) + 두 옥타브 솔장조 상행 + 화음 반짝 | 실제 징 녹음 |
+| ★ | `sfx_talisman_blast` | 0.8s | Ritual | 종이 바스락(충격 낟알)·펄럭 + 900→5.2kHz 쓸림 + 낮은 쿵 + 방울 | 한지 휘날림 녹음 |
+| ★ | `sfx_vacuum` | 1.0s | Ritual | 250→4.5kHz 올라가는 바람 + 빨라지는 토리 방울 8음 + 끝 반짝 | — |
+| ★ | `sfx_heartbeat` | 0.9s | Ritual | 46/53Hz 하강 사인 두 박 + 막힌 두드림(포화로 2·3배음 — 폰 스피커용) | 실제 큰북·심장 녹음 |
+
+- 버스는 `data/audio_sfx.json` 정의값이고, 호출하는 쪽이 `Audio.play_sfx(id, bus)` 로 바꿀 수 있다. `sfx_dragon_*` 중 Enemy 버스 것은 `SfxBank.is_big_enemy` 로 보스 급 서열(110)·합침 간격(12ms)을 받는다.
+- 음 높이는 게임 기준음 D(경토리 D E G A B) 안에서 고른 솔장조. `sfx_kill_tick` 은 C6 기준이라 사다리를 +2반음에서 시작하면 D6(토리 시작음)이다.

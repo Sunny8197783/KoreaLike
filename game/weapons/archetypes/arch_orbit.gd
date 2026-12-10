@@ -105,6 +105,9 @@ func draw(ci: CanvasItem) -> void:
 	var fxa: float = fx_alpha()
 	var lag: float = deg_to_rad(s("omega", 180.0)) * 0.06   # 꼬리: 0.06초 전 자리
 	var big: bool = flare and fx_big()                       # 크게(2회차): 번쩍 동안 꼬리 2장(0.06·0.12초 전) + 궤도 고리 2px
+	var tsc: float = tier_scale()                            # M2-F 시각 단계: 공전체 그림 1.0→2.0
+	if vis_tier() >= 2:
+		tail_ok = true                                       # 단계 2+: 군중이어도 꼬리 1장(성장이 보이게)
 	for k in n:
 		var lift: Vector2 = Vector2(0, -12.0 + 6.0 * rise - 8.0 * vanish)
 		var p: Vector2 = K.rndv(_orbit_pos(k, n) + rp + lift)
@@ -115,20 +118,20 @@ func draw(ci: CanvasItem) -> void:
 			var r0: float = s("area", 1.6) * K.UNIT_PX * area_mult()
 			if big:
 				var tp2: Vector2 = K.rndv(player_pos() + Vector2.from_angle(_phase - lag * 2.0 + TAU * float(k) / float(n)) * r0 + rp + lift)
-				draw_sheet(ci, fx_name("fx_prop"), tp2, Game.anim_time() + float(k) * 0.13, 0, Color(1, 1, 1, 0.22 * fxa), true)
+				draw_sheet_t(ci, fx_name("fx_prop"), tp2, Game.anim_time() + float(k) * 0.13, 0, Color(1, 1, 1, 0.22 * fxa), true, tsc)
 			var tp: Vector2 = K.rndv(player_pos() + Vector2.from_angle(_phase - lag + TAU * float(k) / float(n)) * r0 + rp + lift)
-			draw_sheet(ci, fx_name("fx_prop"), tp, Game.anim_time() + float(k) * 0.13, 0, Color(1, 1, 1, 0.4 * fxa), true)
-		if not draw_sheet(ci, fx_name("fx_prop"), p, Game.anim_time() + float(k) * 0.13, 0, Color.WHITE, true):
+			draw_sheet_t(ci, fx_name("fx_prop"), tp, Game.anim_time() + float(k) * 0.13, 0, Color(1, 1, 1, 0.4 * fxa), true, tsc)
+		if not draw_sheet_t(ci, fx_name("fx_prop"), p, Game.anim_time() + float(k) * 0.13, 0, Color.WHITE, true, tsc):
 			var r: Rect2 = Rect2(p - Vector2(3, 5), Vector2(6, 10))
 			ci.draw_rect(r, K.COL_HANJI)
 			ci.draw_rect(r, K.COL_HEUK, false, 1.0)
 		# 한지 심 1px(종이 인형 가운데 세로선) — 무리 위에서도 공전체가 밝게 읽힌다
 		ci.draw_rect(Rect2(p + Vector2(0, -3), Vector2(1, 5)), K.COL_HANJI)
 		if flare and fage == 0 and k < 8 and now - _contact_tick[k] >= 3:
-			add_overlay(fx_name("fx_prop"), p, 0, 0, 0.6)
+			add_overlay(fx_name("fx_prop"), p, 0, 0, 0.6, tsc)
 		if now - _contact_tick[k] < 3:
 			# 적중 1f 번쩍: 같은 그림 한지 가산 + 십자
-			add_overlay(fx_name("fx_prop"), p, 0, 0, 0.6)
+			add_overlay(fx_name("fx_prop"), p, 0, 0, 0.6, tsc)
 			ci.draw_rect(Rect2(p + Vector2(-4, 0), Vector2(9, 1)), K.COL_HANJI)
 			ci.draw_rect(Rect2(p + Vector2(0, -4), Vector2(1, 9)), K.COL_HANJI)
 	# 번쩍 0~1틱: 궤도 반경에 한지 1px 고리(공전체 높이, 몸 상자 안 선분은 버림)
@@ -162,3 +165,16 @@ func strong_want() -> int:
 		return 0
 	var fage: int = Game.anim_tick() - _flare_tick
 	return 1 if fage >= 0 and fage < 4 else 0
+
+
+## M2-F 발자국: 공전체마다 작은 원(그림 반경 ≈ 8px × 단계 배율, 판정 반경 이상).
+func footprint(fp: TierFx) -> void:
+	if _active_t <= 0.0:
+		return
+	var n: int = _count()
+	var t: int = vis_tier()
+	var rp: Vector2 = render_origin() - player_pos() + Vector2(0, -12)
+	var hr: float = maxf(s("hitbox", 0.35), 0.25) * K.UNIT_PX * sqrt(area_mult())
+	var vr: float = maxf(hr, 7.0 * tier_scale())
+	for k in n:
+		fp.circle(_orbit_pos(k, n) + rp, vr, t, col_hi(), TierFx.M_SMALL)

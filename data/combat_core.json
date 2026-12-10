@@ -145,7 +145,8 @@
       "revive": 200,
       "boss_result": 200,
       "eodukssini_vanish": 150,
-      "byeoksa_oreum_start": 80
+      "byeoksa_oreum_start": 80,
+      "mass_kill": 40
     },
     "local_freeze_frames": 2,
     "local_freeze_dmg_ratio": 0.25,
@@ -220,7 +221,8 @@
     }
   },
   "flash": {
-    "fullscreen_max_per_sec": 3,
+    "fullscreen_max_per_sec": 2,
+    "fullscreen_note": "M2-E(04 art §6): 전체 화면 번쩍 초당 1.6 이하 = 최소 간격 feel.flash.min_gap_s 0.625 + 초당 2(prio 3 예외)",
     "red_hit_tint_frames": 2,
     "white_hit_tint": "#e9dcc0",
     "reserved_white": "#f2ece0"
@@ -378,22 +380,26 @@
     },
     "flash": {
       "alpha_cap": 0.3,
-      "min_gap_s": 0.6,
+      "min_gap_s": 0.625,
       "crowd_ratio": 0.4
     },
     "dmg_num": {
+      "m2_note": "M2-E: 숫자는 치명·정예 이상·큰 타격(대상 최대 한의 25% 이상)만(vfx/hit_feedback.gd NUM_BIG_RATIO). 화면 동시 6, 수명 30틱",
       "rise_px": 8,
-      "life_ticks": 36,
+      "life_ticks": 30,
       "merge_s": 0.15,
-      "max_visible": 32,
+      "max_visible": 6,
       "cluster_s": 0.25,
       "cluster_px": 24,
       "cluster_py": 24,
       "local_px": 40,
       "local_py": 32,
-      "local_cap": 2,
+      "local_cap": 1,
       "near_px": 56,
-      "near_cap": 3
+      "near_cap": 2,
+      "small_life_ticks": 18,
+      "small_font_px": 8,
+      "small_note": "통합 M2(E 요청): 일반 잡귀의 치명 아닌 숫자(정예 이상 아님)는 Galmuri7 small_font_px·수명 small_life_ticks(vfx/damage_numbers.gd)"
     },
     "shadow": {
       "alpha": 0.45,
@@ -1086,6 +1092,12 @@
     "giseak_factor": 0.5,
     "dr_window": 0.3,
     "dr_mult": 0.5,
+    "common_hit_u": [
+      0.3,
+      0.45,
+      0.6
+    ],
+    "common_hit_note": "M2-E: 넉백 없는 무구에 맞은 일반·하위 잡귀(정예 이상·큰 몸·풀릴 기색 제외)도 짧게 밀린다 — 무게 경/중/중량 u, apply_time 0.12초. dr_window 안 재타격은 밀지 않는다(오라·장판 연속 타격이 묶어 두지 않게). enemy_manager._hit_react",
     "max_disp_per_half_sec_u": 3.0,
     "player_default": false,
     "player_exceptions": {
@@ -1189,6 +1201,16 @@
       "large": "red",
       "source": "canon v1.2 D-34 / C-24"
     },
+    "orb_pop_s": 0.25,
+    "orb_pop_h_px": [
+      12,
+      20
+    ],
+    "orb_scatter_px": [
+      10,
+      7
+    ],
+    "orb_pop_note": "M2-E: 처치 구슬이 처치 자리(몸 가운데)에서 분수처럼 튀어 나와 orb_pop_s 동안 포물선(높이 orb_pop_h_px, 구슬 번호 해시)을 그리며 흩어진 자리에 떨어진다. 그동안은 흡인·획득 없음(초혼발 흡인 중에는 바로 흡인). 흩어짐 ±orb_scatter_px(시뮬, Rng pickup 호출 수 그대로)",
     "orb_merge_count": 300,
     "orb_merge_count_ref": "runtime 300 = enemies.json caps.wonhon_orbs (canon v1.2 D-45). tech/perf_budgets.json caps.orb_tech_hard_cap 1500 (+ orb_stress_scene_max 2000) = tech hard cap",
     "orb_merge_radius_u": 2.0,
@@ -1309,7 +1331,17 @@
       "heal": 0.2
     },
     "pick_chohon_bal": {
-      "pull_time": 1.5
+      "pull_time": 1.5,
+      "elite_drop": 0.2,
+      "elite_drop_note": "M2-E: 정예 처치 초혼발 20%(enemies.json drops.pick_chohon_bal.elite 0.05 대신, 화면 상한 max_on_screen 그대로). 중간보스는 enemies.json 값"
+    },
+    "pick_byeoksa_bujeok": {
+      "_doc": "M2-E 벽사 부적(talisman bomb): 줍는 순간 무당 자리에서 금 충격파가 radius_u 까지 expand_s 동안 퍼진다(ease-out sine, 시뮬 반경 — 연출은 이 반경을 따라 그린다). 파면이 지나간 일반·하위 잡귀는 거리 순서대로 퇴치(cause talisman, 붉은 결말), 정예(원귀 포함)는 최대 한 × elite_dmg_ratio 붉은 피해 1번, 중간보스·보스·보스 부위·비적대(영가·저승사자·손님)는 무관. 정예 처치 드롭 elite_drop(점괘 배율), 화면 상한 max_on_screen. 공개 API: PickupManager.spawn_special(&\"talisman_bomb\", pos)",
+      "radius_u": 12.5,
+      "expand_s": 0.5,
+      "elite_dmg_ratio": 0.3,
+      "elite_drop": 0.4,
+      "max_on_screen": 2
     },
     "pick_myeongjul_sil": {
       "myeongjul": 1,

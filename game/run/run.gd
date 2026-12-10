@@ -75,6 +75,10 @@ var _st_first_evo: float = -1.0
 var _st_first_union: float = -1.0
 var _st_evos: int = 0
 var _st_unions: int = 0
+# 봇 계측(로그 전용, 시뮬 영향 없음): 최저 명줄(피해 직후 값)·사망 직전까지 간 횟수(부활)·첫 부활 시각
+var _st_hp_min: float = 1e9
+var _st_revives: int = 0
+var _st_first_revive: float = -1.0
 ## 연습 굿판(design/17 §7.3): false 면 레벨업을 쌓아만 두고 점지 창을 열지 않는다. TutorialDirector 가 연다.
 var jeomji_gate: bool = true
 
@@ -186,7 +190,7 @@ func _physics_process(_delta: float) -> void:
 	if _ended:
 		return
 	var t0: int = Time.get_ticks_usec()
-	Game.anim_tick_prev = Game.game_tick
+	var tick0: int = Game.game_tick
 	var advanced: bool = false
 	for i in Game.sim_speed:
 		if Game.advance_tick():
@@ -197,13 +201,21 @@ func _physics_process(_delta: float) -> void:
 			else:
 				_sim_step(K.TICK_DT)
 			advanced = true
-	if not advanced and not _prev_frozen:
+	# 슬로모션(재설계 M2-F): 시뮬이 몇 프레임에 한 번만 돈다. 진행 안 된 프레임에도 prev/cur(마지막 틱 직전·직후)를 동결하지 않고
+	# 붙잡아 둔다 — Game.update_anim_clock 이 누산기를 보간 비율로 써서 화면이 매끄럽게 느려진다.
+	var slow: bool = Game.is_slowmo()
+	if advanced:
+		Game.anim_tick_prev = (Game.game_tick - 1) if slow else tick0
+		Game.anim_tick_cur = Game.game_tick
+	elif not slow:
+		Game.anim_tick_prev = Game.game_tick
+		Game.anim_tick_cur = Game.game_tick
+	if not advanced and not _prev_frozen and not slow:
 		# 히트스톱·일시정지: prev = cur 로 동결(보간이 움직이지 않게)
 		player.store_prev()
 		enemies.freeze_prev()
 		projectiles.freeze_prev()
-	_prev_frozen = not advanced
-	Game.anim_tick_cur = Game.game_tick
+	_prev_frozen = not advanced and not slow
 	var dt_ms: float = float(Time.get_ticks_usec() - t0) / 1000.0
 	if DebugTools.perf_on:
 		DebugTools.perf_add(&"f_sim", Time.get_ticks_usec() - t0)
@@ -331,6 +343,9 @@ func _on_player_died() -> void:
 	if Game.autotest and not _allow_death:
 		Game.hp = Game.hp_max  # 봇 테스트는 죽지 않고 계속(사망 경로는 --autotest-die 로 시험)
 		print("[autotest] bot_revive t=%.1f" % Game.time_sec())   # 검사 지표: 봇이 실제로 죽은 횟수(시뮬 영향 없음)
+		_st_revives += 1
+		if _st_first_revive < 0.0:
+			_st_first_revive = Game.time_sec()
 		return
 	if _dying or _ended:
 		return
@@ -435,10 +450,35 @@ func _jeomji_flush() -> void:
 	_st_jeomji_opens += 1
 	var n: int = _lv_hold
 	_lv_hold = 0
+	_level_burst(n)
 	if not levelup.has_method("open"):
 		return
 	for i in n:
-		levelup.call("open")   # 열려 있으면 levelup 이 대기 수(_pending)로 쌓는다
+		levelup.call("open")   # 열려 있으면 levelup 이 대기 수(_pending)로 쌓는다 — 슬로모션이 끝난 뒤 연다(levelup._process)
+
+
+## 레벨업 사건(재설계 M2-F, docs/redesign/06 M2): 점지 카드 창 직전에 한 번 — 0.35초 0.25배 슬로모션 +
+## 무당 둘레 LVB_R_U 안 일반 잡귀 밀어내기(피해 0, EnemyManager.push_commons) + 금빛 충격파·화음·금 테 맥동(PowerFx, 렌더 전용).
+## 몰아받은 점지(n ≥ 2)는 사건 한 번에 고리를 더 크게. 틱 루프 뒤(_physics_process)에서 불려 같은 배속이면 같은 결과(결정론).
+const LVB_R_U: float = 5.0
+const LVB_PUSH_U: float = 2.0
+var _st_bursts: int = 0
+
+
+func _level_burst(n: int) -> void:
+	if n <= 0 or Game.tutorial_mode or _dying or _ended:
+		return
+	var big: bool = n >= 2
+	var p: Vector2 = player.global_position
+	var r_px: float = LVB_R_U * K.UNIT_PX * (1.25 if big else 1.0)
+	enemies.push_commons(p, r_px, LVB_PUSH_U * K.UNIT_PX * (1.25 if big else 1.0))
+	Game.request_slowmo(0.25, 0.45 if big else 0.35, 1)
+	_st_bursts += 1
+	if Game.autotest:
+		print("[power] level_burst t=%.2f tick=%d n=%d lv=%d r_px=%.0f" % [Game.time_sec(), Game.game_tick, n, Game.level, r_px])
+	var pf: Node = weapons.get("power_fx") as Node
+	if pf != null and pf.has_method("level_burst"):
+		pf.call("level_burst", p, r_px, n)
 
 
 func _on_bot_offer(choices: Array) -> void:
@@ -486,6 +526,9 @@ func _connect_autotest_stats() -> void:
 	Events.enemy_hit.connect(func(_h: int, _s: StringName, _p: Vector2, _d: float, _c: int, _cr: bool, _k: bool) -> void: _st_hits += 1)
 	Events.enemy_killed.connect(func(_h: int, _s: StringName, _p: Vector2, _k: StringName, _c: StringName, _t: StringName) -> void: _st_killed += 1)
 	Events.ring_closed.connect(func(_a: int, _n: int, _c: Vector2) -> void: _st_rings += 1)
+	Events.player_damaged.connect(func(_d: float, src: StringName, hp: float, _m: float) -> void:
+		if src != &"debug_die":
+			_st_hp_min = minf(_st_hp_min, hp))
 	Events.weapon_leveled.connect(func(_w: StringName, lv: int) -> void:
 		if lv >= 8 and _st_first_lv8 < 0.0:
 			_st_first_lv8 = Game.time_sec())
@@ -525,3 +568,7 @@ func _print_autotest_report() -> void:
 	print("[autotest]   spawned=%d fired=%s hits=%d killed=%d rings=%d bot_dist_u=%.0f player=(%.0f,%.0f) hp=%.0f/%.0f weapons=%d" % [
 		_st_spawned, str(_st_fired), _st_hits, _st_killed, _st_rings, _st_dist / K.UNIT_PX,
 		player.global_position.x, player.global_position.y, Game.hp, Game.hp_max, weapons.slot_count()])
+	if Game.slowmo_total > 0 or _st_bursts > 0 or Game.stat_slowmo_n > 0:
+		print("[autotest]   power bursts=%d slowmo=%d slowmo_denied=%d" % [_st_bursts, Game.stat_slowmo_n, Game.stat_slowmo_denied])
+	print("[autotest]   hp_min=%s revives=%d first_revive=%s" % [
+		("%.0f" % _st_hp_min) if _st_hp_min < 1e8 else "-", _st_revives, _fmt_opt(_st_first_revive)])

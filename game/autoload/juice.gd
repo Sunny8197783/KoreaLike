@@ -159,7 +159,13 @@ var stat_events: Dictionary = {}
 ##   flash: [색 이름, 알파, 길이]  boss_cap: 흔들림 상한 4px 예외(초)
 const EVENTS: Dictionary = {
 	"crit": {"tier": 1, "kick": 1},
-	"kill_burst": {"tier": 1, "kick": 1, "trauma": 0.2},
+	"kill_burst": {"tier": 1, "kick": 1, "trauma": 0.2},   # M2-E: 더는 부르지 않는다(일반 처치 흔들림 없음 — mass_kill 로 대체). 외부 호출 호환으로 남김
+	# M2-E 큰 무리 처치(0.25초 처치 ≥15, HitFeedback._mass_note): 정지 40ms(06 계획 · T2 — 초당 상한·전역 예산 안)·트라우마 0.25·킥 1px
+	"mass_kill": {"tier": 2, "kick": 1, "trauma": 0.25, "hs": "mass_kill"},
+	# M2-E 벽사 부적 집음: 금 번쩍(약하게)·킥 1px·트라우마 0.2 — 정지는 뒤따르는 큰 무리 처치(mass_kill)가 맡는다(겹침 없음)
+	"talisman_blast": {"tier": 2, "kick": 1, "trauma": 0.2, "flash": ["hwang", 0.18, 0.12], "prio": 2},
+	# M2-E 초혼발 집음: 옅은 금 번쩍만(흔들림 없음)
+	"vacuum": {"tier": 1, "flash": ["hwang", 0.10, 0.10], "prio": 2},
 	"player_hit": {"tier": 1, "kick": 2, "trauma": 0.30, "flash": ["jeok", 0.18, 0.08], "prio": 1},
 	"player_hit_big": {"tier": 2, "kick": 2, "trauma": 0.45, "hs": "player_hit_big", "flash": ["jeok", 0.24, 0.10], "prio": 1},
 	"jakdu_slam": {"tier": 2, "kick": 1, "trauma": 0.25, "hs": 50},
@@ -178,7 +184,7 @@ const EVENTS: Dictionary = {
 
 ## 히트스톱 이벤트 → 티어(GAME_FEEL 5.2 표). 없는 키는 ms 로 추정.
 const HITSTOP_TIER: Dictionary = {
-	"player_hit_big": 2, "elite_result": 2, "hosin": 2, "gildakkeum": 2, "byeoksa_oreum_start": 2, "jakdu_slam": 2,
+	"player_hit_big": 2, "elite_result": 2, "hosin": 2, "mass_kill": 2, "gildakkeum": 2, "byeoksa_oreum_start": 2, "jakdu_slam": 2,
 	"sinmyeong_oreum_start": 3, "gildakkeum_large": 3, "bingui": 3, "mboss_result": 3, "eodukssini_vanish": 3, "player_death": 3,
 	"boss_result": 4, "revive": 4,
 }

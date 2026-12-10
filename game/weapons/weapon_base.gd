@@ -142,7 +142,82 @@ func cooldown() -> float:
 
 
 func area_mult() -> float:
-	return Game.stat(&"stat_doryang", 1.0)
+	return Game.stat(&"stat_doryang", 1.0) * tier_area()
+
+
+# ─── 시각 단계(재설계 M2-F: 성장이 눈에 보이게) ────────────────────
+## 단계 0..4 = Lv1-2 / Lv3-5 / Lv6-7 / Lv8 / 진화·결합. 그림 배율·궤적 길이·흰 심·금 테·꽂힘 조각 수가 단계마다 바뀐다(TierFx·ProjectilePool).
+## 판정도 정직하게 조금 큰다: area_mult × TIER_AREA(원형별 비중 tier_area_k — 레벨 표가 이미 반경을 키우는 오라·장판은 절반).
+const TIER_SCALE: PackedFloat32Array = [1.0, 1.25, 1.5, 1.75, 2.0]
+const TIER_AREA: PackedFloat32Array = [1.0, 1.06, 1.12, 1.18, 1.25]
+const TIER_GHOSTS: PackedInt32Array = [2, 3, 4, 5, 6]
+const TIER_SPARKS: PackedInt32Array = [0, 1, 2, 3, 4]
+
+
+func vis_tier() -> int:
+	if kind != KIND_WEAPON:
+		return 4
+	if level >= 8:
+		return 3
+	if level >= 6:
+		return 2
+	if level >= 3:
+		return 1
+	return 0
+
+
+func tier_scale() -> float:
+	return TIER_SCALE[vis_tier()]
+
+
+## 그리기 배율(렌더 전용): 원형 draw() 가 소품 시트(공전체·거울·회오리) 앞에서 걸고 뒤에서 1 로 되돌린다.
+var sheet_mul: float = 1.0
+const SHEET_MUL_MAX_PX: float = 72.0
+
+
+## draw_sheet + 단계 배율(렌더 전용 sheet_mul 을 걸고 곧 되돌린다).
+func draw_sheet_t(ci: CanvasItem, fx_id: StringName, pos: Vector2, t: float, d4: int = 0, tint: Color = Color.WHITE, force_loop: bool = false, mul: float = 1.0) -> bool:
+	sheet_mul = mul
+	var ok: bool = draw_sheet(ci, fx_id, pos, t, d4, tint, force_loop)
+	sheet_mul = 1.0
+	return ok
+
+
+## 시트 배율 반쪽(베기·고리 시트처럼 판정 반경을 그대로 그리는 그림): 판정이 TIER_AREA 만큼만 크니 그림도 절반만 키운다.
+func tier_scale_half() -> float:
+	return 1.0 + (tier_scale() - 1.0) * 0.5
+
+
+## 판정 배율(단계). 원형별 비중 tier_area_k(0..1).
+func tier_area() -> float:
+	return lerpf(1.0, TIER_AREA[vis_tier()], tier_area_k())
+
+
+func tier_area_k() -> float:
+	return 1.0
+
+
+## 공격 발자국(렌더 전용, 재설계 M2-F): 지금 화면에 보이는 내 공격 모양을 fp 에 넣는다 — TierFx 가 단계 장식(금 테·흰 심·반짝)을
+## 그리고 vis_probe 가 화면 덮음(atk_cover)을 잰다. 시뮬을 바꾸지 않는다. 좌표는 월드(지면) 좌표.
+func footprint(_fp: TierFx) -> void:
+	pass
+
+
+## 단계 장식 색: 붉은 무구 = 금 밝음 #ffe9a8, 흰 무구 = 한지 #e9dcc0(백 #f2ece0 은 해원 전용). 진화는 흰 심 쪽으로.
+func tier_edge_col() -> Color:
+	return TierFx.COL_GOLD_HI if not is_white() else K.COL_HANJI
+
+
+## 꽂힘 조각(렌더 전용 기록): deal() 이 부른다. 단계가 높을수록 많이. 시뮬·난수 무관(방향은 해시).
+func _note_impact(enemy_slot: int, dir: Vector2) -> void:
+	var t: int = vis_tier()
+	if t <= 0:
+		return
+	var wm: WeaponManager = mgr as WeaponManager
+	if wm == null or wm.tier_fx == null:
+		return
+	var em: EnemyManager = enemies()
+	wm.tier_fx.impact(em.pos_of(enemy_slot) + Vector2(0, -roundf(float(em.body_h_of(enemy_slot)) * 0.5)), dir, TIER_SPARKS[t], tier_edge_col(), t)
 
 
 func dur_mult() -> float:
@@ -357,6 +432,8 @@ func deal(enemy_slot: int, level_dmg: float, kb_dir: Vector2 = Vector2.ZERO, kb_
 	em.queue_hit(enemy_slot, r.x, col, r.y > 0.5, kb_dir, kb_u, slot)
 	hits_total += 1
 	dmg_total += r.x
+	if (opts & F_NO_SFX) == 0:
+		_note_impact(enemy_slot, kb_dir)
 	if (opts & F_NO_SFX) == 0:
 		(mgr as WeaponManager).note_hit(self, enemy_slot)
 
@@ -924,9 +1001,13 @@ func draw_sheet(ci: CanvasItem, fx_id: StringName, pos: Vector2, t: float, d4: i
 	# 64px 시트를 ×2(128px)로 키우면 무당 몸을 덮고 판정 원보다 커 보였다(final_held setD 캡처).
 	var big_side: float = maxf(r.size.x, r.size.y)
 	var scl: int = 2 if (one_shot and kind != KIND_WEAPON and big_side <= 32.0) else 1
+	# M2-F 시각 단계: 원형이 그리기 직전에 sheet_mul(단계 배율)을 걸면 그만큼 키운다 — 한 변 SHEET_MUL_MAX_PX 상한.
+	var sclf: float = float(scl)
+	if sheet_mul > 1.0:
+		sclf = maxf(sclf, minf(sheet_mul, SHEET_MUL_MAX_PX / maxf(big_side, 1.0)))
 	# 64px 넘는 원샷 시트 동시 4장(군중 3) — 넘치면 이번 프레임은 그리지 않는다(재생은 계속: true).
 	var wm: WeaponManager = mgr as WeaponManager
-	if one_shot and wm != null and big_side * float(scl) > 64.0:
+	if one_shot and wm != null and big_side * sclf > 64.0:
 		if wm.big_sheets >= (3 if fx_crowd() else 4):
 			return true
 		wm.big_sheets += 1
@@ -934,11 +1015,11 @@ func draw_sheet(ci: CanvasItem, fx_id: StringName, pos: Vector2, t: float, d4: i
 	# 대신 첫 1~2f 를 가산 층(_add_ci)에 한 번 더 얹어 '강한 첫 프레임'을 낸다(design/19 §5.0 ②) — 붉은 무구·진화·결합 원샷 시트 공통.
 	# 무당 발밑에 놓이는 큰 시트(오라 맥동·공명·결합 고리, 작두 충격파): 몸 상자를 비우고 네 조각으로 — 고리가 무당 몸·홍철릭을
 	# 덮지 않게(design/19 §5.1 '몸 상자 안 손 무기만 불투명', 검토 11-26 p_red 최소 162→25).
-	var xf0: Transform2D = Transform2D(ang, Vector2(sx * float(scl), float(scl)), 0.0, K.rndv(pos))
+	var xf0: Transform2D = Transform2D(ang, Vector2(sx * sclf, sclf), 0.0, K.rndv(pos))
 	var dst0: Rect2 = Rect2(-K.rndv(fx["pivot"]), r.size)
 	# 고리 정리(4회차): 구멍을 몸 상자+16 으로(tidy_hole), 오라형 시트는 ovl·ff2 를 뺀다(sheet_overlay_mask).
 	var tidy: bool = ring_tidy()
-	if big_side * float(scl) > 32.0 and pos.distance_squared_to(render_origin()) < 400.0:
+	if big_side * sclf > 32.0 and pos.distance_squared_to(render_origin()) < 400.0:
 		_draw_holed(ci, fx["texture"], dst0, r, xf0, tint, tidy_hole())
 	else:
 		ci.draw_set_transform_matrix(xf0)
@@ -948,10 +1029,10 @@ func draw_sheet(ci: CanvasItem, fx_id: StringName, pos: Vector2, t: float, d4: i
 	if one_shot and (is_red() or kind != KIND_WEAPON) and (om & 1) != 0:
 		var two_f: bool = kind != KIND_WEAPON and big_side > 32.0
 		if fi <= (1 if two_f else 0) and _first_frame_ok(fx_id, t):
-			add_overlay(fx_id, pos, fi, d4, 0.6, scl, tidy_hole())
+			add_overlay(fx_id, pos, fi, d4, 0.6, sclf, tidy_hole())
 			# 진화·결합 발동 순간(크게, 2회차): 32px 넘는 시트는 첫 2f 겹침을 scale 2 로 한 장 더 — 화면 전체 1초에 2번까지(WeaponManager.evo_ff_grant).
 			# 바깥 고리만: 안쪽(본 겹침 자리)과 무당 몸 상자 +16px 은 비운다(가산 두 겹 포화·순백 방지). α0.5.
-			if two_f and scl == 1 and fx_big() and (om & 2) != 0 and _evo_ff_ok(wm, fx_id, t):
+			if two_f and scl == 1 and sclf <= 1.0 and fx_big() and (om & 2) != 0 and _evo_ff_ok(wm, fx_id, t):
 				var inner: Rect2 = xf0 * dst0
 				var bh: Rect2 = body_hole().grow(16.0)
 				var big_r: Rect2 = Rect2(K.rndv(pos) - dst0.size, dst0.size * 2.0)
@@ -1045,7 +1126,7 @@ func _draw_holed(ci: CanvasItem, tex: Texture2D, dst: Rect2, r: Rect2, xf: Trans
 ## 첫 프레임 겹침(design/19 §5.0 ② '강한 한 장'): 시트의 frame 번째 그림을 단색 가산으로 한 번 더(배율 정수).
 ## 본 층(_draw) 안에서만 부른다. alpha 0.6 기본. hole(월드 사각형)이 있으면 그 안은 비운다(회전·반전·배율 모두 —
 ## 구멍을 시트 로컬 좌표로 되돌려 위·아래·좌·우 네 조각으로 나눈다).
-func add_overlay(fx_id: StringName, pos: Vector2, frame: int = 0, d4: int = 0, alpha: float = 0.6, scl: int = 1, hole: Rect2 = Rect2()) -> void:
+func add_overlay(fx_id: StringName, pos: Vector2, frame: int = 0, d4: int = 0, alpha: float = 0.6, scl: float = 1.0, hole: Rect2 = Rect2()) -> void:
 	var wm: WeaponManager = mgr as WeaponManager
 	if wm == null or fx_id == &"":
 		return
@@ -1057,14 +1138,14 @@ func add_overlay(fx_id: StringName, pos: Vector2, frame: int = 0, d4: int = 0, a
 		return
 	var r: Rect2 = regions[clampi(frame, 0, regions.size() - 1)]
 	var ang: float = 0.0
-	var sx: float = float(scl)
+	var sx: float = scl
 	if d4 == 1:
 		ang = PI * 0.5
 	elif d4 == 2:
 		sx = -sx
 	elif d4 == 3:
 		ang = -PI * 0.5
-	var xf: Transform2D = Transform2D(ang, Vector2(sx, float(scl)), 0.0, K.rndv(pos))
+	var xf: Transform2D = Transform2D(ang, Vector2(sx, scl), 0.0, K.rndv(pos))
 	var dst: Rect2 = Rect2(-K.rndv(fx["pivot"]), r.size)
 	var col: Color = overlay_tint(alpha)
 	if hole.has_area():

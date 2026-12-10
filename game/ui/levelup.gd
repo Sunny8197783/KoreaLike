@@ -30,6 +30,7 @@ var _box_seen: bool = false           # 이번 판 첫 상자를 열었나(쉬�
 const DEFER_TICKS: int = 15
 var _defer_tick: int = -1
 var _defer_real: float = 0.0
+var _defer_slow: bool = false            # 재설계 M2-F: 레벨업 사건 슬로모션 중에 미뤘다 → 슬로모션이 끝나면 곧바로 연다
 
 var _stagger: float = 0.06
 var _anim: float = 0.22
@@ -69,6 +70,7 @@ func open() -> void:
 		return
 	_defer_tick = Game.game_tick + DEFER_TICKS
 	_defer_real = 0.0
+	_defer_slow = Game.is_slowmo()
 
 
 func _open_now() -> void:
@@ -270,8 +272,12 @@ func _side_card(c: Dictionary, id: String, lv: int, kind: String) -> Dictionary:
 		d["num"] = _passive_total(pd, lv) if lv > 1 else ""
 		# 짝 무기(진화)
 		var pw: Variant = pd.get("pair_weapons", [])
-		if bool(c.get("pair_lv8", false)):
+		# pair_evo(M2-G): 짝 무기가 진화 길 레벨(Lv6+)이고 이 패시브가 아직 없음 — Lv8 과 같은 안내 + 지금 짝 무기 레벨
+		if bool(c.get("pair_lv8", false)) or bool(c.get("pair_evo", false)):
 			d["evo"] = "고르면 진화 길이 열린다!"
+			var pwl: int = int(c.get("pair_weapon_lv", 0))
+			if pwl > 0:
+				d["evo"] += "\n짝 무기 지금 Lv%d" % pwl
 		elif pw is Array and not (pw as Array).is_empty():
 			var names: PackedStringArray = PackedStringArray()
 			for wid: Variant in pw:
@@ -430,7 +436,9 @@ func _process(delta: float) -> void:
 	if _defer_tick >= 0 and not visible:
 		if not Game.is_sim_paused():
 			_defer_real += delta
-		if (Game.game_tick >= _defer_tick and not Game.is_hitstop() and not Game.is_sim_paused()) or _defer_real >= 1.5:
+		# 재설계 M2-F: 레벨업 사건(슬로모션 + 금빛 충격파)이 끝난 뒤 연다. 안전망 1.5초는 슬로모션(최대 1초)보다 길다.
+		var can_open: bool = Game.game_tick >= _defer_tick or _defer_slow   # 사건 슬로모션이 처치 연출 기다림을 대신한다(느림 → 정상 → 멈춤 끊김 없이)
+		if (can_open and not Game.is_hitstop() and not Game.is_slowmo() and not Game.is_sim_paused()) or _defer_real >= 1.5:
 			_open_now()
 		return
 	if not visible:

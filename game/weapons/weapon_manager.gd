@@ -69,6 +69,13 @@ var _ring_tick: int = -100000
 var stat_m_granted: int = 0
 var stat_m_denied: int = 0
 var _m_kinds: Dictionary = {}            # kind -> 허락 수(로그)
+## 재설계 M2-F: 무구 시각 단계 장식(TierFx, 월드 z5) · 무당 힘 아우라·레벨업/진화 사건 연출(PowerFx). 렌더 전용 자식.
+var tier_fx: TierFx = null
+var power_fx: Node2D = null
+const POWER_FX = preload("res://vfx/power_fx.gd")
+## 진화 사건(재설계 M2-F): 0.6초 0.2배 슬로모션 + 무당 둘레 EVO_R_U 안 잡귀 밀어내기 + 흰 금 고리·섬광 ≤0.3·화음.
+const EVO_R_U: float = 6.5
+const EVO_PUSH_U: float = 2.5
 
 
 func _ready() -> void:
@@ -99,6 +106,12 @@ func _ready() -> void:
 	_add_ci.draw.connect(_draw_add)
 	rb_main = RingBatch.new(self)
 	rb_ground = RingBatch.new(_ground)
+	tier_fx = TierFx.new()
+	tier_fx.name = "TierFx"
+	add_child(tier_fx)
+	power_fx = POWER_FX.new()
+	power_fx.name = "PowerFx"
+	add_child(power_fx)
 	Events.levelup_chosen.connect(_on_levelup_chosen)
 	Events.enemy_killed.connect(_on_enemy_killed)
 	Events.ring_closed.connect(_on_ring_closed_fx)
@@ -181,6 +194,10 @@ func setup_character(char_id: StringName) -> void:
 		_schedule.append({"wpn": "wpn_sinkal", "at_s": 0.0})
 	# 디버그·캡처: --wpn=wpn_woldo:8,psv_obangkkeun:1,evo_manwoldo,union_neoksinkal (런 시작 시 지급)
 	_debug_spec = DebugTools.arg("wpn")
+	_box_at.clear()
+	for tk: String in DebugTools.arg("box-at").split(",", false):
+		_box_at.append(float(tk))
+	_box_at.sort()
 
 
 ## 연습 굿판(design/17 §7.3): 시작 무구 예약 중 wpn_id(빈 값이면 전부)를 지운다.
@@ -293,8 +310,61 @@ func sim_step(dt: float) -> void:
 	if _debug_spec != "":
 		_debug_grant(_debug_spec)
 		_debug_spec = ""
+	if not _box_at.is_empty() and t >= _box_at[0]:
+		_debug_box()
 	for w in slots:
 		w.sim_step(dt)
+	if Game.autotest:
+		_autotest_build_line()
+
+
+## 디버그·측정 전용(재설계 M2-G): --box-at=345,480 — 그 게임 시각에 무당 발밑에 길흉 상자(중간보스 등급 sub 2 = 최소 중길 3칸)를 놓는다.
+## M3 타임라인(03 문서: 3:00 정예·5:00 강철이 → ~5:45 진화 상자)이 들어오기 전에 '상자가 그 시각에 열리면 첫 진화가 언제인가'를 재는 용도.
+## 인자가 없으면 아무것도 하지 않는다(시뮬 불변).
+var _box_at: PackedFloat32Array = PackedFloat32Array()
+
+
+func _debug_box() -> void:
+	_box_at.remove_at(0)
+	var pk: PickupManager = Game.pickups as PickupManager
+	if pk == null or Game.player == null:
+		return
+	pk.spawn_box(&"box_gilhyung", Game.player.global_position + Vector2(0, 20), 0.0, 2)
+	_trace("debug box spawned")
+
+
+## --autotest 성장 한 줄(재설계 M2-G, 읽기 전용 — 시뮬·난수 무관): 게임 1분마다
+## "[build] t=03:00 lv=10 n=3/3 w=[sinkal:7,bangul:2,…] p=[baekjisul:1] evo=0 first_evo=- ready=02:55" (n = 칸 수/목표 무구 수).
+## 진화 준비(Lv8 + 짝 패시브)가 처음 갖춰진 시각도 [growth] evo_ready 로 한 번 찍는다 — 상자가 늦게 와도 빌드 속도를 잴 수 있게.
+var _bl_next_tick: int = 0
+var _evo_ready_t: float = -1.0
+var _first_evo_t: float = -1.0
+var _evo_n: int = 0
+
+
+func _autotest_build_line() -> void:
+	var gt: int = Game.game_tick
+	if _evo_ready_t < 0.0 and gt % K.TICK_HZ == 0:
+		for w in slots:
+			if can_evolve(w.id):
+				_evo_ready_t = Game.time_sec()
+				_trace("evo_ready %s" % w.id)
+				break
+	if gt < _bl_next_tick:
+		return
+	var step: int = 60 * K.TICK_HZ
+	var first: bool = _bl_next_tick == 0
+	_bl_next_tick = gt - gt % step + step
+	if first:
+		return
+	var ws: PackedStringArray = PackedStringArray()
+	for w in slots:
+		ws.append("%s:%d" % [String(w.id).trim_prefix("wpn_"), w.level if w.kind == WeaponBase.KIND_WEAPON else 9])
+	var ps: PackedStringArray = PackedStringArray()
+	for pid in passive_order:
+		ps.append("%s:%d" % [String(pid).trim_prefix("psv_"), passive_level(pid)])
+	print("[build] t=%s lv=%d n=%d/%d w=[%s] p=[%s] evo=%d first_evo=%s ready=%s" % [K.fmt_time(Game.time_sec()), Game.level, slots.size(), weapon_target(),
+		",".join(ws), ",".join(ps), _evo_n, K.fmt_time(_first_evo_t) if _first_evo_t >= 0.0 else "-", K.fmt_time(_evo_ready_t) if _evo_ready_t >= 0.0 else "-"])
 
 
 func on_projectile_hit(weapon_slot: int, enemy_slot: int, dmg: float, dir: Vector2, tag: int = 0, proj_index: int = -1) -> void:
@@ -499,6 +569,39 @@ func _color_label(c: String) -> String:
 	return "붉은 무기 · 귀신을 벤다"
 
 
+## 재설계 M2-G 성장 속도: 플레이어 레벨별 목표 무구 수(stats.json jeomji.weapon_target — levels[k] 레벨부터 counts[k] 개).
+## 목표 아래면 점지마다 새 무구 1장 보장(G3), 목표 이상이면 새 무구 카드 가중치 × above_mult(드묾). 좁고 깊은 빌드 → 단계 그림이 보인다.
+func weapon_target(lvl: int = -1) -> int:
+	if lvl < 0:
+		lvl = Game.level
+	var ls: Variant = Data.get_value("stats", "jeomji.weapon_target.levels", [1, 5, 9, 14, 20])
+	var cs: Variant = Data.get_value("stats", "jeomji.weapon_target.counts", [1, 2, 3, 4, 5])
+	var out: int = 1
+	if ls is Array and cs is Array:
+		for k in mini((ls as Array).size(), (cs as Array).size()):
+			if lvl >= int(ls[k]):
+				out = int(cs[k])
+	return clampi(out, 1, MAX_SLOTS)
+
+
+## 목표와 비교할 무구 수 = 칸 수(진화·결합 포함) + 아직 오지 않은 캐릭터 시작 무구 예약(방울 0:30 등 — 곧 올 무구 때문에 새 무구를 밀지 않게).
+func weapon_count_planned() -> int:
+	var n: int = slots.size()
+	for e: Dictionary in _schedule:
+		if level_of(StringName(String(e["wpn"]))) <= 0:
+			n += 1
+	return mini(n, MAX_SLOTS)
+
+
+func below_weapon_target() -> bool:
+	return slots.size() < MAX_SLOTS and weapon_count_planned() < weapon_target()
+
+
+## 진화 길(재설계 M2-G): 짝 패시브 카드를 크게 밀기 시작하는 무구 레벨(옛 Lv8 고정 → 6). G2 자비·짝 패시브 가중치가 이 레벨부터.
+func evo_pair_min_level() -> int:
+	return int(Data.num("stats", "jeomji.evo_path.pair_min_weapon_level", 8.0))
+
+
 func get_offer_pool() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var J: String = "stats"
@@ -511,11 +614,15 @@ func get_offer_pool() -> Array[Dictionary]:
 	var evo_pw: float = Data.num(J, "jeomji.evo_mult.pair_weapon", 1.3)
 	var un_new: float = Data.num(J, "jeomji.evo_mult.union_partner_new", 2.0)
 	var un_up: float = Data.num(J, "jeomji.evo_mult.union_partner_owned", 1.3)
+	var pair_lv: int = evo_pair_min_level()
 	var owned_b: Dictionary = _owned_bases()
 	var lvl: int = Game.level
 	var free_w: int = MAX_SLOTS - slots.size()
 	var free_p: int = MAX_PASSIVES - passive_order.size()
 	var boost_w: float = 1.25 if lvl <= 10 and free_w >= 2 else 1.0
+	# 목표 무구 수 이상이면 새 무구 카드는 드물게(보유 무구 강화 쪽으로 — 좁고 깊게)
+	var below: bool = below_weapon_target()
+	var new_mult: float = 1.0 if below else Data.num(J, "jeomji.weapon_target.above_mult", 0.12)
 	var boost_p: float = 1.1 if lvl <= 10 and free_p >= 4 else 1.0
 	# 보유 무구 레벨업
 	for w in slots:
@@ -564,7 +671,7 @@ func get_offer_pool() -> Array[Dictionary]:
 				dsc1 = _union_hint(ui1) + "\n" + dsc1
 			out.append({"kind": "weapon", "id": StringName(id1), "level": 1, "is_new": true,
 				"title": String(def.get("name_ko", id1)), "desc": dsc1, "union_path": u_new,
-				"color": c, "weight": cw_w * dil * em2 * boost_w})
+				"color": c, "weight": cw_w * dil * em2 * boost_w * new_mult})
 	# 패시브
 	var rar: Dictionary = {}
 	var rv: Variant = Data.get_value(J, "jeomji.rarity_base_weight", {})
@@ -585,17 +692,23 @@ func get_offer_pool() -> Array[Dictionary]:
 				wgt *= owned_mult
 			var pw: Variant = p.get("pair_weapons", [])
 			var pe: float = 1.0
+			var lv8: bool = false
+			var pair_top: int = 0
 			if pw is Array:
 				for wid: Variant in pw:
 					var l8: int = level_of(StringName(String(wid)))
-					if l8 >= 8:
+					pair_top = maxi(pair_top, l8)
+					lv8 = lv8 or l8 >= 8
+					if l8 >= pair_lv:
 						pe = maxf(pe, evo_pp8)
 					elif l8 > 0:
 						pe = maxf(pe, evo_pw)
 			wgt *= pe
+			# pair_lv8: 짝 무구 Lv8(봇 최우선) · pair_evo: 짝 무구가 진화 길 레벨(pair_min_weapon_level) 이상 — G2 자비 대상
 			out.append({"kind": "passive", "id": pid, "level": cur + 1, "is_new": cur == 0,
 				"title": String(p.get("name_ko", pid)), "desc": _passive_desc(p, cur + 1),
-				"color": String(p.get("tilt", "neutral")), "weight": wgt, "pair_lv8": pe >= evo_pp8})
+				"color": String(p.get("tilt", "neutral")), "weight": wgt, "pair_lv8": lv8 and cur == 0,
+				"pair_evo": pe >= evo_pp8 and cur == 0, "pair_weapon_lv": pair_top})
 	return out
 
 
@@ -722,39 +835,49 @@ func _passive_desc(p: Dictionary, lvl: int) -> String:
 	return stat_s
 
 
-## 가중 추첨 + 보장(stats.json jeomji.guarantees 요약: G2 짝 패시브, G7 결합 짝 무구, G6 보유 무구 강화, G3 초반 새 무구, G4 같은 범주 3장 재추첨).
+## 가중 추첨 + 보장(stats.json jeomji.guarantees 요약: G2 진화 길 짝 패시브(짝 무구 Lv6+), G7 결합 짝 무구, G6 보유 무구 강화,
+## G3 목표 무구 수 아래면 새 무구(jeomji.weapon_target), G4 같은 범주 3장 재추첨).
 func roll_offers(n: int = 3) -> Array[Dictionary]:
 	var pool: Array[Dictionary] = get_offer_pool()
 	var out: Array[Dictionary] = []
 	_jeomji_count += 1
 	var rng: RandomNumberGenerator = Rng.stream(&"jeomji")
-	# G2: 무구 Lv8 인데 짝 패시브가 없으면 3번에 1번 이상
-	if _jeomji_count - _last_g2 >= 3:
+	var below: bool = below_weapon_target()
+	# G2(진화 길): 무구가 진화 길 레벨(jeomji.evo_path.pair_min_weapon_level, 6) 이상인데 짝 패시브가 없으면 g2_every 번에 1번 이상.
+	# (옛 규칙: Lv8 에서 3번에 1번 — 진화 상자가 열릴 때 짝이 없어 진화를 놓치던 것)
+	var g2_every: int = int(Data.num("stats", "jeomji.evo_path.g2_every", 3.0))
+	if _jeomji_count - _last_g2 >= g2_every:
 		for k in pool.size():
-			if bool(pool[k].get("pair_lv8", false)) and int(pool[k]["level"]) == 1:
+			if bool(pool[k].get("pair_evo", false)):
 				out.append(pool[k])
 				pool.remove_at(k)
 				_last_g2 = _jeomji_count
 				break
 	# G7(결합 자비): 결합 짝 무구를 가졌으면 그 짝 무구(새 무구 우선, 없으면 강화) 카드를 3번에 1번 이상. G2 와 같은 화면에는 안 넣는다.
+	# M2-G: 새 짝 무구는 목표 무구 수 아래일 때만(목표 이상이면 이미 가진 짝 무구 강화만) — 결합 자비가 무구 수 속도를 깨지 않게.
 	var g6_done: bool = false
+	var g3_done: bool = false
 	if out.is_empty() and _jeomji_count - _last_g7 >= int(Data.num("stats", "jeomji.union_mercy_every", 3.0)):
 		var best_k: int = -1
 		for k7 in pool.size():
 			if not bool(pool[k7].get("union_path", false)):
 				continue
-			if best_k < 0 or (bool(pool[k7].get("is_new", false)) and not bool(pool[best_k].get("is_new", false))):
+			var nw7: bool = bool(pool[k7].get("is_new", false))
+			if nw7 and not below:
+				continue
+			if best_k < 0 or (nw7 and not bool(pool[best_k].get("is_new", false))):
 				best_k = k7
 		if best_k >= 0:
 			g6_done = not bool(pool[best_k].get("is_new", false))
+			g3_done = not g6_done
 			out.append(pool[best_k])
 			pool.remove_at(best_k)
 			_last_g7 = _jeomji_count
 	# G6: 보유 무구 강화 1장
 	if out.size() < n and not g6_done:
 		_take_where(pool, out, rng, "weapon", false)
-	# G3: Lv ≤ 6 이고 빈 무구 칸이 있으면 새 무구 1장
-	if out.size() < n and Game.level <= 6 and slots.size() < MAX_SLOTS:
+	# G3(M2-G 무구 수 속도): 목표 무구 수(jeomji.weapon_target) 아래이고 빈 칸이 있으면 새 무구 1장(옛 규칙: Lv ≤ 6 이면 늘 1장)
+	if out.size() < n and below and not g3_done:
 		_take_where(pool, out, rng, "weapon", true)
 	while out.size() < n and not pool.is_empty():
 		var tot: float = 0.0
@@ -926,10 +1049,14 @@ func _replace_slot(slot_i: int, new_def: Dictionary, kind: StringName, from_id: 
 	old.dispose()
 	var nw: WeaponBase = ArchetypeRegistry.create(new_def, slot_i, self, kind)
 	slots[slot_i] = nw
+	if kind == WeaponBase.KIND_EVO:
+		_evo_n += 1
+		if _first_evo_t < 0.0:
+			_first_evo_t = Game.time_sec()
 	Events.weapon_evolved.emit(from_id, nw.id)
 	_trace("%s -> %s" % [from_id, nw.id])
 	Audio.play_sfx(&"sfx_sys_sinmyeong_full", &"SFX", -2.0)
-	Juice.flash(K.COL_HWANG, 0.25, 0.12)
+	_evolve_burst(nw)
 	var v: VfxPlayer = Game.vfx as VfxPlayer
 	if v != null:
 		# 진화·결합 공개 기둥: 무당 몸(z2)을 덮지 않게 한 층 아래(상대 z −4 → 절대 1)·32px 위로 —
@@ -937,6 +1064,26 @@ func _replace_slot(slot_i: int, new_def: Dictionary, kind: StringName, from_id: 
 		var vp: Vector2 = (Game.player.global_position if Game.player != null else Vector2.ZERO) + Vector2(0, -32)
 		v.play(&"vfx_sinjangdae_descend", vp, 0.0, 1.0, {"z": -4})
 	return true
+
+
+## 진화 사건(재설계 M2-F, docs/redesign/06 M2): 레벨업보다 크게 — 0.6초 0.2배 슬로모션(티어 2, 예산 무시) +
+## 무당 둘레 EVO_R_U 안 일반 잡귀 밀어내기(피해 0) + 흰 금 충격파 두 겹·빛살 + 화면 섬광(흰 금, α 0.28 ≤ 0.3 — Juice.flash 초당 상한 따름) + 화음.
+## 시뮬 경로(상자 개봉 = 픽업 틱, --wpn 지급 = 무구 틱)에서 불린다 — 밀어내기·슬로모션은 결정론.
+func _evolve_burst(nw: WeaponBase) -> void:
+	if Game.player == null or not Game.run_active:
+		return
+	var p: Vector2 = Game.player.global_position
+	var em: EnemyManager = Game.enemies as EnemyManager
+	var r_px: float = EVO_R_U * K.UNIT_PX
+	if em != null:
+		em.push_commons(p, r_px, EVO_PUSH_U * K.UNIT_PX)
+	Game.request_slowmo(0.2, 0.6, 2)
+	# 통합(F 요청): prio 3 = 초당 상한 예외(진화는 드문 큰 순간이라 한 번은 늘 보이게). α 상한 0.3·간격 안 같은 prio 막음은 그대로.
+	Juice.flash(Color(1.0, 0.95, 0.82), 0.28, 0.14, 3)
+	if Game.autotest:
+		print("[power] evolve_burst t=%.2f tick=%d id=%s r_px=%.0f" % [Game.time_sec(), Game.game_tick, nw.id, r_px])
+	if power_fx != null:
+		power_fx.call("evolve_burst", p, r_px, nw.id)
 
 
 ## 길흉 상자·넋함(02 18 / weapons.json evolution_rule.box_contents). items = 상자 등급 1/3/5.
@@ -1107,8 +1254,14 @@ func _draw() -> void:
 	add_cmds.clear()
 	big_sheets = 0
 	_assign_strong()
+	if tier_fx != null:
+		tier_fx.begin()
 	for w in slots:
 		w.draw_all(self)
+		if tier_fx != null:
+			w.footprint(tier_fx)
+			for sw in w.subs:
+				sw.footprint(tier_fx)
 	rb_main.flush(self)
 
 

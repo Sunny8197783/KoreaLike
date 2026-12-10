@@ -90,6 +90,17 @@ var _es_pos: PackedVector2Array = PackedVector2Array()     # 적 탄 그리기 �
 var _es_cls: PackedByteArray = PackedByteArray()
 var _es_tail: PackedVector2Array = PackedVector2Array()
 var _es_tail_col: PackedColorArray = PackedColorArray()
+## 재설계 M2-F 내 탄 시각 단계(Lv1-2 / 3-5 / 6-7 / 8 / 진화): 그림 배율 1.0→2.0(비정수 허용, 한 변 40px 상한) · 잔상 2→6장
+## (가까운 잔상은 금 밝음/한지, 먼 잔상은 무구 색) · 단계 2+ 가산 빛 원(흰 심 → 금 밝음 가장자리)을 자식 _glow(BLEND_ADD)에 한 묶음으로.
+var _glow: Node2D = null
+var _glow_tex: Dictionary = {}          # 지름 px → 빛 원 텍스처(정수 크기 그대로 — 픽셀 늘림 없이)
+var _glow_pos: PackedVector2Array = PackedVector2Array()
+var _glow_sz: PackedFloat32Array = PackedFloat32Array()
+var _glow_a: PackedFloat32Array = PackedFloat32Array()
+const TIER_GLOW_PX: PackedFloat32Array = [0.0, 0.0, 12.0, 16.0, 20.0]
+const TIER_GLOW_A: PackedFloat32Array = [0.0, 0.0, 0.3, 0.38, 0.45]
+const VIS_MAX_PX: float = 40.0
+const COL_GOLD_HI: Color = Color(1.0, 233.0 / 255.0, 168.0 / 255.0)     # #ffe9a8
 
 
 func _ready() -> void:
@@ -119,6 +130,14 @@ func _ready() -> void:
 	_eshots.draw.connect(_draw_enemy_shots)
 	Events.weapon_added.connect(func(_id: StringName, _s: int) -> void: _vis_cache.clear())
 	Events.weapon_evolved.connect(func(_a: StringName, _b: StringName) -> void: _vis_cache.clear())
+	Events.weapon_leveled.connect(func(_id: StringName, _l: int) -> void: _vis_cache.clear())   # M2-F: 단계가 바뀌면 배율·잔상도
+	_glow = Node2D.new()
+	_glow.name = "PlayerShotGlow"
+	var gm: CanvasItemMaterial = CanvasItemMaterial.new()
+	gm.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_glow.material = gm
+	add_child(_glow)
+	_glow.draw.connect(_draw_glow)
 
 
 func _alloc() -> int:
@@ -331,6 +350,8 @@ func render(alpha: float) -> void:
 	_alpha = alpha
 	_anim_t = Game.anim_time()
 	queue_redraw()
+	if _glow != null:
+		_glow.queue_redraw()
 	if _eshots != null:
 		_eshots.queue_redraw()
 
@@ -377,6 +398,23 @@ func _visual(ws: int, tag: int, wm: WeaponManager) -> Dictionary:
 		si = 1
 	out["scale_i"] = si
 	out["evo"] = w != null and w.kind != WeaponBase.KIND_WEAPON    # 진화·결합 탄(크게: 잔상 3장)
+	# M2-F 시각 단계: 배율 = max(정수 배율, 단계 배율), 그림 한 변이 VIS_MAX_PX 를 넘지 않게(32px 진화 시트 ×2 = 무당을 덮는 덩어리 방지)
+	var tier: int = w.vis_tier() if w != null else 0
+	var side: float = 16.0
+	var fxd0: Variant = out.get("fxd")
+	if fxd0 != null and not ((fxd0 as Dictionary)["regions"] as Array).is_empty():
+		var r0: Rect2 = ((fxd0 as Dictionary)["regions"] as Array)[0]
+		side = maxf(r0.size.x, r0.size.y)
+	elif out.get("tex") != null:
+		var t1: Texture2D = out.get("tex")
+		side = float(maxi(t1.get_width(), t1.get_height()))
+	var ts: float = maxf(float(si), WeaponBase.TIER_SCALE[tier])
+	ts = minf(ts, maxf(float(si), VIS_MAX_PX / maxf(side, 1.0)))
+	out["tscale"] = ts
+	out["tier"] = tier
+	out["vis_r"] = side * ts * 0.5
+	out["ghosts_t"] = maxi(int(out.get("ghosts", 0)), WeaponBase.TIER_GHOSTS[tier]) if int(out.get("ghosts", 0)) > 0 else 0
+	out["edge_col"] = w.tier_edge_col() if w != null else COL_GOLD_HI
 	var orient0: StringName = StringName(out.get("orient", &"none"))
 	var snap: bool = orient0 == &"dir8" or orient0 == &"dir16" or orient0 == &"dir4"
 	var t0: Texture2D = out.get("tex")
@@ -391,8 +429,12 @@ func _draw() -> void:
 	var wm: WeaponManager = Game.weapons as WeaponManager
 	var al: float = _alpha
 	# 잔상(design/19 §5.1): 내 탄 60개 이하일 때 2장 — 군중이면 1장(후반 무리 속에서도 내 탄 궤적이 남게, 검토 11-26). 몸통 한지 심은 늘.
-	var ghosts_ok: bool = player_alive <= 60
-	var ghost_cap: int = 2   # 내 탄 ≤60 이면 군중이어도 2장(검토 11-26 — 신칼 잔상이 무리 속에서 사라졌다). 60 넘으면 위 ghosts_ok 가 끈다
+	var ghosts_ok: bool = player_alive <= 120
+	# M2-F: 잔상 수는 단계(2→6장). 내 탄 60개 넘으면 2장, 120 넘으면 끈다(무리 속 가독성·묶음 수)
+	var ghost_cap: int = 6 if player_alive <= 60 else 2
+	_glow_pos.resize(0)
+	_glow_sz.resize(0)
+	_glow_a.resize(0)
 	var fxa: float = WeaponBase.fx_alpha()   # 설정 '내 무기 효과' — 잔상(궤적)에만 곱한다
 	var big: bool = WeaponBase.fx_big()       # 크게(2회차): 진화·결합 탄은 잔상 3장(60개 넘으면 위 ghosts_ok 가 끈다 — 그대로)
 	for i in CAPACITY:
@@ -406,8 +448,9 @@ func _draw() -> void:
 		var lift: float = float(vis.get("lift_px", _lift_player))
 		var pp: Vector2 = p - Vector2(0, lift)
 		var age: float = maxf(0.0, _anim_t - born[i])
-		var scl: float = float(int(vis["scale_i"]))
+		var scl: float = float(vis.get("tscale", float(int(vis["scale_i"]))))
 		var tint: Color = vis.get("tint", Color.WHITE)
+		var tier: int = int(vis.get("tier", 0))
 		var ang: float = 0.0
 		if bool(vis["snap"]):
 			var d4: int = _dir4(Vector2(vx[i], vy[i]), pdir[i])
@@ -417,17 +460,20 @@ func _draw() -> void:
 		if trd != null:
 			_draw_sheet(trd, pp, ang, scl, age, tint, true)
 		var fxd: Variant = vis.get("fxd")
-		var gn: int = mini(int(vis.get("ghosts", 0)), ghost_cap) if ghosts_ok else 0
+		var gn: int = mini(int(vis.get("ghosts_t", vis.get("ghosts", 0))), ghost_cap) if ghosts_ok else 0
 		if big and gn > 0 and bool(vis.get("evo", false)):
-			gn = 3
+			gn = maxi(gn, 3)
 		var vdir: Vector2 = Vector2(vx[i], vy[i])
 		if gn > 0 and vdir.length_squared() > 1.0:
-			# 잔상: 직전 프레임 자리(속도 1틱분, 최소 3px)에 같은 그림을 jk-hi/한지 α0.5·0.25 로
+			# 잔상: 직전 자리(속도 1틱분, 최소 3px)마다 같은 그림. 단계가 높을수록 길게(2→6장), 앞쪽 잔상은 금 밝음(붉은)/한지(흰) →
+			# 뒤로 갈수록 무구 색으로 옅어진다(04 §6 '흰 심 → 금/적 → 사라짐').
 			var stp: Vector2 = vdir.normalized() * maxf(3.0, vdir.length() / float(K.TICK_HZ))
 			var gc: Color = vis.get("ghost_col", K.COL_JEOK_HI)
+			var gc_hi: Color = vis.get("edge_col", COL_GOLD_HI)
 			for g in range(gn, 0, -1):
 				var gpos: Vector2 = K.rndv(pp - stp * float(g))
-				var gcol: Color = Color(gc, 0.5 / float(g) * fxa)
+				var gu: float = float(g - 1) / float(maxi(1, gn))
+				var gcol: Color = Color(gc_hi if (tier >= 2 and g <= 2) else gc, (0.6 - 0.5 * gu) / (1.0 if tier > 0 else float(g)) * fxa)
 				if fxd != null:
 					_draw_sheet(fxd, gpos, ang, scl, age, gcol, false, _phase_frame(i, f, vis, fxd))
 				else:
@@ -442,7 +488,11 @@ func _draw() -> void:
 			if tex != null:
 				draw_set_transform(pp, ang, Vector2(scl, scl))
 				draw_texture(tex, -K.rndv(tex.get_size() * 0.5), tint)
-		var cl: int = int(vis.get("core_len", 0))
+		if tier >= 2:
+			_glow_pos.append(pp)
+			_glow_sz.append(TIER_GLOW_PX[tier])
+			_glow_a.append(TIER_GLOW_A[tier] * fxa)
+		var cl: int = int(roundf(float(vis.get("core_len", 0)) * (1.0 + 0.5 * float(tier) / 4.0)))
 		if cl > 0 and vdir.length_squared() > 1.0:
 			# 몸통 한지 심(진행 방향 1px 선): 어두운 붉은 탄도 L ≥0.5 로 읽힌다 — 모았다가 루프 뒤 한 번에(탄마다 draw_line 1개였다)
 			var hd: Vector2 = vdir.normalized() * (float(cl) * 0.5)
@@ -452,6 +502,62 @@ func _draw() -> void:
 	if not _core_pts.is_empty():
 		draw_multiline(_core_pts, K.COL_HANJI, -1.0)
 		_core_pts.resize(0)
+
+
+## M2-F 가산 빛 원(단계 2+): 가운데 흰 심 → 가장자리 금 밝음. 같은 텍스처라 한 묶음.
+func _draw_glow() -> void:
+	var n: int = _glow_pos.size()
+	if n == 0:
+		return
+	for k in n:
+		var sz: int = int(_glow_sz[k])
+		var tx: Texture2D = _glow_tex.get(sz)
+		if tx == null:
+			tx = _make_glow_tex(sz)
+			_glow_tex[sz] = tx
+		_glow.draw_texture(tx, K.rndv(_glow_pos[k] - Vector2(sz, sz) * 0.5), Color(1, 1, 1, _glow_a[k]))
+
+
+## sz×sz 빛 원: 반지름 비율 d 로 흰 심(#fffaf0) → 금 밝음(#ffe9a8) → 0. 4단 계단(픽셀 아트 — 부드러운 그라데이션 금지).
+static func _make_glow_tex(sz: int) -> Texture2D:
+	var img: Image = Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var h: float = float(sz) * 0.5
+	for y in sz:
+		for x in sz:
+			var d: float = Vector2(float(x) + 0.5 - h, float(y) + 0.5 - h).length() / h
+			var c: Color = Color(0, 0, 0, 0)
+			if d < 0.3:
+				c = Color(1.0, 0.98, 0.94, 1.0)
+			elif d < 0.55:
+				c = Color(1.0, 0.913, 0.659, 0.75)
+			elif d < 0.8:
+				c = Color(1.0, 0.913, 0.659, 0.4)
+			elif d < 1.0:
+				c = Color(1.0, 0.85, 0.5, 0.15)
+			img.set_pixel(x, y, c)
+	return ImageTexture.create_from_image(img)
+
+
+## 화면 덮음 측정(vis_probe, M2-F): 화면 안 내 탄마다 그림 원(vis_r) + 잔상 띠(잔상 수 × 1틱 이동, 폭 = 그림 지름).
+## out_c (x, y, r) · out_s (ax, ay, bx, by, w) 에 붙인다(TierFx.measure 의 추가 모양). 렌더 전용 읽기.
+func footprint(view: Rect2, out_c: PackedVector3Array, out_s: PackedFloat32Array) -> void:
+	var wm: WeaponManager = Game.weapons as WeaponManager
+	for i in CAPACITY:
+		var f: int = flags[i]
+		if (f & F_ALIVE) == 0 or (f & F_ENEMY) != 0:
+			continue
+		var p: Vector2 = Vector2(px[i], py[i])
+		if not view.grow(24.0).has_point(p):
+			continue
+		var vis: Dictionary = _visual(wslot[i], ptag[i], wm)
+		var vr: float = maxf(float(vis.get("vis_r", 8.0)), rad[i] * 0.5)
+		out_c.append(Vector3(p.x, p.y, vr))
+		var gn: int = mini(int(vis.get("ghosts_t", 0)), 6 if player_alive <= 60 else 2) if player_alive <= 120 else 0
+		var vv: Vector2 = Vector2(vx[i], vy[i])
+		if gn > 0 and vv.length_squared() > 1.0:
+			var stp: float = maxf(3.0, vv.length() / float(K.TICK_HZ))
+			var q: Vector2 = p - vv.normalized() * stp * float(gn)
+			out_s.append_array(PackedFloat32Array([q.x, q.y, p.x, p.y, vr * 1.4]))
 
 
 ## 적 탄 층(위협 층 EnemyShots)의 draw 신호(재설계 M1-B). 꼬리 선 1번(draw_multiline_colors) → 크기 등급별 자홍 탄 그림.

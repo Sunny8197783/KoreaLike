@@ -11,7 +11,10 @@ extends Node2D
 ## 공개 API
 ##   spawn_orb(pos, value)                     구슬 1개(상한이면 병합)
 ##   pull_all(pos := 무당, r_px := -1)         반경 안(음수 = 전부) 구슬을 흡인 상태로(초혼발·방울 오라)
-##   spawn_special(kind, pos, life_s := 0) -> int   픽업 1개(0 = 수명 없음). kind = pick_* / box_* / cur_*
+##   spawn_special(kind, pos, life_s := 0) -> int   픽업 1개(0 = 수명 없음). kind = pick_* / box_* / cur_* 또는 별칭
+##                                             &"talisman_bomb"(= pick_byeoksa_bujeok 벽사 부적) · &"vacuum"(= pick_chohon_bal 초혼발).
+##                                             M3(Package I) 시간 드롭은 이 함수로 놓는다(예: spawn_special(&"talisman_bomb", 무당 + (40, 0))).
+##   blast_on · blast_c · blast_r · blast_r_prev · blast_rmax · blast_t   벽사 부적 충격파 상태(읽기 전용 — 연출 vfx/mass_fx.gd 가 따라 그린다)
 ##   find_special(kind, pos, r_px) -> int      가장 가까운 픽업 인덱스(-1). 아귀·역귀 떼·손님 NPC 가 공물을 찾는다
 ##   special_pos(i) -> Vector2 ; take_special(i) -> bool   적이 먹어 없앰(보상·신호 없음)
 ##   spawn_coins(pos, total, n, radius_px)     엽전 n 개를 흩뿌림(합계 total)
@@ -25,6 +28,15 @@ extends Node2D
 ##   · 층: Pickups z3 = 모든 몹(z0..1) 위, 무당(z4) 아래 — 구슬이 무리 밑에 묻히지 않는다.
 ##   · 구슬 = 코드 그림(pickups/orb_glow.gdshader): 소 청록 #4fe3c1 + 흰 심 / 중 금 #ffd75a / 대 연금 #fff4c4 + 금 고리. 빨강 구슬 폐지.
 ##   · 상자·부적(호신부·초혼발·명줄) = 금 #e8b931 바닥 빛 + 작은 흰 빛기둥(숨쉬듯 ±3px).
+##
+## 2026-12-10 M2-E(타격·처치 손맛 + 대량 처치 픽업):
+##   · 벽사 부적(pick_byeoksa_bujeok, talisman bomb): 줍는 순간 무당 자리에서 금 충격파가 combat_core pickups.pick_byeoksa_bujeok
+##     radius_u 까지 expand_s 동안 퍼진다(시뮬 — 틱 17, 반경은 ease-out sine). 파면 안 일반·하위 잡귀는 거리 순서대로 퇴치
+##     (force_toechi cause &"talisman"), 정예(원귀 포함)는 최대 한 × elite_dmg_ratio 붉은 피해 1번, 중간보스·보스·보스 부위는 무관. 난수 없음.
+##   · 정예 처치 드롭: 벽사 부적 elite_drop(40%) · 초혼발 pick_chohon_bal.elite_drop(20%), 각 화면 상한. 점괘 배율.
+##   · 처치 구슬 분수: 처치 자리 몸 가운데에서 xp.orb_pop_s 동안 포물선으로 튀어 나와 흩어진 자리에 떨어진다(그동안 흡인·획득 없음 — 시뮬).
+##   · 초혼발 흡인 중 구슬마다 금 줄(렌더 전용, 160개 상한).
+##   · 디버그(명령줄, 시뮬 시각 기준): --m2-talisman-at=초[,초] · --m2-vacuum-at=초[,초] 이면 그때 무당 곁에 놓는다(캡처 확인용).
 
 const CAPACITY: int = 384            # 구슬 저장소(병합 상한 300 + 여유)
 const SP_CAP: int = 96               # 필드 픽업 저장소
@@ -36,9 +48,12 @@ const FX_CAP: int = 32
 const FX_TICKS: int = 9
 const POP_TICKS: int = 12            # 드롭 튐(렌더 전용)
 
-enum Pk { GONGMUL, HOSINBU, CHOHON, MYEONGJUL, BOX_GIL, BOX_NEOK, YEOPJEON, NEOK, GAJJA_YEOP, GAJJA_GONG, YEOU }
+enum Pk { GONGMUL, HOSINBU, CHOHON, MYEONGJUL, BOX_GIL, BOX_NEOK, YEOPJEON, NEOK, GAJJA_YEOP, GAJJA_GONG, YEOU, BYEOKSA }
 const KIND_IDS: Array[StringName] = [&"pick_gongmul", &"pick_hosinbu", &"pick_chohon_bal", &"pick_myeongjul_sil", &"box_gilhyung", &"box_neokham",
-	&"cur_yeopjeon", &"cur_neok", &"pick_gajja_yeopjeon", &"pick_gajja_gongmul", &"pick_yeou_guseul"]
+	&"cur_yeopjeon", &"cur_neok", &"pick_gajja_yeopjeon", &"pick_gajja_gongmul", &"pick_yeou_guseul", &"pick_byeoksa_bujeok"]
+## spawn_special 별칭(M2-E 공개 API). Package I(M3) 시간 드롭이 쓴다.
+const KIND_ALIAS: Dictionary = {&"talisman_bomb": &"pick_byeoksa_bujeok", &"talisman": &"pick_byeoksa_bujeok", &"vacuum": &"pick_chohon_bal"}
+const BLAST_Q_CAP: int = 512
 
 # --- 구슬 SoA(읽기 전용 공개: px py alive) ---
 var px: PackedFloat32Array = PackedFloat32Array()
@@ -132,6 +147,34 @@ var _p_myeong_m: float = 0.1
 var _myeong_max: int = 1
 var _box_coins: int = 7
 var _fallback_coin: float = 20.0
+# M2-E 벽사 부적·구슬 분수(combat_core pickups.pick_byeoksa_bujeok · xp.orb_pop_*)
+var _p_byeoksa_e: float = 0.4
+var _byeoksa_max: int = 2
+var _blast_dur: float = 0.5
+var _blast_elite_ratio: float = 0.3
+var _orb_pop_ticks: int = 15
+var _orb_pop_h: Vector2 = Vector2(12, 20)
+var _orb_scatter: Vector2 = Vector2(10, 7)
+
+# --- M2-E 벽사 부적 충격파(시뮬 상태 — 공개는 읽기 전용) ---
+var blast_on: bool = false
+var blast_c: Vector2 = Vector2.ZERO
+var blast_r: float = 0.0
+var blast_r_prev: float = 0.0
+var blast_rmax: float = 400.0
+var blast_t: float = 0.0
+var _bq: PackedInt32Array = PackedInt32Array()
+var _blast_hit: PackedInt32Array = PackedInt32Array()      # 이번 파면에 이미 맞은 정예 핸들
+var _blast_hit_n: int = 0
+var stat_blasts: int = 0
+var stat_blast_kills: int = 0
+var stat_blast_elite: int = 0
+var stat_drop_byeoksa: int = 0
+var stat_drop_chohon: int = 0
+var _dbg_tal: PackedFloat32Array = PackedFloat32Array()     # 디버그 놓기 시각(초)
+var _dbg_vac: PackedFloat32Array = PackedFloat32Array()
+var _dbg_tal_i: int = 0
+var _dbg_vac_i: int = 0
 var _xp_cache: Dictionary = {}       # species -> xp
 var _tier_cache: Dictionary = {}     # species -> 정의 등급(원귀 판별)
 
@@ -228,6 +271,24 @@ const _ICON_MYEONGJUL: PackedStringArray = [
 	"...........kk...",
 	"................",
 	"................"]
+# M2-E 벽사 부적: 금 종이(c·e) + 붉은 부(符) 획 + 아래 붉은 술. 호신부(연금 종이 d + 붉은 무늬)와 색·술로 갈린다.
+const _ICON_BYEOKSA: PackedStringArray = [
+	"................",
+	".....kkkkkk.....",
+	"....kcccccck....",
+	"....kcRRRRck....",
+	"....kceeeeck....",
+	"....kceRReck....",
+	"....kcRRRRck....",
+	"....kceRReck....",
+	"....kcReeRck....",
+	"....kceRReck....",
+	"....kcRRRRck....",
+	"....kceeeeck....",
+	"....kbbbbbbk....",
+	".....kkRRkk.....",
+	"......kRrk......",
+	".......kk......."]
 const _ICON_YEOU: PackedStringArray = [
 	"................",
 	"................",
@@ -281,10 +342,25 @@ func _ready() -> void:
 	_fx_y.resize(FX_CAP)
 	_fx_t.resize(FX_CAP)
 	_fx_c.resize(FX_CAP)
+	_bq.resize(BLAST_Q_CAP)
+	_blast_hit.resize(64)
+	_dbg_tal = _dbg_times("m2-talisman-at")
+	_dbg_vac = _dbg_times("m2-vacuum-at")
 	_reset_state()
 	_load_params()
 	_build_draw()
 	Events.enemy_killed.connect(_on_enemy_killed)
+
+
+func _dbg_times(key: String) -> PackedFloat32Array:
+	var out: PackedFloat32Array = PackedFloat32Array()
+	var v: String = DebugTools.arg(key)
+	if v == "":
+		return out
+	for part: String in v.split(",", false):
+		out.append(float(part))
+	out.sort()
+	return out
 
 
 func _reset_state() -> void:
@@ -304,6 +380,13 @@ func _reset_state() -> void:
 	_fx_t.fill(-100000)
 	_pull_t = 0.0
 	_scan = 0
+	blast_on = false
+	blast_r = 0.0
+	blast_r_prev = 0.0
+	blast_t = 0.0
+	_blast_hit_n = 0
+	_dbg_tal_i = 0
+	_dbg_vac_i = 0
 
 
 func _load_params() -> void:
@@ -327,7 +410,7 @@ func _load_params() -> void:
 	_p_hos_m = Data.num("enemies", "drops.pick_hosinbu.mboss", 0.3)
 	_p_hos_hwe = Data.num("enemies", "drops.pick_hosinbu.override.enm_hwehwe_gwisin", 0.01)
 	_p_cho_c = Data.num("enemies", "drops.pick_chohon_bal.common", 0.0003)
-	_p_cho_e = Data.num("enemies", "drops.pick_chohon_bal.elite", 0.05)
+	_p_cho_e = Data.num("combat_core", "pickups.pick_chohon_bal.elite_drop", Data.num("enemies", "drops.pick_chohon_bal.elite", 0.05))   # M2-E 20%
 	_p_cho_m = Data.num("enemies", "drops.pick_chohon_bal.mboss", 0.5)
 	_cho_max = int(Data.num("enemies", "drops.pick_chohon_bal.max_on_screen", 2))
 	_p_myeong_e = Data.num("enemies", "drops.pick_myeongjul_sil.elite", 0.005)
@@ -335,6 +418,18 @@ func _load_params() -> void:
 	_myeong_max = int(Data.num("combat_core", "pickups.pick_myeongjul_sil.max_per_run", 1))
 	_box_coins = int(Data.num("combat_core", "chest.box_gilhyung.coins", 7))
 	_fallback_coin = Data.num("meta_economy", "income.yeopjeon_sources.box_fallback_per_slot", 20.0)
+	_p_byeoksa_e = Data.num("combat_core", "pickups.pick_byeoksa_bujeok.elite_drop", 0.4)
+	_byeoksa_max = int(Data.num("combat_core", "pickups.pick_byeoksa_bujeok.max_on_screen", 2))
+	_blast_dur = maxf(0.05, Data.num("combat_core", "pickups.pick_byeoksa_bujeok.expand_s", 0.5))
+	_blast_elite_ratio = Data.num("combat_core", "pickups.pick_byeoksa_bujeok.elite_dmg_ratio", 0.3)
+	blast_rmax = Data.num("combat_core", "pickups.pick_byeoksa_bujeok.radius_u", 12.5) * K.UNIT_PX
+	_orb_pop_ticks = maxi(1, int(roundf(Data.num("combat_core", "xp.orb_pop_s", 0.25) * K.TICK_HZ)))
+	var ph: Variant = Data.get_value("combat_core", "xp.orb_pop_h_px", null)
+	if ph is Array and (ph as Array).size() >= 2:
+		_orb_pop_h = Vector2(float(ph[0]), float(ph[1]))
+	var sc: Variant = Data.get_value("combat_core", "xp.orb_scatter_px", null)
+	if sc is Array and (sc as Array).size() >= 2:
+		_orb_scatter = Vector2(float(sc[0]), float(sc[1]))
 
 
 func _build_draw() -> void:
@@ -372,6 +467,7 @@ func _build_draw() -> void:
 	_icons[Pk.CHOHON] = _icon("chohon", _ICON_CHOHON)
 	_icons[Pk.MYEONGJUL] = _icon("myeongjul", _ICON_MYEONGJUL)
 	_icons[Pk.YEOU] = _icon("yeou", _ICON_YEOU)
+	_icons[Pk.BYEOKSA] = _icon("byeoksa", _ICON_BYEOKSA)
 	_items = Node2D.new()
 	_items.name = "Items"
 	_items.draw.connect(_draw_items)
@@ -460,11 +556,17 @@ func _on_enemy_killed(_h: int, sp: StringName, pos: Vector2, k: StringName, _cau
 			spawn_special(&"pick_hosinbu", _ring_pos(pos, ring))
 			ring += 1
 		if _kind_n[Pk.CHOHON] < _cho_max and Rng.chance(&"drop", (_p_cho_m if mb else _p_cho_e) * luck):
+			stat_drop_chohon += 1
 			spawn_special(&"pick_chohon_bal", _ring_pos(pos, ring))
 			ring += 1
 		if _myeongjul_dropped < _myeong_max and Rng.chance(&"drop", (_p_myeong_m if mb else _p_myeong_e) * luck):
 			_myeongjul_dropped += 1
 			spawn_special(&"pick_myeongjul_sil", _ring_pos(pos, ring))
+			ring += 1
+		# M2-E 벽사 부적: 정예만(중간보스는 기존 표). 굴림은 맨 끝에 — 앞 굴림 순서 그대로
+		if not mb and _kind_n[Pk.BYEOKSA] < _byeoksa_max and Rng.chance(&"drop", minf(1.0, _p_byeoksa_e * luck)):
+			stat_drop_byeoksa += 1
+			spawn_special(&"pick_byeoksa_bujeok", _ring_pos(pos, ring))
 		var sub: int = 2 if mb else (1 if wongwi else 0)
 		if haewon:
 			var key: String = "mboss_haewon_neokham" if mb else ("box_neokham_wongwi" if wongwi else "box_neokham_elite")
@@ -543,8 +645,9 @@ func _grid_nearest(x: float, y: float, r: float) -> int:
 func spawn_orb(pos: Vector2, value: float) -> void:
 	if value <= 0.0:
 		return
-	var x: float = pos.x + Rng.range_s(&"pickup", -5.0, 5.0)
-	var y: float = pos.y + Rng.range_s(&"pickup", -4.0, 4.0)
+	# M2-E 분수: 흩어짐 ±orb_scatter_px(Rng pickup 호출 수·순서 그대로 — 범위만 넓힘)
+	var x: float = pos.x + Rng.range_s(&"pickup", -_orb_scatter.x, _orb_scatter.x)
+	var y: float = pos.y + Rng.range_s(&"pickup", -_orb_scatter.y, _orb_scatter.y)
 	var gt: int = Game.game_tick
 	if count >= _merge_n or _free_n <= 0:
 		# 상한: 2u 안 구슬에 합산(크기 단계 상승) → 없으면 먼 구슬 하나를 이 자리로 옮겨 합친다
@@ -655,7 +758,7 @@ func pull_all(pos: Vector2 = Vector2.INF, r_px: float = -1.0) -> void:
 # ─── 필드 픽업 ─────────────────────────────────────────────────────────
 
 func _kind_index(kind: StringName) -> int:
-	return KIND_IDS.find(kind)
+	return KIND_IDS.find(KIND_ALIAS.get(kind, kind))
 
 
 func spawn_special(kind: StringName, pos: Vector2, life_s: float = 0.0) -> int:
@@ -785,6 +888,9 @@ func sim_step(dt: float) -> void:
 		_pull_t -= dt
 		mag2 = 1.0e12                              # 초혼발: 1.5초 동안 맵 전체 흡인
 		vmax = _max_spd * 2.0
+	if _dbg_tal_i < _dbg_tal.size() or _dbg_vac_i < _dbg_vac.size():
+		_dbg_place(pp)
+	var gt: int = Game.game_tick
 	var k: int = 0
 	while k < count:
 		var i: int = _act[k]
@@ -792,9 +898,9 @@ func sim_step(dt: float) -> void:
 		var dy: float = pp.y - py[i]
 		var d2: float = dx * dx + dy * dy
 		if _mag[i] == 0:
-			if d2 > mag2:
+			if d2 > mag2 or gt - _born[i] < _orb_pop_ticks:
 				k += 1
-				continue
+				continue                               # M2-E: 분수로 튀어 나오는 동안(orb_pop_s)은 흡인·획득 없음
 			_magnetize(i)
 		_ppx[i] = px[i]
 		_ppy[i] = py[i]
@@ -816,6 +922,79 @@ func sim_step(dt: float) -> void:
 		_sim_specials(dt, pp, mag2, acc, vmax)
 	if _pd_count > 0:
 		_sim_pending()
+	if blast_on:
+		_sim_blast(dt)
+
+
+## 벽사 부적 충격파 시작(시뮬). c = 무당 자리.
+func _start_blast(c: Vector2) -> void:
+	blast_on = true
+	blast_c = c
+	blast_t = 0.0
+	blast_r = 0.0
+	blast_r_prev = 0.0
+	_blast_hit_n = 0
+	stat_blasts += 1
+
+
+## 충격파 한 틱(틱 17): 반경 = rmax × sin(u·π/2). 반경 안 일반·하위 잡귀 퇴치(거리 순서 = 파면이 닿는 차례), 정예 붉은 피해 1번.
+##   query_circle 은 죽는 중(F_DYING)·통과(F_PASS)를 빼므로 퇴치된 몸은 다음 틱에 다시 잡히지 않는다. 난수 없음(결정론).
+func _sim_blast(dt: float) -> void:
+	blast_t += dt
+	var u: float = clampf(blast_t / _blast_dur, 0.0, 1.0)
+	blast_r_prev = blast_r
+	blast_r = blast_rmax * sin(u * PI * 0.5)
+	var em: EnemyManager = Game.enemies as EnemyManager
+	if em != null:
+		var n: int = em.query_circle(blast_c, blast_r, _bq, BLAST_Q_CAP)
+		for q in n:
+			var j: int = _bq[q]
+			var f: int = em.flags[j]
+			if (f & (EnemyManager.F_NONHOSTILE | EnemyManager.F_PASS | EnemyManager.F_DYING)) != 0:
+				continue
+			var tr: StringName = em.tier_of(j)
+			if tr == K.TIER_COMMON or tr == K.TIER_MINION:
+				if (f & EnemyManager.F_ELITE_PLUS) == 0 and em.big[j] == null:
+					em.force_toechi(j, &"talisman")
+					stat_blast_kills += 1
+			elif tr == K.TIER_ELITE:
+				var hd: int = em.handle_of(j)
+				var seen: bool = false
+				for b in _blast_hit_n:
+					if _blast_hit[b] == hd:
+						seen = true
+						break
+				if seen or _blast_hit_n >= _blast_hit.size():
+					continue
+				_blast_hit[_blast_hit_n] = hd
+				_blast_hit_n += 1
+				var dv: Vector2 = em.pos_of(j) - blast_c
+				em.queue_hit(j, em.han_max[j] * _blast_elite_ratio, K.DmgColor.RED, false, dv.normalized() if dv.length_squared() > 1.0 else Vector2.RIGHT, 0.0, -1)
+				stat_blast_elite += 1
+	if u >= 1.0:
+		blast_on = false
+
+
+## 디버그 놓기(--m2-talisman-at / --m2-vacuum-at): 시뮬 시각이 되면 무당 발밑에 튀어 오름을 끝낸 채로 놓는다 → 다음 틱에 줍는다(캡처 확인용).
+func _dbg_place(pp: Vector2) -> void:
+	var t: float = Game.time_sec()
+	var i: int = -1
+	if _dbg_tal_i < _dbg_tal.size() and t >= _dbg_tal[_dbg_tal_i]:
+		_dbg_tal_i += 1
+		i = spawn_special(&"talisman_bomb", pp + Vector2(4, 0))
+		if i >= 0:
+			s_born[i] = Game.game_tick - POP_TICKS
+	if _dbg_vac_i < _dbg_vac.size() and t >= _dbg_vac[_dbg_vac_i]:
+		_dbg_vac_i += 1
+		i = spawn_special(&"vacuum", pp + Vector2(-4, 0))
+		if i >= 0:
+			s_born[i] = Game.game_tick - POP_TICKS
+
+
+## 검증 로그 한 줄(HitFeedback 의 [juice] 줄에 붙는다).
+func stats_line() -> String:
+	return "pickup blasts=%d blast_kills=%d blast_elite=%d drop_byeoksa=%d drop_chohon=%d orbs=%d" % [
+		stat_blasts, stat_blast_kills, stat_blast_elite, stat_drop_byeoksa, stat_drop_chohon, count]
 
 
 func _sim_specials(dt: float, pp: Vector2, mag2: float, acc: float, vmax: float) -> void:
@@ -893,6 +1072,9 @@ func _collect(i: int, pp: Vector2) -> void:
 			_pull_t = _pull_time
 			pull_all()
 			_add_fx(pos.x, pos.y - 6.0, 3)
+		Pk.BYEOKSA:
+			_start_blast(pp)                       # M2-E: 무당 자리에서 금 충격파(이번 틱 17 에 첫 걸음)
+			_add_fx(pos.x, pos.y - 6.0, 4)
 		Pk.MYEONGJUL:
 			# TODO(core): 명줄(부활 횟수) 상태가 Game 에 생기면 +1 로 교체. 지금은 정기를 가득 채운다.
 			if hit is Object and (hit as Object).has_method("add_myeongjul"):
@@ -988,7 +1170,18 @@ func _add_fx(x: float, y: float, c: int) -> void:
 
 # ─── 그리기(렌더 프레임) ───────────────────────────────────────────────
 
+const ORB_STRIDE: int = 12
+const ORB_CULL_PX: float = 24.0
+var _orb_stage: PackedFloat32Array = PackedFloat32Array()
+var _orb_sent: Vector3i = Vector3i(-1, -1, -1)
+var stat_orb_culled: int = 0
+
+
+var stat_render_us: int = 0               # 마지막 구슬 그리기 준비(_process) 시간(us, 계측 전용)
+
+
 func _process(_delta: float) -> void:
+	var t_us0: int = Time.get_ticks_usec()
 	var at: float = Game.anim_time()
 	var tick: int = Game.anim_tick_cur
 	# 히트스톱·일시정지 프레임(시뮬이 안 돈 프레임)은 보간하지 않는다
@@ -1000,6 +1193,25 @@ func _process(_delta: float) -> void:
 	var mm1: MultiMesh = _mm[1].multimesh
 	var mm2: MultiMesh = _mm[2].multimesh
 	var fbase: float = at * 0.55                  # 위상 속도(초당 0.55바퀴 — 반짝임 약 1.8초마다 1번)
+	# 재설계 M2 반복 2 성능(렌더 전용): 구슬 1개 = RenderingServer 호출 2번 → 단계별 준비 버퍼(_orb_stage) 한 번(multimesh_set_buffer).
+	# 화면(+ORB_CULL_PX) 밖 구슬은 쓰지 않는다. 버퍼 칸 = 2D 변환 8 + 커스텀 4 float.
+	var seg: int = CAPACITY * ORB_STRIDE
+	if _orb_stage.size() != seg * 3:
+		_orb_stage.resize(seg * 3)
+		_orb_stage.fill(0.0)
+		for z in CAPACITY * 3:
+			_orb_stage[z * ORB_STRIDE] = 1.0
+			_orb_stage[z * ORB_STRIDE + 5] = 1.0
+		# set_buffer 는 AABB 를 다시 계산하지 않는다(GL 호환) → 고정 큰 AABB(안 그러면 원점에서 멀어진 구슬 층이 통째로 컬링)
+		for t in 3:
+			_mm[t].multimesh.custom_aabb = AABB(Vector3(-1.0e6, -1.0e6, -1.0), Vector3(2.0e6, 2.0e6, 2.0))
+	var cinv: Transform2D = get_viewport().get_canvas_transform().affine_inverse()
+	var cw0: Vector2 = cinv * Vector2.ZERO
+	var cw1: Vector2 = cinv * get_viewport().get_visible_rect().size
+	var cx0: float = minf(cw0.x, cw1.x) - ORB_CULL_PX
+	var cx1: float = maxf(cw0.x, cw1.x) + ORB_CULL_PX
+	var cy0: float = minf(cw0.y, cw1.y) - ORB_CULL_PX
+	var cy1: float = maxf(cw0.y, cw1.y) + ORB_CULL_PX
 	for k in count:
 		var i: int = _act[k]
 		var x: float = px[i]
@@ -1009,35 +1221,52 @@ func _process(_delta: float) -> void:
 			y = lerpf(_ppy[i], y, alpha)
 		else:
 			var age: int = tick - _born[i]
-			if age < POP_TICKS:
-				# 드롭 튐: 처치 지점 → 제자리, 포물선 6px(렌더 전용)
-				var t: float = clampf(float(age) / float(POP_TICKS), 0.0, 1.0)
-				var e: float = 1.0 - (1.0 - t) * (1.0 - t)
-				x = lerpf(_ox[i], x, e)
-				y = lerpf(_oy[i], y, e) - sin(t * PI) * 6.0
+			if age < _orb_pop_ticks:
+				# M2-E 분수: 처치 자리 몸 가운데(−10px)에서 튀어 올라 포물선(높이 orb_pop_h_px, 번호 해시)으로 흩어진 자리에 떨어진다
+				var t: float = clampf((float(age) + alpha) / float(_orb_pop_ticks), 0.0, 1.0)
+				var hh: float = lerpf(_orb_pop_h.x, _orb_pop_h.y, float((i * 7 + _born[i]) % 5) * 0.25)
+				x = lerpf(_ox[i], x, t)
+				y = lerpf(_oy[i] - 10.0, y, t) - hh * 4.0 * t * (1.0 - t)
 			elif ((tick / 24 + i) & 1) == 0:
 				y -= 1.0                               # 숨쉬기 1px
 		var v: float = val[i]
 		var fl: float = 1.0 if tick - _flash[i] < 3 else 0.0
-		var tf: Transform2D = Transform2D(0.0, Vector2(floorf(x + 0.5), floorf(y + 0.5)))
+		var ox: float = floorf(x + 0.5)
+		var oy: float = floorf(y + 0.5)
+		if ox < cx0 or ox > cx1 or oy < cy0 or oy > cy1:
+			stat_orb_culled += 1
+			continue
 		# x = 반짝임·고리 점 위상 0..1(연출 시계 + 인스턴스 번호 — 게임 난수 아님)
 		var ph: float = fposmod(fbase + float(i) * 0.37, 1.0)
+		var o: int
 		if v < _tier_m:
-			mm0.set_instance_transform_2d(n0, tf)
-			mm0.set_instance_custom_data(n0, Color(ph, 0.0, fl, 0.0))
+			o = n0 * ORB_STRIDE
 			n0 += 1
 		elif v < _tier_l:
-			mm1.set_instance_transform_2d(n1, tf)
-			mm1.set_instance_custom_data(n1, Color(ph, 0.0, fl, 0.0))
+			o = seg + n1 * ORB_STRIDE
 			n1 += 1
 		else:
-			mm2.set_instance_transform_2d(n2, tf)
-			mm2.set_instance_custom_data(n2, Color(ph, 0.0, fl, 0.0))
+			o = seg * 2 + n2 * ORB_STRIDE
 			n2 += 1
-	mm0.visible_instance_count = n0
-	mm1.visible_instance_count = n1
-	mm2.visible_instance_count = n2
+		_orb_stage[o + 3] = ox                   # [0]·[5] = 1(단위 변환), [1]·[2]·[4]·[6]·[9]·[11] = 0 은 처음 채운 그대로
+		_orb_stage[o + 7] = oy
+		_orb_stage[o + 8] = ph
+		_orb_stage[o + 10] = fl
+	if n0 > 0:
+		RenderingServer.multimesh_set_buffer(mm0.get_rid(), _orb_stage.slice(0, seg))
+	if n1 > 0:
+		RenderingServer.multimesh_set_buffer(mm1.get_rid(), _orb_stage.slice(seg, seg * 2))
+	if n2 > 0:
+		RenderingServer.multimesh_set_buffer(mm2.get_rid(), _orb_stage.slice(seg * 2, seg * 3))
+	if n0 != _orb_sent.x:
+		mm0.visible_instance_count = n0
+	if n1 != _orb_sent.y:
+		mm1.visible_instance_count = n1
+	if n2 != _orb_sent.z:
+		mm2.visible_instance_count = n2
+	_orb_sent = Vector3i(n0, n1, n2)
 	_items.queue_redraw()
+	stat_render_us = Time.get_ticks_usec() - t_us0
 
 
 func _draw_items() -> void:
@@ -1067,8 +1296,12 @@ func _draw_items() -> void:
 			var gx: float = floorf(x + 0.5)
 			var gy: float = floorf(y + 0.5)
 			# M1-C: 상자·부적 = 금 바닥 빛 + 흰 빛기둥(놓여 있을 때만, 아이템 뒤에 먼저 그린다)
-			if s_st[i] == 0 and (k == Pk.BOX_GIL or k == Pk.BOX_NEOK or k == Pk.HOSINBU or k == Pk.CHOHON or k == Pk.MYEONGJUL):
-				_draw_pillar(gx, gy, i, at, k == Pk.BOX_GIL or k == Pk.BOX_NEOK)
+			if s_st[i] == 0 and (k == Pk.BOX_GIL or k == Pk.BOX_NEOK or k == Pk.HOSINBU or k == Pk.CHOHON or k == Pk.MYEONGJUL or k == Pk.BYEOKSA):
+				if k == Pk.BYEOKSA:
+					# 벽사 부적: 바닥 금 빛이 숨쉬듯 넓어졌다 좁아진다(멀리서도 '큰 것'으로 읽히게)
+					var pw: float = 12.0 + roundf(3.0 * sin(at * 4.0 + float(i)))
+					_items.draw_rect(Rect2(gx - pw, gy - 1.0, pw * 2.0, 3.0), Color(_C_GLOW, 0.22))
+				_draw_pillar(gx, gy, i, at, k == Pk.BOX_GIL or k == Pk.BOX_NEOK or k == Pk.BYEOKSA)
 			match k:
 				Pk.BOX_GIL, Pk.BOX_NEOK:
 					var fx: Dictionary = _fx_box_g if k == Pk.BOX_GIL else _fx_box_n
@@ -1100,6 +1333,30 @@ func _draw_items() -> void:
 							_items.draw_rect(Rect2(gx + 5.0, gy - 2.0, 2.0, 1.0), _C_SHADOW)
 							_items.draw_rect(Rect2(gx + 7.0, gy - 3.0, 1.0, 1.0), _C_SHADOW)
 						_items.draw_texture(tex, Vector2(gx - 8.0, gy - 14.0 - floorf(lift)))
+	# M2-E 초혼발 금 줄: 흡인 중 구슬마다 지나온 쪽으로 금 꼬리(렌더 전용, 160개 상한)
+	if _pull_t > 0.0 and count > 0:
+		var drawn: int = 0
+		var fade: float = clampf(_pull_t / 0.3, 0.0, 1.0)
+		for k2 in count:
+			var oi: int = _act[k2]
+			if _mag[oi] == 0:
+				continue
+			var vx: float = px[oi] - _ppx[oi]
+			var vy: float = py[oi] - _ppy[oi]
+			var l2: float = vx * vx + vy * vy
+			if l2 < 1.0:
+				continue
+			var l: float = sqrt(l2)
+			var ox: float = floorf(lerpf(_ppx[oi], px[oi], alpha) + 0.5)
+			var oy: float = floorf(lerpf(_ppy[oi], py[oi], alpha) + 0.5)
+			var tail: float = minf(28.0, l * 3.0)
+			var ux: float = vx / l
+			var uy: float = vy / l
+			var gc: Color = _FX_COL[1] if (oi & 1) == 0 else _C_GLOW
+			_items.draw_line(Vector2(ox - ux * 3.0, oy - uy * 3.0), Vector2(roundf(ox - ux * tail), roundf(oy - uy * tail)), Color(gc, 0.85 * fade), 1.0, false)
+			drawn += 1
+			if drawn >= 160:
+				break
 	# 획득 반짝: 4방향 1px 이 9틱 동안 퍼진다(색 단계만)
 	for q in FX_CAP:
 		var e2: int = tick - _fx_t[q]

@@ -154,7 +154,7 @@ func draw(ci: CanvasItem) -> void:
 	var wp: float = windup_prog()
 	for k in n:
 		var p: Vector2 = K.rndv(_mirror_pos(k, n) + rp + Vector2(0, -16))
-		if not draw_sheet(ci, fx_name("fx_prop"), p, Game.anim_time() + float(k) * 0.25):
+		if not draw_sheet_t(ci, fx_name("fx_prop"), p, Game.anim_time() + float(k) * 0.25, 0, Color.WHITE, false, tier_scale()):
 			ci.draw_rect(Rect2(p - Vector2(3, 3), Vector2(7, 7)), K.COL_HWANG)
 		if wp > 0.4 and (now / 2) % 2 == 0:
 			ci.draw_rect(Rect2(p + Vector2(-5, 0), Vector2(11, 1)), K.COL_HWANG)
@@ -178,3 +178,19 @@ func draw(ci: CanvasItem) -> void:
 		ci.draw_line(a, b, K.COL_HANJI if thick else K.COL_HANJI_DK, 1.0)
 		if thick:
 			ci.draw_rect(Rect2(b - Vector2(2, 2), Vector2(5, 5)), K.COL_HWANG)
+
+
+## M2-F 발자국: 거울 = 작은 원, 빛줄기(홀드+후딜) = 선분.
+func footprint(fp: TierFx) -> void:
+	var t: int = vis_tier()
+	var n: int = _mirrors()
+	var rp: Vector2 = render_origin() - player_pos()
+	for k in n:
+		fp.circle(_mirror_pos(k, n) + rp + Vector2(0, -16), 6.0 * tier_scale(), t, col_hi(), TierFx.M_SMALL)
+	var sf: float = since_fire()
+	var total: float = maxf(0.05, hold_s() + recovery_s())
+	if sf > total or seg_n == 0:
+		return
+	var life: float = 1.0 - sf / total
+	for k2 in seg_n:
+		fp.seg(seg_a[k2] + rp + Vector2(0, -14), seg_b[k2] + rp + Vector2(0, -10), 3.0 + float(t), t, col_hi(), life)

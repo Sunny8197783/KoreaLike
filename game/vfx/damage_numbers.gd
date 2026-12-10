@@ -97,6 +97,13 @@ const BODY_BOT: float = 4.0
 const CROWD_SOFT_A: float = 0.8
 var crowd_soft: bool = false                          # hit_feedback 이 매 프레임 씀(화면 일반 잡귀 ≥40)
 var _imp: PackedByteArray = PackedByteArray()         # 정예 이상 적의 숫자(α·거르기 예외)
+# 통합 M2(E 요청): 일반 잡귀의 치명 아닌 숫자(이제 대상 최대 한 25% 이상 큰 타격만 나온다)는 작은 글자·짧은 수명 —
+#   Galmuri7 8px(숫자만이라 '한글 8px 금지'에 걸리지 않음, 먹 1px)·small_life_ticks(18). 치명·정예 이상·플레이어·회복은 그대로.
+var _sm: PackedByteArray = PackedByteArray()
+var _font_s: Font
+var _font_s_size: int = 8
+var _life_s: int = 18
+const OUTLINE_SMALL: int = 2                          # 먹 1px(작은 글)
 var _rmax: float = 0.0
 var _rmax_t: int = -100000
 var _view_tick: int = -1
@@ -126,6 +133,7 @@ func _ready() -> void:
 	_key.resize(CAP)
 	_k.resize(CAP)
 	_imp.resize(CAP)
+	_sm.resize(CAP)
 	_alive.resize(CAP)
 	_strs.resize(CAP)
 	_lx.resize(LCAP)
@@ -143,6 +151,12 @@ func _ready() -> void:
 			_font_size = th.default_font_size
 	_rise_px = int(Data.num("combat_core", "feel.dmg_num.rise_px", 8))
 	_life_ticks = int(Data.num("combat_core", "feel.dmg_num.life_ticks", 36))
+	_life_s = clampi(int(Data.num("combat_core", "feel.dmg_num.small_life_ticks", 18)), 12, _life_ticks)
+	_font_s_size = int(Data.num("combat_core", "feel.dmg_num.small_font_px", 8))
+	_font_s = load("res://assets/fonts/galmuri/Galmuri7.ttf") as Font if ResourceLoader.exists("res://assets/fonts/galmuri/Galmuri7.ttf") else null
+	if _font_s == null:
+		_font_s = _font
+		_font_s_size = _font_size
 	_merge_ticks = int(roundf(Data.num("combat_core", "feel.dmg_num.merge_s", 0.15) * K.TICK_HZ))
 	_max_visible = int(Data.num("combat_core", "feel.dmg_num.max_visible", 48))
 	_cluster_ticks = int(roundf(Data.num("combat_core", "feel.dmg_num.cluster_s", 0.25) * K.TICK_HZ))
@@ -214,7 +228,7 @@ func spawn(pos: Vector2, amount: float, kind: StringName = &"red", key: int = -1
 		ms = key & EnemyManager.SLOT_MASK
 		if ms < _map.size():
 			var j: int = _map[ms]
-			if j >= 0 and _alive[j] == 1 and _map_key[ms] == key and _map_ser[ms] == _ser[j] and _k[j] == kid 					and now - _last[j] < _merge_ticks and now - _t0[j] < _life_ticks - 8:
+			if j >= 0 and _alive[j] == 1 and _map_key[ms] == key and _map_ser[ms] == _ser[j] and _k[j] == kid 					and now - _last[j] < _merge_ticks and now - _t0[j] < _life_of(j) - 8:
 				_merge(j, amount, now)
 				stat_merged_key += 1
 				return
@@ -236,7 +250,7 @@ func spawn(pos: Vector2, amount: float, kind: StringName = &"red", key: int = -1
 		for j in CAP:
 			if _alive[j] == 0 or _k[j] != kid:
 				continue
-			if now - _last[j] >= _cluster_ticks or now - _t0[j] >= _life_ticks - 8:
+			if now - _last[j] >= _cluster_ticks or now - _t0[j] >= _life_of(j) - 8:
 				continue
 			var ddx: float = absf(_x[j] - px)
 			var ddy: float = absf(_y[j] - py)
@@ -335,10 +349,11 @@ func spawn(pos: Vector2, amount: float, kind: StringName = &"red", key: int = -1
 	_key[i] = key
 	_k[i] = kid
 	_imp[i] = 1 if imp else 0
+	_sm[i] = 1 if (normal and not imp) else 0
 	_ser[i] = _ser_next
 	_ser_next += 1
 	_strs[i] = str(int(roundf(amount)))
-	_w[i] = _font.get_string_size(_strs[i], HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size).x
+	_w[i] = _width(i)
 	if ms >= 0:
 		_bind(ms, key, i)
 	stat_spawned += 1
@@ -348,9 +363,21 @@ func spawn(pos: Vector2, amount: float, kind: StringName = &"red", key: int = -1
 func _merge(j: int, amount: float, now: int) -> void:
 	_v[j] += amount
 	_strs[j] = str(int(roundf(_v[j])))
-	_w[j] = _font.get_string_size(_strs[j], HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size).x
+	_w[j] = _width(j)
 	_last[j] = now
 	_pop0[j] = now
+
+
+## 숫자 칸 수명(작은 숫자는 _life_s).
+func _life_of(j: int) -> int:
+	return _life_s if _sm[j] == 1 else _life_ticks
+
+
+## 기본 크기 글자 너비(작은 숫자는 작은 글꼴).
+func _width(j: int) -> float:
+	if _sm[j] == 1:
+		return _font_s.get_string_size(_strs[j], HORIZONTAL_ALIGNMENT_LEFT, -1, _font_s_size).x
+	return _font.get_string_size(_strs[j], HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size).x
 
 
 func _bind(ms: int, key: int, j: int) -> void:
@@ -412,7 +439,7 @@ func _process(_delta: float) -> void:
 		return
 	var now: int = Game.anim_tick_cur
 	for i in CAP:
-		if _alive[i] == 1 and now - _t0[i] >= _life_ticks:
+		if _alive[i] == 1 and now - _t0[i] >= _life_of(i):
 			_alive[i] = 0
 			_alive_n -= 1
 	for i in LCAP:
@@ -434,12 +461,15 @@ func _draw() -> void:
 			if hidden and _k[i] != 4:
 				continue
 			var t: int = maxi(0, now - _t0[i])
-			if t >= _life_ticks - 4 and ((t - (_life_ticks - 4)) / 2) % 2 == 0:
+			var life: int = _life_of(i)
+			if t >= life - 4 and ((t - (life - 4)) / 2) % 2 == 0:
 				continue                                        # 마지막 4틱: 2틱 숨김 / 2틱 보임
 			var k: int = _k[i]
-			var fs: int = _font_size
+			var small: bool = _sm[i] == 1
+			var fnt: Font = _font_s if small else _font
+			var fs: int = _font_s_size if small else _font_size
 			var w: float = _w[i]
-			var osz: int = OUTLINE
+			var osz: int = OUTLINE_SMALL if small else OUTLINE
 			if k == 2 and now - _pop0[i] < 2:
 				fs = _font_size * 2                             # 치명타 팝: 정수 2배(가운데 기준)
 				w *= 2.0
@@ -456,9 +486,9 @@ func _draw() -> void:
 				ol.a = CROWD_SOFT_A
 			# 먹 외곽선 → 글자(그림자 (1,1) 대신): 빛기둥·흰 귀신 위에서도 숫자 모양이 남는다
 			if pass_i == 0:
-				draw_string_outline(_font, p, _strs[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, osz, ol)
+				draw_string_outline(fnt, p, _strs[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, osz, ol)
 			else:
-				draw_string(_font, p, _strs[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+				draw_string(fnt, p, _strs[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 	# 글자 표식(숫자 위에 그린다)
 	for i in LCAP:
 		if _lalive[i] == 0:

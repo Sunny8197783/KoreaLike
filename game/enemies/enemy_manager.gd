@@ -315,6 +315,7 @@ var _kb_giseak: float = 0.5
 var _kb_dr_window: int = 18
 var _kb_dr_mult: float = 0.5
 var _kb_cap_px: float = 96.0
+var _kb_common_px: PackedFloat32Array = PackedFloat32Array([9.6, 14.4, 19.2])   # M2-E 일반 타격 최소 넉백(경·중·중량, combat_core knockback.common_hit_u)
 var _kb_mass: Dictionary = {}
 var _freeze_frames: int = 1          # combat_core hitstop.local_freeze_frames (r3: 2 → 1, 넉백이 빨리 시작)
 # 넉백 발밑 먼지(렌더 전용, et 램프 2~3px, 정수 좌표) 링 버퍼
@@ -442,6 +443,23 @@ const ELITE_INK_AURA: float = 1.0
 # 앞쪽 MultiMesh(MMF, z3): 예전에는 무당 발보다 아래의 적을 무당(z2) 위에 그렸다. 새 위계에서 무당은 모든 몹 위(z4)라
 # 앞/뒤 나눔이 의미가 없고 픽업(z3)을 덮는다 → 끈다(모든 적 = 뒤 MultiMesh). 노드는 남겨 두되 인스턴스 0(draw call 0).
 const USE_FRONT_MM: bool = false
+# ─── 재설계 M2 반복 2 성능(렌더 전용): MultiMesh 인스턴스를 한 개씩 RenderingServer 로 보내지 않고(적 1마리 = 호출 4번)
+# 한 장의 준비 버퍼(_mm_stage, 종별 구간)에 쓰고 종마다 multimesh_set_buffer 1번. 그림자도 같은 방식(_sh_stage).
+# 버퍼 한 칸 = 2D 변환 8 + 커스텀 4 = 12 float([x.x, y.x, 0, o.x, x.y, y.y, 0, o.y, c.r, c.g, c.b, c.a]).
+# 화면 밖(카메라 사각형 + RENDER_CULL_PX) 일반 잡귀는 인스턴스를 쓰지 않는다(애니 위상은 그대로 진행 — 들어올 때 같은 그림).
+const MM_STRIDE: int = 12
+const RENDER_CULL_PX: float = 96.0
+var _mm_stage: PackedFloat32Array = PackedFloat32Array()
+var _mm_off: PackedInt32Array = PackedInt32Array()      # 종 s 구간 시작(float 단위)
+var _mm_cap: PackedInt32Array = PackedInt32Array()      # 구간을 잡을 때의 종 s MultiMesh instance_count
+var _mm_sent: PackedInt32Array = PackedInt32Array()     # 지난 프레임에 보낸 인스턴스 수(0 → 0 이면 버퍼 생략)
+var _sh_stage: PackedFloat32Array = PackedFloat32Array()
+var stat_render_culled: int = 0
+var _cull_n: PackedInt32Array = PackedInt32Array()   # 이번 프레임 종별 컬링 수(잔상 '빈 MultiMesh' 판정용)
+var stat_render_us: int = 0               # 마지막 render() 걸린 시간(us, 계측 전용)
+## multimesh_set_buffer 는 (GL 호환 렌더러에서) MultiMesh AABB 를 다시 계산하지 않는다 → 생성 때(원점 근처) AABB 가 남아
+## 무당이 원점에서 멀어지면 MultiMeshInstance2D 가 통째로 컬링된다(실측: 9:00 몸 0장). 고정 큰 AABB 를 준다 — 화면 컬링은 위에서 직접 한다.
+const MM_AABB: AABB = AABB(Vector3(-1.0e6, -1.0e6, -1.0), Vector3(2.0e6, 2.0e6, 2.0))
 const HAEWON_TICKS: int = 33           # dying_t 0.55s
 const HAEWON_TICKS_ELITE: int = 54     # 정예 이상 0.9s(몸이 커서 상승을 길게)
 const DIR8: Array[Vector2] = [Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(-1, 1), Vector2(-1, 0), Vector2(-1, -1), Vector2(0, -1), Vector2(1, -1)]
@@ -594,6 +612,10 @@ func _load_params() -> void:
 	_kb_dr_window = int(roundf(Data.num("combat_core", "knockback.dr_window", 0.3) * K.TICK_HZ))
 	_kb_dr_mult = Data.num("combat_core", "knockback.dr_mult", 0.5)
 	_kb_cap_px = Data.num("combat_core", "knockback.max_disp_per_half_sec_u", 3.0) * K.UNIT_PX
+	var ch: Variant = Data.get_value("combat_core", "knockback.common_hit_u", null)
+	if ch is Array and (ch as Array).size() >= 3:
+		for k in 3:
+			_kb_common_px[k] = float(ch[k]) * K.UNIT_PX
 	var mf: Variant = Data.get_value("combat_core", "knockback.mass_factor", {})
 	_kb_mass = mf if mf is Dictionary else {}
 	_freeze_frames = int(Data.num("combat_core", "hitstop.local_freeze_frames", 2))
@@ -2619,6 +2641,10 @@ func _hit_react(i: int, dmg: float, crit: bool, dirx: float, diry: float, kb_px:
 		hit_w[i] = w
 	if dmg > 0.0 and ((w == 2 and _w_heavy_always and big[i] == null) or dmg >= _freeze_ratio * han_max[i] or crit):   # 큰 몸은 중량도 조건부(경직 잠금 방지)
 		freeze_until[i] = maxi(freeze_until[i], gt + 1 + _w_freeze[w])
+	# M2-E: 넉백 없는 무구의 일반 잡귀 타격도 0.3~0.6u(무게 등급) 밀려난다 — 0.12초 적용(+기존 회복 틱). 감쇠 창(dr_window) 안
+	#   재타격은 넛지로(오라·장판 연속 틱 경직 잠금 방지). 정예 이상·큰 몸·풀일 진입은 제외. 시뮬·결정론(난수 없음).
+	if kb_px == 0.0 and dmg > 0.0 and big[i] == null and (flags[i] & F_ELITE_PLUS) == 0 and not pullil 			and (dirx != 0.0 or diry != 0.0) and gt - kb_last[i] >= _kb_dr_window:
+		kb_px = _kb_common_px[clampi(w, 0, 2)]
 	var massf: float = sp_massf[species[i]]
 	if kb_px > 0.0 and massf > 0.0 and (dirx != 0.0 or diry != 0.0) and ai_m[i] != Mv.ATTACH:
 		var dist: float = kb_px * massf
@@ -2665,14 +2691,18 @@ func freeze_prev() -> void:
 # ─── 렌더(R4, run.gd 가 호출) ──────────────────────────────────────────
 
 func render(alpha: float) -> void:
+	var t_us0: int = Time.get_ticks_usec()       # 계측(vis_probe en_render_ms)
 	var gt: int = Game.anim_tick_cur
 	var adt: float = Game.anim_dt
 	var at: float = Game.anim_time()
 	var fmode: int = Juice.enemy_flash_mode
 	var kr: bool = Juice.kill_react and _kr_body
+	if _cull_n.size() != sp_count.size():
+		_cull_n.resize(sp_count.size())
 	for s in sp_count.size():
 		sp_count[s] = 0
 		sp_count_front[s] = 0
+		_cull_n[s] = 0
 		sp_mat[s].set_shader_parameter("anim_time", at)
 		var tr: StringName = sp_tier[s]
 		var fm: int = fmode
@@ -2690,6 +2720,11 @@ func render(alpha: float) -> void:
 			cap *= 2
 		smm.visible_instance_count = -1
 		smm.instance_count = cap
+	if _sh_stage.size() != smm.instance_count * MM_STRIDE:
+		_sh_stage.resize(smm.instance_count * MM_STRIDE)
+		_sh_stage.fill(0.0)
+		smm.custom_aabb = MM_AABB
+	_mm_stage_check()
 	var sn: int = 0
 	var seq0: int = _toechi_seq[0]
 	var seq1: int = _toechi_seq[0] + _toechi_seq[1]
@@ -2705,6 +2740,15 @@ func render(alpha: float) -> void:
 	var crowd_unhide: bool = active_count >= _crowd_unhide_n
 	var bar_n: int = 0
 	var bar_cap: int = _bar_buf.size() / BAR_STRIDE
+	# 화면 사각형(월드 좌표, 렌더 전용 컬링). 일반 잡귀만 — 정예·보스(big)는 늘 쓴다(체력바·큰 몸)
+	var cinv: Transform2D = get_viewport().get_canvas_transform().affine_inverse()
+	var cvs: Vector2 = get_viewport().get_visible_rect().size
+	var cw0: Vector2 = cinv * Vector2.ZERO
+	var cw1: Vector2 = cinv * cvs
+	var cx0: float = minf(cw0.x, cw1.x) - RENDER_CULL_PX
+	var cx1: float = maxf(cw0.x, cw1.x) + RENDER_CULL_PX
+	var cy0: float = minf(cw0.y, cw1.y) - RENDER_CULL_PX
+	var cy1: float = maxf(cw0.y, cw1.y) + RENDER_CULL_PX
 	for kk in active_count:
 		var i: int = _ys_order[kk]
 		var f: int = flags[i]
@@ -2715,7 +2759,21 @@ func render(alpha: float) -> void:
 			if g0 >= 0 and g_live[g0] == 1 and g_slot[g0] == i and g_t0[g0] == die_tick[i] and (g_inpl[g0] == 0 or g_kind[g0] == 1):
 				continue                                 # 처치 반응 잔상이 그린다(_render_ghosts)
 		var s: int = species[i]
-		var kyf: float = float(_ys_key_y(i, alpha))
+		var rx: float = K.rnd(lerpf(ppx[i], px[i], alpha))
+		var ry: float = K.rnd(lerpf(ppy[i], py[i], alpha))
+		# 몸 크기만큼 더 넉넉히(발 피벗 → 몸은 위로 선다: 아래·좌우에 몸 높이 × 배율). 위쪽은 발이 화면 위 96px 밖이면 몸도 밖.
+		var cpad: float = float(sp_body_h[s] * maxi(1, rscale[i]))
+		if big[i] == null and (rx < cx0 - cpad or rx > cx1 + cpad or ry < cy0 or ry > cy1 + cpad):
+			# 화면 밖: 인스턴스·그림자 없음. 걷기 애니 위상만 아래와 같은 식으로 진행(다시 들어올 때 프레임이 같다)
+			_cull_n[s] += 1
+			if (f & F_DYING) == 0 and Game.game_tick >= freeze_until[i]:
+				var sp2c: float = vx[i] * vx[i] + vy[i] * vy[i]
+				if sp2c >= _still_v * _still_v:
+					var ratio_c: float = clampf(sqrt(sp2c) / maxf(speed[i], 1.0), _ratio_min, _ratio_max)
+					aph[i] += adt * sp_fps[s] * arate[i] * ratio_c / float(sp_cols[s])
+			stat_render_culled += 1
+			continue
+		var kyf: float = ry                              # = _ys_key_y(i, alpha)(같은 보간·반올림)
 		var front: bool = USE_FRONT_MM and kyf > ply
 		# 가림 창(design/18 §1.4): 무당 몸(발 아래 몸 높이+2px·좌우 22px) 위에 겹치는 앞줄 잡귀는 뒤 MultiMesh 로 — 적 수와 무관하게 늘
 		if front and crowd_unhide and big[i] == null and kyf - ply < float(sp_body_h[s]) + 2.0 and absf(lerpf(ppx[i], px[i], alpha) - plx) < 22.0:
@@ -2730,6 +2788,7 @@ func render(alpha: float) -> void:
 		if idx >= mm.instance_count:
 			_grow(s, idx + 1, front)
 			mm = (sp_mm_front[s] if front else sp_mm[s]).multimesh
+			_mm_stage_check()
 		if front:
 			sp_count_front[s] = idx + 1
 		else:
@@ -2757,8 +2816,6 @@ func render(alpha: float) -> void:
 				bits += 2.0                          # 아이 변형: 붉은 파열 대신 먹빛(07 2.8 예외)
 		if (f & F_GRACE) != 0:
 			bits += 16.0
-		var rx: float = K.rnd(lerpf(ppx[i], px[i], alpha))
-		var ry: float = K.rnd(lerpf(ppy[i], py[i], alpha))
 		var cols: int = sp_cols[s]
 		var frame: int = 0
 		var dy: int = pose_dy[i]
@@ -2859,22 +2916,54 @@ func render(alpha: float) -> void:
 			bits += 512.0                                # 백 무구 피격 2틱째부터: 셰이더가 외곽선만 한지로(몸 전체 흰 덩어리 방지). 틱0 은 온몸 임팩트. 최대 1023
 		var zcode: float = float(fl + 4 * (dy + 4) + 36 * (dx + 2))
 		var sc: float = float(maxi(1, rscale[i]))
-		mm.set_instance_transform_2d(idx, Transform2D(0.0, Vector2(sc, sc), 0.0, Vector2(rx + ox, ry + oy)))
-		mm.set_instance_custom_data(idx, Color(xcode, bits, zcode, dis))
+		if front:
+			mm.set_instance_transform_2d(idx, Transform2D(0.0, Vector2(sc, sc), 0.0, Vector2(rx + ox, ry + oy)))
+			mm.set_instance_custom_data(idx, Color(xcode, bits, zcode, dis))
+		else:
+			# 함수 호출 없이 바로 쓴다(적 수만큼 도는 곳 — _mm_put 와 같은 배치, 회전 0)
+			var o: int = _mm_off[s] + idx * MM_STRIDE
+			_mm_stage[o] = sc
+			_mm_stage[o + 1] = 0.0
+			_mm_stage[o + 2] = 0.0
+			_mm_stage[o + 3] = rx + ox
+			_mm_stage[o + 4] = 0.0
+			_mm_stage[o + 5] = sc
+			_mm_stage[o + 6] = 0.0
+			_mm_stage[o + 7] = ry + oy
+			_mm_stage[o + 8] = xcode
+			_mm_stage[o + 9] = bits
+			_mm_stage[o + 10] = zcode
+			_mm_stage[o + 11] = dis
 		if (f & F_TOECHI_BURST) == 0 or gt - die_tick[i] < seq1:
-			smm.set_instance_transform_2d(sn, Transform2D(0.0, Vector2(rx, ry)))
-			smm.set_instance_custom_data(sn, Color(float(shw) * sc, float(sp_shadow[s].y), 0.0, 0.0))
+			var so: int = sn * MM_STRIDE
+			_sh_stage[so] = 1.0
+			_sh_stage[so + 3] = rx
+			_sh_stage[so + 5] = 1.0
+			_sh_stage[so + 7] = ry
+			_sh_stage[so + 8] = float(shw) * sc
+			_sh_stage[so + 9] = float(sp_shadow[s].y)
 			sn += 1
 	if kr:
 		sn = _render_ghosts(sn, smm, ply, plx)
 	for s in sp_count.size():
-		sp_mm[s].multimesh.visible_instance_count = sp_count[s]
-		sp_mm_front[s].multimesh.visible_instance_count = sp_count_front[s]
+		var c0: int = sp_count[s]
+		var bmm: MultiMesh = sp_mm[s].multimesh
+		if c0 > 0:
+			var o0: int = _mm_off[s]
+			RenderingServer.multimesh_set_buffer(bmm.get_rid(), _mm_stage.slice(o0, o0 + _mm_cap[s] * MM_STRIDE))
+		if c0 != _mm_sent[s]:
+			bmm.visible_instance_count = c0
+			_mm_sent[s] = c0
+		if USE_FRONT_MM or sp_count_front[s] > 0:
+			sp_mm_front[s].multimesh.visible_instance_count = sp_count_front[s]   # 앞쪽 층(꺼짐 — 늘 0)
+	if sn > 0:
+		RenderingServer.multimesh_set_buffer(smm.get_rid(), _sh_stage)
 	smm.visible_instance_count = sn
 	_dust_node.queue_redraw()
 	if hazards != null:
 		hazards.call("set_bars", _bar_buf, bar_n)
 	_overlay.queue_redraw()
+	stat_render_us = Time.get_ticks_usec() - t_us0
 
 
 ## 처치 반응 잔상(렌더 전용): 링 버퍼의 죽는 몸을 같은 종 MultiMesh 뒤에 붙여 그린다. 반환 = 그림자 수.
@@ -2992,7 +3081,8 @@ func _render_ghosts(sn: int, smm: MultiMesh, ply: float, plx: float) -> int:
 			front = false
 		elif not front and sp_count[s] == 0 and sp_count_front[s] > 0:
 			front = true                                # 뒤 MultiMesh 가 비어 있으면 이미 그려지는 앞으로(dc +0)
-		var mcount: int = sp_count_front[s] if front else sp_count[s]
+		# 컬링한 산 몸도 센다 — 화면 밖 동족 때문에 잔상 생략 판정이 예전(컬링 전)과 달라지지 않게
+		var mcount: int = sp_count_front[s] if front else sp_count[s] + _cull_n[s]
 		if mcount == 0:
 			# 그릴 MultiMesh 가 비어 있다(그 종 마지막 처치): 슬롯이 아직 죽는 중이면 2회차처럼 그 몸 1장(dc 동일), 풀린 뒤 잔상은 생략
 			var si: int = g_slot[g]
@@ -3003,18 +3093,104 @@ func _render_ghosts(sn: int, smm: MultiMesh, ply: float, plx: float) -> int:
 		if idx >= mm.instance_count:
 			_grow(s, idx + 1, front)
 			mm = (sp_mm_front[s] if front else sp_mm[s]).multimesh
+			_mm_stage_check()
 		if front:
 			sp_count_front[s] = idx + 1
 		else:
 			sp_count[s] = idx + 1
 		var zcode: float = float(fl + 4 * (dy + 4) + 36 * (dx + 2))
-		mm.set_instance_transform_2d(idx, Transform2D(rot, Vector2(sc, sc), 0.0, Vector2(rx, ry)))
-		mm.set_instance_custom_data(idx, Color(float(g_xcode[g]), float(g_bits[g] + xb), zcode, dis))
+		if front:
+			mm.set_instance_transform_2d(idx, Transform2D(rot, Vector2(sc, sc), 0.0, Vector2(rx, ry)))
+			mm.set_instance_custom_data(idx, Color(float(g_xcode[g]), float(g_bits[g] + xb), zcode, dis))
+		else:
+			_mm_put(_mm_off[s] + idx * MM_STRIDE, float(sc), rot, rx, ry, float(g_xcode[g]), float(g_bits[g] + xb), zcode, dis)
 		if shadow and sn < sh_cap:
-			smm.set_instance_transform_2d(sn, Transform2D(0.0, Vector2(fx, fy)))
-			smm.set_instance_custom_data(sn, Color(float(shw * sc), float(sp_shadow[s].y), 0.0, 0.0))
+			_sh_put(sn * MM_STRIDE, fx, fy, float(shw * sc), float(sp_shadow[s].y))
 			sn += 1
 	return sn
+
+
+## 준비 버퍼 구간 다시 잡기: 종 수나 어느 종의 instance_count(_grow)가 바뀌었을 때만. 이미 쓴 칸은 새 자리로 옮긴다.
+func _mm_stage_check() -> void:
+	var n: int = sp_mm.size()
+	var same: bool = _mm_cap.size() == n
+	if same:
+		for s in n:
+			if _mm_cap[s] != sp_mm[s].multimesh.instance_count:
+				same = false
+				break
+	if same:
+		return
+	var old: PackedFloat32Array = _mm_stage
+	var old_off: PackedInt32Array = _mm_off
+	var old_n: int = _mm_cap.size()
+	var nb: PackedFloat32Array = PackedFloat32Array()
+	_mm_off.resize(n)
+	var off: int = 0
+	for s in n:
+		var cap: int = sp_mm[s].multimesh.instance_count
+		var seg: PackedFloat32Array
+		if s < old_n:
+			seg = old.slice(old_off[s], old_off[s] + mini(_mm_cap[s], cap) * MM_STRIDE)
+		var add: int = cap * MM_STRIDE - seg.size()
+		if add > 0:
+			var zf: PackedFloat32Array = PackedFloat32Array()
+			zf.resize(add)
+			zf.fill(0.0)
+			seg.append_array(zf)
+		elif add < 0:
+			seg.resize(cap * MM_STRIDE)
+		nb.append_array(seg)
+		_mm_off[s] = off
+		off += cap * MM_STRIDE
+	_mm_cap.resize(n)
+	for s in n:
+		_mm_cap[s] = sp_mm[s].multimesh.instance_count
+		if sp_mm[s].multimesh.custom_aabb != MM_AABB:
+			sp_mm[s].multimesh.custom_aabb = MM_AABB
+	_mm_sent.resize(n)
+	_mm_sent.fill(-1)                    # _grow 가 visible_instance_count 를 0 으로 되돌린다 → 이번 프레임에 다시 보낸다
+	_mm_stage = nb
+
+
+## 몸 한 칸(회전 rot, 균일 배율 sc, 원점 x·y, 커스텀 a·b·c·d) — MultiMesh 2D 버퍼 배치 그대로.
+func _mm_put(o: int, sc: float, rot: float, x: float, y: float, a: float, b: float, c: float, d: float) -> void:
+	if rot == 0.0:
+		_mm_stage[o] = sc
+		_mm_stage[o + 1] = 0.0
+		_mm_stage[o + 4] = 0.0
+		_mm_stage[o + 5] = sc
+	else:
+		var cs: float = cos(rot) * sc
+		var sn: float = sin(rot) * sc
+		_mm_stage[o] = cs
+		_mm_stage[o + 1] = -sn
+		_mm_stage[o + 4] = sn
+		_mm_stage[o + 5] = cs
+	_mm_stage[o + 2] = 0.0
+	_mm_stage[o + 3] = x
+	_mm_stage[o + 6] = 0.0
+	_mm_stage[o + 7] = y
+	_mm_stage[o + 8] = a
+	_mm_stage[o + 9] = b
+	_mm_stage[o + 10] = c
+	_mm_stage[o + 11] = d
+
+
+## 그림자 한 칸(단위 변환 + 원점, 커스텀 폭·높이).
+func _sh_put(o: int, x: float, y: float, w: float, h: float) -> void:
+	_sh_stage[o] = 1.0
+	_sh_stage[o + 1] = 0.0
+	_sh_stage[o + 2] = 0.0
+	_sh_stage[o + 3] = x
+	_sh_stage[o + 4] = 0.0
+	_sh_stage[o + 5] = 1.0
+	_sh_stage[o + 6] = 0.0
+	_sh_stage[o + 7] = y
+	_sh_stage[o + 8] = w
+	_sh_stage[o + 9] = h
+	_sh_stage[o + 10] = 0.0
+	_sh_stage[o + 11] = 0.0
 
 
 ## 무리 층 상시 배율(일반·미니언 머티리얼만). 설정 '무리 어둡게' 끔(Juice.crowd_dim_scale 0)이면 1.0.
@@ -3105,7 +3281,8 @@ func _ysort(alpha: float, ply: float) -> void:
 		var b: int = clampi(_ys_key[k] - ymin, 0, YSORT_RANGE - 1)
 		_ys_key[k] = b
 		_ys_cnt[b + 1] += 1
-	for b in YSORT_RANGE:
+	# 누적 합은 쓰인 칸 범위까지만(재설계 M2 반복 2 — 예전엔 매 프레임 4096 칸 전부)
+	for b in mini(ymax - ymin + 1, YSORT_RANGE):
 		_ys_cnt[b + 1] += _ys_cnt[b]
 	for k in active_count:
 		var b2: int = _ys_key[k]

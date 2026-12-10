@@ -943,9 +943,14 @@
     "_doc": "design/19 §5.0 타격감 단계(J). 소비: autoload/juice.gd(global_caps), vfx/hit_feedback.gd(다중 처치 J2·고리 J3), weapons(무게 단계, held_weapon_attack_fx). 설정 '흔들림 %'·'타격 멈춤 %'가 그대로 곱해진다. 개별 타격은 J0(18 §P6), 묶음만 J2.",
     "J0": {"hitstop_ms": 0, "kick_px": 0, "trauma": 0, "flash_alpha": 0, "use": "일상 개별 타격(군중 P6 그대로)"},
     "J1": {"hitstop_ms": 0, "kick_px": 1, "trauma": 0, "flash_alpha": 0, "use": "보통 무기 한 번에 3마리 이상, 치명(쿨다운 0.4초)"},
-    "J2": {"hitstop_ms": [16, 33], "kick_px": 1, "trauma": 0, "flash_alpha": 0, "use": "무거운 무기 한 번에 3마리 이상(무기당 0.5초 쿨다운), 0.25초 창 처치 5 이상(전역 0.6초 쿨다운) + '모음' 소리"},
+    "J2": {"hitstop_ms": [16, 33], "kick_px": 1, "trauma": 0, "flash_alpha": 0, "use_m2": "M2-E: 0.25초 창 처치 5 이상은 정지·킥 없이 Events.kill_burst 신호·파열 겹침만(정지는 j_levels.mass_kill 15 이상)", "use": "무거운 무기 한 번에 3마리 이상(무기당 0.5초 쿨다운), 0.25초 창 처치 5 이상(전역 0.6초 쿨다운) + '모음' 소리"},
     "J3": {"hitstop_ms": 50, "kick_px": 1, "trauma": 0.25, "flash_alpha": 0.25, "use": "작두 내리찍기 3마리 이상, 대작두 2파, 고리 넓이 ≥40 또는 한꺼번에 15 이상(gildakkeum_large)"},
     "J4": {"hitstop_ms": [80, 150], "kick_px": 2, "trauma": "기존", "flash_alpha": 0.3, "use": "빙의·합일 순간(trial_director 기존 그대로), 보스 결과·회생"},
+    "mass_kill": {
+      "_doc": "M2-E 큰 무리 처치: window_ticks 틱 창(0.25초)에 처치 min_kills 이상 → 1번(cooldown_ticks 쿨다운): 정지 hitstop_ms(T2 — global_caps 안), 트라우마 trauma, 킥 1px, 무게중심 금 고리(vfx/mass_fx.gd ring_r·ring_life_s·flecks), 낮은 '쿵'(SfxRouter.mass_kill: sfx_mass_kill, 없으면 한 파열 agg4 낮게). 일반 처치 하나하나에는 흔들림·전역 정지 없음(같은 틱 8 처치 kill_burst 트라우마·0.25초 5 처치 J2 정지는 폐지 — 정예·보스·치명은 기존 티어 그대로).",
+      "window_ticks": 15, "min_kills": 15, "cooldown_ticks": 60, "hitstop_ms": 40, "trauma": 0.25,
+      "ring_r": [10, 72], "ring_life_s": 0.36, "flecks": 10
+    },
     "global_caps": {
       "_doc": "티어 ≤2 묶음 정지에만 막음을 건다(티어 3 이상은 늘 통과, 합에는 든다). --no-new-hitstop(전후 같은 시뮬 비교)에서는 꺼짐.",
       "hitstop_per_sec": 2,
@@ -1004,6 +1009,8 @@
     },
     "debris": {
       "_doc": "처치 파편(vfx/kill_fx.gd — 렌더 전용, 난수 없음: 변주는 핸들 해시). 아틀라스의 흰 사각 도장(먹 1px 테)을 modulate 로 물들여 KillFx 1 dc 그대로. 색 = 그 종 MultiMesh 아틀라스 첫 칸에서 한 번 뽑은 몸 대표 색 2~3(먹 테 뺌, 순백→한지 회백, 청→청록/보라, 금→황토). 퇴치: toechi_n[보통, 정예, 군중] 덩어리(그중 toechi_red_n[보통, 군중] 개는 jk 붉은 조각)가 처치 방향(EnemyManager.kill_dir_of, 없으면 무당→적) ±fan_deg 부채꼴로 toechi_dist_px 날아가며 z0 높이·vz 위 속도·gravity 로 떨어져 bounce 반발로 두 번 튄 뒤 toechi_life_s 에 사라진다(파열 틱 toechi_delay_s 에 시작). 해원: haewon_n 넋 조각이 몸 여기저기서 haewon_stagger_s 간격으로 처치 방향 haewon_push_px 떨어져 나와 haewon_rise_px 위로 흩날리며(±haewon_sway_px 펄럭임, 3장 크기 돌림) 몸 색 → 한지로 바래고 haewon_life_s 에 사라진다. 산 조각이 cap(군중 cap_crowd)의 절반을 넘으면 처치당 조각 수를 비례로 줄인다(최소 2 — 잘라 버리지 않음). 무당 몸 상자 + clip_px 에 걸리는 조각은 그리지 않고, 무당 near_px 안 처치는 무당 반대쪽 ±35°로만. no_teal: 청록·청 몸 색은 무채로(적 탄 청과 헷갈림 — r3 블라인드 가시성). haewon_flake_grp: 넋 조각 크기 한 단(0 큰 / 1 보통), 넋 조각·짝 도장은 먹 테 없음(밝은 바닥에서 'o' 고리·색종이로 보였다 — r3 블라인드 미술). 연쇄 큰 풀림 꽃잎은 켬이면 청록 없이 3색. haewon_pair_crowd: 군중 보통 풀어 줌은 조각 2장을 짝 도장 1개로(보이는 수 그대로, 그리기 절반 — kfx_us 예산). r2_release_*: kill_react 켬일 때 2회차 보통 풀어 줌의 종이 조각·빛살·고리·넋 그림(soul_small_crowd = 군중의 작은 ×1 넋)을 그릴지(정예·연쇄 큰 풀림은 늘 그림). 무당 곁(release.near_px)·둘레(+24px) 풀어 줌은 켬이어도 2회차 그림 그대로(빼면 그 밑 순백 디졸브가 무당 상자 가에 드러났다 — white_body). 퇴치 파편은 날아가는 몸 자리(EnemyManager.kill_body_off × 0.84)에서 터진다.",
+      "gold_doc": "M2-E 금박(퇴치만): gold_n[보통, 정예, 군중] 장이 처치 방향 ±fan_deg 로 gold_dist_px 날아가며 gold_rise_px 떠올랐다가 gold_fall_px_s 로 펄럭이며 내려앉아 gold_life_s 에 사라진다(금 #e8b931·밝은 금 #ffd75a·연금 #fff4c4 반짝 — 무당 금 테 #f5d66b 아님). 조각 예산(cap 절반 넘으면 비례로 줄임)을 같이 탄다(최소 1). 처치 순간 흰 팡(pop_ticks 틱, 몸 가운데 5px #fffaf0 + 순백 심)도 같이 — 군중 flash_keep 에 몸 번쩍이 빠져도 '터졌다'가 보이게.",
+      "gold_n": [3, 5, 2], "gold_dist_px": [26, 46], "gold_rise_px": [10, 18], "gold_fall_px_s": 34, "gold_life_s": [0.5, 0.7], "pop_ticks": 2,
       "toechi_n": [8, 12, 6], "toechi_red_n": [3, 2], "fan_deg": 50,
       "toechi_dist_px": [16, 32], "toechi_dist_px_elite": [24, 44], "toechi_z0_px": [8, 16], "toechi_vz_px_s": [70, 130],
       "gravity_px_s2": 900, "bounce": 0.4, "toechi_life_s": [0.35, 0.5], "toechi_size_i": [4, 6], "toechi_size_i_elite": [6, 9], "toechi_delay_s": 0.1,

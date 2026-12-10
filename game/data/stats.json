@@ -287,6 +287,19 @@
       "union_note": "growth 2026-11-24: new weapon whose union partner (weapon or its evolution) is owned x2.0; owned weapon upgrade whose union partner is owned x1.3"
     },
     "union_mercy_every": 3,
+    "weapon_target": {
+      "levels": [1, 5, 9, 14, 20],
+      "counts": [1, 2, 3, 4, 5],
+      "above_mult": 0.12,
+      "counts_scheduled": true,
+      "note": "redesign M2-G (Stage 1 growth pacing): target weapon count by player level (levels[k]+ -> counts[k]). Count = weapon slots (evo/union included) + not-yet-arrived character start weapons (mansin bangul at 0:30). Below target: G3 guarantees 1 new-weapon card per jeomji; at/above target: new-weapon card weight x above_mult. Replaces old G3 'level<=6 -> new weapon' which filled all 6 slots by Lv5 (wide & shallow build, tier visuals never showed). docs/redesign/03 4장: 0:30 1, 1:00 2, 3:00 3, 6:00 4, 9:00 5"
+    },
+    "evo_path": {
+      "pair_min_weapon_level": 6,
+      "g2_every": 2,
+      "bot_pair_min_weapon_level": 5,
+      "note": "redesign M2-G: pair passive of a weapon at Lv>=pair_min_weapon_level (was 8) gets evo_mult.pair_passive_weapon_lv8 and the G2 mercy (every g2_every general jeomji, was 3), so the evolution is ready when the first elite/midboss chest opens. --bot-pick=pair takes a pair passive once its weapon is Lv>=bot_pair_min_weapon_level"
+    },
     "deity_recent_mult": 1.5,
     "deity_recent_screens": 3,
     "deity_recent_note": "counts general jeomji screens after bingui (replaces deities.json fresh_bias 60s)",
@@ -294,7 +307,7 @@
       {
         "id": "G2",
         "phase": "pre",
-        "rule": "weapon Lv8 && pair passive missing && free passive slot && not banished -> appears at least once per 3 general jeomji"
+        "rule": "weapon Lv>=evo_path.pair_min_weapon_level (6) && pair passive missing && free passive slot && not banished -> appears at least once per evo_path.g2_every (2) general jeomji (M2-G; was Lv8 / 3)"
       },
       {
         "id": "G1",
@@ -311,7 +324,7 @@
       {
         "id": "G3",
         "phase": "pre",
-        "rule": "level<=6 && free weapon slot -> at least 1 new weapon"
+        "rule": "weapon count (slots + pending start weapons) < weapon_target(level) && free weapon slot -> at least 1 new weapon (M2-G; was level<=6). G7 new union partner counts as this card"
       },
       {
         "id": "G4",

@@ -53,4 +53,12 @@ func tick(dt: float) -> void:
 func draw(ci: CanvasItem) -> void:
 	for z in MAX_S:
 		if slife[z] > 0.0:
-			ci.draw_circle(Vector2(sx[z], sy[z]).round(), 4.0, Color(K.COL_HWANG, 0.8))
+			ci.draw_circle(Vector2(sx[z], sy[z]).round(), roundf(4.0 * tier_scale()), Color(K.COL_HWANG, 0.8))
+
+
+## M2-F 발자국: 소환체마다 작은 원.
+func footprint(fp: TierFx) -> void:
+	var t: int = vis_tier()
+	for z in MAX_S:
+		if slife[z] > 0.0:
+			fp.circle(Vector2(sx[z], sy[z]), 4.0 * tier_scale(), t, col_hi(), TierFx.M_SMALL)

@@ -141,3 +141,8 @@ signal passive_proc(psv_id: StringName, pos: Vector2)
 signal kill_burst(count: int, pos: Vector2)
 ## 손 무기 타격 순간(held_weapon_attack_fx 가 보냄). hand_pos = 월드 좌표 손 기준점.
 signal held_strike(weapon_id: StringName, hand_pos: Vector2)
+
+# ─── 재설계 M2(docs/redesign/06 M2, 전투 피드백·성장) ──────────────────────
+## 큰 무리 처치(M2-E): 0.25초 창 처치 ≥15(feedback_matrix j_levels.mass_kill)가 된 순간 1번(쿨다운). 보냄: vfx/hit_feedback.gd,
+## 받음: audio/sfx_router.gd('쿵'). n = 창 안 처치 수, pos = 처치 무게중심(월드). 연출 신호 — 구독자는 시뮬 상태를 바꾸지 않는다.
+signal mass_kill(n: int, pos: Vector2)

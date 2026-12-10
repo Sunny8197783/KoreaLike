@@ -224,7 +224,9 @@ func _nearest_orb(from: Vector2, max_r: float) -> Vector2:
 
 
 # ─── 점지 정책(--bot-pick=greedy|random|pair) ─────────────────────────
-## greedy = 맨 왼쪽(기존 동작), random = Rng "bot_pick", pair = Lv8 짝 패시브 > (빈 칸이면) 결합 짝 새 무구 > 새 무구 > 짝 패시브 Lv1 > 진화 길 무구 강화 > 강화 > 기타.
+## greedy = 맨 왼쪽(기존 동작), random = Rng "bot_pick", pair = 집중하는 사람(재설계 M2-G):
+##   짝 무구 Lv8 짝 패시브 > 짝 무구 Lv5+ 짝 패시브(진화 길 열기) > (목표 무구 수 아래면) 결합 짝 새 무구 > 새 무구
+##   > 진화 길(짝 패시브 보유) 무구 강화 > 높은 레벨 무구 강화 > 다른 짝 패시브 > 기타 패시브 > (목표 이상) 새 무구.
 static func pick_offer(choices: Array, policy: String) -> int:
 	var n: int = choices.size()
 	if n <= 1 or policy == "greedy" or policy == "":
@@ -232,51 +234,69 @@ static func pick_offer(choices: Array, policy: String) -> int:
 	if policy == "random":
 		return Rng.int_s(&"bot_pick", 0, n - 1)
 	var wm: WeaponManager = Game.weapons as WeaponManager
-	var free_slot: bool = wm != null and wm.slot_count() < WeaponManager.MAX_SLOTS
+	# 새 무구는 목표 무구 수(weapon_manager.weapon_target — stats.json jeomji.weapon_target) 아래일 때만 반긴다
+	var want_new: bool = wm != null and wm.below_weapon_target()
 	var best: int = 0
 	var best_s: float = -1e9
 	for i in n:
 		var c: Dictionary = choices[i]
-		var s: float = _offer_score(c, wm, free_slot)
+		var s: float = _offer_score(c, wm, want_new)
 		if s > best_s:
 			best_s = s
 			best = i
 	return best
 
 
-static func _offer_score(c: Dictionary, wm: WeaponManager, free_slot: bool) -> float:
+static func _offer_score(c: Dictionary, wm: WeaponManager, want_new: bool) -> float:
 	var kind: String = String(c.get("kind", ""))
 	var is_new: bool = bool(c.get("is_new", false))
 	var lv: int = int(c.get("level", 1))
 	if kind == "passive":
 		if bool(c.get("pair_lv8", false)):
 			return 100.0
-		if _passive_pairs_held(StringName(String(c.get("id", ""))), wm):
-			# 진화 조건은 짝 패시브 Lv1 — 이미 가진 짝 패시브 강화는 진화 길 무구 강화보다 뒤
-			return 60.0 if lv <= 1 else 45.0 - float(lv)
+		var pw_lv: int = _pair_weapon_level(StringName(String(c.get("id", ""))), wm)
+		if pw_lv > 0 and lv <= 1:
+			# 진화 조건은 짝 패시브 Lv1 — 짝 무구가 Lv5+ 면 진화 길을 연다(새 무구보다 먼저), 아니면 강화 뒤
+			var min_lv: int = int(Data.num("stats", "jeomji.evo_path.bot_pair_min_weapon_level", 5.0))
+			return 90.0 if pw_lv >= min_lv else 30.0
+		if pw_lv > 0:
+			return 25.0 - float(lv)              # 이미 가진 짝 패시브 강화: 진화와 무관 — 강화 뒤
 		return 10.0 - float(lv)
 	if kind == "weapon":
-		# 카드에 적힌 진화·결합 길(weapon_manager desc)을 읽는 플레이어: 결합 짝 새 무구 > 새 무구, 짝 패시브 있는 무구 강화 우선
+		# 카드에 적힌 진화·결합 길(weapon_manager desc)을 읽는 플레이어: 결합 짝 새 무구 > 새 무구,
+		# 강화는 진화 길(짝 패시브 보유) 먼저, 그다음 높은 레벨부터(좁고 깊게 — 단계 그림 Lv3/6/8 이 빨리 보인다),
+		# 같은 레벨이면 오래 쓴 무구(앞 칸) 먼저
 		var u_path: bool = bool(c.get("union_path", false))
 		if is_new:
-			return (80.0 if u_path else 70.0) if free_slot else 5.0
-		return 40.0 + float(lv) + (15.0 if bool(c.get("evo_path", false)) else 0.0) + (5.0 if u_path else 0.0)
+			return (80.0 if u_path else 75.0) if want_new else 5.0
+		return 40.0 + float(lv) * 1.5 + (15.0 if bool(c.get("evo_path", false)) else 0.0) - 0.1 * float(_slot_of(StringName(String(c.get("id", ""))), wm))
 	return 0.0
 
 
-static func _passive_pairs_held(pid: StringName, wm: WeaponManager) -> bool:
+static func _slot_of(wid: StringName, wm: WeaponManager) -> int:
+	if wm != null:
+		for i in wm.slot_count():
+			var w: WeaponBase = wm.weapon_at(i)
+			if w != null and w.id == wid:
+				return i
+	return WeaponManager.MAX_SLOTS
+
+
+## 이 패시브의 짝 무구 중 가장 높은 보유 레벨(진화형·미보유 = 0).
+static func _pair_weapon_level(pid: StringName, wm: WeaponManager) -> int:
 	if wm == null:
-		return false
+		return 0
 	var plist: Variant = Data.get_value("passives", "passives", [])
 	if not (plist is Array):
-		return false
+		return 0
 	for p: Variant in plist:
 		if not (p is Dictionary) or StringName(String((p as Dictionary).get("id", ""))) != pid:
 			continue
+		var best: int = 0
 		var pw: Variant = (p as Dictionary).get("pair_weapons", [])
 		if pw is Array:
 			for wid: Variant in pw:
-				if wm.level_of(StringName(String(wid))) > 0:
-					return true
-		return false
-	return false
+				best = maxi(best, wm.level_of(StringName(String(wid))))
+		return best
+	return 0
+

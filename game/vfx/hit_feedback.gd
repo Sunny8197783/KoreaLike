@@ -4,6 +4,10 @@ extends Node
 ## 단일 원본: data/feedback_matrix.json + combat_core.feedback_tiers/hitstop/feel. 이벤트별 값은 GAME_FEEL 5.1·5.2 표.
 ## 규칙: 신호를 받아 연출만 한다. 시뮬레이션 상태를 바꾸지 않는다(히트스톱은 Game 이 예산·결정론을 보장).
 ## P6: 군중의 일상 타격·일반 퇴치에는 흔들림·전역 히트스톱을 쓰지 않는다(대상 국소 반응은 EnemyManager 가 그린다).
+## M2-E(2026-12-10): 일반 처치 하나하나·같은 틱 8 처치·0.25초 5 처치에는 흔들림·전역 정지 없음. 큰 무리 처치(0.25초 창 처치 ≥15,
+##   feedback_matrix j_levels.mass_kill)만 한 번: 정지 40ms(T2, 06 계획)·트라우마 0.25·킥 1px·무게중심 금 고리(MassFx)·낮은 '쿵'(SfxRouter.mass_kill).
+##   숫자는 치명·정예 이상·큰 타격(대상 최대 한 × NUM_BIG_RATIO 이상)만. 군집 플래시 비율 하한 FLASH_KEEP_MIN 0.6.
+##   벽사 부적·초혼발 집음(Events.pickup_collected): 금 번쩍·킥(부적) / 오므라드는 금 고리(초혼발) — 판정은 PickupManager(시뮬).
 
 var vfx: VfxPlayer = null
 
@@ -135,14 +139,30 @@ var _next_stats_tick: int = 0
 #   keep = clamp(DENSE_FREE / _dense, FLASH_KEEP_MIN, 1) — 최근 적중이 DENSE_FREE(≈ 0.15초에 8타)를 넘으면 그 비율만큼만 단색 플래시.
 const DENSE_R: float = 96.0
 const DENSE_HALF_S: float = 0.1
-const DENSE_FREE: float = 8.0
-const FLASH_KEEP_MIN: float = 0.25
+const DENSE_FREE: float = 12.0              # M2-E: 8 → 12(덜어내기 시작을 늦춘다)
+const FLASH_KEEP_MIN: float = 0.6           # M2-E: 0.25 → 0.6 — 군집에서도 맞은 잡귀 열에 여섯은 순백 2틱(04 §2 '맞으면 하얗게')
+const NUM_BIG_RATIO: float = 0.25           # M2-E: 숫자는 치명·정예 이상·이 비율 이상 큰 타격만(일반 잡귀 일상 타격 숫자 없음)
 var _dense: float = 0.0
 var _flash_keep: float = 1.0
 var _flash_keep_sent: float = 1.0
 var _dense_tick: int = 0
 var _mat_n: int = 0
 var _ab_off: bool = false                   # 디버그 A/B 캡처: --crowd-fx-off 면 군집 감쇠(플래시·숫자 군집 합산·주변 상한)를 끈다
+# M2-E 큰 무리 처치(feedback_matrix j_levels.mass_kill): 최근 처치 (게임 틱, 자리) 링 버퍼 — 창 안 처치 ≥ min 이면 1번(쿨다운).
+#   게임 틱·처치 자리만 본다(렌더 값 없음) — 정지 요청이 시뮬 사건에만 매여 결정론 그대로.
+const MK_RING: int = 64
+var _mkr_t: PackedInt32Array = PackedInt32Array()
+var _mkr_x: PackedFloat32Array = PackedFloat32Array()
+var _mkr_y: PackedFloat32Array = PackedFloat32Array()
+var _mkr_head: int = 0
+var _mass_win: int = 15
+var _mass_min: int = 15
+var _mass_cd: int = 60
+var _mass_tr: float = 0.25
+var _mass_last: int = -100000
+var mfx: MassFx = null                      # vfx/mass_fx.gd(큰 무리 처치 금 고리·벽사 부적 충격파·초혼발)
+var stat_mass: int = 0
+var stat_num_cut: int = 0
 var stat_keep_min: float = 1.0
 var stat_dense_max: float = 0.0
 
@@ -159,6 +179,15 @@ func _ready() -> void:
 	Events.run_started.connect(_on_run_started)
 	Events.hapil_start.connect(_on_hapil)
 	Events.boss_spawned.connect(func(_h: int, _sp: StringName, _f: StringName) -> void: _boss_until = Game.time_sec() + 3.0)
+	Events.pickup_collected.connect(_on_pickup)
+	_mkr_t.resize(MK_RING)
+	_mkr_t.fill(-100000)
+	_mkr_x.resize(MK_RING)
+	_mkr_y.resize(MK_RING)
+	_mass_win = maxi(1, int(Data.num("feedback_matrix", "j_levels.mass_kill.window_ticks", 15)))
+	_mass_min = clampi(int(Data.num("feedback_matrix", "j_levels.mass_kill.min_kills", 15)), 2, MK_RING)
+	_mass_cd = maxi(1, int(Data.num("feedback_matrix", "j_levels.mass_kill.cooldown_ticks", 60)))
+	_mass_tr = Data.num("feedback_matrix", "j_levels.mass_kill.trauma", 0.25)
 	_spark_fx = StringName(String(Data.get_value("combat_core", "feel.spark.fx", "vfx_hit_spark_red")).trim_suffix("__pilot"))
 	_spark_ok = not bool(VfxLib.get_fx(_spark_fx).get("placeholder", true))   # 시트가 없으면 스파크 생략(절차적 대체 금지)
 	_spark_white_ok = FileAccess.file_exists(VfxLib.VFX_ROOT + "/" + String(_spark_white_fx) + ".json") \
@@ -201,6 +230,10 @@ func _process(delta: float) -> void:
 		kfx = KillFx.new()
 		kfx.name = "KillFx"
 		vfx.add_child(kfx)
+	if mfx == null:
+		mfx = MassFx.new()
+		mfx.name = "MassFx"
+		vfx.add_child(mfx)
 	if procs == null:
 		var ps: Script = load("res://vfx/passive_procs.gd") as Script
 		if ps != null:
@@ -302,6 +335,10 @@ func _on_run_started(_c: StringName) -> void:
 	_crit_cut_last = -100000
 	stat_burst_ovl = 0
 	stat_crit_cut = 0
+	_mkr_t.fill(-100000)
+	_mass_last = -100000
+	stat_mass = 0
+	stat_num_cut = 0
 
 
 ## 넘친 해원 광원을 무게중심 하나로(틱이 바뀐 뒤 한 번).
@@ -405,7 +442,12 @@ func _on_hit(h: int, _sp: StringName, pos: Vector2, dmg: float, color: int, crit
 	var em: EnemyManager = _em()
 	var slot: int = h & EnemyManager.SLOT_MASK
 	var important: bool = em != null and slot < em.flags.size() and (em.flags[slot] & EnemyManager.F_ELITE_PLUS) != 0
-	Juice.damage_number(np, dmg, kind, h, important)
+	# M2-E: 숫자는 치명·정예 이상·큰 타격(대상 최대 한의 NUM_BIG_RATIO 이상)만. 설정 '전부'(3)는 그대로 전부.
+	var big_hit: bool = em != null and slot < em.han_max.size() and dmg >= NUM_BIG_RATIO * em.han_max[slot]
+	if crit or important or big_hit or Juice.damage_number_mode == 3:
+		Juice.damage_number(np, dmg, kind, h, important)
+	else:
+		stat_num_cut += 1
 	var away: Vector2 = Vector2.ZERO
 	if Game.player != null:
 		away = pos - Game.player.global_position
@@ -573,9 +615,9 @@ func _on_killed(_h: int, _sp: StringName, pos: Vector2, kind: StringName, cause:
 			_label_toechi += 1
 			_label_tick = Game.game_tick
 			Juice.label(lp, UiKit.word("toechi"), &"toechi")
-	# 같은 틱 퇴치·해원 8 이상 → 킥 1px + 트라우마 0.2 (1회) — 시트 대신 '한 방'으로 판다(묶음 라벨은 haewon 배너)
-	if _kill_n == 8:
-		Juice.feedback_event("kill_burst", away)
+	# (M2-E: 같은 틱 8 처치 킥·트라우마 0.2 폐지 — 일반 처치에는 흔들림 없음. 큰 무리 처치만 _mass_note 가 한 번)
+	if cause != &"debug":
+		_mass_note(pos)
 	if tier == K.TIER_BOSS:
 		Juice.feedback_event("boss_result", away)
 	elif tier == K.TIER_MBOSS:
@@ -584,9 +626,10 @@ func _on_killed(_h: int, _sp: StringName, pos: Vector2, kind: StringName, cause:
 		Juice.feedback_event("elite_result", away)
 
 
-## 다중 처치(design/19 §5.0 J2): 0.25초 창에 처치 5 이상 → 16ms + 킥 1px(전역 0.6초 쿨다운) + '모음' 소리 1번.
-## 반환: 이 처치가 다중 처치 창(5번째 이상)에 들었는가(파열 첫 1f 가산 겹침). 5번째에 Events.kill_burst(5, pos).
-func _multi_kill(away: Vector2, pos: Vector2) -> bool:
+## 다중 처치(design/19 §5.0 J2): 0.25초 창에 처치 5 이상 → 5번째에 Events.kill_burst(5, pos) 1번.
+## 반환: 이 처치가 다중 처치 창(5번째 이상)에 들었는가(파열 첫 1f 가산 겹침).
+## M2-E: 예전 16ms 정지 + 킥 1px + '모음' 소리는 폐지(일반 처치에 전역 정지·흔들림 없음 — 정지는 _mass_note 15 이상, 소리는 SfxRouter 처치 똑딱 사다리).
+func _multi_kill(_away: Vector2, pos: Vector2) -> bool:
 	var t: int = Game.game_tick
 	if t - _mk_t0 >= 15:
 		_mk_t0 = t
@@ -594,15 +637,56 @@ func _multi_kill(away: Vector2, pos: Vector2) -> bool:
 	_mk_n += 1
 	if _mk_n == 5:
 		Events.kill_burst.emit(_mk_n, pos)
-	if _mk_n == 5 and t - _mk_last >= 36 and WeaponBase.new_hitstop_on():
-		_mk_last = t
-		stat_multi_j2 += 1
-		Juice.hitstop(16, 2)
-		Juice.kick(away, 1)
-		var d: int = Audio.def_of(&"sfx_sys_hanpa")
-		if d >= 0:
-			Audio.play_def(d, 2.0, 1.1225)          # +2반음 +2dB
 	return _mk_n >= 5
+
+
+## 큰 무리 처치(M2-E, feedback_matrix j_levels.mass_kill): 최근 처치 링 버퍼에서 _mass_win 틱 창 안 처치가 _mass_min 이상이면
+## 한 번(쿨다운 _mass_cd 틱): 정지(T2, Juice 전역 상한 안)·트라우마·킥 1px(mass_kill 이벤트) + 무게중심 금 고리 + 낮은 '쿵'.
+func _mass_note(pos: Vector2) -> void:
+	var t: int = Game.game_tick
+	_mkr_t[_mkr_head] = t
+	_mkr_x[_mkr_head] = pos.x
+	_mkr_y[_mkr_head] = pos.y
+	_mkr_head = (_mkr_head + 1) % MK_RING
+	if t - _mass_last < _mass_cd:
+		return
+	var n: int = 0
+	var sx: float = 0.0
+	var sy: float = 0.0
+	for k in MK_RING:
+		var j: int = (_mkr_head - 1 - k + MK_RING) % MK_RING
+		if t - _mkr_t[j] >= _mass_win:
+			break
+		n += 1
+		sx += _mkr_x[j]
+		sy += _mkr_y[j]
+	if n < _mass_min:
+		return
+	_mass_last = t
+	stat_mass += 1
+	var c: Vector2 = Vector2(sx / float(n), sy / float(n))
+	var away: Vector2 = c - Game.player.global_position if Game.player != null else Vector2(0, 1)
+	if WeaponBase.new_hitstop_on():
+		Juice.feedback_event("mass_kill", away, _mass_tr)
+	else:
+		Juice.add_trauma(_mass_tr)
+	if mfx != null:
+		mfx.ring(c, n * 31 + t)
+	Juice.light_pulse(c + Vector2(0, -12), 3.0 * K.UNIT_PX, 0.8, 2, 0.4)   # 황(금) 빛 한 번
+	Events.mass_kill.emit(n, c)              # 낮은 '쿵'은 SfxRouter 가 이 신호로(통합: 직접 호출 → 신호)
+
+
+## 특수 픽업 집음(M2-E): 벽사 부적 = 금 번쩍·킥·금 빛(충격파 고리는 MassFx 가 PickupManager.blast_* 를 따라 그린다),
+## 초혼발 = 오므라드는 금 고리 + 금 줄(구슬 금 꼬리는 PickupManager). 소리는 SfxRouter.
+func _on_pickup(kind: StringName, _v: float, pos: Vector2) -> void:
+	if kind == &"pick_byeoksa_bujeok":
+		Juice.feedback_event("talisman_blast", Vector2(0, 1))
+		var pp: Vector2 = Game.player.global_position if Game.player != null else pos
+		Juice.light_pulse(pp + Vector2(0, -16), 5.0 * K.UNIT_PX, 1.0, 2, 0.5)
+	elif kind == &"pick_chohon_bal":
+		if mfx != null:
+			mfx.vacuum(pos)
+		Juice.feedback_event("vacuum", Vector2(0, 1))
 
 
 func _on_pullil(h: int, _sp: StringName, pos: Vector2) -> void:
@@ -709,9 +793,17 @@ func _stats() -> String:
 	s += " | crowd_hit dense_max=%.1f flash_keep_min=%.2f sheet_skipped=%d" % [stat_dense_max, stat_keep_min, stat_sheet_skipped]
 	s += " | haewon n=%d full=%d soft=%d norm=%d near=%d cut=%d num_crowd_s=%.1f" % [
 		_hw_total, stat_hw_full, stat_hw_soft, stat_hw_norm, stat_hw_near, stat_hw_cut, stat_nc_on_s]
-	s += " | kill multi_j2=%d ovl=%d crit_cut=%d" % [stat_multi_j2, stat_burst_ovl, stat_crit_cut]
+	s += " | kill multi_j2=%d ovl=%d crit_cut=%d mass=%d num_cut=%d" % [stat_multi_j2, stat_burst_ovl, stat_crit_cut, stat_mass, stat_num_cut]
 	if kfx != null:
 		s += " " + kfx.stats_line()
+	if mfx != null:
+		s += " | " + mfx.stats_line()
+	var pm: Object = Game.pickups as Object if is_instance_valid(Game.pickups) else null
+	if pm != null and pm.has_method(&"stats_line"):
+		s += " | " + String(pm.call(&"stats_line"))
+	var rt: Object = Audio.get(&"router") as Object
+	if rt != null and rt.has_method(&"stats_line"):
+		s += " | " + String(rt.call(&"stats_line"))
 	var wm: WeaponManager = Game.weapons as WeaponManager if is_instance_valid(Game.weapons) else null
 	if wm != null:
 		s += " | wm " + wm.moment_stats()

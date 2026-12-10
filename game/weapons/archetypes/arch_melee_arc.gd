@@ -428,7 +428,7 @@ func draw(ci: CanvasItem) -> void:
 		var nw: int = maxi(1, int(s("whirl", 2)))
 		for k2 in nw:
 			var wp2: Vector2 = _whirl_pos(k2, nw) - player_pos() + o + Vector2(0, -8)
-			if not draw_sheet(ci, fx_name("fx_whirl"), wp2, Game.anim_time() + float(k2) * 0.2):
+			if not draw_sheet_t(ci, fx_name("fx_whirl"), wp2, Game.anim_time() + float(k2) * 0.2, 0, Color.WHITE, false, tier_scale()):
 				draw_ring(ci, wp2, 8.0, K.COL_HANJI)
 		if now - _dash_tick < 10:
 			_stroke(ci, _dash_to, (_dash_from - _dash_to).normalized(), _dash_from.distance_to(_dash_to), K.COL_HANJI, K.COL_HANJI_DK, 1)
@@ -559,14 +559,14 @@ func _draw_swing(ci: CanvasItem, body: Vector2, d: Vector2, r: float, age: float
 	var fx: StringName = fx_name("fx_cast")
 	var d4: int = dir4_of(d)
 	if _shape() == "spin":
-		if not draw_sheet(ci, fx, body, age, 2 if flip else 0):
+		if not draw_sheet_t(ci, fx, body, age, 2 if flip else 0, Color.WHITE, false, tier_scale_half()):
 			if age < hold + recovery_s():
 				draw_ring(ci, body, r, col_main(), 2.0)
 		# 판정 원: 타격 홀드 동안 2px 테(바깥 jk-hi + 안 한지, 먹 받침 — design/19 §5.2 A ③). 군중이면 1px.
 		if age < hold:
 			_judge_arc(ci, body + Vector2(0, 14), r, 0.0, TAU, 48)
 		return
-	if not draw_sheet(ci, fx, body + K.rndv(K.dir8(d) * 6.0), age, d4):
+	if not draw_sheet_t(ci, fx, body + K.rndv(K.dir8(d) * 6.0), age, d4, Color.WHITE, false, tier_scale_half()):
 		if age < hold + recovery_s():
 			var half: float = deg_to_rad(s("angle", 90.0)) * 0.5
 			var a: float = d.angle()
@@ -618,7 +618,7 @@ func _draw_thrust(ci: CanvasItem, org: Vector2, d: Vector2, ln: float, age: floa
 	var off: float = absf(wrapf(a, -45.0, 45.0))
 	var drew: bool = false
 	if off < 12.0:
-		drew = draw_sheet(ci, fx_name("fx_cast"), hand, age, dir4_of(d))
+		drew = draw_sheet_t(ci, fx_name("fx_cast"), hand, age, dir4_of(d), Color.WHITE, false, tier_scale_half())
 	if not drew:
 		var ext: float = clampf(age / 0.05, 0.0, 1.0) if age < hold else clampf(1.0 - (age - hold) / maxf(0.01, recovery_s()), 0.0, 1.0)
 		_stroke(ci, hand, d, roundf(ln * ext), col_main(), col_dk(), 2)
@@ -639,3 +639,32 @@ func _stroke(ci: CanvasItem, from: Vector2, d: Vector2, ln: float, c: Color, edg
 		ci.draw_line(a - perp, e - perp, edge, 1.0)
 	ci.draw_line(a, e, c, 1.0)
 	ci.draw_rect(Rect2(e, Vector2(1, 1)), K.COL_HANJI)
+
+
+## M2-F 발자국: 타격 기록(홀드+후딜 동안) — 회전 = 순간 원, 부채꼴 = 호(부채꼴 넓이), 찌르기·갈래 = 선분. 회오리 = 작은 원.
+func footprint(fp: TierFx) -> void:
+	var t: int = vis_tier()
+	var now: int = Game.anim_tick()
+	var o: Vector2 = render_origin()
+	var total: float = maxf(0.05, hold_s() + recovery_s())
+	var shp: String = _shape()
+	var ch: Color = col_hi()
+	for k in SW_CAP:
+		var age: float = float(now - sw_tick[k]) / K.TICK_HZ
+		if age < 0.0 or age > total:
+			continue
+		var life: float = 1.0 - age / total
+		var d: Vector2 = sw_dir[k]
+		if sw_kind[k] == C_THRUST:
+			var org: Vector2 = (o if shp != "thrust" else sw_org[k] - player_pos() + o) + Vector2(0, -14)
+			fp.seg(org, org + d * sw_len[k], maxf(4.0, s("width", 0.4) * K.UNIT_PX), t, ch, life)
+		elif shp == "spin":
+			fp.circle(o + Vector2(0, -2), sw_len[k], t, ch, TierFx.M_PULSE, life)
+		else:
+			var half: float = deg_to_rad(s("angle", 90.0)) * 0.5
+			var a: float = d.angle()
+			fp.arc(o + Vector2(0, -14), sw_len[k], a - half, a + half, t, ch, life)
+	if bool(params.get("whirls", false)):
+		var nw: int = maxi(1, int(s("whirl", 2)))
+		for k2 in nw:
+			fp.circle(_whirl_pos(k2, nw) - player_pos() + o + Vector2(0, -8), s("whirl_r", 1.2) * K.UNIT_PX * area_mult(), t, ch, TierFx.M_SMALL)

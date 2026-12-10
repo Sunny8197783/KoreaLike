@@ -1053,3 +1053,27 @@ func _draw_crack_big(rb: RingBatch, o: Vector2, nb: int, age: int) -> void:
 			rb.lines(RingBatch.half(pts), K.COL_JEOK, 1.0, hole)
 	if not dust.is_empty():
 		rb.lines(dust, K.COL_HANJI_DK, 2.0, hole)
+
+
+## M2-F: 오라·장판은 레벨 표가 이미 반경을 키운다 — 단계 판정 배율은 절반만.
+func tier_area_k() -> float:
+	return 0.5
+
+
+## M2-F 발자국: 방울(상시 오라) = 반경 원(테를 도는 반짝 혜성) · 작두(펄스) = 퍼지는 순간 원.
+func footprint(fp: TierFx) -> void:
+	var t: int = vis_tier()
+	var o: Vector2 = render_origin()
+	if _is_aura():
+		fp.circle(o, _radius(), t, col_hi(), TierFx.M_AREA)
+		return
+	var now: int = Game.anim_tick()
+	var rec: float = maxf(0.05, recovery_s())
+	for p in PULSE_CAP:
+		var age: float = float(now - p_tick[p]) / K.TICK_HZ
+		var ln: float = maxf(p_len[p], 0.1)
+		if age < 0.0 or age > ln + rec:
+			continue
+		var prog: float = clampf(age / ln, 0.0, 1.0)
+		var life: float = 1.0 if age <= ln else 1.0 - (age - ln) / rec
+		fp.circle(o, maxf(6.0, p_r[p] * prog), t, col_hi(), TierFx.M_PULSE, life)

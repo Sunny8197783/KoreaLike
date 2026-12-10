@@ -66,6 +66,12 @@ static func bus_name(data_bus: String) -> StringName:
 	return &"SFX"
 
 
+## 정예·중간보스·보스 급 적 소리(SfxEnemy 안에서 일반 잡귀보다 높은 서열·짧은 합침 간격).
+## sfx_dragon_* = 재설계 흑룡(브레스·낙뢰 등, tools/synth_sfx.py) — 접두가 sfx_boss_ 가 아니어도 보스 급.
+static func is_big_enemy(id: String) -> bool:
+	return id.begins_with("sfx_elite_") or id.begins_with("sfx_mboss_") or id.begins_with("sfx_boss_") or id.begins_with("sfx_dragon_")
+
+
 ## audio_mix.json voices.priority 와 같은 서열.
 static func priority_for(id: String, cat: String, b: StringName) -> int:
 	if b == &"UI":
@@ -84,7 +90,7 @@ static func priority_for(id: String, cat: String, b: StringName) -> int:
 		&"SfxPickup": return 120
 		&"Ambience": return 60
 		&"SfxEnemy":
-			return 110 if (id.begins_with("sfx_elite_") or id.begins_with("sfx_mboss_") or id.begins_with("sfx_boss_")) else 80
+			return 110 if is_big_enemy(id) else 80
 	return 100 if cat != "" else 90
 
 
@@ -103,7 +109,7 @@ static func gap_for(id: String, b: StringName) -> float:
 			return 0.2   # 정산 진행·영가 천도가 줄줄이 와도 2.2s 상승 방울을 겹겹이 새로 깔지 않는다
 	match b:
 		&"SfxEnemy":
-			return 0.035 if not (id.begins_with("sfx_elite_") or id.begins_with("sfx_boss_") or id.begins_with("sfx_mboss_")) else 0.012
+			return 0.012 if is_big_enemy(id) else 0.035
 		&"SfxRed", &"SfxWhite":
 			return 0.035
 		&"SfxPickup":
