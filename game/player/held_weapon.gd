@@ -111,10 +111,15 @@ func _ready() -> void:
 	_back_ci.name = "Back"
 	_back_ci.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_back_ci.z_as_relative = false
-	_back_ci.z_index = 1
+	_back_ci.z_index = _behind_z()
 	add_child(_back_ci)
 	_back_ci.draw.connect(_draw_back)
 	Events.weapon_evolved.connect(_on_evolved)
+
+
+## 몸 뒤 층(절대 z) = 무당 z − 1. M1-C 에서 무당이 z2 → z4 로 올라갔다(모든 몹·픽업 위) — 예전 하드코딩 1 은 몹 밑으로 묻혔다.
+func _behind_z() -> int:
+	return (player.z_index - 1) if player != null else 1
 
 
 func _on_evolved(_from_id: StringName, to_id: StringName) -> void:
@@ -220,12 +225,12 @@ func sync(hidden: bool) -> void:
 	if behind != _behind:
 		_behind = behind
 		z_as_relative = not behind
-		z_index = 1 if behind else 0
+		z_index = _behind_z() if behind else 0
 	var alive: bool = player != null and not player.dead
 	var revealing: bool = Game.anim_time() - _reveal_t < 0.8
 	visible = alive and (revealing or not (_draw_w.is_empty() and _back_w.is_empty()))
 	if _back_ci != null:
-		_back_ci.z_index = 1                            # 등 무기는 늘 몸 뒤(북쪽에서 몸 위로 올리면 홍철릭을 대각선으로 가렸다 — p_red)
+		_back_ci.z_index = _behind_z()                  # 등 무기는 늘 몸 뒤(북쪽에서 몸 위로 올리면 홍철릭을 대각선으로 가렸다 — p_red)
 		_back_ci.visible = not _back_w.is_empty()
 		_back_ci.queue_redraw()
 	queue_redraw()

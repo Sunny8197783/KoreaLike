@@ -294,6 +294,19 @@ func _trail_damage() -> void:
 const FLAG_FX: Array[StringName] = [&"vfx_obanggi_flag_cheong", &"vfx_obanggi_flag_jeok", &"vfx_obanggi_flag_hwang", &"vfx_obanggi_flag_baek", &"vfx_obanggi_flag_heuk"]
 const OBANG_OFFS: Array[Vector2] = [Vector2(1, 0), Vector2(0, 1), Vector2(0, 0), Vector2(-1, 0), Vector2(0, -1)]   # 청 동 · 적 남 · 황 중앙 · 백 서 · 흑 북
 const PILLAR_EAST_TINT: Color = Color(0.62, 1.0, 0.7, 1.0)   # 청 기둥 × 이 값 → 청록(#3f8f86 계열)
+## 재설계 M1 반복 2(docs/redesign/04 §2: 청록 = 넋 구슬 전용): 청록 물 웅덩이 시트(쑥물·맑은물)를 한지 계열로 바꾼 사본을 쓴다.
+## 흰 무구 장판 = 한지 #e9dcc0(art_palette P, α≈0.5) — 바닥 표지가 구슬·위협으로 읽히지 않게 낮은 α(POOL_A).
+const POOL_HJ_MAP: Dictionary = {
+	"2f8c86": "#e9dcc0",   # 청록 주 → 한지
+	"55b8aa": "#f6eedc",   # 청록 밝음 → 한지 밝음
+	"9fe0d4": "#fff4dc",   # 물빛 하이라이트 → 연한 한지
+	"1d5a58": "#b29d76",   # 청록 어둠 → 한지 어둠
+	"3e6a5a": "#857154",   # 물 그늘 → 한지 그늘
+}
+const POOL_SSUK_HJ: StringName = &"vfx_ssukmul_pool__hj"
+const POOL_CLEAR_HJ: StringName = &"vfx_mul_puddle_clear__hj"
+const POOL_A: float = 0.6
+const POOL_GOLD_TINT: Color = Color(1.05, 0.97, 0.56, POOL_A)   # 향물(삼물 셋째): 한지 사본 × 이 값 ≈ 연금 #f5d66b
 const PILLAR_FX: Array[StringName] = [&"vfx_obangjin_pillar_cheong", &"vfx_obangjin_pillar_jeok", &"vfx_obangjin_pillar_hwang", &"vfx_obangjin_pillar_baek", &"vfx_obangjin_pillar_heuk"]
 
 
@@ -345,7 +358,14 @@ func draw_ground(ci: CanvasItem) -> void:
 					# 쑥물 점선 시트를 황 점선으로 물들여 그린다(vfx_sammul_triple 의 셋째 원 = 황 점선과 같은 뜻).
 					fx = &"vfx_mul_puddle_clear" if zkind[z] == 0 else &"vfx_ssukmul_pool"
 					if zkind[z] == 2:
-						tint = Color(3.6, 0.89, 0.2)   # #2f8c86 → #a97c1b, #55b8aa → 황 밝음
+						tint = POOL_GOLD_TINT
+				# M1 반복 2: 청록 웅덩이 → 한지 사본(처음 한 번 만든다), 낮은 α
+				if fx == &"vfx_ssukmul_pool":
+					fx = _pool_hj(POOL_SSUK_HJ, fx)
+				elif fx == &"vfx_mul_puddle_clear":
+					fx = _pool_hj(POOL_CLEAR_HJ, fx)
+				if tint == Color.WHITE:
+					tint = Color(1, 1, 1, POOL_A)
 				draw_sheet(ci, fx, c, at + float(z) * 0.1, 0, tint, true)
 				if not born:
 					draw_dotted_ring(ci, c, zr[z], K.COL_HANJI_DK, 3, at)
@@ -364,6 +384,17 @@ func draw_ground(ci: CanvasItem) -> void:
 			var tr: GilbeTrail = rr.gilbe
 			for k2 in range(0, tr.count, 6):
 				draw_sheet(ci, &"vfx_begareugi_shimmer", tr.point(k2) + Vector2(-16, 0), at + float(k2) * 0.05, 0, Color.WHITE, true)
+
+
+## 청록 웅덩이 시트의 한지 사본 ID(렌더 전용). 처음 부를 때 VfxLib.recolored 가 사본을 만들어 캐시한다.
+func _pool_hj(out_id: StringName, base_id: StringName) -> StringName:
+	if not _pool_ready.has(out_id):
+		VfxLib.recolored(base_id, out_id, POOL_HJ_MAP)
+		_pool_ready[out_id] = true
+	return out_id
+
+
+var _pool_ready: Dictionary = {}
 
 
 const CLOTH_SEG: float = 16.0                          # 천 조각 길이(px): 접힘 음영·소멸 단위
@@ -454,7 +485,7 @@ func draw(ci: CanvasItem) -> void:
 			var t: float = wp
 			var q: Vector2 = h.lerp(_wu_target + Vector2(0, -4), t) + Vector2(0, -24.0 * 4.0 * t * (1.0 - t))
 			ci.draw_rect(Rect2(K.rndv(q) - Vector2(2, 2), Vector2(5, 4)), K.COL_HANJI_DK)
-			ci.draw_rect(Rect2(K.rndv(q) - Vector2(1, 1), Vector2(3, 2)), K.COL_CHEONGNOK)
+			ci.draw_rect(Rect2(K.rndv(q) - Vector2(1, 1), Vector2(3, 2)), K.COL_HANJI)   # M1 반복 2: 날아가는 물(청록 = 구슬 전용 → 한지)
 			if (now / 2) % 2 == 0:
 				draw_dotted_ring(ci, _wu_target, _radius(), col_dk(), 2)
 		elif place == "self" or place == "obangjin":

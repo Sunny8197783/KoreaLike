@@ -126,6 +126,8 @@ var _label_toechi: int = 0
 var _label_haewon: int = 0
 var _label_tick: int = -1
 var _rings: int = 0
+# 스테이지 1 정리 모드(재설계 M1-D 요청: 시련 끔 + 튜토리얼 아님) — 처음 몇 번의 '처치' 글자 표식을 띄우지 않는다(정예 이상은 그대로).
+var _lean: bool = false
 var _oreum_fx: int = -1
 var _next_stats_tick: int = 0
 # 군집 타격 가독성: 플레이어 주변(DENSE_R px) 적중 밀도 → 적 단색 플래시 비율(flash_keep)·스파크 상한 감쇠.
@@ -266,6 +268,7 @@ func _update_flash_keep(dt: float) -> void:
 
 
 func _on_run_started(_c: StringName) -> void:
+	_lean = not Game.tutorial_mode and not TrialDirector.stage_flag("trials_enabled", true)
 	_label_toechi = 0
 	_label_haewon = 0
 	_label_tick = -1
@@ -566,7 +569,7 @@ func _on_killed(_h: int, _sp: StringName, pos: Vector2, kind: StringName, cause:
 			_label_tick = Game.game_tick
 			if _label_haewon > 1 or elite:          # 첫 해원은 ui/guide 가 '解冤 해원' 이름표를 단다(겹침 방지)
 				Juice.label(lp, UiKit.word("haewon"), &"haewon")
-		elif kind != K.KIND_HAEWON and (_label_toechi < LABEL_FIRST or elite):
+		elif kind != K.KIND_HAEWON and ((_label_toechi < LABEL_FIRST and not _lean) or elite):
 			_label_toechi += 1
 			_label_tick = Game.game_tick
 			Juice.label(lp, UiKit.word("toechi"), &"toechi")

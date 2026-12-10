@@ -852,7 +852,8 @@ func _think_dokkaebi(c: Ctl, _dt: float, pp: Vector2, d: float) -> void:
 					c.dir = (pp - p).normalized()
 					c.tg = _hz().call("add_tg", Hz.Shape.RING, p, c.dir, _u(2.0), 0.0, 4.0, 0.0, c.handle, Hz.Act.NONE, true)
 					var left: Vector2 = Vector2(c.dir.y, -c.dir.x)
-					_hz().call("add_tg", Hz.Shape.MARK, p + left * _u(1.4), left, 8.0, 0.0, 4.0, 0.0, c.handle, Hz.Act.NONE)
+					var mk: int = _hz().call("add_tg", Hz.Shape.MARK, p + left * _u(1.4), left, 8.0, 0.0, 4.0, 0.0, c.handle, Hz.Act.NONE)
+					_hz().call("set_ally", mk)   # '여기로 들어와라' 표지 = 이로운 것 → 자홍이 아닌 금 점선(렌더 전용)
 					em.set_move(i, MV_HOLD, 0.0)
 					c.cd[0] = 15.0
 					_emit_pattern(c, pat, 4.0)

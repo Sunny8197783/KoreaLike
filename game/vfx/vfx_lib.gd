@@ -90,6 +90,41 @@ static func get_fx(fx_id: StringName) -> Dictionary:
 	return fx
 
 
+## 팔레트 치환 사본(렌더 전용, 재설계 M1 반복 2): base_id 시트의 색(소문자 "rrggbb") → pairs 의 색으로 바꾼 텍스처를 한 번 만들어
+## AssetCache 에 out_id 로 둔다. 이후 get_fx(out_id)·draw_sheet(out_id) 는 그 사본을 쓴다(프레임·피벗·메타는 base 그대로).
+## 시트가 없거나(플레이스홀더) 이미지를 읽지 못하면 base 를 그대로 돌려준다(그래도 out_id 로 캐시 — 다음 호출이 싸다).
+## 예: 청록 쑥물 웅덩이(04 §2: 청록은 넋 구슬 전용) → 한지. 크기가 작은 시트(≤ 128×96)에만 — 첫 사용 때 픽셀을 한 번 돈다.
+static func recolored(base_id: StringName, out_id: StringName, pairs: Dictionary) -> Dictionary:
+	if AssetCache.fx.has(out_id):
+		return AssetCache.fx[out_id]
+	var base: Dictionary = get_fx(base_id)
+	var out: Dictionary = base
+	var tex: Texture2D = base.get("texture", null) as Texture2D
+	if not bool(base.get("placeholder", true)) and tex != null:
+		var img: Image = tex.get_image()
+		if img != null and not img.is_empty():
+			img = img.duplicate() as Image
+			if img.is_compressed():
+				img.decompress()
+			img.convert(Image.FORMAT_RGBA8)
+			var cmap: Dictionary = {}
+			for k: Variant in pairs:
+				cmap[String(k).to_lower().trim_prefix("#")] = Color(String(pairs[k]))
+			for y in img.get_height():
+				for x in img.get_width():
+					var c: Color = img.get_pixel(x, y)
+					if c.a <= 0.0:
+						continue
+					var key: String = c.to_html(false)
+					if cmap.has(key):
+						var nc: Color = cmap[key]
+						img.set_pixel(x, y, Color(nc.r, nc.g, nc.b, c.a))
+			out = base.duplicate()
+			out["texture"] = ImageTexture.create_from_image(img)
+	AssetCache.fx[out_id] = out
+	return out
+
+
 ## 목록 메타(blend·beat_snap·max_concurrent·layer)와 누적 시각을 채운다.
 static func _finish(fx_id: StringName, fx: Dictionary) -> void:
 	var n: int = (fx["regions"] as Array).size()

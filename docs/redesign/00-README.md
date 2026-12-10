@@ -1,0 +1,28 @@
+# 스테이지 1 재설계 — "검은 용이 내려오는 밤"
+
+브랜치 `redesign/stage1-dragon`. 원본은 `main`(커밋 3972cdc)에 그대로 있다.
+
+| 문서 | 내용 |
+|---|---|
+| [01-diagnosis.md](01-diagnosis.md) | 원본 진단(코드 근거 + 실측 캡처), 6개 목표 점수 |
+| [02-reference-analysis.md](02-reference-analysis.md) | 레퍼런스 6종 첫 스테이지 분석, 공통 패턴, 이식할 것 / 일부러 다르게 갈 것 |
+| [03-stage1-timeline.md](03-stage1-timeline.md) | 이야기 한 단락, 기승전결, 분 단위 타임라인, 전조, 데이터 키 |
+| [04-art-direction.md](04-art-direction.md) | 아트 디렉션 한 페이지(톤·팔레트·위협 전용 자홍·층·외곽선·실루엣·이펙트) |
+| [05-dragon-boss.md](05-dragon-boss.md) | 흑룡 보스: 모습·등장·3페이즈·패턴·처치 연출 |
+| [06-plan.md](06-plan.md) | 마일스톤 M1~M5와 작업 분담 |
+| [07-scorecard.md](07-scorecard.md) | 마일스톤별 before/after 캡처와 자체 채점 |
+| [08-external-assets.md](08-external-assets.md) | 외부 에셋이 필요한 목록 |
+| [99-changelog.md](99-changelog.md) | 결정 기록(무엇을 왜) + 변경 기록 |
+
+## 숫자 고치는 법
+
+- 스테이지 흐름·밀도·사건·전조·시간대·막·배너: `data/waves_stage1.json`
+- 용 패턴·체력·예고 시간: `data/boss_heukryong.json`
+- 고친 뒤 `bash tools/sync_data.sh` (data → game/data 복사)
+
+## 확인하는 법
+
+```
+bash tools/godot_check.sh                       # 스모크
+SEED=2 SPEED=10 AT=30,180,360,540,630 DUR=1 STEP=0.5 LEAD=2 bash tools/vis_capture.sh mytag   # 장면 캡처
+```

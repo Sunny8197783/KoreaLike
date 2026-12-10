@@ -20,7 +20,7 @@
   goal_on 목표 줄이 그려진 장 비율(게임 수치 goal_on, %)
   myatk_screen 놀이 영역 전체(위 HUD 46px 아래, 무당 몸 상자 ±16·−46~+10 제외)에서 myatk_lit 과 같은 조명 허용 공격색 픽셀 수
            — '크게' 층(design/19 §5.1 big_fx)이 전체 화면에서 얼마나 읽히는가. 가장자리 글 레인의 한지 글자도 조금 든다(전후 같은 조건이면 상쇄).
-  eproj_vis 놀이 영역 적 탄 청(#2a5caa·#5f93de·#a9caf5 ±14, 조명 ×0.8~1.4) 픽셀 수 — 새 연출이 적 탄을 가리면 줄어든다(같은 시뮬 A/B 로 비교)
+  eproj_vis 놀이 영역 위협 자홍(THREAT #ff36d2·MID #b2129a·HI #ff9cec ±14, ×0.8~1.4 — 재설계 M1-B, 예전 청 #2a5caa 대체) 픽셀 수 — 새 연출이 적 탄을 가리면 줄어든다(같은 시뮬 A/B 로 비교)
   white_body 무당 몸 상자(±14, −40~+4) + 16px 안 순백(#ffffff) 픽셀 수 — 0 이어야 한다(순백은 풀어 줌 심에만, 무당 곁 금지)
 폴더 요약(모든 장): myatk_px·myatk_lit 의 p50/p90/max, moment_frames(myatk_px ≥90 인 장 비율 %).
 최소값(avg/min) 계산에서 빼는 장: 레벨업 화면이 가운데를 차지한 장(center_owner=level_up 또는 center:levelup)과
@@ -153,7 +153,7 @@ def measure(png, st):
     scr[max(0, py - 46):py + 11, max(0, px - 16):px + 17] = False
     myatk_screen = int((lit & scr).sum())
     blue = np.zeros((H, W), bool)
-    for c in ((0x2A, 0x5C, 0xAA), (0x5F, 0x93, 0xDE), (0xA9, 0xCA, 0xF5)):
+    for c in ((0xFF, 0x36, 0xD2), (0xB2, 0x12, 0x9A), (0xFF, 0x9C, 0xEC)):   # K.THREAT / THREAT_MID / THREAT_HI (CORE #fff2fc 는 흰색과 겹쳐 뺌)
         cv = np.array(c, np.float32)
         k = (af * cv).sum(-1) / float((cv * cv).sum())
         pred = np.minimum(255.0, k[..., None] * cv)

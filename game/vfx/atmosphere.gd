@@ -13,9 +13,14 @@ extends Node2D
 ##   3 밀도 감광(design/13 §2.10.6 → design/18 §1.2): 화면 안 일반 잡귀(풀릴 기색·정예+ 제외) N 을 4Hz 로 세어
 ##     d = clamp((N − 24) / 96, 0, 1) × 설정 배율(Juice.crowd_dim_scale) 을 0.5초 선형 보간 → Juice.crowd_dim,
 ##     일반 잡귀 머티리얼 유니폼 crowd_dim.
+## 재설계 M1(패키지 A, docs/redesign/04): 소품은 적보다 눈에 띄지 않는다 — Props 노드에 shaders/prop_dim.gdshader
+##   (명도 ×0.7, 채도 ×0.6, 켜진 불꽃만 작은 주황 점 #ff8a3a). 굿판 가운데(전투 영역)는 비우고(촛대 8쌍 → 4쌍, 바깥으로),
+##   바깥 들판 소품은 성기게(빈칸 36% → 62%). 소품 광원은 약하게(바닥이 가장 대비 낮은 층). 장식 불티는 주황(#ff8a3a 계열,
+##   금 #f5d66b 는 무당 테 전용). 불타는 밤(TOD.ember)에는 화면 아래에서 주황 불티가 피어오른다(M.SPARK).
 ## 시계: 연출 시계(Game.anim_dt) — 히트스톱·일시정지에서 재·연기가 멈춘다(정지 화면). 런 밖에서는 실시간.
 ## 매 프레임 할당 없음: 모든 버퍼는 _ready 에서 크기를 잡는다.
 
+const TOD = preload("res://vfx/time_of_day.gd")   # 시간대 색보정(static 공유)
 const PROP_ROOT: String = "res://assets/props/"
 const U: float = 32.0                       # 1u (K.UNIT_PX)
 const CELL_U: float = 14.0                  # 바깥 소품 배치 셀(u)
@@ -32,13 +37,14 @@ const C_HANJI: Color = Color(0.9137, 0.8627, 0.7529)      # #e9dcc0
 const C_HANJI_DK: Color = Color(0.698, 0.6157, 0.4627)    # #b29d76
 const C_ASH: Color = Color(0.4353, 0.4667, 0.502)         # #6f7780
 const C_ASH_DK: Color = Color(0.2902, 0.3098, 0.3412)     # #4a4f57
-const C_EMBER: Color = Color(0.8941, 0.3765, 0.3098)      # #e4604f
-const C_EMBER_HW: Color = Color(0.9608, 0.8392, 0.4196)   # #f5d66b
+const C_EMBER: Color = Color(0.851, 0.420, 0.180)         # #d96b2e (장식 불 주황 어둠 — 예전 #e4604f 붉은 무구색과 분리)
+const C_EMBER_HW: Color = Color(1.0, 0.761, 0.478)        # #ffc27a (장식 불 주황 밝음 — 예전 #f5d66b 는 무당 테 전용)
+const C_SPARK: Color = Color(1.0, 0.541, 0.227)           # #ff8a3a (불타는 밤 불티)
 const C_ROPE: Color = Color(0.3686, 0.2941, 0.2118)       # #5e4b36
 const C_OUTLINE: Color = Color(0.102, 0.102, 0.102)       # #1a1a1a
 
 # 파티클 종류
-enum M { ASH, SMOKE, EMBER, PAPER }
+enum M { ASH, SMOKE, EMBER, PAPER, SPARK }
 const MOTE_CAP: int = 320
 
 var _props_node: Node2D
@@ -84,6 +90,7 @@ var mote_count: int = 0
 var _t: float = 0.0
 var _ash_acc: float = 0.0
 var _smoke_acc: float = 0.0
+var _spark_acc: float = 0.0
 var _seed: int = 17
 
 # 밀도 감광
@@ -91,6 +98,7 @@ var _dim_acc: float = 0.0
 var _dim_target: float = 0.0
 var _dim_sent: float = -1.0
 var _dim_mat_n: int = -1                    # crowd_dim 을 보낸 머티리얼 수
+const CROWD_DIM_SHADER_CAP: float = 0.5     # 셰이더 crowd_dim 상한(M1-C 상시 채도·명도 낮춤과 겹침 방지)
 var crowd_n: int = 0
 var _dim_n0: float = 24.0
 var _dim_span: float = 96.0
@@ -115,6 +123,9 @@ func _ready() -> void:
 	_props_node.name = "Props"
 	_props_node.z_as_relative = false
 	_props_node.z_index = -6                    # 지면(−10) 위, 행위자(0~3) 아래
+	var pm: ShaderMaterial = ShaderMaterial.new()
+	pm.shader = load("res://shaders/prop_dim.gdshader") as Shader
+	_props_node.material = pm                   # 소품 감광(명도 ×0.7·채도 ×0.6, 켜진 불꽃만 주황 점)
 	add_child(_props_node)
 	_props_node.draw.connect(_draw_props)
 	_motes_node = Node2D.new()
@@ -221,26 +232,26 @@ func _add_prop(kind: int, x: float, y: float, w: float = 0.0) -> void:
 
 func _build_sanctum() -> void:
 	_pn = 0
-	# 제상(북쪽 중앙) + 연등 줄(제상 뒤, 두 신장대 사이 금줄에 연등 4개)
-	_add_prop(P.ALTAR, 0.0, -5.0 * U)
-	_add_prop(P.POLE, -3.5 * U, -6.0 * U, 7.0 * U)
-	# 촛대 8쌍: 가로로 긴 타원(7u × 5u) 둘레 — 굿판 마당
-	for i in 8:
-		var a: float = TAU * (float(i) + 0.5) / 8.0
-		_add_prop(P.CANDLE, cos(a) * 7.0 * U, sin(a) * 5.0 * U)
-	# 석등 4기: 마당 바깥 모서리
+	# (M1 A) 굿판 가운데는 싸우는 자리 — 소품을 마당 가장자리로 물렸다(예전: 제상 −5u, 연등 줄 −6u, 촛대 8쌍 7u×5u 타원).
+	# 제상(북쪽) + 연등 줄(제상 뒤, 두 신장대 사이 금줄에 연등)
+	_add_prop(P.ALTAR, 0.0, -7.5 * U)
+	_add_prop(P.POLE, -3.5 * U, -9.0 * U, 7.0 * U)
+	# 촛대 4쌍: 가로로 긴 타원(10u × 7u)의 대각 — 마당 네 귀퉁이의 작은 불빛
+	for i in 4:
+		var a: float = TAU * (float(i) + 0.5) / 4.0
+		_add_prop(P.CANDLE, cos(a) * 10.0 * U, sin(a) * 7.0 * U)
+	# 석등 2기: 마당 바깥 남쪽 모서리(북쪽은 당집·제상이 맡는다)
 	for sx: float in [-1.0, 1.0]:
-		for sy: float in [-1.0, 1.0]:
-			_add_prop(P.SEOKDEUNG, sx * 10.0 * U, sy * 7.5 * U)
+		_add_prop(P.SEOKDEUNG, sx * 12.5 * U, 8.5 * U)
 	# 국사당 장소감: 당집(북), 선바위(waves_stage1.obj_seonbawi), 마당 입구 장승 한 쌍(남)
-	_add_prop(P.DANGJIP, 0.0, -11.0 * U)
+	_add_prop(P.DANGJIP, 0.0, -13.5 * U)
 	var sb: Vector2 = Vector2(6.0, 12.0)
 	var sv: Variant = Data.get_value("waves_stage1", "objects.obj_seonbawi.position", [6.0, 12.0])
 	if sv is Array and (sv as Array).size() >= 2:
 		sb = Vector2(float(sv[0]), float(sv[1]))
 	_add_prop(P.SEONBAWI, sb.x * U, sb.y * U)
-	_add_prop(P.JANGSEUNG, -2.5 * U, 9.0 * U)
-	_add_prop(P.JANGSEUNG, 2.5 * U, 9.0 * U)
+	_add_prop(P.JANGSEUNG, -2.5 * U, 10.5 * U)
+	_add_prop(P.JANGSEUNG, 2.5 * U, 10.5 * U)
 	_sanctum_n = _pn
 
 
@@ -266,22 +277,22 @@ func _fill_world_props(view: Rect2) -> void:
 			if Vector2(cxp, cyp).length() < SANCTUM_R_U * U:
 				continue
 			var r: int = h % 100
-			if r >= 64:
-				continue                            # 셀 36% 는 빈 들판(어둠이 있어야 불빛이 산다)
+			if r >= 38:
+				continue                            # (M1 A) 셀 62% 는 빈 들판 — 소품은 드문 이정표(예전 36%)
 			var ox: float = float((h >> 8) % 200 - 100) / 100.0 * cs * 0.32
 			var oy: float = float((h >> 16) % 200 - 100) / 100.0 * cs * 0.32
-			if r < 30:
-				_add_prop(P.CANDLE, cxp + ox, cyp + oy)
-			elif r < 42:
-				_add_prop(P.SEOKDEUNG, cxp + ox, cyp + oy)
-			elif r < 46:
+			if r < 7:
+				_add_prop(P.CANDLE, cxp + ox, cyp + oy)          # 촛대 7%(예전 30%) — 들판의 작은 불빛 몇 개
+			elif r < 13:
+				_add_prop(P.SEOKDEUNG, cxp + ox, cyp + oy)       # 석등 6%
+			elif r < 15:
 				_add_prop(P.POLE, cxp + ox - 2.5 * U, cyp + oy, 5.0 * U)
-			elif r < 54:
+			elif r < 23:
 				_add_prop(P.SOTDAE, cxp + ox, cyp + oy)          # 솟대 8%
-			elif r < 60:
-				_add_prop(P.DOLTAP, cxp + ox, cyp + oy)          # 서낭 돌탑 6%
+			elif r < 31:
+				_add_prop(P.DOLTAP, cxp + ox, cyp + oy)          # 서낭 돌탑 8%
 			else:
-				_add_prop(P.PINE, cxp + ox, cyp + oy)            # 소나무 언덕 4%
+				_add_prop(P.PINE, cxp + ox, cyp + oy)            # 소나무 언덕 7%
 
 
 # ─── 갱신 ─────────────────────────────────────────────────────────────
@@ -326,20 +337,21 @@ func _emit_prop_lights(view: Rect2) -> void:
 		if not grow.has_point(p) or not _is_lit(i):
 			continue
 		var f: float = _flick(i, 10.0)
+		# (M1 A) 소품 빛은 작고 약하게: 시간대 밤 속의 따뜻한 점일 뿐, 바닥에 큰 빛 웅덩이를 만들지 않는다.
 		match _pk[i]:
 			P.CANDLE:
-				Juice.light_frame(p + Vector2(0, -16), 2.6 * U + f * 3.0, 0.70 + f * 0.05, 0)
+				Juice.light_frame(p + Vector2(0, -16), 2.0 * U + f * 2.0, 0.50 + f * 0.04, 0)
 			P.SEOKDEUNG:
-				Juice.light_frame(p + Vector2(0, -27), 3.2 * U + f * 2.0, 0.75 + f * 0.04, 0)
+				Juice.light_frame(p + Vector2(0, -27), 2.4 * U + f * 2.0, 0.55 + f * 0.04, 0)
 			P.ALTAR:
-				Juice.light_frame(p + Vector2(0, -10), 3.0 * U + f * 2.0, 0.60 + f * 0.04, 0)
+				Juice.light_frame(p + Vector2(0, -10), 2.4 * U + f * 2.0, 0.45 + f * 0.04, 0)
 			P.POLE:
-				Juice.light_frame(p + Vector2(_pw[i] * 0.5, -40), 2.2 * U + f * 2.0, 0.55 + f * 0.05, 0)
+				Juice.light_frame(p + Vector2(_pw[i] * 0.5, -40), 1.8 * U + f * 2.0, 0.40 + f * 0.04, 0)
 			P.DANGJIP:
 				# 당집 창 세 칸의 등불(가운데 문 + 양 창)
-				Juice.light_frame(p + Vector2(0, -36), 3.4 * U + f * 3.0, 0.72 + f * 0.05, 0)
-				Juice.light_frame(p + Vector2(-36, -36), 2.2 * U + f * 2.0, 0.55 + f * 0.04, 0)
-				Juice.light_frame(p + Vector2(36, -36), 2.2 * U - f * 2.0, 0.55 - f * 0.04, 0)
+				Juice.light_frame(p + Vector2(0, -36), 2.6 * U + f * 2.0, 0.55 + f * 0.04, 0)
+				Juice.light_frame(p + Vector2(-36, -36), 1.8 * U + f * 2.0, 0.40 + f * 0.04, 0)
+				Juice.light_frame(p + Vector2(36, -36), 1.8 * U - f * 2.0, 0.40 - f * 0.04, 0)
 			_:
 				continue                               # 장승·선바위·솟대·돌탑·소나무: 광원 없음(어둠 속 실루엣)
 		n += 1
@@ -423,6 +435,14 @@ func _spawn_ambient(view: Rect2, dt: float) -> void:
 		_ash_acc -= 1.0
 		var p: Vector2 = Vector2(_rnd(view.position.x, view.end.x), _rnd(view.position.y + view.size.y * 0.3, view.end.y + 8.0))
 		spawn_mote(M.ASH, p, Vector2(_rnd(-4, 5), _rnd(-9, -4)), _rnd(4.0, 7.5))
+	# 불타는 밤 불티(TOD.ember): 화면 아래쪽에서 주황 불티가 천천히 피어오른다(초당 최대 9개, 장식·무해)
+	var em: float = TOD.ember if Game.run_active else 0.0
+	if em > 0.01:
+		_spark_acc += dt * 9.0 * em
+		while _spark_acc >= 1.0:
+			_spark_acc -= 1.0
+			var sp: Vector2 = Vector2(_rnd(view.position.x, view.end.x), _rnd(view.position.y + view.size.y * 0.55, view.end.y + 6.0))
+			spawn_mote(M.SPARK, sp, Vector2(_rnd(-7, 7), _rnd(-22, -11)), _rnd(1.8, 3.4))
 	# 향 연기·불티: 화면 안 촛대·석등·제상에서
 	_smoke_acc += dt * 2.6
 	var emit: bool = _smoke_acc >= 1.0
@@ -467,6 +487,8 @@ func _step_motes(dt: float) -> void:
 				_mvy[j] *= 1.0 - 0.9 * dt                                        # 떠오르다 느려짐
 			M.EMBER:
 				_mvy[j] += 40.0 * dt                                             # 불티는 튀었다 떨어짐
+			M.SPARK:
+				sway = sin(_mage[j] * 2.3 + _mph[j]) * 9.0                       # 불타는 밤 불티: 흔들리며 떠오름
 		_mx[j] += (_mvx[j] + sway) * dt
 		_my[j] += _mvy[j] * dt
 
@@ -494,8 +516,11 @@ func _update_crowd_dim(real_dt: float) -> void:
 		var sc: float = 1.0 if sc_v == null else float(sc_v)
 		_dim_target = clampf((float(n) - _dim_n0) / _dim_span * sc, 0.0, 1.0)
 	# 0.5초 선형 보간(초당 2.0)
-	var d: float = move_toward(Juice.crowd_dim, _dim_target, real_dt * 2.0)
-	Juice.crowd_dim = d
+	var d0: float = move_toward(Juice.crowd_dim, _dim_target, real_dt * 2.0)
+	Juice.crowd_dim = d0
+	# 셰이더로 보내는 값만 상한(재설계 M1-C 요청): 일반 몹이 이미 채도 0.75·명도 0.9 상시라 감광이 겹치면 무리가 탁해진다.
+	# Juice.crowd_dim(밀집 판정 신호)은 그대로 0..1.
+	var d: float = minf(d0, CROWD_DIM_SHADER_CAP)
 	# 새 종 머티리얼(감광이 멈춰 있을 때 처음 나온 종)도 같은 d 를 받게 머티리얼 수가 바뀌면 다시 보낸다
 	if absf(d - _dim_sent) > 0.004 or (d == 0.0 and _dim_sent != 0.0) or em.sp_mat.size() != _dim_mat_n:
 		_dim_sent = d
@@ -698,3 +723,7 @@ func _draw_motes() -> void:
 					continue
 				var wide: bool = int(_mage[j] * 6.0 + _mph[j]) % 2 == 0
 				_motes_node.draw_rect(Rect2(x, y, 2.0 if wide else 1.0, 1.0 if wide else 2.0), C_HANJI)
+			M.SPARK:
+				if u > 0.75 and int(_mage[j] * 12.0) % 2 == 0:
+					continue                                # 꺼져 감: 점멸
+				_motes_node.draw_rect(Rect2(x, y, 1.0, 1.0), C_EMBER_HW if (u < 0.3 and (j % 3) == 0) else C_SPARK)

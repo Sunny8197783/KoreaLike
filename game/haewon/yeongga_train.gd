@@ -12,8 +12,19 @@ extends Node2D
 ##   비인간(도깨비·불가사리·두억시니·어둑시니·구미호·이무기·강철이) 해원 = 배웅(행렬 미합류, 넋 +1 보너스).
 ## 그리기: yeongga_body_{f,m,child} 걷기/idle 4방향(서 = 동 반전), 천도 8f·대신 맞기 4f, 백 실루엣 셰이더(shaders/yeongga).
 ## 공개 API: capacity(), lifetime(), count, try_substitute(source) -> bool, ring_effect(ring) -> int(천도 수), member_pos(k)
+##
+## 2026-12-10 스테이지 1 재설계 M1-C(docs/redesign/04-art-direction.md) — 그리기만(시뮬·오라·대신 맞기 무변경):
+##   넋 동무는 '내 것'이고 '뒤에 있는 것'이다. 06:00·09:00 캡처에서 회녹색 행렬이 화면을 가로질러 적처럼 읽혔다 →
+##   · 층 z −1: 모든 몹(z0..1)·픽업(z3)·무당(z4) 아래(적 그림자 위). 넋 동무가 적·위협을 가리지 않는다.
+##   · 셰이더 haewon/yeongga_soul.gdshader: 옅은 금·백 2단, 먹 외곽선 없음(실루엣 한 겹 작게), α≈0.5, 아래쪽이 더 빨리 흐림.
+##   · 행렬 뒤쪽(13번째부터)은 더 옅게, 넋 동무 광원은 4개·약하게(어둠 속 흰 덩어리 방지).
 
 const CAP_MAX: int = 64
+const SOUL_Z: int = -1                # M1-C 그리기 층
+const SOUL_ALPHA: float = 0.55        # M1-C 셰이더 알파(× _alpha_of 0.92 ≈ 0.5)
+const SOUL_TAIL_FROM: int = 12        # 이 번호부터 행렬 꼬리 — 더 옅게(×SOUL_TAIL_MUL)
+const SOUL_TAIL_MUL: float = 0.7
+const SOUL_LIGHTS: int = 4            # 넋 동무 광원 상한(예전 6)
 const CRUMB_CAP: int = 512
 const DEP_CAP: int = 48
 const BODY_IDS: PackedStringArray = ["yeongga_body_f", "yeongga_body_m", "yeongga_body_child"]
@@ -167,9 +178,10 @@ func _ready() -> void:
 		_fr_cheondo.append(SpriteLib.anim_frames(BODY_IDS[b5], "cheondo", "south"))
 		_fr_sub.append(SpriteLib.anim_frames(BODY_IDS[b5], "daesin_matgi", "south"))
 	var mat: ShaderMaterial = ShaderMaterial.new()
-	mat.shader = load("res://shaders/yeongga.gdshader") as Shader
-	mat.set_shader_parameter(&"tint", 0.45)
+	mat.shader = load("res://haewon/yeongga_soul.gdshader") as Shader   # M1-C(예전 shaders/yeongga.gdshader 대체)
+	mat.set_shader_parameter(&"ghost_alpha", SOUL_ALPHA)
 	material = mat
+	z_index = SOUL_Z                          # M1-C: 모든 몹·위협 아래(적 그림자 z−1 과 같은 층, 트리 순서상 그 위)
 	_overlay = Node2D.new()
 	_overlay.use_parent_material = false
 	_overlay.draw.connect(_draw_overlay)
@@ -484,11 +496,12 @@ func _process(_delta: float) -> void:
 		var ra: float = Game.render_alpha
 		var lights: int = 0
 		var k: int = 0
-		while k < count and lights < 6:
+		while k < count and lights < SOUL_LIGHTS:
 			if m_join[k] <= 0.0:
 				var lp: Vector2 = Vector2(lerpf(m_px[k], m_x[k], ra), lerpf(m_py[k], m_y[k], ra) - 12.0)
 				var ripe: bool = m_stay[k] >= _ripe_sec[2]
-				Juice.light_frame(lp, 26.0 if ripe else 22.0, (0.32 if ripe else 0.22) * _alpha_of(k), 2 if ripe else 1)
+				# M1-C: 넋 동무 빛을 낮춘다(22·0.22 → 18·0.14) — 행렬이 무당보다 밝게 빛나지 않게
+				Juice.light_frame(lp, 20.0 if ripe else 18.0, (0.2 if ripe else 0.14) * _alpha_of(k), 2 if ripe else 1)
 				lights += 1
 			k += 4
 
@@ -544,7 +557,7 @@ func _draw() -> void:
 		if anim == 1:
 			pos.y += roundf(sin((t + m_ph[k] * 5.0) * TAU * 1.2) * 0.6)   # 정지 시 1px 1.2Hz
 		var sz: Vector2 = tex.get_size()
-		var col: Color = Color(1, 1, 1, _alpha_of(k))
+		var col: Color = Color(1, 1, 1, _alpha_of(k) * (SOUL_TAIL_MUL if k >= SOUL_TAIL_FROM else 1.0))
 		var org: Vector2 = pos - Vector2(roundf(sz.x * 0.5), sz.y - 3.0)
 		if d == K.Dir.WEST:
 			draw_set_transform(Vector2(org.x + sz.x, org.y), 0.0, Vector2(-1, 1))
@@ -592,8 +605,8 @@ func _draw_overlay() -> void:
 			continue
 		var pos: Vector2 = Vector2(lerpf(m_px[k], m_x[k], ra), lerpf(m_py[k], m_y[k], ra)).round()
 		var a: float = _alpha_of(k)
-		# 소복 자락 1px 금빛 테
-		_overlay.draw_rect(Rect2(pos + Vector2(-5, -3), Vector2(10, 1)), Color(K.COL_HWANG, 0.8 * a))
+		# 소복 자락 1px 금빛 테(M1-C: 0.8 → 0.45 — 금 테는 무당 표지라 넋 동무 무르익음은 은은하게)
+		_overlay.draw_rect(Rect2(pos + Vector2(-5, -3), Vector2(10, 1)), Color(K.COL_HWANG, 0.45 * a))
 		if s >= _ripe_sec[2]:
 			var top: float = 30.0 if m_body[k] != 2 else 22.0
 			var on: bool = fmod(t * 1.2 + m_ph[k], 1.0) < 0.6

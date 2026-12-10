@@ -9,6 +9,16 @@ extends Node2D
 ## 소유자가 죽거나(세대 불일치) 일반 잡귀가 풀릴 기색에 들면 cancel_owner() 로 취소(07 4.2 "텔레그래프 0.2초 페이드").
 ## 위험 층(design/18 §1.3): 채움·해칭은 이 노드(z −1, 바닥)에 그대로 두고, 예고 테두리(원·부채·돌진 선·표식 원)와
 ##   파동 고리만 자식 Edge(z8 절대, 적 몸·내 VFX·무당 테 위)에서 한 번 더 그린다. 터지기 0.3초 전부터는 2px 청 ↔ 먹 점멸.
+##
+## ★ 재설계 M1-B(docs/redesign/04 §2·§3, 2026-12-10) — 위 청 규칙과 두 층 그리기는 **대체됨**(LEGACY_WORLD_TG = false 로 꺼 둠):
+##   예고·위험 장판·파동은 전부 위협 층(ThreatLayer: CanvasLayer K.THREAT_LAYER = 7, follow_viewport)에서 자홍 K.THREAT_* 로만 그린다.
+##   후처리(5) 뒤라 시간대 색보정·어둠이 위협을 어둡게 하지 못하고, 내 공격 VFX(월드)가 위협을 덮지 못한다.
+##   예고: 영역 전체 THREAT_MID 낮은 α(점점 진하게) + 채움 쓸기(중심/시작점 → 가장자리, p = 1 에서 테두리에 닿음 = 판정 순간)
+##     + 쓸기 앞줄 THREAT_HI 1px + 테두리 THREAT 1px(마지막 0.3초 2px, 마지막 0.12초 THREAT_HI) + 바깥 THREAT_DARK 1px.
+##     판정 순간부터 0.12초 섬광(THREAT_HI 채움 + THREAT_CORE 테, 렌더 전용 기록 fl_*). 취소는 0.2초 α 페이드.
+##   장판(물귀신 웅덩이·흉살·역병 등, 무당에게 해로운 것): THREAT_MID 채움 + THREAT 테 + THREAT_DARK 바깥(피해 장판은 해칭 추가).
+##   아군 장판(맑은 물·단비)·살 덩어리·고 매듭은 위협이 아니므로 이 노드(월드 z −1)에 예전 그대로 그린다.
+##   그리기는 묶음(채움 삼각형 1번 + 선 1번 = draw call 2개), 화면 밖은 건너뛴다.
 
 const TG_CAP: int = 160
 const Z_CAP: int = 96
@@ -64,6 +74,7 @@ var tg_owner: PackedInt32Array = PackedInt32Array()      # 소유 적 핸들(-1 
 var tg_follow: PackedByteArray = PackedByteArray()      # 1 = 소유자 위치를 따라감(근접 휘두르기)
 var tg_cancel_t: PackedFloat32Array = PackedFloat32Array()  # >0 = 취소 페이드 중(남은 초)
 var tg_cb: PackedInt32Array = PackedInt32Array()          # CALLBACK 키(EnemyBigs.on_tg)
+var tg_ally: PackedByteArray = PackedByteArray()        # 1 = 이로운 표지(들어갈 곳 등) — 렌더 전용, 자홍 대신 금 점선(set_ally)
 var tg_count: int = 0
 var _tg_n: int = 0               # 사용 중 상한 인덱스(+1)
 
@@ -115,9 +126,36 @@ var _font: Font = null
 var _knot_label_k: int = -1        # 이 번호 이하 매듭은 처음 6초 '매듭' 이름표(첫 2개)
 var _bubble_t0: int = -1           # 손님 '공물을 바쳐 대접' 말풍선 시작(연출 틱), 런당 1회
 var _bubble_done: bool = false
-var _edge: Node2D = null           # 예고 테두리 위험 층(z8)
+var _edge: Node2D = null           # 예고 테두리 위험 층(z8) — LEGACY_WORLD_TG 일 때만 만든다
 const EDGE_Z: int = 8
 const EDGE_LATE_S: float = 0.3     # 터지기 직전 강조 구간(초)
+
+# ─── 위협 층(재설계 M1-B) ───────────────────────────────────────────────
+const TL = preload("res://vfx/threat_layer.gd")
+## true = 예전 청 예고(바닥 z −1 채움 + Edge z8 테두리)를 그린다. 위협 층과 겹쳐 두 번 그리지 않게 끈다(되돌리기용 스위치).
+const LEGACY_WORLD_TG: bool = false
+const TH_CORE: Color = K.THREAT_CORE
+const TH_HI: Color = K.THREAT_HI
+const TH: Color = K.THREAT
+const TH_MID: Color = K.THREAT_MID
+const TH_DARK: Color = K.THREAT_DARK
+const TH_LATE_S: float = 0.3       # 마지막 0.3초: 테두리 2px
+const TH_FINAL_S: float = 0.12     # 마지막 0.12초: 테두리 THREAT_HI · 채움 THREAT_HI
+const FLASH_CAP: int = 48
+const FLASH_TICKS: int = 7         # 판정 순간 섬광 0.12초(7틱)
+var _threat: Node2D = null         # 위협 층 그리기 노드(CanvasLayer K.THREAT_LAYER 의 자식)
+var _tb: TL = null                 # 묶음 버퍼
+# 판정 섬광 기록(렌더 전용 — _fire 가 적기만 하고 시뮬은 읽지 않는다)
+var fl_tick: PackedInt32Array = PackedInt32Array()
+var fl_shape: PackedByteArray = PackedByteArray()
+var fl_x: PackedFloat32Array = PackedFloat32Array()
+var fl_y: PackedFloat32Array = PackedFloat32Array()
+var fl_dx: PackedFloat32Array = PackedFloat32Array()
+var fl_dy: PackedFloat32Array = PackedFloat32Array()
+var fl_a: PackedFloat32Array = PackedFloat32Array()
+var fl_b: PackedFloat32Array = PackedFloat32Array()
+var _fl_head: int = 0
+var _view: Rect2 = Rect2()          # 이번 프레임 화면(월드 좌표) — 화면 밖 위협은 건너뛴다
 
 
 func _ready() -> void:
@@ -134,6 +172,7 @@ func _ready() -> void:
 	tg_shape.resize(TG_CAP)
 	tg_act.resize(TG_CAP)
 	tg_follow.resize(TG_CAP)
+	tg_ally.resize(TG_CAP)
 	for a3: String in ["z_x", "z_y", "z_r", "z_r1", "z_w", "z_t", "z_dur", "z_dps", "z_slow", "z_gap"]:
 		var g: PackedFloat32Array = PackedFloat32Array()
 		g.resize(Z_CAP)
@@ -154,12 +193,24 @@ func _ready() -> void:
 	o_label.resize(OBJ_CAP)
 	_player_r = Data.num("enemies", "global_rules.player_hitbox_u", 0.3) * K.UNIT_PX
 	_zone_cap_total = int(Data.num("enemies", "zones.total_enemy_zone_cap", 90))
-	_edge = Node2D.new()
-	_edge.name = "Edge"
-	_edge.z_as_relative = false
-	_edge.z_index = EDGE_Z
-	add_child(_edge)
-	_edge.draw.connect(_draw_edges)
+	if LEGACY_WORLD_TG:
+		_edge = Node2D.new()
+		_edge.name = "Edge"
+		_edge.z_as_relative = false
+		_edge.z_index = EDGE_Z
+		add_child(_edge)
+		_edge.draw.connect(_draw_edges)
+	# 위협 층(재설계 M1-B): 후처리 뒤 CanvasLayer(follow_viewport)에 예고·위험 장판·파동·판정 섬광
+	for a5: String in ["fl_x", "fl_y", "fl_dx", "fl_dy", "fl_a", "fl_b"]:
+		var fa: PackedFloat32Array = PackedFloat32Array()
+		fa.resize(FLASH_CAP)
+		set(a5, fa)
+	fl_tick.resize(FLASH_CAP)
+	fl_tick.fill(-100000)
+	fl_shape.resize(FLASH_CAP)
+	_tb = TL.new()
+	_threat = TL.make_layer(self, K.THREAT_LAYER, "Telegraphs", true)   # M1 반복 2: 무당 몸 자리는 비운다(위계 무당 > 위협)
+	_threat.draw.connect(_draw_threats)
 
 
 func clear_all() -> void:
@@ -171,6 +222,7 @@ func clear_all() -> void:
 	z_count = 0
 	_tg_n = 0
 	_z_n = 0
+	fl_tick.fill(-100000)
 	_restore_slow()
 
 
@@ -207,9 +259,16 @@ func add_tg(shape: int, pos: Vector2, dir: Vector2, a: float, b: float, dur: flo
 	tg_follow[i] = 1 if follow else 0
 	tg_cancel_t[i] = 0.0
 	tg_cb[i] = -1
+	tg_ally[i] = 0
 	tg_count += 1
 	_tg_n = maxi(_tg_n, i + 1)
 	return i
+
+
+## 이로운 표지로 표시(렌더 전용 — 시뮬·판정 무관). 위협 층은 자홍 대신 금 점선으로 그린다(04 §2: 자홍 = 100% 피할 것).
+func set_ally(i: int, on: bool = true) -> void:
+	if i >= 0 and i < TG_CAP:
+		tg_ally[i] = 1 if on else 0
 
 
 ## 방사탄: n 발, 속도 px/s, 시작 각(rad), 수명 s. 탄 피해 = add_tg 의 dmg.
@@ -511,6 +570,7 @@ func _free_tg(i: int) -> void:
 func _fire(i: int, pp: Vector2) -> void:
 	var act: int = tg_act[i]
 	var c: Vector2 = Vector2(tg_x[i], tg_y[i])
+	_flash_push(i)
 	if act == Act.HIT or act == Act.HIT_ZONE:
 		if tg_dmg[i] > 0.0 and _player_inside(i, pp) and Game.player != null:
 			Game.player.call("take_hit", tg_dmg[i], &"enemy_attack")
@@ -593,20 +653,26 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 	if _edge != null:
 		_edge.queue_redraw()
+	if _threat != null:
+		_threat.queue_redraw()
 
 
+## 월드 바닥 층(z −1): 위협이 아닌 것만 — 아군 장판(맑은 물·단비) · 살 덩어리 · 고 매듭.
+## 예고·위험 장판·파동은 위협 층(_draw_threats)에서. LEGACY_WORLD_TG 면 예전처럼 여기서도 그린다.
 func _draw() -> void:
 	var tick: int = Game.anim_tick_cur
 	# 장판(바닥) 먼저
 	for k in _z_n:
 		if z_alive[k] == 0:
 			continue
+		if not LEGACY_WORLD_TG and _is_threat_zone(z_kind[k]):
+			continue
 		_draw_zone(k, tick)
 	for k2 in OBJ_CAP:
 		if o_alive[k2] == 1 and o_kind[k2] == OKind.LUMP:
 			_draw_lump(k2, tick)
 	for i in _tg_n:
-		if tg_alive[i] == 0:
+		if tg_alive[i] == 0 or not LEGACY_WORLD_TG:
 			continue
 		_draw_tg(i, tick)
 	for k3 in OBJ_CAP:
@@ -905,8 +971,11 @@ func _draw_zone(k: int, tick: int) -> void:
 						draw_arc(_p(c), r, a0, a1, 12, C_CH, -1.0, false)
 						draw_arc(_p(c), maxf(1.0, r - 1.0), a0, a1, 12, C_HK, -1.0, false)
 		ZKind.MUL_CLEAR, ZKind.DANBI:
-			_dash_circle(c, r, C_CR_HI if not ending else C_CR, 3.0, 3.0)
-			_hatch_circle(c, r - 2.0, C_CR, 7.0, float(age) * 0.1)
+			# 이로운 땅(맑은 물·단비 = 생기 회복, M1 반복 2): 청록은 넋 구슬 전용, 해칭은 피해 장판 무늬 → 한지 옅은 바닥 + 한지 점선 테
+			#   + 안쪽 금 점선 한 바퀴(천천히 돎). 구슬·위협 어느 쪽으로도 읽히지 않게 낮은 α. 끝 1초는 4틱 점멸(테 α 낮춤).
+			draw_circle(_p(c), maxf(r - 1.0, 1.0), Color(C_HJ, 0.07))
+			_dash_circle(c, r, Color(C_HJ, 0.30 if ending else 0.55), 3.0, 3.0, float(age) * 0.004)
+			_dash_circle(c, r * 0.62, Color(C_HW_HI, 0.30), 2.0, 4.0, -float(age) * 0.006)
 		ZKind.GAMUM:
 			_dash_circle(c, r, C_ET, 3.0, 2.0)
 			_hatch_circle(c, r - 2.0, C_ET, 6.0, 0.0)
@@ -968,8 +1037,8 @@ func _draw_lump(k: int, tick: int) -> void:
 	draw_rect(Rect2(_p(c + Vector2(-4, -2)) - Vector2(0.5, 0.5), Vector2(2, 1)), C_JK)
 	draw_rect(Rect2(_p(c + Vector2(2, -2)) - Vector2(0.5, 0.5), Vector2(2, 1)), C_JK)
 	if o_v[k] > 0.0:
-		# 거둠 진행: 바깥 청흑 고리 호
-		draw_arc(_p(c), r + 5.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(o_v[k], 0.0, 1.0), 24, C_CH_HI, -1.0, false)
+		# 거둠 진행: 바깥 한지 고리 호(위협 아님 — 예전 청 밝음 #5f93de 는 적 탄·예고 색이라 한지로, 재설계 M1-B)
+		draw_arc(_p(c), r + 5.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(o_v[k], 0.0, 1.0), 24, C_HJ, -1.0, false)
 		_circle(c, r + 6.0, C_HK)
 
 
@@ -1095,9 +1164,14 @@ func _draw_gopuri_open(ci: Node2D) -> void:
 	ci.draw_arc(c, r, -PI * 0.5, -PI * 0.5 + TAU * gop_f, 48, C_BAEK, 1.0, false)
 
 
-## 정예 머리 위 소형 체력바(32px, 35% 눈금 백) — 07 6.0 / 11 UI. EnemyManager.render 가 화면 안 정예만 넘긴다.
-var _bars: PackedFloat32Array = PackedFloat32Array()    # [x, y, ratio, pullil] × n
+## 정예 머리 위 체력바(35% 눈금 백) — 07 6.0 / 11 UI. EnemyManager.render 가 화면 안 정예만 넘긴다.
+## M1 반복 2(04 §5 "정예 = 가장 큰 덩어리 + 머리 위 체력바"): 폭 = 몸 폭(32~64px, 짝수), 1px 먹 #120e18 테, 머리 위 6px.
+var _bars: PackedFloat32Array = PackedFloat32Array()    # [x, y, ratio, pullil, 몸 폭 px] × n (EnemyManager.BAR_STRIDE)
 var _bar_n: int = 0
+const BAR_STRIDE: int = 5
+const BAR_W_MIN: float = 32.0
+const BAR_W_MAX: float = 64.0
+const C_INK: Color = Color(18.0 / 255.0, 14.0 / 255.0, 24.0 / 255.0)       # 행위자 외곽선 #120e18 (04 §4)
 
 
 func set_bars(buf: PackedFloat32Array, n: int) -> void:
@@ -1117,9 +1191,10 @@ func draw_overlay(ci: Node2D) -> void:
 	var pl: Node2D = Game.player
 	var body: Rect2 = Rect2(pl.global_position + Vector2(-14, -40), Vector2(28, 44)) if pl != null else Rect2()
 	for b in _bar_n:
-		var x: float = floorf(_bars[b * 4] + 0.5)
-		var y: float = floorf(_bars[b * 4 + 1] + 0.5)
-		var ratio: float = _bars[b * 4 + 2]
+		var bo: int = b * BAR_STRIDE
+		var x: float = floorf(_bars[bo] + 0.5)
+		var y: float = floorf(_bars[bo + 1] + 0.5)
+		var ratio: float = _bars[bo + 2]
 		if ratio < 0.0:
 			# 조임 3단계(매듭 잠금 6회+): 머리 위 흰 매듭 1개(07 2.7 "풀 준비가 된 귀신")
 			var g: Vector2 = Vector2(x, y)
@@ -1128,16 +1203,332 @@ func draw_overlay(ci: Node2D) -> void:
 			ci.draw_rect(Rect2(g + Vector2(1, -1), Vector2(2, 2)), C_BAEK)
 			ci.draw_rect(Rect2(g + Vector2(0, 0), Vector2(1, 3)), C_BAEK_DK)
 			continue
-		var pull: bool = _bars[b * 4 + 3] > 0.5
-		var w: float = 32.0
-		var org: Vector2 = Vector2(x - 16.0, y)
-		var ba: float = 0.5 if (pl != null and body.intersects(Rect2(org - Vector2(1, 1), Vector2(w + 2, 5)))) else 1.0
-		ci.draw_rect(Rect2(org - Vector2(1, 1), Vector2(w + 2, 5)), Color(C_HK, C_HK.a * ba))
-		ci.draw_rect(Rect2(org, Vector2(w, 3)), Color(C_MK3, C_MK3.a * ba))
+		var pull: bool = _bars[bo + 3] > 0.5
+		var w: float = clampf(floorf(_bars[bo + 4] * 0.5) * 2.0, BAR_W_MIN, BAR_W_MAX)
+		var bh: float = 4.0 if w >= 48.0 else 3.0                 # 큰 정예(몸 폭 48px+)는 막대도 한 줄 두껍게
+		var org: Vector2 = Vector2(x - w * 0.5, y - (bh - 3.0))   # 아래 끝은 그대로(머리 위 6px), 두꺼워지면 위로
+		var ba: float = 0.5 if (pl != null and body.intersects(Rect2(org - Vector2(1, 1), Vector2(w + 2, bh + 2)))) else 1.0
+		ci.draw_rect(Rect2(org - Vector2(1, 1), Vector2(w + 2, bh + 2)), Color(C_INK, ba))          # 1px 먹 테
+		ci.draw_rect(Rect2(org, Vector2(w, bh)), Color(C_MK3, C_MK3.a * ba))
 		var fw: float = floorf(w * clampf(ratio, 0.0, 1.0))
 		if fw > 0.0:
 			var fc: Color = C_BAEK_DK if pull else C_JK
-			ci.draw_rect(Rect2(org, Vector2(fw, 3)), Color(fc, fc.a * ba))
-		ci.draw_rect(Rect2(org + Vector2(floorf(w * 0.35), -1), Vector2(1, 5)), Color(C_BAEK, C_BAEK.a * ba))
+			ci.draw_rect(Rect2(org, Vector2(fw, bh)), Color(fc, fc.a * ba))
+			ci.draw_rect(Rect2(org, Vector2(fw, 1)), Color(K.COL_JEOK_HI if not pull else C_BAEK, 0.9 * ba))   # 윗줄 밝음 1px(채움 결)
+		ci.draw_rect(Rect2(org + Vector2(floorf(w * 0.35), -1), Vector2(1, bh + 2)), Color(C_BAEK, C_BAEK.a * ba))
 
 
+# ─── 위협 층 그리기(재설계 M1-B, docs/redesign/04 §2·§3·§4) ─────────────────
+# 렌더 전용: 시뮬 SoA 를 읽기만 한다(난수·상태 변경 없음). 색은 K.THREAT_* 다섯 개만.
+
+## 무당에게 해로운 장판인가(= 자홍). 맑은 물·단비(회복)는 아군이라 위협 층에 그리지 않는다.
+## 가뭄(GAMUM)은 설계상 '생기 멈춤·영가 수명 ×2'라 피해야 하는 땅 → 어두운 자홍(약한 위협).
+static func _is_threat_zone(zk: int) -> bool:
+	return zk != ZKind.MUL_CLEAR and zk != ZKind.DANBI
+
+
+## 판정 섬광 기록(_fire 에서, 렌더 전용 링 버퍼). 고리(RING)는 파동 장판이 이어받으므로 생략.
+func _flash_push(i: int) -> void:
+	if fl_tick.is_empty() or tg_shape[i] == Shape.RING or tg_ally[i] != 0:
+		return
+	if tg_dur[i] < 0.2 and tg_dmg[i] <= 0.0:
+		return                                  # 활성 영역 갱신(피해 없는 짧은 예고)은 섬광 없음 — 깜빡임 방지
+	var k: int = _fl_head
+	_fl_head = (_fl_head + 1) % FLASH_CAP
+	fl_tick[k] = Game.game_tick
+	fl_shape[k] = tg_shape[i]
+	fl_x[k] = tg_x[i]
+	fl_y[k] = tg_y[i]
+	fl_dx[k] = tg_dx[i]
+	fl_dy[k] = tg_dy[i]
+	fl_a[k] = tg_a[i]
+	fl_b[k] = tg_b[i]
+
+
+func _calc_view() -> void:
+	var cam: Camera2D = Game.camera
+	if cam == null or not is_instance_valid(cam):
+		_view = Rect2(Vector2(-1.0e7, -1.0e7), Vector2(2.0e7, 2.0e7))
+		return
+	var half: Vector2 = get_viewport_rect().size * 0.5 / cam.zoom
+	_view = Rect2(cam.get_screen_center_position() - half, half * 2.0)
+
+
+func _on_view(c: Vector2, ext: float) -> bool:
+	return _view.grow(ext).has_point(c)
+
+
+## 위협 층 draw 신호. 장판 → 예고 → 판정 섬광 순으로 채움을 모으고(삼각형 1번), 테두리·해칭·앞줄 선은 그 위에 1번.
+func _draw_threats() -> void:
+	var b: TL = _tb
+	if b == null:
+		return
+	b.begin()
+	b.sync_hole(_threat)
+	_calc_view()
+	var tick: int = Game.anim_tick_cur
+	for k in _z_n:
+		if z_alive[k] == 0 or not _is_threat_zone(z_kind[k]):
+			continue
+		if not _on_view(Vector2(z_x[k], z_y[k]), z_r[k] + 12.0):
+			continue
+		_th_zone(b, k, tick)
+	for i in _tg_n:
+		if tg_alive[i] == 0:
+			continue
+		if not _on_view(Vector2(tg_x[i], tg_y[i]), 48.0 + tg_a[i]):
+			continue
+		_th_tg(b, i)
+	for f in FLASH_CAP:
+		var age: int = tick - fl_tick[f]
+		if age < 0 or age >= FLASH_TICKS:
+			continue
+		if not _on_view(Vector2(fl_x[f], fl_y[f]), 48.0 + fl_a[f]):
+			continue
+		_th_flash(b, f, float(age) / float(FLASH_TICKS))
+	b.flush(_threat)
+
+
+## 예고 하나. p = 진행 0..1(1 = 판정 틱). 채움 쓸기가 테두리에 닿는 순간이 곧 피해 순간 → 박자를 눈으로 읽는다.
+func _th_tg(b: TL, i: int) -> void:
+	var c: Vector2 = Vector2(tg_x[i], tg_y[i])
+	var dur: float = tg_dur[i]
+	var p: float = clampf(tg_t[i] / maxf(dur, 0.001), 0.0, 1.0)     # dur 0 방어(NaN 도형 방지)
+	if tg_ally[i] != 0:
+		# 이로운 표지(도깨비 씨름 '여기로' 등): 금 점선 원 + 먹 테 + 한지 점 — 자홍 금지
+		var ra: float = maxf(tg_a[i], 4.0)
+		var fa: float = clampf(tg_cancel_t[i] / 0.2, 0.0, 1.0) if tg_cancel_t[i] > 0.0 else 1.0
+		b.fill_circle(c, ra, Color(K.COL_HWANG, 0.14 * fa))
+		b.circle(c, ra + 1.0, Color(C_HJ_DK, 0.8 * fa))
+		b.dash_circle(c, ra, Color(K.COL_HWANG, fa))
+		b.fill_rect(Rect2(TL.pc(c) - Vector2(1.5, 1.5), Vector2(2.0, 2.0)), Color(C_HJ, fa))
+		return
+	var rem: float = dur - tg_t[i]
+	var cancel: bool = tg_cancel_t[i] > 0.0
+	var fade: float = clampf(tg_cancel_t[i] / 0.2, 0.0, 1.0) if cancel else 1.0
+	# 0.2초 미만 예고 = 진행 중인 공격의 '활성 영역' 갱신(거구귀 흡입 부채꼴 8틱마다 등): 쓸기·마지막 강조 없이 고른 영역으로
+	var pulse: bool = dur < 0.2
+	var late: bool = not cancel and not pulse and rem <= TH_LATE_S
+	var fin: bool = not cancel and not pulse and rem <= TH_FINAL_S
+	var sweep: bool = not cancel and not pulse
+	if pulse:
+		p = 0.6
+	var c_base: Color = Color(TH_MID, (0.08 + 0.12 * p) * fade)               # 영역 전체: 낮은 α, 점점 진하게
+	var c_sw: Color = Color(TH_HI, 0.34) if fin else Color(TH_MID, 0.22 + 0.16 * p)   # 쓸기 채움
+	var c_front: Color = Color(TH_HI, 0.95)                                    # 쓸기 앞줄
+	var c_edge: Color = Color(TH_MID, fade) if cancel else (TH_HI if fin else TH)
+	var c_out: Color = Color(TH_DARK, fade)
+	var d: Vector2 = Vector2(tg_dx[i], tg_dy[i])
+	match tg_shape[i]:
+		Shape.CIRCLE, Shape.RING, Shape.MARK:
+			var r: float = tg_a[i]
+			b.fill_circle(c, r, c_base)
+			if sweep:
+				var rs: float = r * p
+				b.fill_circle(c, rs, c_sw)
+				if rs >= 2.0 and not fin:
+					b.circle(c, rs, c_front)
+			b.circle(c, r + 1.0, c_out)
+			b.circle(c, r, c_edge)
+			if late:
+				b.circle(c, r - 1.0, c_edge)
+			if tg_shape[i] == Shape.MARK:
+				# 표식 X(7×7): 먹 자홍 그림자(아래 1px) + 자홍(마지막 0.12초 코어)
+				var xc: Color = Color(TH_CORE, fade) if fin else c_edge
+				b.line(c + Vector2(-3, -2), c + Vector2(3, 4), c_out)
+				b.line(c + Vector2(-3, 4), c + Vector2(3, -2), c_out)
+				b.line(c + Vector2(-3, -3), c + Vector2(3, 3), xc)
+				b.line(c + Vector2(-3, 3), c + Vector2(3, -3), xc)
+		Shape.CONE:
+			var half: float = tg_b[i]
+			var ra: float = tg_a[i]
+			var a0: float = atan2(d.y, d.x)
+			var al: float = a0 - half
+			var ar: float = a0 + half
+			b.fill_sector(c, ra, al, ar, c_base)
+			if sweep:
+				var rs2: float = ra * p
+				b.fill_sector(c, rs2, al, ar, c_sw)
+				if rs2 >= 3.0 and not fin:
+					b.arc(c, rs2, al, ar, c_front)
+			var u1: Vector2 = Vector2(cos(al), sin(al))
+			var u2: Vector2 = Vector2(cos(ar), sin(ar))
+			var n1: Vector2 = Vector2(u1.y, -u1.x)        # 바깥쪽(각이 줄어드는 쪽)
+			var n2: Vector2 = Vector2(-u2.y, u2.x)        # 바깥쪽(각이 늘어나는 쪽)
+			b.arc(c, ra + 1.0, al, ar, c_out)
+			b.line(c + n1, c + u1 * (ra + 1.0) + n1, c_out)
+			b.line(c + n2, c + u2 * (ra + 1.0) + n2, c_out)
+			b.line(c, c + u1 * ra, c_edge)
+			b.line(c, c + u2 * ra, c_edge)
+			b.arc(c, ra, al, ar, c_edge)
+			if late:
+				b.arc(c, ra - 1.0, al, ar, c_edge)
+				b.line(c - n1, c + u1 * ra - n1, c_edge)
+				b.line(c - n2, c + u2 * ra - n2, c_edge)
+		Shape.LINE:
+			var ln: float = tg_a[i]
+			var w: float = tg_b[i] * 0.5
+			var nrm: Vector2 = Vector2(-d.y, d.x)
+			var e: Vector2 = c + d * ln
+			if tg_b[i] <= 6.0:
+				# 조준선(원거리 귀신, 폭 ≤6px): 먹 자홍 받침 2줄 사이 자홍 1px + 진행(밝음) + 끝 가로막대
+				b.line(c + nrm, e + nrm, c_out)
+				b.line(c - nrm, e - nrm, c_out)
+				b.line(c, e, c_edge)
+				if sweep and p > 0.02:
+					b.line(c, c + d * ln * p, Color(TH_CORE, 1.0) if fin else c_front)
+				b.line(e + nrm * 3.0 + d, e - nrm * 3.0 + d, c_out)
+				b.line(e + nrm * 3.0, e - nrm * 3.0, c_edge)
+			else:
+				# 돌진 띠(몽달·호식·강철이 통과 등): 띠 채움 + 시작점 → 끝 쓸기 + 테두리 + 진행 방향 셰브론
+				var p0: Vector2 = c + nrm * w
+				var p1: Vector2 = e + nrm * w
+				var p2: Vector2 = e - nrm * w
+				var p3: Vector2 = c - nrm * w
+				b.fill_quad(p0, p1, p2, p3, c_base)
+				var lp: float = ln * p
+				if sweep:
+					b.fill_quad(p0, p0 + d * lp, p3 + d * lp, p3, c_sw)
+					if lp >= 2.0 and not fin:
+						b.line(p0 + d * lp, p3 + d * lp, c_front)
+				b.line(p0 + nrm - d, p1 + nrm + d, c_out)
+				b.line(p3 - nrm - d, p2 - nrm + d, c_out)
+				b.line(p1 + d + nrm, p2 + d - nrm, c_out)
+				b.line(p0 - d + nrm, p3 - d - nrm, c_out)
+				b.line(p0, p1, c_edge)
+				b.line(p3, p2, c_edge)
+				b.line(p1, p2, c_edge)
+				b.line(p0, p3, c_edge)
+				if late:
+					b.line(p0 - nrm, p1 - nrm, c_edge)
+					b.line(p3 + nrm, p2 + nrm, c_edge)
+					b.line(p1 - d, p2 - d, c_edge)
+				if w >= 6.0:
+					var cw: float = minf(w * 0.6, 8.0)
+					for m in 3:
+						var along: float = ln * (0.35 + 0.22 * float(m))
+						var q: Vector2 = c + d * along
+						var cc: Color = c_front if (sweep and lp >= along) else Color(TH, 0.7 * fade)
+						b.line(q - d * cw + nrm * cw, q, cc)
+						b.line(q - d * cw - nrm * cw, q, cc)
+		Shape.RAYS:
+			# 방사탄 예고: 발사점에 모이는 원 + 방향마다 자라는 선 + 끝에 탄 미리보기(먹 자홍 5×5 · 자홍 3×3 · 코어 1)
+			var n: int = maxi(int(tg_p0[i]), 1)
+			var a00: float = tg_p2[i]
+			var len0: float = 8.0 + 26.0 * p
+			var rc: float = 3.0 + 4.0 * p
+			b.fill_circle(c, rc + 1.0, c_out)
+			b.fill_circle(c, rc, Color(TH_HI if fin else TH, 0.9 * fade))
+			b.fill_circle(c, rc * 0.5, Color(TH_CORE, fade))
+			for k in n:
+				var aa: float = a00 + TAU * float(k) / float(n)
+				var u: Vector2 = Vector2(cos(aa), sin(aa))
+				var s0: Vector2 = c + u * (rc + 3.0)
+				var s1: Vector2 = s0 + u * len0
+				b.line(s0 + Vector2(0, 1), s1 - u * 2.0 + Vector2(0, 1), c_out)
+				b.line(s0, s1 - u * 2.0, c_edge)
+				var tp: Vector2 = Vector2(floorf(s1.x + 0.5), floorf(s1.y + 0.5))
+				b.fill_rect(Rect2(tp - Vector2(2, 2), Vector2(5, 5)), c_out)
+				b.fill_rect(Rect2(tp - Vector2(1, 1), Vector2(3, 3)), c_edge)
+				b.fill_rect(Rect2(tp, Vector2(1, 1)), Color(TH_CORE, fade))
+
+
+## 판정 섬광(판정 틱부터 0.12초): THREAT_HI 채움 + THREAT_CORE 테, 점점 사라짐.
+func _th_flash(b: TL, f: int, k01: float) -> void:
+	var a: float = 1.0 - k01
+	var c: Vector2 = Vector2(fl_x[f], fl_y[f])
+	var cf: Color = Color(TH_HI, 0.5 * a)
+	var ce: Color = Color(TH_CORE, a)
+	var co: Color = Color(TH_DARK, a)
+	var d: Vector2 = Vector2(fl_dx[f], fl_dy[f])
+	match fl_shape[f]:
+		Shape.CIRCLE, Shape.MARK:
+			var r: float = fl_a[f]
+			b.fill_circle(c, r, cf)
+			b.circle(c, r + 1.0, co)
+			b.circle(c, r, ce)
+			b.circle(c, r - 1.0, ce)
+		Shape.CONE:
+			var half: float = fl_b[f]
+			var ra: float = fl_a[f]
+			var a0: float = atan2(d.y, d.x)
+			b.fill_sector(c, ra, a0 - half, a0 + half, cf)
+			b.arc(c, ra + 1.0, a0 - half, a0 + half, co)
+			b.arc(c, ra, a0 - half, a0 + half, ce)
+			b.arc(c, ra - 1.0, a0 - half, a0 + half, ce)
+			b.line(c, c + Vector2(cos(a0 - half), sin(a0 - half)) * ra, ce)
+			b.line(c, c + Vector2(cos(a0 + half), sin(a0 + half)) * ra, ce)
+		Shape.LINE:
+			var ln: float = fl_a[f]
+			var w: float = maxf(fl_b[f] * 0.5, 1.0)
+			var nrm: Vector2 = Vector2(-d.y, d.x)
+			var e: Vector2 = c + d * ln
+			if fl_b[f] <= 6.0:
+				b.line(c + nrm, e + nrm, Color(TH_HI, a))
+				b.line(c - nrm, e - nrm, Color(TH_HI, a))
+				b.line(c, e, ce)
+			else:
+				b.fill_quad(c + nrm * w, e + nrm * w, e - nrm * w, c - nrm * w, cf)
+				b.line(c + nrm * w, e + nrm * w, ce)
+				b.line(c - nrm * w, e - nrm * w, ce)
+				b.line(e + nrm * w, e - nrm * w, ce)
+				b.line(c + nrm * w, c - nrm * w, ce)
+		Shape.RAYS:
+			var rr: float = 6.0 + 8.0 * k01
+			b.fill_circle(c, rr, cf)
+			b.circle(c, rr + 1.0, co)
+			b.circle(c, rr, ce)
+
+
+## 위험 장판·파동. 퍼짐 8틱, 마지막 1초는 테두리 점멸 + 채움 α 감소.
+func _th_zone(b: TL, k: int, tick: int) -> void:
+	var c: Vector2 = Vector2(z_x[k], z_y[k])
+	var r: float = z_r[k]
+	var age: int = tick - z_born[k]
+	var ending: bool = z_t[k] < 1.0
+	var blink: bool = ending and ((tick / 4) & 1) == 1
+	var fa: float = clampf(z_t[k], 0.35, 1.0) if ending else 1.0
+	var zk: int = z_kind[k]
+	if zk == ZKind.WAVE:
+		# 파동 고리: 판정 두께(±6px)를 THREAT_MID 띠로, 가운데 THREAT_HI · 양옆 THREAT · 바깥 THREAT_DARK. 맞힌 뒤에는 점멸.
+		if z_hit[k] != 0 and (tick & 1) != 0:
+			return
+		var n: int = z_gaps[k]
+		if n <= 0:
+			_th_wave_arc(b, c, r, 0.0, TAU)
+		else:
+			var step: float = TAU / float(n)
+			var hg: float = deg_to_rad(15.0)
+			for g in n:
+				_th_wave_arc(b, c, r, z_gap[k] + step * float(g) + hg, z_gap[k] + step * float(g + 1) - hg)
+		return
+	if age < 8:
+		r *= float(age + 1) / 9.0            # 퍼짐(8틱)
+	# 채움은 낮은 α(장판 아래 무리·무당이 비쳐 보이게), 대신 테두리를 2px 로 또렷하게(장판은 오래 남아 윤곽이 먼저 읽혀야 한다).
+	var fill: Color = Color(TH_MID, 0.22 * fa)
+	var edge: Color = TH
+	if zk == ZKind.MUL_BLACK:
+		fill = Color(TH_DARK, 0.45 * fa)     # 검은 물(퇴치 뒤): 더 어둡게
+		edge = TH_MID
+	elif zk == ZKind.GAMUM:
+		fill = Color(TH_DARK, 0.32 * fa)     # 가뭄(약한 위협): 어두운 바닥 + 점선 테
+		edge = TH_MID
+	b.fill_circle(c, r, fill)
+	if z_dps[k] > 0.0:
+		b.hatch_circle(c, r - 3.0, Color(TH, 0.34 * fa), 6.0, float(age) * 0.05)   # 피해 장판 = 해칭
+	b.circle(c, r + 1.0, Color(TH_DARK, 0.9 * fa))
+	var ea: float = (0.45 if blink else 1.0) * fa
+	if zk == ZKind.GAMUM:
+		b.dash_circle(c, r, Color(edge, ea), 3.0, 3.0)
+	else:
+		b.circle(c, r, Color(edge, ea))
+		b.circle(c, r - 1.0, Color(edge, ea))
+
+
+func _th_wave_arc(b: TL, c: Vector2, r: float, a0: float, a1: float) -> void:
+	b.fill_band(c, r - 5.0, r + 5.0, a0, a1, Color(TH_MID, 0.32))
+	b.arc(c, r + 2.0, a0, a1, TH_DARK)
+	b.arc(c, r + 1.0, a0, a1, TH)
+	b.arc(c, r, a0, a1, TH_HI)
+	b.arc(c, r - 1.0, a0, a1, TH)
+	b.arc(c, r - 2.0, a0, a1, TH_DARK)

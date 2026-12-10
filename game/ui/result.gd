@@ -64,6 +64,8 @@ var _sayeon: String = ""
 var _can: Array[String] = []          # '신당에서 지금 할 수 있는 것' 줄(최대 2)
 var _can_ok: bool = false             # 살 수 있는 게 있다(아니면 '○○까지 N 남음')
 var _goal: String = ""
+var _trials_on: bool = true             # 시련 눈금(재설계 M1-D: 스테이지 1 은 끔)
+var _hapil_on: bool = true              # 신령 모두 내림 눈금
 var _next_tick_s: float = -1.0           # 다음 목표가 막대 눈금 하나면 그 시각(금 테로 깜박 + '다음')
 var _cards: Array[Dictionary] = []    # {kind, seal, title, body:PackedStringArray, reward, t0, side, slot}
 var _t_cards: float = 0.0             # 카드·할 수 있는 것 시작
@@ -175,6 +177,11 @@ func _build_settlement() -> void:
 	_best_s = float(pg.get("best_s", _time_s))
 	_new_best = bool(pg.get("new_best", false))
 	_marks = [{"label": "첫 시험", "done": trials >= 1, "t": 180.0}, {"label": "큰 귀신", "done": mboss, "t": 600.0}, {"label": "역려", "done": boss, "t": RUN_END_S}]
+	# 스테이지 1 정리(재설계 M1-D): 시련·합일이 꺼진 판이면 그 눈금·이름표를 뺀다
+	_trials_on = TrialDirector.stage_flag("trials_enabled", true)
+	_hapil_on = _trials_on and TrialDirector.stage_flag("possession_enabled", true)
+	if not _trials_on:
+		_marks.remove_at(0)
 	var t: float = T_CONV
 	if not sv.is_empty():
 		if not bool(sv.get("ok", false)):
@@ -510,6 +517,8 @@ func _draw_progress(r: Rect2) -> void:
 	var k: float = clampf(_time_s / RUN_END_S, 0.0, 1.0)
 	draw_rect(Rect2(r.position, Vector2(roundf(r.size.x * k * roll), r.size.y)), UiKit.HANJI_2)
 	for tk: Array in TICKS:
+		if (String(tk[1]) == "trial" and not _trials_on) or (String(tk[1]) == "hapil" and not _hapil_on):
+			continue
 		var tx: float = roundf(r.position.x + r.size.x * float(tk[0]) / RUN_END_S)
 		var c: Vector2 = Vector2(minf(tx, r.end.x - 2.0), r.get_center().y)
 		match String(tk[1]):

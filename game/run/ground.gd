@@ -1,22 +1,41 @@
 class_name Ground
 extends Node2D
-## 임시 지면: PixelLab Wang 코너 타일셋(assets/tilesets/<id>.png + .metadata.json, 32px 16타일)을
-## 격자 코너 노이즈로 이어 붙인다(이음새 없음). 소유: waves(지도·청크 담당).
-## TODO(waves): TileMapLayer + 청크(waves_stage1.map: chunk_size 24, ground_noise, trail_path, 장애물, 성곽, 성황당).
+## 스테이지 1 바닥(재설계 M1 패키지 A, docs/redesign/04 §2·§3). 소유: run(M1 A).
+## 기본: 셰이더 바닥(shaders/ground_stage1.gdshader) — 텍스처 없이 월드 픽셀 좌표에서 낮은 주파수 얼룩·굿판 마당·
+##   아주 낮은 대비의 풀 포기/자갈·불탄 땅을 만든다. 사각형 하나 = 그리기 1회. 화면 둘레 256px 덩이가 바뀔 때만 다시 그린다.
+##   바탕색은 시간대(TOD.ground = 화면에 '보일' 최종색)를 후처리 보정(tint×bright)으로 미리 나눠 넣는다
+##   → 후처리를 거친 뒤 04 의 땅 색(해 질 녘 #3c382f, 밤 #23252f)에 맞는다. 바닥이 시간대 보정을 가장 세게 받는 층.
+## 예전 경로(USE_TILES = true): PixelLab Wang 코너 타일셋(assets/tilesets/<id>.png + .metadata.json, 32px 16타일)을
+##   격자 코너 노이즈로 이어 붙인다. 진녹·갈색 두 지형의 대비가 커서(01 진단 §3-1) 끔 — 코드는 비교용으로 남긴다.
+## 연출 전용: 시뮬 상태·Rng 를 건드리지 않는다.
 
+const TOD = preload("res://vfx/time_of_day.gd")   # 시간대 색보정(static 공유)
 const TILE: int = 32
 const TILESET: String = "stage1_earth_grass"
+const USE_TILES: bool = false               # true = 예전 Wang 타일 바닥(진단 비교용)
+const CHUNK: float = 256.0                  # 셰이더 사각형을 다시 잡는 단위(px)
+const TILE_TINT: Color = Color(0.62, 0.62, 0.7)
 
 var _tex: Texture2D
 var _lookup: Dictionary = {}       # 4비트 코너 키(NW|NE<<1|SW<<2|SE<<3, 1=upper) -> Rect2
 var _noise: FastNoiseLite
 var _threshold: float = 0.18
 var _corner_cache: Dictionary = {}  # Vector2i -> 0|1 (_corner 결과; 4096 넘으면 비운다)
-var _last_key: PackedInt32Array = PackedInt32Array([0, 0, -1, -1, 0, 0])   # 지난 _draw 의 타일 범위·화면 크기
+var _last_key: PackedInt32Array = PackedInt32Array([0, 0, -1, -1, 0, 0])   # 지난 _draw 의 범위·화면 크기
+var _mat: ShaderMaterial
+var _t: float = 0.0
+var _sent_base: Color = Color(-1, -1, -1)
+var _sent_scorch: float = -1.0
 
 
 func _ready() -> void:
 	z_index = -10
+	if not USE_TILES:
+		_mat = ShaderMaterial.new()
+		_mat.shader = load("res://shaders/ground_stage1.gdshader") as Shader
+		material = _mat
+		_push_tod()
+		return
 	_noise = FastNoiseLite.new()
 	_noise.seed = 1171
 	_noise.frequency = 0.09
@@ -53,18 +72,45 @@ func _corner_raw(x: int, y: int) -> int:
 	return 1 if v + clampf(d - 1.0, -0.6, 0.3) * 0.5 > _threshold else 0
 
 
-## 타일은 월드 좌표에 고정이라 보이는 타일 범위(또는 화면 크기)가 바뀔 때만 다시 그린다(매 프레임 400장 다시 쌓기 −0.4ms).
-func _process(_delta: float) -> void:
+## 범위(또는 화면 크기)가 바뀔 때만 다시 그린다. 셰이더 경로는 시간대 바탕색·불탄 땅·잉걸불 시계를 매 프레임 넣는다.
+func _process(delta: float) -> void:
 	var r: PackedInt32Array = _range()
 	if r != _last_key:
 		queue_redraw()
+	if _mat != null:
+		_t += delta
+		_push_tod()
 
 
-## 지금 그릴 타일 범위 [x0, y0, x1, y1, 화면 폭, 높이].
+## 시간대 바닥색 → 셰이더 바탕색. TOD.ground 는 '후처리 뒤 보일 색'이라 후처리 곱(tint × bright)을 미리 나눈다.
+func _push_tod() -> void:
+	TOD.sample(Game.time_sec())
+	var tn: Color = TOD.tint
+	var br: float = maxf(0.2, TOD.bright)
+	var g: Color = TOD.ground
+	var base: Color = Color(clampf(g.r / maxf(0.2, tn.r * br), 0.0, 1.0), clampf(g.g / maxf(0.2, tn.g * br), 0.0, 1.0),
+		clampf(g.b / maxf(0.2, tn.b * br), 0.0, 1.0))
+	# 값이 거의 같으면 다시 보내지 않는다(유니폼 갱신 최소화)
+	if absf(base.r - _sent_base.r) + absf(base.g - _sent_base.g) + absf(base.b - _sent_base.b) > 0.0015:
+		_sent_base = base
+		_mat.set_shader_parameter("base_col", base)
+	var sc: float = TOD.scorch
+	if absf(sc - _sent_scorch) > 0.005 or (sc == 0.0 and _sent_scorch != 0.0):
+		_sent_scorch = sc
+		_mat.set_shader_parameter("scorch", sc)
+	if sc > 0.001:
+		_mat.set_shader_parameter("fx_time", _t)
+
+
+## 지금 그릴 범위. 타일: [x0, y0, x1, y1](타일 칸), 셰이더: 256px 덩이 칸. 끝 두 값은 화면 폭·높이.
 func _range() -> PackedInt32Array:
 	var cam: Camera2D = Game.camera
 	var c: Vector2 = cam.get_screen_center_position() if cam != null else Vector2.ZERO
 	var vs: Vector2 = get_viewport_rect().size
+	if not USE_TILES:
+		var hx: Vector2 = vs * 0.5 + Vector2(CHUNK, CHUNK)
+		return PackedInt32Array([int(floor((c.x - hx.x) / CHUNK)), int(floor((c.y - hx.y) / CHUNK)),
+			int(floor((c.x + hx.x) / CHUNK)), int(floor((c.y + hx.y) / CHUNK)), int(vs.x), int(vs.y)])
 	var half: Vector2 = vs * 0.5 + Vector2(TILE * 2, TILE * 2)
 	return PackedInt32Array([int(floor((c.x - half.x) / TILE)), int(floor((c.y - half.y) / TILE)),
 		int(floor((c.x + half.x) / TILE)), int(floor((c.y + half.y) / TILE)), int(vs.x), int(vs.y)])
@@ -73,11 +119,17 @@ func _range() -> PackedInt32Array:
 func _draw() -> void:
 	var rk: PackedInt32Array = _range()
 	_last_key = rk
+	if not USE_TILES:
+		# 셰이더 바닥: 덩이 범위를 덮는 사각형 하나(색은 셰이더가 월드 좌표로 정한다)
+		var p0: Vector2 = Vector2(float(rk[0]) * CHUNK, float(rk[1]) * CHUNK)
+		var p1: Vector2 = Vector2(float(rk[2] + 1) * CHUNK, float(rk[3] + 1) * CHUNK)
+		draw_rect(Rect2(p0, p1 - p0), Color.WHITE)
+		return
 	var x0: int = rk[0]
 	var y0: int = rk[1]
 	var x1: int = rk[2]
 	var y1: int = rk[3]
-	var tint: Color = Color(0.62, 0.62, 0.7)
+	var tint: Color = TILE_TINT
 	for ty in range(y0, y1 + 1):
 		for tx in range(x0, x1 + 1):
 			var r: Rect2 = Rect2(tx * TILE, ty * TILE, TILE, TILE)

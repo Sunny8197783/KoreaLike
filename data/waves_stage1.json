@@ -9,6 +9,9 @@
   "duration_sec": 1200,
   "boss_time_sec": 1200,
   "forced_saja_sec": 1380,
+  "trials_enabled": false,
+  "possession_enabled": false,
+  "wongwi_return_enabled": false,
   "giun_hint": {
     "first_run_sec": 652,
     "later_sec": 120,

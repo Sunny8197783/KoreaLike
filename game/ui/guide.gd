@@ -109,6 +109,15 @@ var _trial_busy: bool = false     # 시련 예고~시련 중: 안내판(deities)
 var _off_h: PackedInt32Array = PackedInt32Array()
 var _off_boss: PackedByteArray = PackedByteArray()
 
+## 스테이지 1 정리(재설계 M1, waves_stage1.trials_enabled = false 인 실전): 길잡이 문장은 세 가지만 —
+##   ① 이동(move) ② 흰 무기(pullil·need_white) ③ 흰 길 감싸기(ring·ring_ready·ring_done).
+##   기운(giun)·원한(sal)·진화(evo_ready)·신명·대신 맞기·상자·큰 귀신·어둑시니·시련·원귀 문장은 내지 않는다(본 것으로도 남기지 않는다 —
+##   뒤 스테이지에서 그대로 나오게). 무당 곁 이름표('넋 동무 N', 무기 이름)도 줄인다.
+const STAGE1_HINTS: PackedStringArray = ["move", "pullil", "need_white", "ring", "ring_ready", "ring_done"]
+var _lean: bool = false
+var _yg_named: bool = false          # 정리 모드: '넋 동무 N' 이름표를 처음 한 번 보였나
+var _yg_full_named: bool = false     # 정리 모드: '가득 참' 이름표를 이번 판에 보였나(정원 근처에서 들락날락해도 한 번만)
+
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -156,6 +165,12 @@ func _ready() -> void:
 	if yt != null and yt.has_method("capacity"):
 		_yg_cap = maxi(1, int(yt.call("capacity")))
 	_white_owned = _has_white()
+	_lean = not Game.tutorial_mode and not TrialDirector.stage_flag("trials_enabled", true)
+
+
+## 정리 모드(스테이지 1)에서 이 길잡이 문장을 낼 수 있는가.
+func _hint_allowed(id: String) -> bool:
+	return not _lean or STAGE1_HINTS.has(id)
 
 
 func _make_arc(a0_deg: float, a1_deg: float) -> PackedVector2Array:
@@ -194,7 +209,7 @@ func _has_white() -> bool:
 func _hint(id: String, text: String, dur: float, prio: int = 1) -> void:
 	if Game.tutorial_mode:
 		return   # 연습 굿판: 문장 힌트·이름표·본 힌트 저장은 tutorial_hud 몫(design/17 §7.3)
-	if not guide_on or _seen.has(id) or _hint_id == id or _qa_id.has(id):
+	if not guide_on or _seen.has(id) or _hint_id == id or _qa_id.has(id) or not _hint_allowed(id):
 		return
 	if (_hint_t > 0.0 and prio <= _hint_prio) or (_quiet > 0.0 and prio < 3) or (_trial_busy and prio < 2) or (_busy and prio < 3) or not _qa_id.is_empty():
 		_enqueue(id, text, dur, prio)
@@ -261,8 +276,8 @@ func _mark_seen(id: String) -> void:
 
 
 func _show_now(id: String, text: String, dur: float, prio: int) -> void:
-	if Game.tutorial_mode:
-		return   # 연습 굿판: 문장 힌트·이름표·본 힌트 저장은 tutorial_hud 몫(design/17 §7.3)
+	if Game.tutorial_mode or not _hint_allowed(id):
+		return   # 연습 굿판: 문장 힌트·이름표·본 힌트 저장은 tutorial_hud 몫(design/17 §7.3) · 정리 모드 밖 문장
 	_mark_seen(id)
 	if Game.autotest:
 		print("[ui] hint t=%.1f id=%s" % [Game.time_sec(), id])
@@ -337,7 +352,7 @@ func _on_yg_cheondo(_c: int, r: StringName) -> void:
 	_set_yg(int(yt.get("count")) if yt != null else maxi(0, _yg_count - 1))
 	if r == &"substitute":
 		_yg_hit = 0.3              # 발밑 영가 호 번쩍 — '방패가 줄었다'
-		if guide_on and not _seen.has("daesin"):
+		if guide_on and not _seen.has("daesin") and _hint_allowed("daesin"):
 			_hint("daesin", UiCopy.HINT["daesin"], 3.5, 3)
 			var p: Player = Game.player as Player
 			if p != null:
@@ -353,6 +368,14 @@ func _set_yg(c: int) -> void:
 	var mark: int = c / 5
 	var full_now: bool = c >= _yg_cap
 	var show: bool = mark != _yg_last_mark or (full_now and not _yg_full_said)
+	if show and _lean:
+		# 정리 모드: 무당 곁에 떠다니는 글을 줄인다 — 처음 5명이 모였을 때와 행렬이 처음 가득 찬 순간, 판마다 한 번씩만(발밑 호가 수를 늘 보여 준다)
+		var first_full: bool = full_now and not _yg_full_said and not _yg_full_named
+		show = first_full or (mark >= 1 and not _yg_named)
+		if show:
+			_yg_named = true
+		if first_full:
+			_yg_full_named = true
 	_yg_last_mark = mark
 	_yg_full_said = full_now
 	if show:
@@ -380,7 +403,7 @@ func _on_weapon_added(id: StringName, _slot: int) -> void:
 		if hud != null and hud.has_method("push_lane"):
 			hud.call("push_lane", String(UiCopy.HINT["white_grant"]) % UiCopy.eul(nm), true, 3.0)
 		var p: Player = Game.player as Player
-		if p != null:
+		if p != null and not _lean:   # 정리 모드: 위 레인 한 줄이 이미 이름을 말한다 — 무당 머리 위 이름표는 생략
 			_tag(nm, p.global_position)
 		_arrows_on = true
 		_arrows_t = 20.0

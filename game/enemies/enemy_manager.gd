@@ -175,6 +175,8 @@ var sp_mat: Array[ShaderMaterial] = []
 var sp_cols: PackedInt32Array = PackedInt32Array()
 var sp_fps: PackedFloat32Array = PackedFloat32Array()
 var sp_body_h: PackedInt32Array = PackedInt32Array()
+var sp_bar_h: PackedInt32Array = PackedInt32Array()    # M1-C: 정예+ 체력바 높이(px) = 발 → 아틀라스 3행 중 가장 높은 머리(옆모습이 더 높은 종 대비)
+var sp_body_w: PackedInt32Array = PackedInt32Array()   # M1 반복 2: 몸 폭(px, 아틀라스 body_w) — 정예 체력바 폭(몸 폭 비례 32~64)
 var sp_shadow: Array[Vector2i] = []
 var sp_cap: Array[Vector2i] = []        # 스쿼시 상한 (dy, dx_s)
 var sp_massf: PackedFloat32Array = PackedFloat32Array()
@@ -197,7 +199,8 @@ var hq_count: int = 0
 var bigs: Node = null
 var hazards: Node2D = null
 var _overlay: Node2D = null
-var _bar_buf: PackedFloat32Array = PackedFloat32Array()
+var _bar_buf: PackedFloat32Array = PackedFloat32Array()   # [x, y, ratio, pullil, 폭 px] × n (BAR_STRIDE)
+const BAR_STRIDE: int = 5
 
 # --- 결말 집계(넋 비율 N, 07 8.0.1) ---
 var w_toechi: float = 0.0
@@ -426,10 +429,19 @@ var _w_thrust_kb_px: float = 9.6
 var _flash_big_iv: int = 30              # 정예·중간보스·보스: 재플래시 최소 간격(5Hz 스트로브 방지)
 var _flash_big_ratio: float = 0.01       # 큰 몸 플래시 문턱(한 최대치 비율) — 치명·중량 타격은 무조건
 var _crowd_unhide_n: int = 0             # 이 수 이상이면 무당 몸 위 앞줄 잡귀를 뒤로 보낸다(design/18 §1.4: 늘 — 0)
-var _crowd_base: float = 0.88            # 무리 층 상시 명도 배율(art_palette crowd_dim.base, design/18 §1.2)
+var _crowd_base: float = 0.9             # 무리 층 상시 명도 배율(04-art-direction §2 일반 몹 명도 0.9 — art_palette crowd_dim.base 0.88 대체)
+var _crowd_sat: float = 0.75             # 무리 층 상시 채도 배율(04-art-direction §2 일반 몹 채도 0.75)
 var _crowd_base_sent: float = -1.0
 var _crowd_base_n: int = -1              # 공급한 머티리얼 수(새 종이 생기면 다시 보낸다)
 var sp_no_n: PackedByteArray = PackedByteArray()   # 종별 북(N) 행 없음 → 북향 이동 때 E/W 행으로(얼굴 보이며 뒷걸음 방지)
+# ─── M1-C 행위자 가독성(docs/redesign/04-art-direction.md, 렌더 전용 — 시뮬 무변경) ───
+# 위계: 무당(z4) > 픽업(z3) > 정예+(z1, 원색 + 먹 아우라) > 일반 몹(z0, 채도 0.75·명도 0.9). 외곽선 #120e18, 피격 섬광 순백.
+const COMMON_VAL: float = 0.9
+const COMMON_SAT: float = 0.75
+const ELITE_INK_AURA: float = 1.0
+# 앞쪽 MultiMesh(MMF, z3): 예전에는 무당 발보다 아래의 적을 무당(z2) 위에 그렸다. 새 위계에서 무당은 모든 몹 위(z4)라
+# 앞/뒤 나눔이 의미가 없고 픽업(z3)을 덮는다 → 끈다(모든 적 = 뒤 MultiMesh). 노드는 남겨 두되 인스턴스 0(draw call 0).
+const USE_FRONT_MM: bool = false
 const HAEWON_TICKS: int = 33           # dying_t 0.55s
 const HAEWON_TICKS_ELITE: int = 54     # 정예 이상 0.9s(몸이 커서 상승을 길게)
 const DIR8: Array[Vector2] = [Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(-1, 1), Vector2(-1, 0), Vector2(-1, -1), Vector2(0, -1), Vector2(1, -1)]
@@ -488,7 +500,7 @@ func _ready() -> void:
 	_overlay.z_index = 8                     # 적 체력바·예고 테두리 = 위험 층(design/18 §1.3, 내 VFX z5 위)
 	_overlay.draw.connect(_draw_overlay)
 	add_child(_overlay)
-	_bar_buf.resize(4 * 64)
+	_bar_buf.resize(BAR_STRIDE * 64)
 	Events.wongwi_return.connect(_on_wongwi_return)
 	# 첫 등장 끊김 방지: v1 에 나오는 종은 런 시작 때 아틀라스·MultiMesh 를 미리 만든다(정예·보스 시트가 크다)
 	for sid: StringName in PRELOAD_SPECIES:
@@ -587,7 +599,9 @@ func _load_params() -> void:
 	_freeze_frames = int(Data.num("combat_core", "hitstop.local_freeze_frames", 2))
 	_freeze_ratio = Data.num("combat_core", "hitstop.local_freeze_dmg_ratio", 0.25)
 	_flash_ticks = int(Data.num("combat_core", "feel.enemy_flash.ticks", 2))
-	_crowd_base = clampf(Data.num("art_palette", "crowd_dim.base", 0.88), 0.5, 1.0)
+	# M1-C(04-art-direction §2): 일반 몹 = 원본 × 명도 0.9 × 채도 0.75 — 문서가 정본이라 art_palette crowd_dim.base 는 읽지 않는다.
+	_crowd_base = COMMON_VAL
+	_crowd_sat = COMMON_SAT
 	_flash_min_iv = int(Data.num("combat_core", "feel.enemy_flash.min_interval_ticks", 12))
 	var ts: Variant = Data.get_value("combat_core", "feel.toechi_seq_ticks", null)
 	if ts is Array and ts.size() >= 3:
@@ -918,6 +932,8 @@ func _species(id: StringName) -> int:
 	mmi.multimesh = mm
 	var elite_tier: bool = tier in ["elite", "mboss", "boss", "chaser"]
 	mmi.z_index = 1 if elite_tier else 0
+	if tier in ["elite", "mboss", "boss"]:
+		mat.set_shader_parameter("ink_aura", ELITE_INK_AURA)   # M1-C: 정예+ 먹 아우라(비적대 chaser 제외)
 	add_child(mmi)
 	sp_mm.append(mmi)
 	# 앞쪽 MultiMesh(같은 텍스처·재질·메시, z 3): 플레이어보다 발이 아래인 적은 로브 위에 그린다(리뷰 render#5)
@@ -933,6 +949,7 @@ func _species(id: StringName) -> int:
 	mm2.visible_instance_count = 0
 	mmf.multimesh = mm2
 	mmf.z_index = 3
+	mmf.visible = USE_FRONT_MM                 # M1-C: 앞쪽 층 끔(무당이 모든 몹 위 z4)
 	add_child(mmf)
 	sp_mm_front.append(mmf)
 	sp_count_front.append(0)
@@ -941,6 +958,8 @@ func _species(id: StringName) -> int:
 	sp_fps.append(_numf(def.get("anim_fps", null), _anim_fps))
 	var bh: int = int(atlas["body_h"])
 	sp_body_h.append(bh)
+	sp_bar_h.append(_bar_height(atlas, bh) if elite_tier else bh)
+	sp_body_w.append(int(atlas.get("body_w", 32)))
 	var ch: int = (atlas["canvas"] as Vector2i).y
 	var sh: Vector2i
 	if elite_tier or ch > 48:
@@ -980,6 +999,27 @@ func _species(id: StringName) -> int:
 		mfv = 0.0
 	sp_massf.append(mfv)
 	return idx
+
+
+## M1-C 렌더 전용: 체력바 높이 = 발 피벗에서 아틀라스 S/E/N 3행 중 가장 높은 불투명 픽셀까지(종마다 한 번, 네이티브 get_used_rect).
+## body_h 는 남향 첫 프레임 기준이라 옆모습이 더 높은 정예(불가사리 등)는 머리 위 막대가 몸에 겹쳤다.
+static func _bar_height(atlas: Dictionary, bh: int) -> int:
+	var tex: Texture2D = atlas.get("texture", null) as Texture2D
+	if tex == null:
+		return bh
+	var img: Image = tex.get_image()
+	if img == null or img.is_empty():
+		return bh
+	var cell: Vector2i = atlas["cell"]
+	var piv: Vector2i = atlas["pivot"]
+	var top: int = cell.y
+	for r in 3:
+		if (r + 1) * cell.y > img.get_height():
+			break
+		var ur: Rect2i = img.get_region(Rect2i(0, r * cell.y, img.get_width(), cell.y)).get_used_rect()
+		if ur.size.y > 0:
+			top = mini(top, ur.position.y)
+	return maxi(bh, piv.y - top)
 
 
 func _arch_code(def: Dictionary, tier: String) -> int:
@@ -2664,7 +2704,7 @@ func render(alpha: float) -> void:
 	_ysort(alpha, ply)
 	var crowd_unhide: bool = active_count >= _crowd_unhide_n
 	var bar_n: int = 0
-	var bar_cap: int = _bar_buf.size() / 4
+	var bar_cap: int = _bar_buf.size() / BAR_STRIDE
 	for kk in active_count:
 		var i: int = _ys_order[kk]
 		var f: int = flags[i]
@@ -2676,7 +2716,7 @@ func render(alpha: float) -> void:
 				continue                                 # 처치 반응 잔상이 그린다(_render_ghosts)
 		var s: int = species[i]
 		var kyf: float = float(_ys_key_y(i, alpha))
-		var front: bool = kyf > ply
+		var front: bool = USE_FRONT_MM and kyf > ply
 		# 가림 창(design/18 §1.4): 무당 몸(발 아래 몸 높이+2px·좌우 22px) 위에 겹치는 앞줄 잡귀는 뒤 MultiMesh 로 — 적 수와 무관하게 늘
 		if front and crowd_unhide and big[i] == null and kyf - ply < float(sp_body_h[s]) + 2.0 and absf(lerpf(ppx[i], px[i], alpha) - plx) < 22.0:
 			front = false
@@ -2702,10 +2742,12 @@ func render(alpha: float) -> void:
 			var stage: int = 0 if z < 1 else (1 if z < 3 else (2 if z < 6 else 3))
 			bits += 128.0 * float(stage)
 			if stage == 3 and bar_n < bar_cap:
-				_bar_buf[bar_n * 4] = K.rnd(lerpf(ppx[i], px[i], alpha))
-				_bar_buf[bar_n * 4 + 1] = K.rnd(lerpf(ppy[i], py[i], alpha)) - float(sp_body_h[s]) - 7.0
-				_bar_buf[bar_n * 4 + 2] = -1.0
-				_bar_buf[bar_n * 4 + 3] = 0.0
+				var bo: int = bar_n * BAR_STRIDE
+				_bar_buf[bo] = K.rnd(lerpf(ppx[i], px[i], alpha))
+				_bar_buf[bo + 1] = K.rnd(lerpf(ppy[i], py[i], alpha)) - float(sp_body_h[s]) - 7.0
+				_bar_buf[bo + 2] = -1.0
+				_bar_buf[bo + 3] = 0.0
+				_bar_buf[bo + 4] = 0.0
 				bar_n += 1
 		if (f & F_WONGWI) != 0:
 			bits += 4.0
@@ -2764,10 +2806,8 @@ func render(alpha: float) -> void:
 			frame = int(floorf(fposmod(aph[i], 1.0) * cols)) if vmov else 0
 			var fe: int = gt - flash_tick[i]
 			if fe >= 0 and fe < _flash_ticks:
-				fl = 1                                   # 단색 한지 #e9dcc0(일반 피격)
+				fl = 1                                   # 피격 섬광 순백 #ffffff 2틱(04 §2 — 예전 한지 + 2틱째 jk-hi 적 잔광은 폐지)
 				fl_tick0 = fe == 0
-				if fe >= 1 and (f & F_WHITE_FLASH) == 0:
-					fl = 3                               # 붉은 무구 2틱째: jk-hi #e4604f 단색 잔광 — '베였다'(design/18 §1.6)
 			var he: int = gt - hit_tick[i]
 			var sq: int = _w_squash[hit_w[i]]
 			if he >= 0 and he < sq:
@@ -2798,13 +2838,15 @@ func render(alpha: float) -> void:
 			if age < intro_ticks[i]:
 				dis = -1.0 + float(age) / float(intro_ticks[i])
 				shw = maxi(2, int(float(shw) * float(age) / float(intro_ticks[i])))
-			# 정예 체력바(화면 안, 32px, 35% 눈금)
+			# 정예 체력바(화면 안, 32px, 35% 눈금). M1-C: 정예(tier elite)는 가득 찬 상태에서도 늘 보인다 — 머리 위 막대 = '큰 위협' 표지(04 §5)
 			if (f & F_ELITE_PLUS) != 0 and (f & F_PASS) == 0 and bar_n < bar_cap and sp_tier[s] != K.TIER_BOSS and sp_tier[s] != K.TIER_MBOSS \
-					and han[i] < han_max[i] and absf(rx - plx) < 360.0 and absf(ry - ply) < 220.0:
-				_bar_buf[bar_n * 4] = rx
-				_bar_buf[bar_n * 4 + 1] = ry - float(sp_body_h[s] * maxi(1, rscale[i])) - 8.0
-				_bar_buf[bar_n * 4 + 2] = han[i] / maxf(han_max[i], 1.0)
-				_bar_buf[bar_n * 4 + 3] = 1.0 if (f & F_PULLIL) != 0 else 0.0
+					and (han[i] < han_max[i] or sp_tier[s] == K.TIER_ELITE) and absf(rx - plx) < 360.0 and absf(ry - ply) < 220.0:
+				var bo2: int = bar_n * BAR_STRIDE
+				_bar_buf[bo2] = rx
+				_bar_buf[bo2 + 1] = ry - float(sp_bar_h[s] * maxi(1, rscale[i])) - 6.0   # M1-C: 가장 높은 머리 위 6px
+				_bar_buf[bo2 + 2] = han[i] / maxf(han_max[i], 1.0)
+				_bar_buf[bo2 + 3] = 1.0 if (f & F_PULLIL) != 0 else 0.0
+				_bar_buf[bo2 + 4] = float(sp_body_w[s] * maxi(1, rscale[i]))   # M1 반복 2: 몸 폭 → 막대 폭(32~64, hazards 가 자른다)
 				bar_n += 1
 		var cap2: Vector2i = sp_cap[s]
 		dy = clampi(dy, -4, 4) if big[i] != null else clampi(dy, -cap2.x, cap2.x)
@@ -2979,8 +3021,10 @@ func _render_ghosts(sn: int, smm: MultiMesh, ply: float, plx: float) -> int:
 func _send_crowd_base() -> void:
 	var scale_v: Variant = Juice.get(&"crowd_dim_scale")
 	var base: float = _crowd_base
+	var sat: float = _crowd_sat
 	if scale_v != null and float(scale_v) <= 0.0:
 		base = 1.0
+		sat = 1.0
 	if base == _crowd_base_sent and sp_mat.size() == _crowd_base_n:
 		return
 	_crowd_base_sent = base
@@ -2990,6 +3034,7 @@ func _send_crowd_base() -> void:
 		var tr: StringName = sp_tier[s]
 		if tr == K.TIER_COMMON or tr == K.TIER_MINION:
 			sp_mat[s].set_shader_parameter("crowd_base", base)
+			sp_mat[s].set_shader_parameter("crowd_sat", sat)     # M1-C 일반 몹 채도 0.75(정예+ 는 기본값 1.0 = 원색)
 
 
 func _draw_overlay() -> void:

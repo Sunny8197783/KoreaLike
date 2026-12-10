@@ -9,7 +9,14 @@ shader_type canvas_item;
 //       128·256 조임 단계 0..3 (매듭 잠금 누적: 2 = 대각 보강, 3 = 1.2Hz 맥동)
 //   z = flash_idx + 4 × (dy + 4) + 36 × (dx_s + 2)   flash_idx 0 없음 / 1 한지 / 2 적 / 3 적 밝음
 //   w = 해원 디졸브 0..1, 음수 = 등장 솟음(−1 → 0: 발부터 위로 드러남, 먹 가장자리)
-// 반투명 없음(ART 3.3): 디졸브·솟음 경계는 단색 픽셀.
+// 반투명 없음(ART 3.3): 디졸브·솟음 경계는 단색 픽셀. 예외 = 정예+ 먹 아우라(아래).
+//
+// 2026-12-10 스테이지 1 재설계 M1-C(docs/redesign/04-art-direction.md §2·§4·§5) — 행위자 가독성:
+//   · 일반 몹 = 원본 × 채도 crowd_sat(0.75) × 명도 crowd_base(0.9) — 일반·미니언 머티리얼에만 값이 들어온다(정예+ 는 1.0 = 원색).
+//   · 외곽선(스프라이트 #1a1a1a 1px)은 모든 적에서 #120e18 로 다시 칠해 보존한다(감광·채도 대상 아님).
+//   · 피격 섬광 flash_idx 1 = 순백 #ffffff(예전 한지 #e9dcc0). 2·3(적·적 밝음)은 퇴치 연출 단계에만 남는다.
+//   · 정예·중간보스·보스(ink_aura > 0): 몸 둘레 3px 먹 번짐(#0e0b16, 바깥으로 갈수록 옅게 0.62/0.40/0.20) — 실루엣이 더 크고
+//     무겁게 읽힌다. 셀 여백(SpriteLib.CELL_PAD 3px) 안에서만 그린다. 반투명 픽셀은 이 아우라뿐이다.
 
 uniform float cols = 4.0;
 uniform vec2 cell_size = vec2(32.0);
@@ -20,11 +27,14 @@ uniform int flash_mode = 0;           // 0 단색 / 1 외곽선만 / 2 끔
 uniform vec4 baek : source_color = vec4(0.949, 0.925, 0.878, 1.0);
 uniform vec4 meok : source_color = vec4(0.0549, 0.0431, 0.0863, 1.0);
 uniform vec4 meok2 : source_color = vec4(0.1333, 0.1098, 0.1804, 1.0);
-uniform vec4 col_hj : source_color = vec4(0.9137, 0.8627, 0.7529, 1.0);
+uniform vec4 col_hj : source_color = vec4(1.0, 1.0, 1.0, 1.0);      // 피격 섬광 순백 #ffffff(M1-C, 예전 한지 #e9dcc0)
 uniform vec4 col_jk : source_color = vec4(0.7843, 0.1961, 0.1765, 1.0);
 uniform vec4 col_jkhi : source_color = vec4(0.8941, 0.3765, 0.3098, 1.0);
 uniform vec4 col_jkdk : source_color = vec4(0.5490, 0.1216, 0.1333, 1.0);
-uniform vec4 col_outline : source_color = vec4(0.1020, 0.1020, 0.1020, 1.0);
+uniform vec4 col_outline : source_color = vec4(0.1020, 0.1020, 0.1020, 1.0);      // 스프라이트 원본 외곽선 #1a1a1a(판정용)
+uniform vec4 col_outline_out : source_color = vec4(0.0706, 0.0549, 0.0941, 1.0);  // 칠할 외곽선 #120e18(04 §4-1)
+uniform float crowd_sat = 1.0;        // 상시 채도 배율(enemy_manager 공급, 일반·미니언 0.75 / 설정 '무리 어둡게' 끔 1.0)
+uniform float ink_aura = 0.0;         // 정예+ 먹 아우라 세기 0..1(enemy_manager 가 정예·중간보스·보스 머티리얼에 1.0)
 uniform vec4 col_hwang_hi : source_color = vec4(0.9608, 0.8392, 0.4196, 1.0); // 황 밝음 #f5d66b (풀릴 기색 바깥 테 박 맥동)
 // 가시성 층(design/18 §1.2): 무리 층. 일반·미니언 머티리얼에만 값이 들어온다(정예+ 는 기본값 = 감광 없음).
 uniform float crowd_dim = 0.0;        // 밀도 감광 d 0..1 (vfx/atmosphere.gd 공급)
@@ -93,10 +103,37 @@ void fragment() {
 	bool ring = false;                          // 기색·원귀 테 픽셀(플래시로 덮지 않는다 — 맞는 순간에도 테가 남는다)
 	// 무리 층(design/18 §1.2): 상시 ×crowd_base + 밀도 감광(명도 ×(1−0.30d), 채도 ×(1−0.45d)).
 	// 풀릴 기색·원귀·외곽선 픽셀은 제외. 플래시·기색 테는 이 뒤에 칠해 맞는 순간 대비가 오히려 커진다.
-	if ((crowd_dim > 0.001 || crowd_base < 0.999) && !pullil && !wongwi && c.a > 0.5
+	// M1-C: 상시 채도 crowd_sat(일반 0.75)도 여기서 곱한다 — 채도 = crowd_sat × (1 − 0.45d), 명도 = crowd_base × (1 − 0.30d).
+	if ((crowd_dim > 0.001 || crowd_base < 0.999 || crowd_sat < 0.999) && !pullil && !wongwi && c.a > 0.5
 			&& distance(c.rgb, col_outline.rgb) >= 0.04) {
 		float lum = dot(c.rgb, vec3(0.299, 0.587, 0.114));
-		c.rgb = mix(c.rgb, vec3(lum), 0.45 * crowd_dim) * crowd_base * (1.0 - 0.30 * crowd_dim);
+		float sat = crowd_sat * (1.0 - 0.45 * crowd_dim);
+		c.rgb = mix(vec3(lum), c.rgb, sat) * crowd_base * (1.0 - 0.30 * crowd_dim);
+	}
+	// 정예+ 먹 아우라: 투명 픽셀에서 가장 가까운 몸 픽셀까지의 거리(1..3, 8방향 고리 표본) → 먹 알파.
+	// 기색·원귀 테가 이 자리를 칠하면(아래) 아우라는 버려진다. 해원 디졸브·등장 솟음 중에는 진행만큼 옅어진다.
+	float aura_a = 0.0;
+	if (ink_aura > 0.001 && c.a < 0.5) {
+		for (int r = 1; r <= 3; r++) {
+			float fr = float(r);
+			float hit = 0.0;
+			hit = max(hit, CELL_PX(src + vec2(fr, 0.0)).a);
+			hit = max(hit, CELL_PX(src - vec2(fr, 0.0)).a);
+			hit = max(hit, CELL_PX(src + vec2(0.0, fr)).a);
+			hit = max(hit, CELL_PX(src - vec2(0.0, fr)).a);
+			if (r < 3) {
+				hit = max(hit, CELL_PX(src + vec2(fr, fr)).a);
+				hit = max(hit, CELL_PX(src + vec2(-fr, fr)).a);
+				hit = max(hit, CELL_PX(src + vec2(fr, -fr)).a);
+				hit = max(hit, CELL_PX(src + vec2(-fr, -fr)).a);
+			}
+			if (hit > 0.5) {
+				aura_a = r == 1 ? 0.62 : (r == 2 ? 0.40 : 0.20);
+				break;
+			}
+		}
+		float wv = v_custom.w;
+		aura_a *= ink_aura * (wv > 0.0 ? (1.0 - wv) : (wv < 0.0 ? (1.0 + wv) : 1.0));
 	}
 	if (pullil && c.a < 0.5) {
 		// 풀릴 기색 2px 테: 몸에 붙은 1px = 먹 #221c2e(창백한 몸·영가와 갈라 놓는다), 그 바깥 1px = 백(박 머리에 순백).
@@ -150,6 +187,9 @@ void fragment() {
 		}
 	}
 	bool outline_px = c.a > 0.5 && distance(c.rgb, col_outline.rgb) < 0.04;
+	if (outline_px) {
+		c.rgb = col_outline_out.rgb;                // 외곽선 #120e18(모든 적, 04 §4-1). 아래 상태 표지가 필요하면 덮어쓴다
+	}
 	if (has_bit(bits, 16.0) && outline_px && mod(lp.x + lp.y + floor(anim_time * 6.0), 2.0) < 1.0) {
 		c.rgb = meok2.rgb;                          // 비적대(맺힘 복귀 직후 3초): 외곽 점선 흐림
 	}
@@ -197,7 +237,12 @@ void fragment() {
 		}
 	}
 	if (c.a < 0.5) {
-		discard;
+		if (aura_a > 0.01 && !ring) {
+			COLOR = vec4(meok.rgb, aura_a) * v_mod;   // 정예+ 먹 아우라(유일한 반투명 픽셀)
+		} else {
+			discard;
+		}
+	} else {
+		COLOR = vec4(c.rgb, 1.0) * v_mod;
 	}
-	COLOR = vec4(c.rgb, 1.0) * v_mod;
 }

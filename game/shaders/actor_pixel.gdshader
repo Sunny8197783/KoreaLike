@@ -25,6 +25,8 @@ uniform vec4 col_hj : source_color = vec4(0.9137, 0.8627, 0.7529, 1.0);
 uniform vec4 col_jk : source_color = vec4(0.7843, 0.1961, 0.1765, 1.0);
 uniform vec4 col_jkhi : source_color = vec4(0.8941, 0.3765, 0.3098, 1.0);
 uniform vec4 col_outline : source_color = vec4(0.1020, 0.1020, 0.1020, 1.0);
+// M1-C(docs/redesign/04-art-direction.md §4): 몸 외곽선(스프라이트 #1a1a1a)을 칠할 색. 기본 = 원본 그대로(다른 사용처 호환), 무당은 #120e18.
+uniform vec4 col_outline_out : source_color = vec4(0.1020, 0.1020, 0.1020, 1.0);
 uniform int rim_mode = 0;
 uniform int rim_w = 1;
 uniform vec4 col_rim : source_color = vec4(0.9608, 0.8392, 0.4196, 1.0);   // 금 #f5d66b
@@ -99,9 +101,12 @@ void fragment() {
 			}
 		}
 	} else {
+		bool outline = c.a > 0.5 && distance(c.rgb, col_outline.rgb) < 0.04;
+		if (outline) {
+			c.rgb = col_outline_out.rgb;
+		}
 		if (flash_idx > 0 && flash_mode != 2 && c.a > 0.5) {
 			vec3 fc = flash_idx == 1 ? col_hj.rgb : (flash_idx == 2 ? col_jk.rgb : col_jkhi.rgb);
-			bool outline = distance(c.rgb, col_outline.rgb) < 0.04;
 			if ((flash_mode == 0 && !outline) || (flash_mode == 1 && outline)) {
 				c.rgb = fc;
 			}

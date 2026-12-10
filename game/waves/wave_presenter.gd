@@ -8,6 +8,9 @@ extends Node
 ##    작두 충격파 범위, 뒷전 공물상·효과 반경·묶음 안내선, 금줄 굿청, 살 덩어리, 저승사자 — 월드 층(지면 z-2 / 위 z6)
 ## 규칙: 좌표는 정수 픽셀(K.rndv), 회전·비정수 배율 없음, 색은 art_palette 마스터 램프만(백은 해원·길베 안내에만).
 ## 연출 시각은 Game.time_sec()(시뮬 시계: 일시정지·히트스톱에서 멈춤). _draw 안에서 할당하지 않는다.
+## 가운데 글 중재(재설계 M1, 04-art-direction §7 '화면 중앙 글 2개 이상 동시' 금지): 예고 띠·막(거리) 카드·이야기 카드를 한 줄(_cq)로 세워
+##   한 번에 하나만 그린다. 우선순위 보스 경고(5) > 위험 예고(4: 떼몰이·에워싸기) > 막 카드(3) > 일반 예고(2) > 길잡이 힌트·공수 레인·붓(0~1, 다른 모듈).
+##   떠 있는 동안 Juice 가운데 슬롯(owner wave_center)을 그 순위로 쥐어 낮은 글(길잡이 힌트·레인·붓·고리 글)이 비키게 한다.
 
 const F_BODY: String = "res://assets/fonts/galmuri/Galmuri11.ttf"
 const F_BOLD: String = "res://assets/fonts/galmuri/Galmuri11-Bold.ttf"
@@ -62,12 +65,25 @@ var _tele: Dictionary = {}
 var _pres: Dictionary = {}
 var _glyphs: Dictionary = {}
 
-# ── 예고 띠(대기열)
-var _banners: Array[Dictionary] = []      # {title, hint, glyph, accent, t0, dur, fire_at, w}
-# ── 거리 카드
-var _card: Dictionary = {}
-var _card_pending: StringName = &""
+# ── 가운데 글 줄(예고 띠 + 막 카드 + 이야기 카드). [0] 이 t0 ≥ 0 이면 지금 떠 있는 글, 나머지는 우선순위 순 대기.
+#    띠 {kind 0, prio, title, hint, glyph, accent, t0, dur, fire_at, w, q} · 카드 {kind 1, prio, title, sub, line, t0, dur, min_t, q}
+const CQ_BANNER: int = 0
+const CQ_CARD: int = 1
+const PRIO_EVENT: int = 2      # 일반 예고(정예·창귀·풀릴 기색 시범·흰 길 안내·상차림·작두 …)
+const PRIO_ACT: int = 3        # 막(거리) 카드·00:01 이야기 카드
+const PRIO_DANGER: int = 4     # 위험 예고(떼몰이·에워싸기) — 떠 있는 낮은 글을 바로 바꾼다
+const PRIO_BOSS: int = 5       # 보스·큰 귀신·보스 전 정리·결말 — 떠 있는 낮은 글을 바로 바꾼다
+const CQ_MAX: int = 5
+const CENTER_OWNER: StringName = &"wave_center"
+var _cq: Array[Dictionary] = []
+var _cq_hidden: bool = false              # 이번 프레임: 더 높은 가운데 주인(레벨업·시련 큰 글)이 있어 그리지 않음
 var _story_done: bool = false             # 00:01 이야기 카드를 띄웠나(실전만)
+# 스테이지 게이트(waves_stage1.trials_enabled / possession_enabled, 재설계 M1): 꺼진 판에서는 막 카드 둘째 줄이
+# 오지 않을 시련·합일을 약속하지 않게 바꾼다(데이터 문구 정리는 M3). "@subtitle" = 그 막의 subtitle_ko 를 쓴다.
+const TODO_NO_TRIALS: Dictionary = {"geori_gamang_sansin": "@subtitle"}
+const TODO_NO_HAPIL: Dictionary = {"geori_jakdu": "마지막 공세 — 끝까지 버티세요"}
+var _trials_off: bool = false
+var _hapil_off: bool = false
 # ── 월드 예고/표지
 var _warns: Array[Dictionary] = []        # {id, kind, t0, fire_at, geo, ang}
 var _paths: Array[Dictionary] = []        # 발동 후 떼 진로 {origin, geo, t0, dur}
@@ -85,6 +101,9 @@ func _ready() -> void:
 	_tele = Data.get_value("waves_stage1", "telegraph", {})
 	_pres = _tele.get("presenter", {})
 	_glyphs = _tele.get("glyph_ko", {})
+	if not Game.tutorial_mode:
+		_trials_off = not TrialDirector.stage_flag("trials_enabled", true)
+		_hapil_off = _trials_off or not TrialDirector.stage_flag("possession_enabled", true)
 	_f_body = _font(F_BODY)
 	_f_bold = _font(F_BOLD)
 	_f_small = _font(F_SMALL)
@@ -166,7 +185,8 @@ func _accent(id: String) -> Color:
 	return JK
 
 
-func _push_banner(id: String, title: String, hint: String, dur: float, fire_at: float = -1.0, front: bool = false) -> void:
+## 예고 띠를 가운데 글 줄에 넣는다. 순위는 id 로 정한다(_prio_of) — 예전 front 인자(앞에 끼우기)는 순위가 대신한다.
+func _push_banner(id: String, title: String, hint: String, dur: float, fire_at: float = -1.0, _front: bool = false) -> void:
 	if title == "":
 		return
 	# 흰 무기가 없는 판엔 '흰 무기 곁으로'가 맞지 않는다 — 고르면 풀 수 있다고 알린다(telegraph.events[id].hint_nowhite_ko)
@@ -176,14 +196,106 @@ func _push_banner(id: String, title: String, hint: String, dur: float, fire_at: 
 	var tw: float = _f_big.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x if _f_big != null else 120.0
 	var hw: float = _f_body.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x if _f_body != null and hint != "" else 0.0
 	var w: float = clampf(maxf(tw + 28.0, hw) + 40.0, 160.0, _pf("banner_max_w", 560.0))
-	var b: Dictionary = {"title": title, "hint": hint, "glyph": String(_glyphs.get(id, "")), "accent": _accent(id),
-		"t0": -1.0, "dur": dur, "fire_at": fire_at, "w": int(w)}
-	if front:
-		_banners.push_front(b)
-	else:
-		_banners.append(b)
-	while _banners.size() > 4:
-		_banners.pop_back()
+	var b: Dictionary = {"kind": CQ_BANNER, "prio": _prio_of(id), "id": id, "title": title, "hint": hint, "glyph": String(_glyphs.get(id, "")),
+		"accent": _accent(id), "t0": -1.0, "dur": dur, "fire_at": fire_at, "w": int(w)}
+	_cq_push(b)
+
+
+## 가운데 글 순위(id → PRIO_*).
+func _prio_of(id: String) -> int:
+	match id:
+		"boss", "midboss", "boss_form_han", "boss_form_sal", "pre_clear", "boss_resolved_haewon", "boss_resolved_toechi", \
+				"saja_bow", "sal_geodum", "timeout", "sal_lump":
+			return PRIO_BOSS
+		"evt_ttemolli", "evt_ewossagi":
+			return PRIO_DANGER
+	return PRIO_EVENT
+
+
+## 줄 세우기: 떠 있는 글([0], t0 ≥ 0) 뒤에서 순위가 높은 것부터(같은 순위는 들어온 순). 넘치면 맨 뒤(가장 낮은 것)를 버린다.
+func _cq_push(item: Dictionary) -> void:
+	item["q"] = _now()
+	item["t0"] = -1.0
+	var start: int = 1 if (not _cq.is_empty() and float(_cq[0]["t0"]) >= 0.0) else 0
+	var k: int = _cq.size()
+	while k > start and int(_cq[k - 1]["prio"]) < int(item["prio"]):
+		k -= 1
+	_cq.insert(k, item)
+	while _cq.size() > CQ_MAX:
+		_cq.pop_back()
+
+
+## 가운데 슬롯을 순위 prio 로 쥔다. 다른 주인이 같거나 높은 순위로 쥐고 있으면 false(그동안 그리지 않는다).
+func _center_take(prio: int, sec: float) -> bool:
+	if not Juice.has_method(&"claim_center"):
+		return true
+	var cur: StringName = StringName(Juice.call(&"center_current")) if Juice.has_method(&"center_current") else &""
+	if cur != &"" and cur != CENTER_OWNER and int(Juice.get(&"center_prio")) >= prio:
+		return false
+	return bool(Juice.call(&"claim_center", CENTER_OWNER, prio, sec))
+
+
+func _center_release() -> void:
+	if Juice.has_method(&"release_center"):
+		Juice.call(&"release_center", CENTER_OWNER)
+
+
+## 막 카드를 띄우면 안 되는 때(시련 예고~해결·합일 — 시련 안내판과 겹침 방지, 리드 11-24). 시련이 꺼진 판은 늘 false.
+func _trial_blocks_card() -> bool:
+	var rr: Node = Game.run_root
+	var td: TrialDirector = (rr.get("trials") as TrialDirector) if rr != null else null
+	return td != null and ((td.ph >= TrialDirector.Ph.OMEN and td.ph <= TrialDirector.Ph.RESOLVE) or td.ph >= TrialDirector.Ph.HAPIL_OMEN)
+
+
+## 매 프레임 가운데 글 줄: 만료 → 묵은 것 버림 → 높은 순위 끼어들기 → 다음 글 시작 → 슬롯 유지.
+func _cq_step(t: float) -> void:
+	# 1) 떠 있는 글 만료
+	if not _cq.is_empty() and float(_cq[0]["t0"]) >= 0.0 and t - float(_cq[0]["t0"]) > float(_cq[0]["dur"]):
+		_cq.pop_front()
+		_center_release()
+	# 2) 기다리던 글 중 묵은 것: 발동 1초 뒤까지 못 뜬 예고 · card_wait_max_sec 넘게 기다린 카드 · 시련 중 카드
+	var wait_max: float = _pf("card_wait_max_sec", 6.0)
+	for k in range(_cq.size() - 1, -1, -1):
+		var it: Dictionary = _cq[k]
+		if float(it["t0"]) >= 0.0:
+			continue
+		if int(it["kind"]) == CQ_BANNER:
+			var fa: float = float(it["fire_at"])
+			if (fa > 0.0 and t > fa + 1.0) or (fa <= 0.0 and t - float(it["q"]) > wait_max + 2.0):
+				_cq.remove_at(k)
+		elif t - float(it["q"]) > wait_max or _trial_blocks_card():
+			_cq.remove_at(k)
+	# 3) 끼어들기: 위험·보스(PRIO_DANGER 이상)가 떠 있는 낮은 글을 바로 바꾼다. 밀린 띠는 남은 시간으로 다시 줄을 선다(1초 미만·카드는 버림).
+	if _cq.size() >= 2 and float(_cq[0]["t0"]) >= 0.0 and int(_cq[1]["prio"]) >= PRIO_DANGER and int(_cq[1]["prio"]) > int(_cq[0]["prio"]):
+		var cur: Dictionary = _cq.pop_front()
+		var left: float = float(cur["dur"]) - (t - float(cur["t0"]))
+		_center_release()
+		if int(cur["kind"]) == CQ_BANNER and left > 1.0:
+			cur["dur"] = left
+			_cq_push(cur)
+	# 4) 다음 글 시작(카드는 min_t 이후). 예고 띠가 기다린 만큼 유지 시간을 줄인다(발동 시각에 맞춰 닫히게, 최소 1.6초).
+	if not _cq.is_empty() and float(_cq[0]["t0"]) < 0.0:
+		var nx: Dictionary = _cq[0]
+		var can_start: bool = true
+		if int(nx["kind"]) == CQ_CARD:
+			can_start = t >= float(nx.get("min_t", Data.num("waves_stage1", "runtime.geori_card_min_time_sec", 3.0)))
+		if can_start and _center_take(int(nx["prio"]), float(nx["dur"])):
+			nx["t0"] = t
+			var waited: float = t - float(nx["q"])
+			if int(nx["kind"]) == CQ_BANNER and float(nx.get("fire_at", -1.0)) > 0.0 and waited > 0.05:
+				nx["dur"] = maxf(1.6, float(nx["dur"]) - waited)
+	# 5) 떠 있는 동안 슬롯 유지(더 높은 주인이 있으면 숨김 — 시간은 흐른다)
+	_cq_hidden = false
+	if not _cq.is_empty() and float(_cq[0]["t0"]) >= 0.0:
+		var rem: float = float(_cq[0]["dur"]) - (t - float(_cq[0]["t0"]))
+		_cq_hidden = not _center_take(int(_cq[0]["prio"]), maxf(0.05, rem))
+
+
+## 지금 떠 있는(그려지는) 가운데 글의 종류. 없거나 숨김이면 -1.
+func _cq_showing() -> int:
+	if _cq.is_empty() or _cq_hidden or float(_cq[0]["t0"]) < 0.0:
+		return -1
+	return int(_cq[0]["kind"])
 
 
 func _on_warn(id: StringName, in_sec: float, p: Dictionary) -> void:
@@ -273,16 +385,9 @@ func _on_settlement(r: StringName, p: Dictionary) -> void:
 
 
 func _on_geori(geori_id: StringName, _bpm: float, _j: StringName) -> void:
-	# 시련 안내판(강림·고르기·시련 중)이 화면 위쪽을 쓰는 동안에는 큰 거리 카드를 띄우지 않는다(겹침 방지, core 통합).
-	# 거리 이름은 HUD 시계 아래 줄·음악 전환으로 전달된다.
-	var rr: Node = Game.run_root
-	var td: TrialDirector = (rr.get("trials") as TrialDirector) if rr != null else null
-	if td != null and td.ph >= TrialDirector.Ph.OMEN and td.ph <= TrialDirector.Ph.RESOLVE:
-		_card = {}
-		return
-	# 합일(HAPIL_OMEN 이후)에는 거리 카드를 띄우지 않는다 — 시계 아래 거리 줄이 대신 말한다(design/18 §2.3).
-	if td != null and td.ph >= TrialDirector.Ph.HAPIL_OMEN:
-		_card = {}
+	# 시련 안내판(강림·고르기·시련 중)이 화면 위쪽을 쓰는 동안·합일(HAPIL_OMEN 이후)에는 큰 거리 카드를 띄우지 않는다(겹침 방지, core 통합).
+	# 거리 이름은 음악 전환으로 전달된다. 시련이 꺼진 판(스테이지 게이트)은 해당 없음.
+	if _trial_blocks_card():
 		return
 	var gl: Variant = Data.get_value("waves_stage1", "geori", [])
 	if not (gl is Array):
@@ -297,10 +402,20 @@ func _on_geori(geori_id: StringName, _bpm: float, _j: StringName) -> void:
 				return          # 처음 두 판은 1·2번째 전환(03:00·06:00)만 — 새 이름을 줄인다
 			var title: String = String(gd.get("title_easy_ko", gd.get("name_ko", "")))
 			var todo: String = String(gd.get("todo_ko", gd.get("subtitle_ko", "")))
+			var gid: String = String(geori_id)
+			var alt: String = ""
+			if _trials_off and TODO_NO_TRIALS.has(gid):
+				alt = String(TODO_NO_TRIALS[gid])
+			elif _hapil_off and TODO_NO_HAPIL.has(gid):
+				alt = String(TODO_NO_HAPIL[gid])
+			if alt == "@subtitle":
+				todo = String(gd.get("subtitle_ko", ""))
+			elif alt != "":
+				todo = alt
 			var small: String = String(gd.get("name_ko", ""))
 			if small == title:
 				small = ""
-			_card = {"title": title, "sub": todo, "line": small, "t0": -1.0, "dur": _pf("card_sec", 3.2)}
+			_cq_push({"kind": CQ_CARD, "prio": PRIO_ACT, "title": title, "sub": todo, "line": small, "t0": -1.0, "dur": _pf("card_sec", 3.2)})
 			return
 
 
@@ -323,40 +438,9 @@ func _process(_delta: float) -> void:
 	if not _story_done and t >= 1.0:
 		_story_done = true
 		if not Game.tutorial_mode and t < 6.0:
-			_card = _story_card()
-	# 만료 정리
-	if not _banners.is_empty():
-		var b: Dictionary = _banners[0]
-		if float(b["t0"]) < 0.0:
-			b["t0"] = t
-		elif t - float(b["t0"]) > float(b["dur"]):
-			_banners.pop_front()
-			if not _banners.is_empty():
-				_banners[0]["t0"] = t
-	if not _card.is_empty():
-		if float(_card["t0"]) < 0.0 and t >= float(_card.get("min_t", Data.num("waves_stage1", "runtime.geori_card_min_time_sec", 3.0))):
-			# 예고 띠(y 84~118)와 거리 카드(y ~104~161)가 겹치지 않게: 띠가 떠 있으면 카드는 띠가 걷힌 뒤(최대 card_wait_max_sec)
-			if not _card.has("q"):
-				_card["q"] = t
-			if _banners.is_empty() or t - float(_card["q"]) > _pf("card_wait_max_sec", 6.0):
-				# 대기 중에 시련 예고~해결이 시작됐으면 카드를 버린다(시련 안내판과 겹침 방지, 리드 11-24).
-				var rr2: Node = Game.run_root
-				var td2: TrialDirector = (rr2.get("trials") as TrialDirector) if rr2 != null else null
-				if td2 != null and ((td2.ph >= TrialDirector.Ph.OMEN and td2.ph <= TrialDirector.Ph.RESOLVE) or td2.ph >= TrialDirector.Ph.HAPIL_OMEN):
-					_card = {}
-				elif t >= float(_card.get("retry_at", -1.0)):
-					# 가운데 슬롯(prio 2). 차지 못하면 0.5초마다 다시, 처음 시도 뒤 2초가 지나면 버린다.
-					if _claim_card(float(_card["dur"])):
-						_card["t0"] = t
-					else:
-						if not _card.has("c0"):
-							_card["c0"] = t
-						if t - float(_card["c0"]) > 2.0:
-							_card = {}
-						else:
-							_card["retry_at"] = t + 0.5
-		elif float(_card["t0"]) >= 0.0 and t - float(_card["t0"]) > float(_card["dur"]):
-			_card = {}
+			_cq_push(_story_card())
+	# 가운데 글 줄(예고 띠·막 카드·이야기 카드 — 한 번에 하나)
+	_cq_step(t)
 	for k in range(_warns.size() - 1, -1, -1):
 		if t > float(_warns[k]["fire_at"]) + 1.0:
 			_warns.remove_at(k)
@@ -388,7 +472,7 @@ func _story_card() -> Dictionary:
 	var rq: String = ""
 	if Save.has_method(&"current_request_line"):
 		rq = String(Save.call(&"current_request_line"))
-	return {"title": UiCopy.STORY_TITLE, "sub": UiCopy.STORY_LINE, "line": rq, "t0": -1.0, "dur": 2.4, "min_t": 1.0}
+	return {"kind": CQ_CARD, "prio": PRIO_ACT, "title": UiCopy.STORY_TITLE, "sub": UiCopy.STORY_LINE, "line": rq, "t0": -1.0, "dur": 2.4, "min_t": 1.0}
 
 
 func _owns_white() -> bool:
@@ -402,29 +486,14 @@ func _owns_white() -> bool:
 	return false
 
 
-## 거리 카드가 지금 그려지는가(HUD 공수 레인이 같은 위 구역에 겹쳐 그리지 않게).
+## 거리(막)·이야기 카드가 지금 그려지는가(HUD 공수 레인이 같은 위 구역에 겹쳐 그리지 않게).
 func card_on() -> bool:
-	return not _card.is_empty() and float(_card["t0"]) >= 0.0 and _card_owns_center() and (_banners.is_empty() or float(_banners[0]["t0"]) < 0.0)
+	return _cq_showing() == CQ_CARD
 
 
 ## 위 띠(예고 띠)가 지금 떠 있는가 — HUD 공수 레인이 겹쳐 올리지 않게(읽기 전용).
 func banner_on() -> bool:
-	return not _banners.is_empty() and float(_banners[0]["t0"]) >= 0.0
-
-
-## 거리 카드 가운데 슬롯(design/18 §2.2, prio 2).
-func _claim_card(dur: float) -> bool:
-	if not Juice.has_method(&"claim_center"):
-		return true
-	return bool(Juice.call(&"claim_center", &"geori_card", 2, dur))
-
-
-## 다른 주인이 가운데를 가져갔으면 카드를 그리지 않는다(시간은 그대로 흐른다).
-func _card_owns_center() -> bool:
-	var o: Variant = Juice.get(&"center_owner")
-	if o == null or not Juice.has_method(&"center_busy"):
-		return true
-	return StringName(o) == &"geori_card" or not bool(Juice.call(&"center_busy", 0))
+	return _cq_showing() == CQ_BANNER
 
 
 # ─── 그리기 도우미(정수 픽셀) ──────────────────────────────────────────
@@ -829,10 +898,12 @@ func _draw_ui() -> void:
 		mc.a = a
 		_ui.draw_rect(Rect2(Vector2.ZERO, vs), mc)
 	_draw_edges(t, vs)
-	if not _card.is_empty() and float(_card["t0"]) >= 0.0 and (_banners.is_empty() or float(_banners[0]["t0"]) < 0.0) and _card_owns_center():
-		_draw_card(t, vs)  # 카드 도중 예고가 오면 예고가 우선(겹쳐 그리지 않는다)
-	if not _banners.is_empty() and float(_banners[0]["t0"]) >= 0.0:
-		_draw_banner(_banners[0], t, vs)
+	# 가운데 글은 줄의 맨 앞 하나만(띠 또는 카드)
+	var sk: int = _cq_showing()
+	if sk == CQ_CARD:
+		_draw_card(_cq[0], t, vs)
+	elif sk == CQ_BANNER:
+		_draw_banner(_cq[0], t, vs)
 
 
 func _draw_banner(b: Dictionary, t: float, vs: Vector2) -> void:
@@ -899,19 +970,19 @@ func _draw_banner(b: Dictionary, t: float, vs: Vector2) -> void:
 			_ui.draw_rect(Rect2(x + 2, y + h + 1, bw, 2), acc)
 
 
-func _draw_card(t: float, vs: Vector2) -> void:
-	var e: float = t - float(_card["t0"])
-	var d: float = float(_card["dur"])
+func _draw_card(card: Dictionary, t: float, vs: Vector2) -> void:
+	var e: float = t - float(card["t0"])
+	var d: float = float(card["dur"])
 	var a: float = clampf(minf(e / 0.4, (d - e) / 0.5), 0.0, 1.0)
 	if a <= 0.0 or _f_brush == null:
 		return
 	# 제목 기준선 y. 먹 띠는 y−34 ~ y+30 → 띠 아래 끝 y122(card_y 92, ≤ y122), 무당 머리 위를 덮지 않는다(design/18 §2.3).
 	var y: int = int(_pf("card_y", 92.0))
 	var cx: int = int(vs.x * 0.5)
-	var title: String = _card["title"]
+	var title: String = card["title"]
 	var tw: int = int(_f_brush.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x)
-	var sub: String = _card["sub"]
-	var line: String = _card["line"]
+	var sub: String = card["sub"]
+	var line: String = card["line"]
 	var sw: int = int(_f_bold.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x) if _f_bold != null else 0
 	var lw: int = int(_f_small.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x) if (line != "" and _f_small != null) else 0
 	# 먹 띠(α0.55) + 위아래 단청 1px(적·청·황 6px 마디)

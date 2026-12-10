@@ -9,6 +9,9 @@ extends Node
 ##   --vis-dur=4 --vis-step=0.5 --vis-lead=2   창 길이·간격·앞당김(초)
 ##   --vis-out=<절대 경로>       출력 폴더(<out>/<mmss>/shot_NN.png)
 ##   --vis-scale=3              저장 배율(640×360 내부 화면을 최근접 ×3 = 1920×1080 창과 같은 픽셀)
+##   --vis-zone=1               (재설계 M1 반복 2 검사용) 창이 열릴 때 무당 자리에 위험 장판(흉살, 해칭)·원 예고(피해 0)를,
+##                              옆에 이로운 땅(맑은 물)을 놓는다 — '자홍 장판 안의 무당'·'이로운 땅 색'을 늘 같은 조건으로 찍는다.
+##                              이 인자를 줄 때만 시뮬이 바뀐다(검사 전용).
 ## 화면 글 분류(design/18 §5 표 아래, 11-25 갱신 — 위치 기준):
 ##   글 주인이 그린 프레임의 사각형(vis_rects, 640×360)을 읽는다. 'pos:' 키(붓 슬램·힌트 줄)는 위치로 가른다:
 ##   가운데 상자(x 0.25~0.75W, y 0.2~0.75H) 안에 사각형 중심 → center, 그 밖에서 x 가 좌우 25% → edge, 위 → top, 아래 → bottom.
@@ -41,6 +44,8 @@ var _next_shot: float = 0.0
 var _shot_n: int = 0
 var _busy: bool = false
 var _nodes: Dictionary = {}
+var _zone_test: bool = false
+const HZ = preload("res://enemies/enemy_hazards.gd")
 
 
 func _ready() -> void:
@@ -55,7 +60,12 @@ func _ready() -> void:
 	if _out == "":
 		_out = ProjectSettings.globalize_path("res://captures/vis")
 	_fast = maxi(1, int(DebugTools.arg("speed", "1")))
+	_zone_test = DebugTools.arg("vis-zone", "0") != "0"
 	DirAccess.make_dir_recursive_absolute(_out)
+	# 캡처 창이 다른 창에 가려지거나 최소화되면 그리기가 멈춘다 → 캡처 중에는 항상 위 + 포커스 안 뺏기.
+	if DebugTools.arg("vis-ontop", "1") != "0" and DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_ALWAYS_ON_TOP, true)
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
 	print("[vis] probe on at=%s dur=%.2f step=%.2f lead=%.2f scale=%d fast=%d out=%s" % [str(_at), _dur, _step, _lead, _scale, _fast, _out])
 
 
@@ -86,6 +96,8 @@ func _process(_delta: float) -> void:
 			_next_shot = maxf(target, t)
 			_shot_n = 0
 			_nodes.clear()
+			if _zone_test:
+				_place_test_zones()
 		return
 	if t >= target + _dur + 0.001:
 		_in_win = false
@@ -98,8 +110,40 @@ func _process(_delta: float) -> void:
 		_capture(target, t)
 
 
+## --vis-zone: 무당 발밑 위험 장판(흉살 r 3u, 해칭) + 원 예고(r 2u, 피해 0, 창 끝까지 차오름) + 왼쪽 아래 맑은 물(r 1.6u).
+func _place_test_zones() -> void:
+	var em: Node = Game.enemies
+	var hz: Node = em.get("hazards") as Node if em != null else null
+	var pl: Node2D = Game.player
+	if hz == null or pl == null:
+		return
+	var p: Vector2 = pl.global_position
+	var life: float = _lead + _dur + 0.5
+	hz.call("add_zone", HZ.ZKind.HYUNGSAL, p, 3.0 * K.UNIT_PX, life, 1.0, -1, 0.0)
+	hz.call("add_tg", HZ.Shape.CIRCLE, p + Vector2(24, 8), Vector2.RIGHT, 2.0 * K.UNIT_PX, 0.0, life, 0.0, -1, HZ.Act.NONE)
+	hz.call("add_zone", HZ.ZKind.MUL_CLEAR, p + Vector2(-120, 48), 1.6 * K.UNIT_PX, life, 0.0, -1, 0.0)
+	print("[vis] test zones at %s t=%s" % [str(p.round()), K.fmt_time(Game.time_sec())])
+
+
+var _post_drawn: bool = false
+
+
+func _on_post_draw() -> void:
+	_post_drawn = true
+
+
 func _capture(target: float, t_req: float) -> void:
-	await RenderingServer.frame_post_draw
+	# 창이 가려지거나 최소화되면 frame_post_draw 가 오지 않아 캡처가 영원히 멈춘다(12-10 before_redesign).
+	# 그려진 프레임을 최대 30 프레임까지 기다리고, 그래도 없으면 마지막 화면으로 찍고 넘어간다.
+	_post_drawn = false
+	if not RenderingServer.frame_post_draw.is_connected(_on_post_draw):
+		RenderingServer.frame_post_draw.connect(_on_post_draw)
+	var waited: int = 0
+	while not _post_drawn and waited < 30:
+		await get_tree().process_frame
+		waited += 1
+	if not _post_drawn:
+		print("[vis] warn: no frame drawn in 30 frames (window hidden?) at t=%s" % K.fmt_time(Game.time_sec()))
 	var tag: String = "%02d%02d" % [int(target) / 60, int(target) % 60]
 	var dir: String = _out.path_join(tag)
 	DirAccess.make_dir_recursive_absolute(dir)
@@ -319,7 +363,8 @@ func _stats() -> Dictionary:
 	var hud: Node = _find("res://ui/hud.gd")
 	if hud != null:
 		var sv: Variant = _g(hud, "_streak_vis", PackedFloat32Array())
-		if sv is PackedFloat32Array and ((sv as PackedFloat32Array).size() > 1) and ((sv as PackedFloat32Array)[0] > 0.0 or (sv as PackedFloat32Array)[1] > 0.0):
+		# 정리 모드 칩(hud.vis_rects 'edge:streak')이 이미 세어졌으면 두 번 세지 않는다(재설계 M1-D 요청)
+		if sv is PackedFloat32Array and ((sv as PackedFloat32Array).size() > 1) and ((sv as PackedFloat32Array)[0] > 0.0 or (sv as PackedFloat32Array)[1] > 0.0) and not texts.has("edge:streak"):
 			texts.append("side:streak")
 	var gd: Node = _find("res://ui/guide.gd")
 	if gd != null:

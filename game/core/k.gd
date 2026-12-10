@@ -22,6 +22,20 @@ const COL_HANJI_DK: Color = Color(178.0 / 255.0, 157.0 / 255.0, 118.0 / 255.0) #
 const COL_HWANG: Color = Color(232.0 / 255.0, 185.0 / 255.0, 49.0 / 255.0)   # #e8b931 황: 엽전·상자·공덕
 const COL_CHEONGNOK: Color = Color(85.0 / 255.0, 184.0 / 255.0, 170.0 / 255.0) # #55b8aa 원혼 구슬 소
 
+# --- 위협 전용 자홍(docs/redesign/04 §2, 2026-12-10 재설계 M1-B) ---
+# 화면에서 이 계열 픽셀이 보이면 100% "피해야 하는 것"이다: 적 탄 · 적 공격 예고 · 위험 장판 · (M4) 용 갈기·눈·불.
+# 위협 이외에는 절대 쓰지 않는다(픽업·내 공격·UI 장식 금지, HUD 는 보스·위험 경고에만). 예전 적 탄 청 COL_CHEONG 은 위협에 더 쓰지 않는다.
+const THREAT_CORE: Color = Color(1.0, 242.0 / 255.0, 252.0 / 255.0)          # #fff2fc 탄 중심 · 예고 마지막 섬광
+const THREAT_HI: Color = Color(1.0, 156.0 / 255.0, 236.0 / 255.0)            # #ff9cec 탄 링 안쪽 · 예고 채움 끝
+const THREAT: Color = Color(1.0, 54.0 / 255.0, 210.0 / 255.0)                # #ff36d2 예고 테두리 · 탄 링 · 위험 장판 테
+const THREAT_MID: Color = Color(178.0 / 255.0, 18.0 / 255.0, 154.0 / 255.0)  # #b2129a 예고 채움 · 장판 바닥
+const THREAT_DARK: Color = Color(60.0 / 255.0, 6.0 / 255.0, 52.0 / 255.0)    # #3c0634 탄·예고 외곽선(밝은 바닥에서도 읽히게)
+## 위협 층 CanvasLayer(follow_viewport = 월드 좌표). 후처리 PostLayer(5)·신명 테두리(haewon, 6) 위, HUD(10) 아래.
+## → 내 공격 VFX(월드 z ≤ 8)가 위협을 덮지 못하고, 시간대 색보정·어둠·비네트가 위협을 어둡게 하지 못한다.
+const THREAT_LAYER: int = 7          # 예고 채움·테두리 · 위험 장판 · 파동 (무당 몸 자리는 비운다 — ThreatLayer 몸 구멍)
+const PLAYER_ECHO_LAYER: int = 8     # M1 반복 2: 무당 금 테 + 먹 외곽(player.gd Rim) — 장판·예고 위, 적 탄 아래(위계 무당 > 위협)
+const THREAT_SHOT_LAYER: int = 9     # 적 탄(예고·무당 테 위 — 탄은 무엇에도 가리지 않는다)
+
 # --- 피해 색 (data: HitRecord.color, tech 3.6.1) ---
 enum DmgColor { NONE = 0, RED = 1, WHITE = 2, UNION = 3, AURA_YEONGGA = 4, RING = 5 }
 

@@ -535,6 +535,8 @@ func numbers_hidden() -> bool:
 func label(pos: Vector2, text: String, kind: StringName = &"haewon") -> void:
 	if damage_number_mode == 2:   # 2 끔만. 3 '전부'는 군중 규칙만 무시(>= 2 로 쓰면 '전부'가 꺼진다)
 		return
+	if center_busy(2):            # 화면 가운데 글 1개 규칙(재설계 04 §7): 배너·막 카드·레벨업이 가운데를 쥐면 월드 글자 표식은 양보
+		return
 	if damage_numbers != null and damage_numbers.has_method("spawn_label"):
 		damage_numbers.call("spawn_label", pos, text, kind)
 

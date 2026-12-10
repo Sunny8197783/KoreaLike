@@ -1,24 +1,37 @@
 extends ColorRect
-## 화면 후처리(오컬트 분위기): occult_post.gdshader 구동. 소유: vfx. (run.tscn PostLayer/ScreenFx)
-##  1 저채도: 평상시 DESAT_BASE 0.08 고정(파일럿 승인값 — 주인공 홍철릭 식별), 살기 문턱(0.5) 뒤에만 DESAT_MAX 까지.
-##  2 촛불 조명: 앰비언트(Events.ambient_changed ← waves_stage1.lighting, 플레이 하한 0.18) + 광원 ≤ 24
-##     (무당 개인 광원 4.5u·0.85 + Juice 수명/지속 광원 + 프레임 광원[굿판 소품·영가]). 난색 광원은 10Hz 계단 깜빡임.
-##  3 거리 색조: geori 마다 다른 밤 색(3초에 걸쳐 옮겨 간다).
-##  4 먹 비네트: 살기·저체력으로 짙어짐 + 시련 신령색(trial_start~trial_end) + 빙의·합일 + 보스 붉은 달(boss_spawned~결과).
+## 화면 후처리(오컬트 분위기): occult_post.gdshader 구동. 소유: vfx(재설계 M1 패키지 A). (run.tscn PostLayer = CanvasLayer 5 / ScreenFx)
+## ── 층 계약(docs/redesign/04 §3) ──
+##   이 후처리는 CanvasLayer 5 의 ColorRect 가 hint_screen_texture 로 '그 아래(층 < 5, World 포함)'를 다시 칠한다.
+##   위협 층(패키지 B: 예고·장판 CanvasLayer 7 = K.THREAT_LAYER, 적 탄 9 = K.THREAT_SHOT_LAYER, follow_viewport)·무당 금 테(8 = K.PLAYER_ECHO_LAYER)와
+##   HUD(10+)는 이 보정·어둠·비네트를 받지 않는다(6 = 해원 신명 테두리).
+##   이 층을 5 위로 올리지 않는다.
+##  1 시간대 색보정(주 보정): TimeOfDay(키 {t, tint, sat, bright, ember (+ground, sky, scorch)}, 코드 기본값 = 03 타임라인,
+##     data/waves_stage1.json → tod_keys 가 있으면 그것). 보스가 살아 있으면 '보스 밤' 쪽으로 섞는다.
+##  2 빛: 무당 빛(반경 PLAYER_LIGHT_R_U = 6u, 평평한 원판 — 밤에도 둘레는 늘 밝다) + Juice 광원 ≤ 24
+##     (수명/지속 광원 + 프레임 광원[굿판 소품·영가]). 광원 안은 시간대 어둠을 되돌린다. 난색 광원은 10Hz 계단 깜빡임.
+##     앰비언트(Events.ambient_changed ← waves_stage1.lighting)는 이제 '연출 암전'(시작 3초·보스 정적)에만 쓴다:
+##     AMBIENT_FLOOR 이상이면 추가 어둠 없음.
+##  3 거리 색조: geori 마다 다른 밤 색 — 시간대가 주인이라 GEORI_TINT_WEIGHT 만큼만(3초에 걸쳐 옮겨 간다).
+##  4 잉걸 테: 불타는 밤(TOD.ember)에 화면 가장자리 붉은 주황 너울.
+##  5 먹 비네트: 기본 VIGNETTE_BASE 0.25(약하게), 살기·저체력·피격으로 짙어짐 + 시련 신령색 + 빙의·합일 + 보스 붉은 달.
 ##     달 원반·헤일로는 후처리가 아니라 월드 층(vfx/red_moon.gd, z −8)에 그린다 — 적·적탄을 가리지 않게. 여기서는 비네트 적빛만.
-##  5 신명 오름: 황빛 데움(가장자리 색동 테는 haewon_system 의 vfx_sinmyeong_oreum_border — 셰이더 saekdong 은 예비, 0).
-##  6 한지 그레인(6fps).
-## 시계: 실시간(일시정지 메뉴 위에서도 그레인·깜빡임이 돈다). 시뮬 상태를 바꾸지 않는다.
+##  6 신명 오름: 황빛 데움(가장자리 색동 테는 haewon_system 의 vfx_sinmyeong_oreum_border — 셰이더 saekdong 은 예비, 0).
+##  7 한지 그레인: 끔(04 §3 — 더러워 보이는 주원인). 셰이더 경로는 grain > 0 일 때만 돈다.
+## 시계: 실시간(일시정지 메뉴 위에서도 깜빡임이 돈다). 시뮬 상태를 바꾸지 않는다(시각은 Game.time_sec() 를 읽기만).
 
-const DESAT_BASE: float = 0.08
-const DESAT_MAX: float = 0.30
+const TOD = preload("res://vfx/time_of_day.gd")   # 시간대 색보정(static 공유)
+const DESAT_BASE: float = 0.0              # 시간대 sat 이 평상시 채도를 정한다
+const DESAT_MAX: float = 0.20
 const SALGI_KNEE: float = 0.5
+const VIGNETTE_BASE: float = 0.25
 const MAX_LIGHTS: int = 24
-const AMBIENT_FLOOR: float = 0.18          # 플레이 중 하한(design/08 §4.2). 시작 3초·정적만 예외
-const PLAYER_LIGHT_R_U: float = 4.5
-const PLAYER_LIGHT_I: float = 0.85
+const AMBIENT_FLOOR: float = 0.18          # 이 값 이상 = 추가 어둠 없음(시간대가 밤을 맡는다). 시작 3초·정적만 아래로
+const PLAYER_LIGHT_R_U: float = 6.0        # 04 §3: 밤에도 무당 둘레 반경 6u 는 늘 밝다
+const PLAYER_LIGHT_I: float = 1.0
+const BOSS_NIGHT_RATE: float = 0.25        # 보스 밤으로 섞이는 속도(초당)
+const GEORI_TINT_WEIGHT: float = 0.25      # 거리 색조는 시간대 보정에 밀려 약하게만(예전 값의 25%)
 
-## 거리별 밤 색(곱). 모두 1 근처 — 팔레트를 깨지 않는 은은한 색조.
+## 거리별 밤 색(곱). 모두 1 근처 — GEORI_TINT_WEIGHT 로 더 줄여서 쓴다(예전 경로 유지).
 const GEORI_TINT: Dictionary = {
 	&"geori_jutang_bujeong": Color(0.95, 0.97, 1.04),            # 부정거리: 차가운 먹청
 	&"geori_gamang_sansin": Color(0.94, 1.01, 0.98),             # 산신거리: 솔숲 청록
@@ -57,6 +70,7 @@ var _vig_hit: float = 0.0
 var _deity_defs: GDScript = null
 var stat_light_max: int = 0
 var _geori_seen: StringName = &""
+var _boss_k: float = 0.0
 
 
 func _ready() -> void:
@@ -79,6 +93,7 @@ func _ready() -> void:
 	Events.boss_resolved.connect(func(_h: int, _k: StringName, _n: float) -> void: _boss_alive = false)
 	Events.beat.connect(func(_i: int, down: bool) -> void: _beat_pulse = maxf(_beat_pulse, 1.0 if down else 0.5))
 	Events.player_damaged.connect(func(_a: float, _s: StringName, _hp: float, _m: float) -> void: _vig_hit = 1.0)
+	_mat.set_shader_parameter("grain", 0.0)
 	_on_run_started(&"")
 
 
@@ -87,7 +102,7 @@ func _on_run_started(_c: StringName) -> void:
 	_ambient_target = 0.30
 	_ambient_rate = 0.1
 	_ambient_from_waves = false
-	_tint = GEORI_TINT.get(&"geori_jutang_bujeong", Color.WHITE)
+	_tint = _geori_tint(&"geori_jutang_bujeong")
 	_tint_target = _tint
 	_aura = 0.0
 	_aura_target = 0.0
@@ -97,6 +112,8 @@ func _on_run_started(_c: StringName) -> void:
 	_moon = 0.0
 	_moon_target = 0.0
 	_boss_alive = false
+	_boss_k = 0.0
+	TOD.boss_k = 0.0
 	_geori_seen = &""
 	stat_light_max = 0
 
@@ -110,8 +127,14 @@ func _on_ambient(a: float, fade: float) -> void:
 	_ambient_rate = absf(_ambient_target - _ambient) / maxf(fade, 0.25)
 
 
+## 거리 색조(약하게): 1 에서 GEORI_TINT_WEIGHT 만큼만 옮긴다.
+func _geori_tint(id: StringName) -> Color:
+	var c: Color = GEORI_TINT.get(id, Color.WHITE)
+	return Color.WHITE.lerp(c, GEORI_TINT_WEIGHT)
+
+
 func _set_geori(id: StringName) -> void:
-	_tint_target = GEORI_TINT.get(id, Color.WHITE)
+	_tint_target = _geori_tint(id)
 	_moon_target = 0.35 if id == &"geori_myeongbu" else 0.0
 
 
@@ -180,8 +203,18 @@ func _process(delta: float) -> void:
 	var low_hp: float = 0.0
 	if in_run and Game.hp_max > 0.0:
 		low_hp = clampf(1.0 - (Game.hp / Game.hp_max) / 0.3, 0.0, 1.0)     # 체력 30% 아래에서 먹빛이 조여 온다
-	var vig: float = 0.5 + 0.3 * s + 0.15 * low_hp + 0.08 * _vig_hit
+	var vig: float = VIGNETTE_BASE + 0.10 * s + 0.15 * low_hp + 0.08 * _vig_hit
 	_mat.set_shader_parameter("vignette", minf(vig, 0.95))
+	# 1 시간대 색보정(보스가 살아 있으면 보스 밤 쪽으로)
+	_boss_k = _approach(_boss_k, 1.0 if _boss_alive else 0.0, BOSS_NIGHT_RATE, delta)
+	TOD.boss_k = _boss_k
+	TOD.sample(Game.time_sec() if in_run else 0.0)
+	var neutral: bool = not in_run
+	_mat.set_shader_parameter("tod_tint", Color.WHITE if neutral else TOD.tint)
+	_mat.set_shader_parameter("tod_sat", 1.0 if neutral else TOD.sat)
+	_mat.set_shader_parameter("tod_bright", 1.0 if neutral else TOD.bright)
+	_mat.set_shader_parameter("tod_sky", Color.WHITE if neutral else TOD.sky)
+	_mat.set_shader_parameter("tod_ember", 0.0 if neutral else TOD.ember)
 	_mat.set_shader_parameter("desaturate", ds)
 	# 신명 오름: 가장자리 색동 테는 haewon 의 vfx_sinmyeong_oreum_border 가 그린다 → 셰이더 색동 줄무늬는 끄고 황빛 데움만
 	var warm: Color = _tint * Color(1.0 + 0.06 * _saek, 1.0, 1.0 - 0.10 * _saek)
@@ -196,7 +229,8 @@ func _process(delta: float) -> void:
 		vp.moon.beat_pulse = floorf(_beat_pulse * 4.0) / 4.0
 	_mat.set_shader_parameter("beat_pulse", floorf(_beat_pulse * 4.0) / 4.0)   # 계단(부드러운 맥동 금지)
 	_mat.set_shader_parameter("fx_time", _t)
-	_mat.set_shader_parameter("ambient", _ambient if in_run else 1.0)
+	# 앰비언트는 '연출 암전'만: 하한 이상이면 1(추가 어둠 없음)
+	_mat.set_shader_parameter("ambient", clampf(_ambient / AMBIENT_FLOOR, 0.0, 1.0) if in_run else 1.0)
 	_push_lights(in_run)
 
 
@@ -231,17 +265,21 @@ func _offer(n: int, sp: Vector2, r: float, i: float, tone: int, center: Vector2,
 
 func _push_lights(in_run: bool) -> void:
 	var n: int = 0
+	if not in_run:
+		_mat.set_shader_parameter("player_light", Vector4(0, 0, 0, 0))
 	if in_run:
 		var xf: Transform2D = get_viewport().get_canvas_transform()
 		var vs: Vector2 = get_viewport().get_visible_rect().size
 		var center: Vector2 = vs * 0.5
 		var pl: Node2D = Game.player
 		if pl != null:
-			# 무당 개인 광원(design/08 §4.1): 몸 가운데(발 −23px), 촛불 난색 — 맨 앞 슬롯 고정
+			# 무당 빛(04 §3): 몸 가운데(발 −23px), 반경 6u 평평한 원판 — 전용 유니폼(광원 슬롯 24개와 따로)
 			var f0: float = _flick(0)
-			n = _offer(n, xf * (pl.global_position + Vector2(0, -23)), PLAYER_LIGHT_R_U * K.UNIT_PX + f0 * 2.0,
-				PLAYER_LIGHT_I + f0 * 0.03, 0, center, vs)
-			_cand_d[0] = -1.0                       # 교체 대상에서 제외
+			var sp: Vector2 = xf * (pl.global_position + Vector2(0, -23))
+			_mat.set_shader_parameter("player_light", Vector4(floorf(sp.x + 0.5), floorf(sp.y + 0.5),
+				PLAYER_LIGHT_R_U * K.UNIT_PX + f0 * 2.0, PLAYER_LIGHT_I))
+		else:
+			_mat.set_shader_parameter("player_light", Vector4(0, 0, 0, 0))
 		for li in Juice.LIGHT_CAP:
 			if Juice.lt_on[li] == 0:
 				continue

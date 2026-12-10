@@ -14,6 +14,14 @@ extends Node2D
 ##     앞줄 잡귀·내 VFX 위에 늘 보인다. FootMark(z7) = 발밑 3px 금 마름모(+강하게: 22×9 금 타원 테).
 ##     무적 점멸 숨김 틱은 몸을 지우지 않고 Rim 이 실루엣(rim_mode 2: 먹 몸 + 금 테)으로 바뀐다. 피격 2틱은 테 jk-hi.
 ##     Juice.player_mark(0 끔 / 1 켬 / 2 강하게, 없으면 1)를 Juice.get 으로 읽는다. 끔이어도 점멸 실루엣은 남긴다.
+##
+## 2026-12-10 스테이지 1 재설계 M1-C(docs/redesign/04-art-direction.md §2·§3·§4) — 무당 = 화면 대비 1위:
+##   · Player 노드 z4: 모든 몹(뒤 MM z0·정예 z1)·픽업(z3) 위. 금 테 Rim 은 내 공격(z5..6) 위.
+##     (M1 반복 2) Rim 은 CanvasLayer K.PLAYER_ECHO_LAYER(8) — 예고·장판(7) 위, 적 탄(9) 아래. 위협 층은 무당 몸 자리를 비운다.
+##   · 몸 외곽선(스프라이트 #1a1a1a) → #120e18, 그 바깥 1px 금 #f5d66b(불투명), 그 바깥 1px 먹 #120e18(밝은 바닥 분리).
+##   · 발밑: 부드러운 먹 그림자 타원(3단 알파, z −1 지면) + 가는 금 고리(무당 z, 몸 바로 뒤 = 몸이 고리 위에 선다) + 도는 흰 점 1px.
+##   · 무적 점멸: 몸을 지우거나 먹 실루엣으로 바꾸지 않는다(09:00 캡처에서 무당이 검은 덩어리가 됐다). 숨김 틱에는 몸·색을 그대로 두고
+##     금 테만 흰 심 #fffaf0 으로 바뀐다 — 어떤 상태에서도 무당은 제 색 + 테를 지킨다.
 
 var char_id: StringName = &"char_mansin"
 var vel: Vector2 = Vector2.ZERO
@@ -35,7 +43,8 @@ var _outer_dz: float = 0.95
 var hit: PlayerHit
 var sprite: Sprite2D
 var shadow: Sprite2D
-var rim: Sprite2D                           # 금 테·점멸 실루엣(z7)
+var rim: Sprite2D                           # 금 테·점멸 실루엣(M1 반복 2: _echo 층 = K.PLAYER_ECHO_LAYER, 월드 좌표)
+var _echo: CanvasLayer = null               # 금 테 층(follow_viewport). CanvasLayer 는 부모 가시성을 물려받지 않아 _sync_rim 이 맞춘다
 var foot_mark: Node2D                       # 발밑 마름모·타원(z7)
 var held: HeldWeapon = null                 # 손에 든 무기(design/19 §6, 렌더 전용)
 var cell_anim: String = "idle"              # 이번 프레임 셀(손 기준점 anchors 조회용)
@@ -97,19 +106,28 @@ var _hurt_ticks_per: int = 4
 var _death_fps: float = 10.0
 var _recoil_map: Dictionary = {&"wpn_sinkal": 2, &"wpn_gakgung": 2, &"wpn_jijeon": 1, &"wpn_sainsageom": 2}
 
-const SHADOW_W: int = 18
-const SHADOW_H: int = 5
+const SHADOW_W: int = 36                    # M1-C: 부드러운 먹 그림자 타원(18×5 → 36×13, 3단 알파를 텍스처에 굽는다)
+const SHADOW_H: int = 13
+const PLAYER_Z: int = 4                     # M1-C: 모든 몹(z0..1)·픽업(z3) 위(04 §3)
 const RIM_Z: int = 7
-const RIM_ALPHA: float = 0.9
-const COL_GOLD: Color = Color(0.9608, 0.8392, 0.4196)      # 금 #f5d66b (무당만의 표지)
-const COL_INK: Color = Color(0.0549, 0.0431, 0.0863)       # 먹 #0e0b16
+const RIM_ALPHA: float = 1.0                # M1-C: 금 테 불투명(0.9 → 1.0) — 화면 대비 1위
+const COL_GOLD: Color = Color(0.9608, 0.8392, 0.4196)      # 금 #f5d66b (무당만의 표지, PLAYER_RIM)
+const COL_INK: Color = Color(0.0706, 0.0549, 0.0941)       # 행위자 외곽선 #120e18 (04 §4-1; 예전 먹 #0e0b16)
 const COL_JKHI: Color = Color(0.8941, 0.3765, 0.3098)      # jk-hi #e4604f (피격 순간 테)
+const COL_CORE: Color = Color(1.0, 0.9804, 0.9412)         # 흰 심 #fffaf0 (무적 점멸 숨김 틱의 테·발밑 고리의 도는 점)
 const RIM_HIT_TICKS: int = 2
-const FOOT_DY: int = 11                     # 발 피벗 아래 마름모 중심(정기 바 y+3~+8 바로 밑 — guide.gd _draw_feet)
+const FOOT_DY: int = 11                     # (구) 발 피벗 아래 마름모 중심 — M1-C 고리로 대체, 상수만 남긴다
+const RING_RX: int = 18                     # 발밑 금 고리 반지름(px). 치마 폭(발 위 ±12)·정기 바(guide.gd, 발 y+3~+8, ±13)보다 넓어야 좌우 호가 보인다
+const RING_RY: int = 6
+const RING_ALPHA: float = 0.9
 
-## 22×9 타원 테 픽셀(금 = 안쪽 경계, 먹 = 바로 바깥). 처음 쓸 때 한 번 계산.
+## 22×9 타원 테 픽셀(금 = 안쪽 경계, 먹 = 바로 바깥). 처음 쓸 때 한 번 계산. (M1-C 이후 '강하게' 바깥 고리로 쓴다)
 static var _ell_gold: Array[Vector2i] = []
 static var _ell_ink: Array[Vector2i] = []
+## M1-C 발밑 금 고리(RING_RX × RING_RY 1px 픽셀 타원, 각도순) · 부드러운 그림자 텍스처. 처음 쓸 때 한 번 만든다.
+static var _ring_px: Array[Vector2i] = []
+static var _ring_tex: Texture2D = null
+static var _soft_shadow: Texture2D = null
 
 
 func _ready() -> void:
@@ -122,21 +140,23 @@ func _ready() -> void:
 	_hysteresis = Data.num("combat_core", "move.facing_sprite_hysteresis_deg", 10.0)
 	_outer_dz = Data.num("combat_core", "input.stick_deadzone_outer", 0.95)
 	_load_feel()
+	z_index = PLAYER_Z                        # M1-C: 모든 몹·픽업 위(씬 기본 z2 를 덮어쓴다)
 	sprite = $Sprite as Sprite2D
 	sprite.centered = false
 	sprite.region_enabled = true
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://shaders/actor_pixel.gdshader") as Shader
+	_mat.set_shader_parameter("col_outline_out", COL_INK)
 	sprite.material = _mat
 	_setup_rim()
 	_setup_held()
 	shadow = $Shadow as Sprite2D
-	shadow.texture = SpriteLib.shadow_tex(SHADOW_W, SHADOW_H)
+	shadow.texture = _soft_shadow_tex()       # M1-C: 3단 알파 먹 타원(알파는 텍스처에 굽는다)
 	shadow.centered = false
 	shadow.offset = Vector2(-SHADOW_W / 2, -(SHADOW_H / 2))
 	shadow.z_as_relative = false
 	shadow.z_index = -1                       # 지면(-10) 위, 적(0) 아래
-	shadow.modulate = Color(1, 1, 1, Data.num("combat_core", "feel.shadow.alpha", 0.45))
+	shadow.modulate = Color(1, 1, 1, 1)
 	hit = PlayerHit.new()
 	hit.name = "Hit"
 	add_child(hit)
@@ -164,14 +184,28 @@ func _setup_rim() -> void:
 	_rim_mat.set_shader_parameter("col_rim", COL_GOLD)
 	_rim_mat.set_shader_parameter("col_ink", COL_INK)
 	rim.material = _rim_mat
+	# M1 반복 2(04 §1 위계 "무당 > 위협"): 금 테·먹 외곽을 위협 층(예고·장판 CanvasLayer 7) 위 PLAYER_ECHO_LAYER(8, follow_viewport)로 옮긴다.
+	#   자홍 장판 안에 서도 무당 실루엣이 맨 위에 남고(몸 자리는 위협 층이 비운다 — ThreatLayer 몸 구멍), 적 탄(9)은 그 위에서 그대로 읽힌다.
+	#   후처리(5) 위라 금 테는 시간대 보정을 받지 않는다 = 늘 #f5d66b(화면 대비 1위). 스프라이트 1장을 옮길 뿐 — 추가 그리기 없음.
+	_echo = CanvasLayer.new()
+	_echo.name = "RimEcho"
+	_echo.layer = K.PLAYER_ECHO_LAYER
+	_echo.follow_viewport_enabled = true
+	_echo.follow_viewport_scale = 1.0
+	add_child(_echo)
+	remove_child(rim)
+	_echo.add_child(rim)
 	foot_mark = get_node_or_null(^"FootMark") as Node2D
 	if foot_mark == null:
 		foot_mark = Node2D.new()
 		foot_mark.name = "FootMark"
 		add_child(foot_mark)
-	foot_mark.z_as_relative = false
-	foot_mark.z_index = RIM_Z
+	# M1-C: 발밑 금 고리는 무당과 같은 z(4)에서 몸 바로 뒤(트리 순서)에 그린다 — 몸이 고리 위에 서고, 고리는 모든 몹·픽업 위.
+	foot_mark.z_as_relative = true
+	foot_mark.z_index = 0
+	move_child(foot_mark, sprite.get_index())
 	foot_mark.draw.connect(_draw_foot_mark)
+	_build_ring()
 	_mark = _player_mark()
 	if _mark >= 2:
 		_build_ellipse()
@@ -210,25 +244,90 @@ func _set_p(param: StringName, value: Variant) -> void:
 		_rim_mat.set_shader_parameter(param, value)
 
 
-## 발밑 표지(로컬 좌표, 원점 = 정수 발 좌표). 켬: 3px 금 마름모 + 먹 테. 강하게: + 22×9 금 타원 테(먹 받침).
+## 발밑 표지(로컬 좌표, 원점 = 정수 발 좌표). M1-C(04 §3 "금 테 + 먹 그림자 고리"):
+##   켬: 가는 금 고리(RING_RX×RING_RY 1px, α0.9, 텍스처 1장) + 고리를 따라 도는 흰 심 점 1px(0.9바퀴/초, 연출 시계).
+##   강하게: + 안쪽 22×9 금 타원 테(먹 받침) — 겹고리(부적진).
 func _draw_foot_mark() -> void:
-	if _mark <= 0:
+	if _mark <= 0 or _ring_tex == null:
 		return
 	if _mark >= 2:
 		for q: Vector2i in _ell_ink:
-			foot_mark.draw_rect(Rect2(Vector2(q), Vector2.ONE), COL_INK)
+			foot_mark.draw_rect(Rect2(Vector2(q), Vector2.ONE), Color(COL_INK, 0.6))
 		for q2: Vector2i in _ell_gold:
-			foot_mark.draw_rect(Rect2(Vector2(q2), Vector2.ONE), COL_GOLD)
-	var c: Vector2 = Vector2(0, FOOT_DY)
-	# 먹 테(마름모 반지름 2)
-	foot_mark.draw_rect(Rect2(c + Vector2(0, -2), Vector2.ONE), COL_INK)
-	foot_mark.draw_rect(Rect2(c + Vector2(-1, -1), Vector2(3, 1)), COL_INK)
-	foot_mark.draw_rect(Rect2(c + Vector2(-2, 0), Vector2(5, 1)), COL_INK)
-	foot_mark.draw_rect(Rect2(c + Vector2(-1, 1), Vector2(3, 1)), COL_INK)
-	foot_mark.draw_rect(Rect2(c + Vector2(0, 2), Vector2.ONE), COL_INK)
-	# 금 마름모(가로·세로 3px)
-	foot_mark.draw_rect(Rect2(c + Vector2(0, -1), Vector2(1, 3)), COL_GOLD)
-	foot_mark.draw_rect(Rect2(c + Vector2(-1, 0), Vector2(3, 1)), COL_GOLD)
+			foot_mark.draw_rect(Rect2(Vector2(q2), Vector2.ONE), Color(COL_GOLD, 0.75))
+	var org: Vector2 = Vector2(-RING_RX - 1, -RING_RY - 1)
+	foot_mark.draw_texture(_ring_tex, org, Color(1, 1, 1, RING_ALPHA))
+	if not _ring_px.is_empty():
+		var n: int = _ring_px.size()
+		var k: int = int(floorf(fposmod(Game.anim_time() * 0.9, 1.0) * float(n))) % n
+		foot_mark.draw_rect(Rect2(Vector2(_ring_px[k]), Vector2.ONE), COL_CORE)
+		foot_mark.draw_rect(Rect2(Vector2(_ring_px[(k + n / 2) % n]), Vector2.ONE), COL_CORE)
+
+
+## 발밑 금 고리 픽셀(각도순)과 텍스처(금 1px + 안쪽 먹 1px α0.4 — 밝은 바닥·흰 길베 위에서도 고리가 갈린다).
+static func _build_ring() -> void:
+	if _ring_tex != null:
+		return
+	var inside: Dictionary = {}
+	for y in range(-RING_RY - 1, RING_RY + 2):
+		for x in range(-RING_RX - 1, RING_RX + 2):
+			var nx: float = float(x) / (float(RING_RX) + 0.5)
+			var ny: float = float(y) / (float(RING_RY) + 0.5)
+			if nx * nx + ny * ny <= 1.0:
+				inside[Vector2i(x, y)] = true
+	var dirs: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var edge: Array[Vector2i] = []
+	for q: Vector2i in inside:
+		for d: Vector2i in dirs:
+			if not inside.has(q + d):
+				edge.append(q)
+				break
+	edge.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		return atan2(float(a.y) * float(RING_RX) / float(RING_RY), float(a.x)) < atan2(float(b.y) * float(RING_RX) / float(RING_RY), float(b.x)))
+	_ring_px = edge
+	var w: int = RING_RX * 2 + 3
+	var h: int = RING_RY * 2 + 3
+	var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var o: Vector2i = Vector2i(RING_RX + 1, RING_RY + 1)
+	var edge_set: Dictionary = {}
+	for q2: Vector2i in edge:
+		edge_set[q2] = true
+		img.set_pixelv(q2 + o, COL_GOLD)
+	for q3: Vector2i in edge:
+		for d2: Vector2i in dirs:
+			var ins: Vector2i = q3 + d2
+			if inside.has(ins) and not edge_set.has(ins):
+				var p: Vector2i = ins + o
+				if img.get_pixelv(p).a < 0.1:
+					img.set_pixelv(p, Color(COL_INK, 0.4))
+	_ring_tex = ImageTexture.create_from_image(img)
+
+
+## 부드러운 먹 그림자(SHADOW_W×SHADOW_H): 바깥 α0.18 / 가운데 α0.36 / 심 α0.58 3단(픽셀 경계, 그라데이션 없음).
+static func _soft_shadow_tex() -> Texture2D:
+	if _soft_shadow != null:
+		return _soft_shadow
+	var img: Image = Image.create(SHADOW_W, SHADOW_H, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var cx: float = float(SHADOW_W) * 0.5
+	var cy: float = float(SHADOW_H) * 0.5
+	for y in SHADOW_H:
+		for x in SHADOW_W:
+			var nx: float = (float(x) + 0.5 - cx) / cx
+			var ny: float = (float(y) + 0.5 - cy) / cy
+			var d: float = nx * nx + ny * ny
+			var a: float = 0.0
+			if d <= 0.30:
+				a = 0.58
+			elif d <= 0.62:
+				a = 0.36
+			elif d <= 1.0:
+				a = 0.18
+			if a > 0.0:
+				img.set_pixel(x, y, Color(COL_INK, a))
+	_soft_shadow = ImageTexture.create_from_image(img)
+	return _soft_shadow
 
 
 static func _build_ellipse() -> void:
@@ -258,6 +357,7 @@ static func _build_ellipse() -> void:
 ## hidden = 무적 점멸 숨김 틱(몸 대신 실루엣).
 var _rim_mode_sent: int = -1
 var _rim_w_sent: int = -1
+var _rim_col_sent: int = 0
 
 
 func _sync_rim(hidden: bool, tick: int) -> void:
@@ -273,17 +373,20 @@ func _sync_rim(hidden: bool, tick: int) -> void:
 	rim.region_rect = sprite.region_rect
 	rim.offset = sprite.offset
 	rim.flip_h = sprite.flip_h
-	rim.position = sprite.position
+	rim.position = sprite.global_position          # 테 층(follow_viewport)은 월드 좌표
+	var vis: bool = is_visible_in_tree()
+	if _echo != null and _echo.visible != vis:
+		_echo.visible = vis
 	foot_mark.position = shadow.position
 	foot_mark.visible = mark > 0 and not dead
-	if hidden:
-		rim.visible = true
-		rim.self_modulate.a = 1.0
-	else:
-		rim.visible = mark > 0
-		rim.self_modulate.a = RIM_ALPHA
+	if foot_mark.visible:
+		foot_mark.queue_redraw()                  # 고리를 도는 흰 점(연출 시계)
+	# M1-C: 금 테는 '끔' 설정이 아니면 늘 보이고, 무적 숨김 틱에도 몸을 먹 실루엣으로 바꾸지 않는다(rim_mode 2 폐지).
+	#   숨김 틱 = 테 색만 흰 심 #fffaf0 — 점멸은 남고 무당은 제 색을 지킨다. '끔'이어도 숨김 틱에는 테를 보인다(무적 표지).
+	rim.visible = mark > 0 or hidden
+	rim.self_modulate.a = RIM_ALPHA
 	# 셰이더 파라미터는 바뀔 때만 보낸다(매 프레임 set_shader_parameter 2회 → 0회, 리뷰 regression 성능)
-	var rm: int = 2 if hidden else 1
+	var rm: int = 1
 	if rm != _rim_mode_sent:
 		_rim_mode_sent = rm
 		_rim_mat.set_shader_parameter("rim_mode", rm)
@@ -292,9 +395,10 @@ func _sync_rim(hidden: bool, tick: int) -> void:
 		_rim_w_sent = rw
 		_rim_mat.set_shader_parameter("rim_w", rw)
 	var hot: bool = tick - _hurt_tick >= 0 and tick - _hurt_tick < RIM_HIT_TICKS
-	if hot != _rim_hot:
-		_rim_hot = hot
-		_rim_mat.set_shader_parameter("col_rim", COL_JKHI if hot else COL_GOLD)
+	var rc: int = 1 if hot else (2 if hidden else 0)    # 0 금 / 1 피격 jk-hi / 2 무적 숨김 흰 심
+	if rc != _rim_col_sent:
+		_rim_col_sent = rc
+		_rim_mat.set_shader_parameter("col_rim", COL_JKHI if rc == 1 else (COL_CORE if rc == 2 else COL_GOLD))
 
 
 func _load_feel() -> void:
@@ -559,15 +663,17 @@ func render(alpha: float) -> void:
 		off = _recoil_dir * float(mag)
 	_set_shader(dy, dx, shear, 0)
 	_place(off)
-	# --- 무적 점멸: 보임 6틱 / 숨김 3틱(반투명 금지). 숨김 틱은 몸 대신 먹 실루엣 + 금 테(design/18 §1.4). 그림자는 항상 보임 ---
+	# --- 무적 점멸: 보임 6틱 / 숨김 3틱(반투명 금지). 그림자는 항상 보임 ---
+	# M1-C: 숨김 틱에도 몸·손 무기를 그대로 그린다(예전: 몸 대신 먹 실루엣 — 빙의·피격 무적에서 무당이 검은 덩어리가 됐다).
+	#   점멸은 금 테 색(금 ↔ 흰 심)으로만 보인다(_sync_rim).
 	var hidden: bool = false
 	if hit.iframe_left > 0.0:
 		var bt: int = (tick - _blink_tick) % maxi(1, _blink_on + _blink_off)
 		hidden = bt >= _blink_on
-	sprite.visible = not hidden
+	sprite.visible = true
 	_sync_rim(hidden, tick)
 	if held != null:
-		held.sync(hidden)
+		held.sync(false)
 
 
 func _enter_idle(tick: int) -> void:

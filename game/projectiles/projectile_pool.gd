@@ -19,6 +19,11 @@ extends Node2D
 ## 적 탄(design/18 §1.1·1.3 위험 층): 자식 EnemyShots(z8 절대, 내 VFX z5·재 z6·무당 테 z7 위)에서 그린다.
 ##   탄마다 청 링(Juice.bullet_emphasis 1 = #5f93de 1px / 2 = #a9caf5 2px, 0 = 링 없음) + 먹 1px 테(±1px 4번) + 탄 그림.
 ##   원귀 탄(kind 이름에 'wongwi')은 링이 jk_dk #8c1f22. 링·테는 렌더 전용(시뮬 무관).
+## ★ 재설계 M1-B(docs/redesign/04 §2·§4, 2026-12-10) — 위 청 탄(vfx_cheonyeo_bullet 스프라이트 + 청 링)은 **대체됨**:
+##   적 탄은 위협 층 CanvasLayer(K.THREAT_SHOT_LAYER = 9(M1 반복 2: 8 → 9, 무당 금 테 층 8 위), follow_viewport — 후처리·예고 위, HUD 아래)의 EnemyShots 에서
+##   코드로 만든 자홍 탄(THREAT_CORE 심 → THREAT_HI → THREAT 링 → THREAT_DARK 1px 외곽)을 draw_texture 로 그린다
+##   (같은 그림끼리 이어 그려 크기 등급마다 묶음 1개). 작은 탄 지름 13px, 원귀 탄 15px, 큰 탄(보스·정예 방사탄 prj_pox · 반지름 ≥8px) 19px.
+##   진행 반대쪽 짧은 꼬리(THREAT_MID 1px)로 방향을 읽게 한다. Juice.bullet_emphasis 2(강하게) = 모든 탄 +2px. 0 도 1 과 같다(위협은 늘 보인다).
 
 const CAPACITY: int = 4096
 const HIT_MEM: int = 8
@@ -31,8 +36,15 @@ const F_TRACK: int = 32           # 틱마다 WeaponManager.on_projectile_step �
 const END_RANGE: int = 0
 const END_RETURNED: int = 1
 const END_PIERCE: int = 2
-const ETAG_WONGWI: int = 1        # 적 탄 ptag: 원귀 탄(링 jk_dk)
+const ETAG_WONGWI: int = 1        # 적 탄 ptag: 원귀 탄(재설계: 한 단계 큰 자홍 탄)
+const ETAG_BIG: int = 2           # 적 탄 ptag 비트: 큰 탄(보스·정예 방사탄 prj_pox, 반지름 ≥ BIG_R_PX) — 렌더 전용
+const BIG_R_PX: float = 8.0
 const ENEMY_Z: int = 8
+const TL = preload("res://vfx/threat_layer.gd")
+## 탄 그림 반지름(px, 바깥 외곽선 끝): 작은 / 원귀 / 큰. 지름 = 2r(13 / 15 / 19px). 강조 2 면 +1(지름 +2).
+const SHOT_R: PackedFloat32Array = [6.5, 7.5, 9.5]
+const SHOT_CORE_R: PackedFloat32Array = [2.3, 2.6, 3.4]     # THREAT_CORE 심(1프레임째는 0.7 작게 — 2프레임 숨쉬기)
+const SHOT_HI_W: PackedFloat32Array = [1.0, 1.2, 1.6]       # THREAT_HI 띠 두께
 const COL_INK: Color = Color(0.0549, 0.0431, 0.0863)          # 먹 #0e0b16
 const COL_RING1: Color = Color(95.0 / 255.0, 147.0 / 255.0, 222.0 / 255.0)   # 청 #5f93de
 const COL_RING2: Color = Color(169.0 / 255.0, 202.0 / 255.0, 245.0 / 255.0)  # 청 밝음 #a9caf5
@@ -70,9 +82,14 @@ var _alpha: float = 0.0
 var _lift_player: float = 16.0
 var _lift_enemy: float = 10.0
 var _scale_warned: bool = false
-var _eshots: Node2D = null            # 적 탄 층(z8)
+var _eshots: Node2D = null            # 적 탄 층(재설계 M1-B: CanvasLayer K.THREAT_SHOT_LAYER 의 자식)
 var _core_pts: PackedVector2Array = PackedVector2Array()   # 탄 한지 심선(선분 쌍) — _draw 끝에서 draw_multiline 1번
-var _ring_tex: Dictionary = {}        # [mode, wongwi] -> ImageTexture(가운데 맞춤)
+var _ring_tex: Dictionary = {}        # [mode, wongwi] -> ImageTexture(가운데 맞춤) — 예전 청 링(쓰지 않음)
+var _shot_tex: Dictionary = {}        # (등급 × 2 + 프레임) × 2 + 강조 -> ImageTexture(자홍 탄, 가운데 맞춤)
+var _es_pos: PackedVector2Array = PackedVector2Array()     # 적 탄 그리기 버퍼(프레임마다 재사용)
+var _es_cls: PackedByteArray = PackedByteArray()
+var _es_tail: PackedVector2Array = PackedVector2Array()
+var _es_tail_col: PackedColorArray = PackedColorArray()
 
 
 func _ready() -> void:
@@ -96,12 +113,9 @@ func _ready() -> void:
 	_free_n = CAPACITY
 	_q.resize(64)
 	_hard_cap = int(Data.num("weapons", "globals.projectile_pool.global_hard_cap", 768))
-	_enemy_fx = VfxLib.get_fx(&"vfx_cheonyeo_bullet")
-	_eshots = Node2D.new()
-	_eshots.name = "EnemyShots"
-	_eshots.z_as_relative = false
-	_eshots.z_index = ENEMY_Z
-	add_child(_eshots)
+	# 재설계 M1-B: 청 탄 스프라이트(vfx_cheonyeo_bullet)는 쓰지 않는다 — 코드로 그린 자홍 탄(_make_shot_tex).
+	# 적 탄 층은 후처리 뒤 위협 층 CanvasLayer(follow_viewport)로: 내 VFX·어둠이 적 탄을 가리지 못한다.
+	_eshots = TL.make_layer(self, K.THREAT_SHOT_LAYER, "EnemyShots")
 	_eshots.draw.connect(_draw_enemy_shots)
 	Events.weapon_added.connect(func(_id: StringName, _s: int) -> void: _vis_cache.clear())
 	Events.weapon_evolved.connect(func(_a: StringName, _b: StringName) -> void: _vis_cache.clear())
@@ -173,7 +187,8 @@ func spawn_enemy(pos: Vector2, vel: Vector2, life_s: float, radius_px: float, da
 	born[i] = Game.time_sec()
 	pierce[i] = 1
 	wslot[i] = -1
-	ptag[i] = ETAG_WONGWI if String(_kind).contains("wongwi") else 0
+	var ks: String = String(_kind)
+	ptag[i] = (ETAG_WONGWI if ks.contains("wongwi") else 0) | (ETAG_BIG if (radius_px >= BIG_R_PX or ks.contains("pox")) else 0)   # 렌더 전용
 	flags[i] = F_ALIVE | F_ENEMY
 	return i
 
@@ -439,11 +454,112 @@ func _draw() -> void:
 		_core_pts.resize(0)
 
 
-## 적 탄 층(EnemyShots z8)의 draw 신호. 링 → 먹 테(±1px 4번) → 탄 그림 순.
+## 적 탄 층(위협 층 EnemyShots)의 draw 신호(재설계 M1-B). 꼬리 선 1번(draw_multiline_colors) → 크기 등급별 자홍 탄 그림.
+## 같은 그림끼리 이어 그려 묶음(draw call)은 등급 수(≤3)만큼. 화면 밖 탄은 건너뛴다.
 func _draw_enemy_shots() -> void:
 	var left: int = alive_count - player_alive
 	if left <= 0:
 		return
+	var v: Variant = Juice.get(&"bullet_emphasis")
+	var emph: int = 1 if ((v is int or v is float) and int(v) >= 2) else 0
+	var al: float = _alpha
+	var fr: int = int(_anim_t * 6.0) & 1                       # 2프레임 숨쉬기(모든 탄 같은 프레임 → 묶음 유지)
+	var view: Rect2 = _view_rect(24.0)
+	_es_pos.clear()
+	_es_cls.clear()
+	_es_tail.clear()
+	_es_tail_col.clear()
+	var tail_col: Color = Color(K.THREAT_MID, 0.9)
+	var tail_col2: Color = Color(K.THREAT_DARK, 0.7)
+	for i in CAPACITY:
+		var f: int = flags[i]
+		if (f & F_ALIVE) == 0 or (f & F_ENEMY) == 0:
+			continue
+		left -= 1
+		var gp: Vector2 = Vector2(lerpf(ppx[i], px[i], al), lerpf(ppy[i], py[i], al))
+		if view.has_point(gp):
+			var c: Vector2 = K.rndv(gp) - Vector2(0, _lift_enemy)
+			var t: int = ptag[i]
+			var cls: int = 2 if (t & ETAG_BIG) != 0 else (1 if (t & ETAG_WONGWI) != 0 else 0)
+			_es_pos.append(c)
+			_es_cls.append(cls)
+			var vv: Vector2 = Vector2(vx[i], vy[i])
+			if vv.length_squared() > 4.0:
+				# 꼬리: 몸 뒤 6px(THREAT_MID) + 그 뒤 3px(THREAT_DARK) — 진행 방향을 읽게
+				var u: Vector2 = vv.normalized()
+				var r0: float = SHOT_R[cls] + float(emph) - 1.5
+				var a: Vector2 = c - u * r0
+				var b: Vector2 = c - u * (r0 + 6.0)
+				var b2: Vector2 = c - u * (r0 + 9.0)
+				_es_tail.append(TL.pc(a))
+				_es_tail.append(TL.pc(b))
+				_es_tail_col.append(tail_col)
+				_es_tail.append(TL.pc(b))
+				_es_tail.append(TL.pc(b2))
+				_es_tail_col.append(tail_col2)
+		if left <= 0:
+			break
+	if not _es_tail.is_empty():
+		_eshots.draw_multiline_colors(_es_tail, _es_tail_col, -1.0)
+	var n: int = _es_pos.size()
+	for cls2 in 3:
+		var tex: ImageTexture = null
+		for k in n:
+			if _es_cls[k] != cls2:
+				continue
+			if tex == null:
+				tex = _make_shot_tex(cls2, fr, emph)
+			var hw: float = floorf(float(tex.get_width()) * 0.5)
+			_eshots.draw_texture(tex, _es_pos[k] - Vector2(hw, hw))
+
+
+## 이번 프레임 화면(월드 좌표) + 여유. 카메라가 없으면 무한.
+func _view_rect(margin: float) -> Rect2:
+	var cam: Camera2D = Game.camera
+	if cam == null or not is_instance_valid(cam):
+		return Rect2(Vector2(-1.0e7, -1.0e7), Vector2(2.0e7, 2.0e7))
+	var half: Vector2 = get_viewport_rect().size * 0.5 / cam.zoom + Vector2(margin, margin)
+	return Rect2(cam.get_screen_center_position() - half + Vector2(0, _lift_enemy), half * 2.0)
+
+
+## 자홍 탄 그림(픽셀 정확, 한 번 만들어 둠, 새 PNG 아님): THREAT_CORE 심 → THREAT_HI 띠 → THREAT 링 → THREAT_DARK 1px 외곽.
+## cls 0 작은 / 1 원귀 / 2 큰, frame 0·1(1 은 심이 조금 작음 = 숨쉬기), emph 1 = 반지름 +1.
+func _make_shot_tex(cls: int, frame: int, emph: int) -> ImageTexture:
+	var key: int = ((cls * 2 + frame) * 2) + emph
+	var t: Variant = _shot_tex.get(key)
+	if t != null:
+		return t
+	var r_out: float = SHOT_R[cls] + float(emph)
+	var r_dark: float = r_out - 1.0
+	var r_core: float = SHOT_CORE_R[cls] + 0.5 * float(emph) - (0.7 if frame == 1 else 0.0)
+	var r_hi: float = r_core + SHOT_HI_W[cls] + (0.5 if frame == 1 else 0.0)
+	var sz: int = int(ceilf(r_out)) * 2 + 1
+	var h: float = float(sz / 2)
+	var img: Image = Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y in sz:
+		for x in sz:
+			var d: float = Vector2(float(x) - h, float(y) - h).length()
+			if d < r_core:
+				img.set_pixel(x, y, K.THREAT_CORE)
+			elif d < r_hi:
+				img.set_pixel(x, y, K.THREAT_HI)
+			elif d < r_dark:
+				img.set_pixel(x, y, K.THREAT)
+			elif d < r_out:
+				img.set_pixel(x, y, K.THREAT_DARK)
+	var tex: ImageTexture = ImageTexture.create_from_image(img)
+	_shot_tex[key] = tex
+	return tex
+
+
+## (재설계 M1-B 전) 청 탄 스프라이트 + 청 링 그리기 — 쓰지 않음. 되돌릴 때만 _draw_enemy_shots 대신 연결.
+func _draw_enemy_shots_legacy() -> void:
+	var left: int = alive_count - player_alive
+	if left <= 0:
+		return
+	if _enemy_fx.is_empty():
+		_enemy_fx = VfxLib.get_fx(&"vfx_cheonyeo_bullet")
 	var e_regions: Array = _enemy_fx.get("regions", [])
 	var tex: Texture2D = _enemy_fx.get("texture") as Texture2D
 	var v: Variant = Juice.get(&"bullet_emphasis")

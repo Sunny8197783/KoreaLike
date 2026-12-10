@@ -20,6 +20,11 @@ extends Node2D
 ##   clear_all() ; count(구슬 수) ; special_count ; 읽기 전용 px py alive ; CAPACITY
 ##   yeopjeon_run / neok_box_run / boxes_opened   이번 런 누계(HUD·정산 표시용. 메타 정산은 처치 수로 따로 셈한다)
 ## 신호: Events.pickup_collected(kind, value, pos) — 구슬 제외 모든 픽업. Events.box_opened(...) — 상자 개봉 결과.
+##
+## 2026-12-10 스테이지 1 재설계 M1-C(docs/redesign/04-art-direction.md §2·§3·§4) — 그리기만(시뮬·드롭·병합 무변경):
+##   · 층: Pickups z3 = 모든 몹(z0..1) 위, 무당(z4) 아래 — 구슬이 무리 밑에 묻히지 않는다.
+##   · 구슬 = 코드 그림(pickups/orb_glow.gdshader): 소 청록 #4fe3c1 + 흰 심 / 중 금 #ffd75a / 대 연금 #fff4c4 + 금 고리. 빨강 구슬 폐지.
+##   · 상자·부적(호신부·초혼발·명줄) = 금 #e8b931 바닥 빛 + 작은 흰 빛기둥(숨쉬듯 ±3px).
 
 const CAPACITY: int = 384            # 구슬 저장소(병합 상한 300 + 여유)
 const SP_CAP: int = 96               # 필드 픽업 저장소
@@ -140,7 +145,14 @@ var _fx_neok: Dictionary = {}
 var _fx_box_g: Dictionary = {}
 var _fx_box_n: Dictionary = {}
 const _C_SHADOW: Color = Color(14.0 / 255.0, 11.0 / 255.0, 22.0 / 255.0, 0.45)
-const _FX_COL: Array[Color] = [Color("#e9dcc0"), Color("#f5d66b"), Color("#f2ece0"), Color("#9fe0d4"), Color("#e4604f")]
+# 획득 반짝 색: 0 한지 / 1 금(중 구슬·엽전) / 2 백(넋) / 3 청록 / 4 연금(대 구슬·부적 — M1-C: 예전 jk-hi 빨강 #e4604f 폐지)
+const _FX_COL: Array[Color] = [Color("#e9dcc0"), Color("#ffd75a"), Color("#f2ece0"), Color("#4fe3c1"), Color("#fff4c4")]
+# M1-C 구슬 코드 그림(quad 한 변 px, 홀수 = 중심 픽셀) · 상자·부적 빛
+const PICKUP_Z: int = 3
+const ORB_QUAD: PackedInt32Array = [11, 13, 17]
+const _C_GLOW: Color = Color(0.9098, 0.7255, 0.1922)        # 금 #e8b931(상자·부적 바닥 빛)
+const _C_PILLAR: Color = Color(1.0, 0.9804, 0.9412)         # 흰 심 #fffaf0(빛기둥)
+const _PILLAR_A: PackedFloat32Array = [0.62, 0.38, 0.16]     # 빛기둥 3단 알파(아래 → 위)
 
 # 픽셀 아이콘 팔레트(ART_STYLE 3.1 마스터 색만)
 const _PAL: Dictionary = {
@@ -236,7 +248,7 @@ const _ICON_YEOU: PackedStringArray = [
 
 
 func _ready() -> void:
-	z_index = 0
+	z_index = PICKUP_Z                       # M1-C: 몹(z0..1) 위·무당(z4) 아래(04 §3 픽업 z3)
 	for a: String in ["px", "py", "val", "spd", "_ppx", "_ppy", "_ox", "_oy"]:
 		var arr: PackedFloat32Array = PackedFloat32Array()
 		arr.resize(CAPACITY)
@@ -326,33 +338,29 @@ func _load_params() -> void:
 
 
 func _build_draw() -> void:
-	var shader: Shader = load("res://pickups/orb_sheet.gdshader") as Shader
-	for fx_id: StringName in [&"vfx_orb_small", &"vfx_orb_mid", &"vfx_orb_large"]:
-		var fx: Dictionary = VfxLib.get_fx(fx_id)
-		var tex: Texture2D = fx["texture"]
-		var size: Vector2 = fx["size"]
-		var piv: Vector2 = fx["pivot"]
-		var n: int = maxi(1, (fx["regions"] as Array).size())
-		var cols: int = maxi(1, int(tex.get_width() / maxf(size.x, 1.0))) if tex != null else 1
-		var rows: int = maxi(1, int(tex.get_height() / maxf(size.y, 1.0))) if tex != null else 1
+	# M1-C: 구슬 3단계 = 코드 그림 셰이더(텍스처 없음, 단계마다 MultiMesh 1장 = draw call 1). 예전 시트(vfx_orb_*, 대 = 빨강)는 쓰지 않는다.
+	var shader: Shader = load("res://pickups/orb_glow.gdshader") as Shader
+	var names: PackedStringArray = ["small", "mid", "large"]
+	for t in 3:
+		var q: int = ORB_QUAD[t]
+		var h: int = q / 2
 		var mat: ShaderMaterial = ShaderMaterial.new()
 		mat.shader = shader
-		mat.set_shader_parameter("cols", float(cols))
-		mat.set_shader_parameter("rows", float(rows))
+		mat.set_shader_parameter("quad_px", float(q))
+		mat.set_shader_parameter("tier", t)
 		var mmi: MultiMeshInstance2D = MultiMeshInstance2D.new()
-		mmi.name = "MM_" + String(fx_id)
-		mmi.texture = tex
+		mmi.name = "MM_orb_" + names[t]
 		mmi.material = mat
 		var mm: MultiMesh = MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_2D
 		mm.use_custom_data = true
-		mm.mesh = _quad(-piv, size)
+		mm.mesh = _quad(Vector2(-h, -h), Vector2(q, q))
 		mm.instance_count = CAPACITY
 		mm.visible_instance_count = 0
 		mmi.multimesh = mm
 		add_child(mmi)
 		_mm.append(mmi)
-		_mm_frames.append(mini(n, cols * rows))
+		_mm_frames.append(1)
 	_fx_coin = VfxLib.get_fx(&"vfx_yeopjeon_spin")
 	_fx_neok = VfxLib.get_fx(&"vfx_neok_pickup")
 	_fx_box_g = VfxLib.get_fx(&"vfx_box_gilhyung_open")
@@ -991,7 +999,7 @@ func _process(_delta: float) -> void:
 	var mm0: MultiMesh = _mm[0].multimesh
 	var mm1: MultiMesh = _mm[1].multimesh
 	var mm2: MultiMesh = _mm[2].multimesh
-	var fbase: float = at * 8.0
+	var fbase: float = at * 0.55                  # 위상 속도(초당 0.55바퀴 — 반짝임 약 1.8초마다 1번)
 	for k in count:
 		var i: int = _act[k]
 		var x: float = px[i]
@@ -1012,17 +1020,19 @@ func _process(_delta: float) -> void:
 		var v: float = val[i]
 		var fl: float = 1.0 if tick - _flash[i] < 3 else 0.0
 		var tf: Transform2D = Transform2D(0.0, Vector2(floorf(x + 0.5), floorf(y + 0.5)))
+		# x = 반짝임·고리 점 위상 0..1(연출 시계 + 인스턴스 번호 — 게임 난수 아님)
+		var ph: float = fposmod(fbase + float(i) * 0.37, 1.0)
 		if v < _tier_m:
 			mm0.set_instance_transform_2d(n0, tf)
-			mm0.set_instance_custom_data(n0, Color(float(int(fbase + float(i) * 0.37) % _mm_frames[0]), 0.0, fl, 0.0))
+			mm0.set_instance_custom_data(n0, Color(ph, 0.0, fl, 0.0))
 			n0 += 1
 		elif v < _tier_l:
 			mm1.set_instance_transform_2d(n1, tf)
-			mm1.set_instance_custom_data(n1, Color(float(int(fbase + float(i) * 0.37) % _mm_frames[1]), 0.0, fl, 0.0))
+			mm1.set_instance_custom_data(n1, Color(ph, 0.0, fl, 0.0))
 			n1 += 1
 		else:
 			mm2.set_instance_transform_2d(n2, tf)
-			mm2.set_instance_custom_data(n2, Color(float(int(fbase + float(i) * 0.37) % _mm_frames[2]), 0.0, fl, 0.0))
+			mm2.set_instance_custom_data(n2, Color(ph, 0.0, fl, 0.0))
 			n2 += 1
 	mm0.visible_instance_count = n0
 	mm1.visible_instance_count = n1
@@ -1056,6 +1066,9 @@ func _draw_items() -> void:
 					lift = 1.0
 			var gx: float = floorf(x + 0.5)
 			var gy: float = floorf(y + 0.5)
+			# M1-C: 상자·부적 = 금 바닥 빛 + 흰 빛기둥(놓여 있을 때만, 아이템 뒤에 먼저 그린다)
+			if s_st[i] == 0 and (k == Pk.BOX_GIL or k == Pk.BOX_NEOK or k == Pk.HOSINBU or k == Pk.CHOHON or k == Pk.MYEONGJUL):
+				_draw_pillar(gx, gy, i, at, k == Pk.BOX_GIL or k == Pk.BOX_NEOK)
 			match k:
 				Pk.BOX_GIL, Pk.BOX_NEOK:
 					var fx: Dictionary = _fx_box_g if k == Pk.BOX_GIL else _fx_box_n
@@ -1102,3 +1115,19 @@ func _draw_items() -> void:
 		_items.draw_rect(Rect2(o + Vector2(r2, r2), sz), c)
 		if e2 < 3:
 			_items.draw_rect(Rect2(o + Vector2(-1, -1), Vector2(3, 3)), c)
+
+
+## M1-C 상자·부적 빛(04 §2 "금 #e8b931 + 흰 빛기둥"): 바닥 금 빛 타원(2겹 반투명) + 가운데 1px 흰 기둥(옆 1px 은 절반),
+## 위로 갈수록 3단으로 옅어진다. 높이는 숨쉬듯 ±3px(연출 시계). 상자는 기둥이 조금 더 길다.
+func _draw_pillar(gx: float, gy: float, i: int, at: float, big: bool) -> void:
+	_items.draw_rect(Rect2(gx - 8.0, gy - 1.0, 16.0, 3.0), Color(_C_GLOW, 0.26))
+	_items.draw_rect(Rect2(gx - 5.0, gy - 2.0, 10.0, 5.0), Color(_C_GLOW, 0.24))
+	var hgt: float = (30.0 if big else 22.0) + roundf(3.0 * sin(at * 2.2 + float(i) * 1.3))
+	var base: float = gy - 2.0
+	var seg: float = floorf(hgt / 3.0)
+	for j in 3:
+		var a: float = _PILLAR_A[j]
+		var y0: float = base - seg * float(j + 1)
+		_items.draw_rect(Rect2(gx, y0, 1.0, seg), Color(_C_PILLAR, a))
+		_items.draw_rect(Rect2(gx - 1.0, y0, 1.0, seg), Color(_C_PILLAR, a * 0.45))
+		_items.draw_rect(Rect2(gx + 1.0, y0, 1.0, seg), Color(_C_PILLAR, a * 0.45))

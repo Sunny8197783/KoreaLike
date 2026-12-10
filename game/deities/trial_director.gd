@@ -52,6 +52,11 @@ var col_coef_union: float = 0.7
 var side_feed: Dictionary = {}
 var gauge_mult: float = 1.0
 var face_pct_mult: float = 1.0
+## 스테이지 게이트(data/waves_stage1.json 최상위 trials_enabled · possession_enabled, 2026-12 재설계 M1).
+## false 면 실전(연습 굿판 제외)에서 시련·빙의·합일이 한 번도 일어나지 않는다 — 튜토리얼과 같은 검증된 경로
+## (times = 1e9 ×4 · hapil_done = true, tutorial_director.gd:100-102). 시스템·데이터는 그대로 두고 일정만 끈다.
+var trials_enabled: bool = true
+var possession_enabled: bool = true
 
 # ─── 공개 상태(view·hud 가 읽는다) ───
 var ph: int = Ph.DORMANT
@@ -257,6 +262,32 @@ func _load_params() -> void:
 	col_coef_white = float(cc.get("white", 0.4))
 	col_coef_union = float(cc.get("union", 0.7))
 	side_feed = c.get("side_feed", {})
+	_apply_stage_gate()
+
+
+## 스테이지 게이트(재설계 M1): waves_stage1 의 trials_enabled / possession_enabled 를 런 시작에 읽는다.
+##   trials_enabled = false   → 시련 4회 시각을 1e9 로(정확히 4칸 — 4칸이 아니면 V12 기본값으로 되돌아간다) + 합일 끝난 것으로.
+##   possession_enabled = false → 합일(모신 신령 전원 강림) 끔. 시련이 켜져 있어도 해결 뒤 빙의·빙의 점지를 건너뛰고 여운으로.
+## 연습 굿판은 TutorialDirector 가 같은 일을 직접 한다(여기서는 건드리지 않는다). --trial-at / F5(start_now) 디버그는 그대로 쓸 수 있다.
+func _apply_stage_gate() -> void:
+	trials_enabled = stage_flag("trials_enabled")
+	possession_enabled = stage_flag("possession_enabled")
+	if Game.tutorial_mode:
+		trials_enabled = true
+		possession_enabled = true
+		return
+	if not trials_enabled:
+		times = PackedFloat32Array([1e9, 1e9, 1e9, 1e9])
+	if not trials_enabled or not possession_enabled:
+		hapil_done = true
+		hapil_done_compat = true
+		print("[trial] stage_gate trials=%s possession=%s" % [trials_enabled, possession_enabled])
+
+
+## waves_stage1 최상위 불 키(시련·빙의·원귀 회귀 게이트). 없으면 default(예전 동작).
+static func stage_flag(key: String, default: bool = true) -> bool:
+	var v: Variant = Data.get_value("waves_stage1", key, default)
+	return bool(v) if v != null else default
 
 
 ## 런 시작 시 캐릭터 보정·몸주신·재점 횟수.
@@ -392,7 +423,10 @@ func sim_step(dt: float) -> void:
 		Ph.RESOLVE:
 			avatar.call("sim_step", dt, now, pp)
 			if now - ph_t0 >= 0.3:
-				_enter_possession()
+				if possession_enabled:
+					_enter_possession()
+				else:
+					_after_jeomji()   # 빙의 꺼짐(스테이지 게이트): 빙의·빙의 점지 없이 여운 → DORMANT
 		Ph.POSSESSION:
 			_tick_possession(now, pp)
 		Ph.AFTERGLOW:

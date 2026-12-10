@@ -15,7 +15,12 @@ run.tscn
  │  Ground · Gilbe · Ring · Pickups · Enemies · Yeongga · Player · Weapons · Projectiles · Vfx · DamageNumbers
  ├ Camera (GameCamera: 플레이어 추적 + Juice.shake_offset)
  ├ Systems: SpawnDirector · TrialDirector · HaewonSystem · HitFeedback
- ├ PostLayer (CanvasLayer 5): ScreenFx(오컬트 후처리 ColorRect)
+ ├ PostLayer (CanvasLayer 5): ScreenFx(오컬트 후처리 ColorRect — 시간대 색보정(vfx/time_of_day.gd) + 조명 + 잉걸불 가장자리 + 비네트 0.25, 그레인 끔). 그 아래(층 < 5)에 그린 것만 물들인다
+ ├ (CanvasLayer 6): 해원 신명 테두리(haewon_system.gd) — 스테이지 1 정리 모드(trials_enabled=false, 연습 제외)는 왼·오른·아래 3px 금 빛만
+ ├ ThreatTG (CanvasLayer 7, follow_viewport): 예고·위험 장판·파동(enemy_hazards._draw_threats, vfx/threat_layer.gd) — 후처리·조명 영향 없음, K.THREAT_* 자홍만.
+ │                        무당 몸 셀 픽셀은 비운다(shaders/threat_hole.gdshader, ThreatLayer.sync_hole) — 위계 무당 > 위협
+ ├ RimEcho (CanvasLayer 8 = K.PLAYER_ECHO_LAYER, follow_viewport): 무당 금 테 + 먹 외곽(player.gd Rim) — 장판·예고 위, 적 탄 아래
+ ├ EnemyShots (CanvasLayer 9 = K.THREAT_SHOT_LAYER, follow_viewport): 적 탄(projectile_pool._draw_enemy_shots)
  ├ HUDLayer (CanvasLayer 10): HUD
  └ OverlayLayer (CanvasLayer 20): LevelUp · PauseMenu
 ```
@@ -50,7 +55,10 @@ game/
 ├ audio/                   (audio 담당: 장단 음악 레이어 스크립트 자리)
 ├ vfx/                     vfx_player.gd, vfx_lib.gd, damage_numbers.gd, hit_feedback.gd, screen_fx.gd, screen_post_fx.gd,
 │                          atmosphere.gd(조명 소품·한지 재·향 연기·밀도 감광 — VfxPlayer 자식, 소품 z −6 / 파티클 z 6)
-├ shaders/                 white_outline, hit_flash, dissolve, enemy_instanced, occult_post, yeongga, vfx_hanji_ribbon
+│                          time_of_day.gd(재설계 M1-A: 시간대 tod_keys 표본, class_name 없음 — `const TOD = preload("res://vfx/time_of_day.gd")` 로 쓴다),
+│                          threat_layer.gd(재설계 M1-B: 위협 층 CanvasLayer 생성 + 삼각형·선 묶음 버퍼, `const TL = preload(...)`)
+├ shaders/                 white_outline, hit_flash, dissolve, enemy_instanced, occult_post, yeongga, vfx_hanji_ribbon,
+│                          ground_stage1(M1-A 절차 바닥), prop_dim(M1-A 소품 어둡게)  · pickups/orb_glow, haewon/yeongga_soul (M1-C)
 ├ data/                    ../data 사본 (tools/sync_data.sh) — 직접 수정 금지
 ├ assets/                  ../art 사본 (tools/sync_art.py) + 오디오·폰트 — §6
 ├ tests/                   (헤드리스 테스트 스크립트 자리)
@@ -180,6 +188,7 @@ func chance(name, p) -> bool ; func pick_weighted_index(name, items: Array, weig
 * `SpriteLib` (core/sprite_lib.gd): `tex(path)`, `dir_tex(entity_id, dir, fallback_px := 32)`, `anim_frames(entity_id, anim, dir) -> Array[Texture2D]`, `dir_atlas(entity_id, fallback_px := 32)`, `placeholder(key, size_px := 32)`, `dot(size_px, color, soft := false)`, `has_entity(id)`, `manifest()`, `clear_cache()`.
 * `VfxLib` (vfx/vfx_lib.gd): `get_fx(fx_id) -> {texture, regions, fps, loop, pivot, size, placeholder}`, `parse_aseprite(json, tex)`, `clear_cache()`. 옛 `<id>__pilot` ID 는 `assets/vfx/<id>` 를 먼저, 없을 때만 `assets/pilot` 을 읽는다(코드의 `__pilot` 참조는 2026-11-24 모두 정식 ID 로 교체).
 * `K` (core/k.gd): `UNIT_PX=32`(1u), `TICK_HZ=60`, `VIEW_W/H`, 예약색 `COL_BAEK #f2ece0`, `COL_JEOK #c8322d`, `COL_CHEONG #2a5caa`, `COL_HEUK`, `COL_MEOK #0e0b16`, `COL_HANJI #e9dcc0`, `COL_HWANG #e8b931` …, `KIND_TOECHI/KIND_HAEWON`, `TIER_*`, `DIRS`, `DmgColor`, `fmt_time()`.
+  재설계 M1-B(docs/redesign/04 §2, 위협 전용 — 다른 곳에 쓰지 않는다): `THREAT_CORE #fff2fc`, `THREAT_HI #ff9cec`, `THREAT #ff36d2`, `THREAT_MID #b2129a`, `THREAT_DARK #3c0634`, `THREAT_LAYER=7`(예고·장판, 무당 몸 구멍), `PLAYER_ECHO_LAYER=8`(무당 금 테, M1 반복 2), `THREAT_SHOT_LAYER=9`(적 탄). CanvasLayer 6 은 해원 신명 테두리가 쓴다. 이로운 표지는 `EnemyHazards.set_ally(tg)` 로 금 점선, 이로운 땅(맑은 물·단비)과 흰 무구 물 웅덩이(쑥물·삼물)는 한지 점선·옅은 한지(청록은 넋 구슬 전용 — `VfxLib.recolored` 한지 사본).
 
 ### 런 서비스 API(모듈 간 호출 허용 목록)
 | 서비스 | 공개 API |

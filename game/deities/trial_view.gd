@@ -540,33 +540,33 @@ func _draw_telegraphs(av: Avatar, now: float) -> void:
 		var age: float = now - av.tg_t1[i]
 		var hot: bool = not fired and av.tg_t1[i] - now < 0.15 and int(now * 30.0) % 2 == 0
 		var nod: bool = (f & Avatar.F_NO_DMG) != 0 and (f & Avatar.F_SLOW) == 0 and (f & Avatar.F_DASH) == 0
-		var edge: Color = C_HOT if hot else C_EDGE
+		var edge: Color = K.THREAT_HI if hot else K.THREAT
 		if nod:
-			edge = Color(C_EDGE, 0.5)
-		var fill: Color = C_FILL
+			edge = Color(K.THREAT, 0.5)
+		var fill: Color = Color(K.THREAT_MID, 0.16)   # 재설계 M1-B: 위협 = 자홍(docs/redesign/04)
 		match av.tg_shape[i]:
 			Avatar.Shape.CIRCLE:
 				var r: float = av.tg_a[i]
 				if not fired or av.tg_life[i] > 0.0:
 					draw_circle(K.rndv(c), r, fill, true, -1.0, false)
 					if not fired:
-						draw_circle(K.rndv(c), r * k, Color(C_CHEONG, 0.22), true, -1.0, false)
+						draw_circle(K.rndv(c), r * k, Color(K.THREAT_MID, 0.22), true, -1.0, false)
 					elif (f & Avatar.F_PULL) != 0:
-						_dash_circle(c, r * (1.0 - fmod(age, 0.6) / 0.6), Color(C_CHEONG, 0.7), 10, 1.0, age * 4.0)
+						_dash_circle(c, r * (1.0 - fmod(age, 0.6) / 0.6), Color(K.THREAT_MID, 0.7), 10, 1.0, age * 4.0)
 					if (f & Avatar.F_SLOW) != 0:
-						_dash_circle(c, r * 0.7, Color(C_HANJI_DK, 0.5), 12, 1.0, now)
+						_dash_circle(c, r * 0.7, Color(K.THREAT_HI, 0.5), 12, 1.0, now)
 					_ring(c, r, edge, 1.0)
 				else:
 					var bk: float = clampf(age / 0.22, 0.0, 1.0)
-					_ring(c, r * (0.8 + 0.4 * bk), Color(C_HANJI_DK, 1.0 - bk), 2.0)
-					draw_circle(K.rndv(c), r * (1.0 - bk), Color(C_HEUK, 0.5 * (1.0 - bk)), true, -1.0, false)
+					_ring(c, r * (0.8 + 0.4 * bk), Color(K.THREAT_HI, 1.0 - bk), 2.0)
+					draw_circle(K.rndv(c), r * (1.0 - bk), Color(K.THREAT_DARK, 0.5 * (1.0 - bk)), true, -1.0, false)
 			Avatar.Shape.RECT:
 				var d: Vector2 = Vector2(av.tg_dx[i], av.tg_dy[i])
 				var L: float = av.tg_a[i]
 				var W: float = av.tg_b[i]
 				if not fired:
 					_rect_poly(c, d, L, W, fill)
-					_rect_poly(c, d, L * k, W, Color(C_CHEONG, 0.22))
+					_rect_poly(c, d, L * k, W, Color(K.THREAT_MID, 0.22))
 					_rect_edge(c, d, L, W, edge)
 					if (f & Avatar.F_DASH) != 0:
 						# 진행 방향 화살(3개)
@@ -577,8 +577,8 @@ func _draw_telegraphs(av: Avatar, now: float) -> void:
 							draw_line(K.rndv(q - d * 6.0 - pr), K.rndv(q), Color(edge, 0.8), 1.0)
 				else:
 					var bk2: float = clampf(age / 0.22, 0.0, 1.0)
-					_rect_poly(c, d, L, W * (1.0 - bk2), Color(C_HEUK, 0.45 * (1.0 - bk2)))
-					_rect_edge(c, d, L, W, Color(C_HANJI_DK, 1.0 - bk2))
+					_rect_poly(c, d, L, W * (1.0 - bk2), Color(K.THREAT_DARK, 0.45 * (1.0 - bk2)))
+					_rect_edge(c, d, L, W, Color(K.THREAT_HI, 1.0 - bk2))
 			Avatar.Shape.RING:
 				var rr: float = av.ring_r(i, maxf(0.0, age) if fired else 0.0)
 				var th: float = av.tg_b[i]
@@ -587,12 +587,12 @@ func _draw_telegraphs(av: Avatar, now: float) -> void:
 				var a0: float = gd.angle() + gap * 0.5
 				var a1: float = gd.angle() + TAU - gap * 0.5
 				if not fired:
-					draw_arc(K.rndv(c), rr, a0, a1, 64, Color(C_MEOK, 0.4), maxf(2.0, th), false)
+					draw_arc(K.rndv(c), rr, a0, a1, 64, Color(K.THREAT_DARK, 0.4), maxf(2.0, th), false)
 					draw_arc(K.rndv(c), rr, a0, a0 + (a1 - a0) * k, 64, edge, 1.0, false)
 				else:
-					draw_arc(K.rndv(c), rr, a0, a1, 64, Color(C_HEUK, 0.55), maxf(2.0, th), false)
-					draw_arc(K.rndv(c), rr + th * 0.5, a0, a1, 64, Color(C_CHEONG, 0.9), 1.0, false)
-					draw_arc(K.rndv(c), rr - th * 0.5, a0, a1, 64, Color(C_CHEONG, 0.6), 1.0, false)
+					draw_arc(K.rndv(c), rr, a0, a1, 64, Color(K.THREAT_DARK, 0.55), maxf(2.0, th), false)
+					draw_arc(K.rndv(c), rr + th * 0.5, a0, a1, 64, Color(K.THREAT_MID, 0.9), 1.0, false)
+					draw_arc(K.rndv(c), rr - th * 0.5, a0, a1, 64, Color(K.THREAT_MID, 0.6), 1.0, false)
 			Avatar.Shape.SWEEP:
 				var dsw: Vector2 = Vector2(av.tg_dx[i], av.tg_dy[i])
 				var perp: Vector2 = Vector2(-dsw.y, dsw.x)
@@ -603,12 +603,12 @@ func _draw_telegraphs(av: Avatar, now: float) -> void:
 				var base: Vector2 = c + dsw * front
 				if not fired:
 					# 진행로 미리보기(쓸고 갈 띠)
-					_rect_poly(c - perp * half, perp, half * 2.0, 6.0, Color(C_CHEONG, 0.25 + 0.3 * k))
+					_rect_poly(c - perp * half, perp, half * 2.0, 6.0, Color(K.THREAT_MID, 0.25 + 0.3 * k))
 					draw_line(K.rndv(c + perp * (gapc - gh)), K.rndv(c + perp * (gapc + gh)), C_HANJI, 2.0)
 				else:
-					_rect_poly(base - perp * half, perp, half - gh + gapc, av.tg_b[i] + 2.0, Color(C_CHEONG, 0.85))
-					_rect_poly(base + perp * (gapc + gh), perp, half - gh - gapc, av.tg_b[i] + 2.0, Color(C_CHEONG, 0.85))
-					_rect_edge(base - perp * half, perp, half * 2.0, av.tg_b[i] + 4.0, Color(C_HEUK, 0.7))
+					_rect_poly(base - perp * half, perp, half - gh + gapc, av.tg_b[i] + 2.0, Color(K.THREAT_MID, 0.85))
+					_rect_poly(base + perp * (gapc + gh), perp, half - gh - gapc, av.tg_b[i] + 2.0, Color(K.THREAT_MID, 0.85))
+					_rect_edge(base - perp * half, perp, half * 2.0, av.tg_b[i] + 4.0, Color(K.THREAT_DARK, 0.7))
 
 
 func _draw_task_ground(td: TrialDirector, now: float, fade: float) -> void:
@@ -886,8 +886,10 @@ func _draw_bullets(av: Avatar) -> void:
 			continue
 		var p: Vector2 = K.rndv(Vector2(av.bx[i], av.by[i]))
 		var r: float = av.brad[i]
-		draw_circle(p, r + 1.0, C_CHEONG, true, -1.0, false)
-		draw_circle(p, maxf(1.0, r - 1.0), C_HEUK, true, -1.0, false)
+		# 재설계 M1-B: 화신 탄도 위협 자홍(밝은 심 + 자홍 링 + 어두운 외곽, docs/redesign/04 §4)
+		draw_circle(p, r + 2.0, K.THREAT_DARK, true, -1.0, false)
+		draw_circle(p, r + 1.0, K.THREAT, true, -1.0, false)
+		draw_circle(p, maxf(1.0, r - 1.0), K.THREAT_CORE, true, -1.0, false)
 
 
 func _draw_avatar_gauge(td: TrialDirector, av: Avatar, now: float) -> void:

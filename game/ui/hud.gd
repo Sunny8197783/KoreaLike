@@ -172,6 +172,14 @@ var _slam_last: float = -100.0
 # 신명 오름
 var _oreum: bool = false
 var _oreum_t: float = 0.0
+# 스테이지 1 정리(재설계 M1 — waves_stage1.trials_enabled / possession_enabled / wongwi_return_enabled). 게이트·숨김만, HUD 재작성은 M3.
+#   _lean(시련 꺼진 실전): 강신 4칸·진행 줄 시련 눈금·시련 목표 줄·시련 막대·굿판의 기운 줄(넋 비율·라벨·원한 줄)을 그리지 않는다
+#   → 상단 글은 시계·목표 줄 2줄. 연속 처치 칩은 오른쪽 아래 작은 칩 하나.
+var _lean: bool = false
+var _hapil_on: bool = true           # 합일(18:00)이 있는 판인가(시련·빙의 모두 켜짐)
+var _hapil_t: float = -1.0           # 진행 줄 합일 눈금(waves_stage1.trials[type=hapil].time_sec) — 예전엔 _trial_times 에 안 들어가 죽은 코드였다
+var _wongwi_on: bool = true          # 원귀 회귀가 켜진 판(원한 줄·원한 목표 줄)
+var _lane_vis: bool = false          # 이번 프레임 공수 레인을 그리는가(가운데 슬롯 prio 1 을 쥔다)
 # 디버그 줄(F10)
 var _debug_on: bool = false
 var _debug_s: String = ""
@@ -216,11 +224,20 @@ func _ready() -> void:
 	_end_s = " / " + K.fmt_time(_boss_time)
 	Events.ring_closed.connect(func(_a: int, h: int, _c: Vector2) -> void: _first_ring = _first_ring or h > 0)
 	_trial_dur = Data.num("deities", "constants.trial_duration_s", 30.0)
+	var trials_on: bool = Game.tutorial_mode or TrialDirector.stage_flag("trials_enabled", true)
+	_hapil_on = trials_on and (Game.tutorial_mode or TrialDirector.stage_flag("possession_enabled", true))
+	_wongwi_on = Game.tutorial_mode or TrialDirector.stage_flag("wongwi_return_enabled", true)
+	_lean = not trials_on
 	var tr: Variant = Data.get_value("waves_stage1", "trials", [])
-	if tr is Array:
+	if tr is Array and trials_on:
 		for e: Variant in tr:
-			if e is Dictionary and String((e as Dictionary).get("type", "trial")) == "trial":
+			if not (e is Dictionary):
+				continue
+			var ty: String = String((e as Dictionary).get("type", "trial"))
+			if ty == "trial":
 				_trial_times.append(float((e as Dictionary).get("time_sec", 0)))
+			elif ty == "hapil" and _hapil_on:
+				_hapil_t = float((e as Dictionary).get("time_sec", 1080))
 	Events.level_up.connect(_on_level_up)
 	Events.geori_changed.connect(_on_geori)
 	Events.beat.connect(_on_beat)
@@ -654,8 +671,8 @@ func _process(delta: float) -> void:
 		var sd0: Node = rr0.get("spawn") as Node if rr0 != null else null
 		if sd0 != null:
 			_sal_checked = true
-			_sal_on = not bool(sd0.get("assist_no_wongwi"))
-	if not _sal_on:
+			_sal_on = _wongwi_on and not bool(sd0.get("assist_no_wongwi"))
+	if not _sal_on and _wongwi_on:   # 원귀 회귀가 꺼진 판(스테이지 게이트)은 원한 줄을 끝까지 숨긴다(살기 수치는 내부에만)
 		_sal_on = Game.salgi >= 20.0 or _knot_crossed[0] != 0 or _sal_big > 0.0
 	_sal_big = maxf(0.0, _sal_big - delta)
 	# 진화 준비 칸(1초마다): Lv8 + 짝 패시브 = 정예 상자에서 열린다
@@ -684,6 +701,13 @@ func _process(delta: float) -> void:
 	for k in 2:
 		var live: bool = _streak[k] >= 5 and now - _streak_last[k] <= 2.0
 		_streak_vis[k] = 1.0 if live else maxf(0.0, _streak_vis[k] - delta * 2.0)
+	# 공수 레인(y64, 가운데 구역): 예고 띠·막 카드·가운데 슬롯 prio 2 이상(띠·카드·레벨업·보스)이 떠 있으면 그리지 않는다.
+	# 그릴 때는 가운데 슬롯 prio 1 을 쥔다 — 붓 추임새·고리 글(prio 0)이 같은 때 겹치지 않게(가운데 글 1개, 재설계 M1).
+	_lane_vis = _lane_t > 0.0 and _lane_text != "" and not _card_on() and not _banner_on() and not Juice.center_busy(2)
+	if _lane_vis and Juice.has_method(&"claim_center"):
+		_lane_vis = bool(Juice.call(&"claim_center", &"hud_lane", 1, _lane_t))
+	elif not _lane_vis and Juice.has_method(&"release_center"):
+		Juice.call(&"release_center", &"hud_lane")
 	_update_proximity(delta)
 	if _debug_on:
 		_debug_tick += 1
@@ -799,9 +823,10 @@ func _pick_goal(t: float) -> Array:
 		return ["boss_soon", String(G["boss_soon"]) % bt, 1]
 	if t >= 1155.0:
 		return ["gongmul", String(G["gongmul"]), 5]
-	if t >= 1080.0:
+	# 합일 줄은 합일이 있는 판에서만(스테이지 게이트로 꺼지면 아래 '버티세요 · 끝 시각' 으로)
+	if t >= 1080.0 and _hapil_on:
 		return ["hapil", String(G["hapil"]), 3] if _possessed_n() > 0 else ["hapil_solo", String(G["hapil_solo"]), 0]
-	if t >= 720.0:
+	if t >= 720.0 and _hapil_on:
 		return ["to_hapil", String(G["to_hapil"]), 3] if _possessed_n() > 0 else ["to_hapil_solo", String(G["to_hapil_solo"]), 0]
 	if t >= 360.0 and t < 600.0:
 		return ["elite", String(G["elite"]), 4]
@@ -1051,7 +1076,7 @@ func _draw_tc(ci: Control) -> void:
 		_draw_boss(ci, cx)
 	elif _mb_handle >= 0:
 		_draw_midboss(ci, cx)
-	elif _trial_active:
+	elif _trial_active and not _lean:
 		_draw_trial(ci, cx)
 	# 굿판의 기운은 B_GIUN 블록이 그린다
 	# 시련 결과 큰 글자(면 이름·빙의)는 deities(trial_hud)가 그린다 — HUD 는 강신 칸 팝만(겹침 금지)
@@ -1069,14 +1094,18 @@ func _draw_progress(ci: Control, cx: float, t: float) -> void:
 	var fw: float = roundf(w * k)
 	if fw > 0.0:
 		ci.draw_rect(Rect2(x0, y, fw, 2.0), UiKit.HANJI_2)
+	# 시련 눈금(황) — 시련이 꺼진 판은 _trial_times 가 비어 그리지 않는다
 	for tt: float in _trial_times:
 		if tt >= _boss_time:
 			continue
 		var tx: float = roundf(x0 + w * tt / _boss_time)
-		var hapil: bool = absf(tt - 1080.0) < 1.0
-		var tc: Color = UiKit.HANJI_UI if hapil else UiKit.HWANG
 		ci.draw_rect(Rect2(tx - 1.0, y - 1.0, 3.0, 4.0), UiKit.MEOK)
-		ci.draw_rect(Rect2(tx, y - 1.0, 1.0, 4.0), tc if tt > t else UiKit.HANJI_4)
+		ci.draw_rect(Rect2(tx, y - 1.0, 1.0, 4.0), UiKit.HWANG if tt > t else UiKit.HANJI_4)
+	# 합일 눈금(한지): 따로 읽은 시각(예전 분기는 _trial_times 에 합일이 없어 죽어 있었다)
+	if _hapil_t > 0.0 and _hapil_t < _boss_time:
+		var hx: float = roundf(x0 + w * _hapil_t / _boss_time)
+		ci.draw_rect(Rect2(hx - 1.0, y - 1.0, 3.0, 4.0), UiKit.MEOK)
+		ci.draw_rect(Rect2(hx, y - 1.0, 1.0, 4.0), UiKit.HANJI_UI if _hapil_t > t else UiKit.HANJI_4)
 	var mx: float = roundf(x0 + w * 600.0 / _boss_time)
 	ci.draw_rect(Rect2(mx - 1.0, y - 1.0, 3.0, 4.0), UiKit.MEOK)
 	ci.draw_rect(Rect2(mx, y - 1.0, 1.0, 4.0), UiKit.JEOK_HI if t < 600.0 else UiKit.HANJI_4)
@@ -1134,7 +1163,8 @@ func _trial_panel_on() -> bool:
 
 func _draw_giun(ci: Control, cx: float) -> void:
 	# 별도 블록(B_GIUN): 근접 투명도 × 첫 판 페이드인(_giun_vis)은 modulate 로
-	if _giun_vis <= 0.0 or _boss_handle >= 0 or _mb_handle >= 0 or _trial_active:
+	# 정리 모드(스테이지 1, 재설계 M1): 기운 줄(넋 비율 바·'풀어 줌 N'·'처치 N'·원한 줄) 전체를 숨긴다 — 상단 글 3번째 줄 제거
+	if _lean or _giun_vis <= 0.0 or _boss_handle >= 0 or _mb_handle >= 0 or _trial_active:
 		return
 	var r: Rect2 = Rect2(cx - 60, 48, 120, 6)
 	# 위: 넋 비율 N (한지 = 왼쪽부터, 나머지 먹)
@@ -1223,6 +1253,29 @@ func _draw_giun_labels(ci: Control, cx: float) -> void:
 		ci.draw_rect(Rect2(cx - 62, 46, 124, 15), oc, false, 1.0)
 
 
+## 정리 모드 연속 칩(재설계 M1): 화면 오른쪽 아래 가장자리에 작은 칩 하나(먹 받침 + 작은 글). 둘 다 이어지면 주색 테(10·25·50·100)인 쪽,
+## 아니면 수가 큰 쪽. 무당·화면 가운데를 비우고 크기 팝·큰 칩은 쓰지 않는다.
+func _draw_streak_edge(ci: Control, w: float, h: float) -> void:
+	var k: int = 0 if _streak_vis[0] > 0.0 else 1
+	if _streak_vis[0] > 0.0 and _streak_vis[1] > 0.0:
+		var hot0: bool = _streak_hot[0] > 0.0
+		var hot1: bool = _streak_hot[1] > 0.0
+		if hot0 != hot1:
+			k = 0 if hot0 else 1
+		else:
+			k = 0 if _streak[0] >= _streak[1] else 1
+	var a: float = _streak_vis[k]
+	var fs: int = UiKit.sz(&"small")
+	var f: Font = UiKit.font_sz(fs, true)
+	var tw: float = roundf(f.get_string_size(_streak_s[k], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+	var r: Rect2 = Rect2(w - 10.0 - tw - 10.0, h - 10.0 - float(fs) - 4.0, tw + 10.0, float(fs) + 4.0)
+	vis_rects["edge:streak"] = [r, Engine.get_process_frames()]
+	var bc: Color = UiKit.JEOK_HI if _streak_hot[k] > 0.0 else (UiKit.HANJI_4 if k == 0 else UiKit.JEOK_DK)
+	ci.draw_rect(r, Color(UiKit.MEOK_1, 0.78 * a))
+	ci.draw_rect(Rect2(r.position.x, r.position.y, 1.0, r.size.y), Color(bc, a))
+	UiKit.text(ci, f, fs, Vector2(r.position.x + 5.0, r.end.y - 3.0), _streak_s[k], Color(UiKit.HANJI if k == 0 else UiKit.JEOK_HI, a), 0)
+
+
 ## 큰 수 줄임(1,234 → 1.2천, 12,345 → 1.2만).
 static func _short_num(n: int) -> String:
 	if n < 1000:
@@ -1294,6 +1347,8 @@ func _draw_midboss(ci: Control, cx: float) -> void:
 
 
 func _draw_tr(ci: Control) -> void:
+	if _lean:
+		return   # 시련이 꺼진 판(스테이지 게이트): 강신(신령 인장) 4칸을 그리지 않는다
 	var w: float = size.x
 	# 강신 4칸(우상단): 빈칸 점선 원, 위엄 = 마름모, 가호 = 원. 미완은 테 절반
 	for i in 4:
@@ -1322,7 +1377,7 @@ func _draw_misc(ci: Control) -> void:
 	var h: float = size.y
 	var cx: float = roundf(w * 0.5)
 	# 공수·예고 레인(y=64). 거리 카드(위 구역)가 떠 있으면 그리지 않는다 — 위 구역은 한 번에 1개(design/18 §2.1)
-	if _lane_t > 0.0 and _lane_text != "" and not _card_on() and not _banner_on() and not Juice.center_busy(3):
+	if _lane_vis and _lane_t > 0.0 and _lane_text != "":
 		var a2: float = clampf(_lane_t / 0.3, 0.0, 1.0)
 		var tw: float = _f_body.get_string_size(_lane_text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BODY).x
 		var lr: Rect2 = Rect2(cx - tw * 0.5 - 6.0, 64, tw + 12.0, 15)
@@ -1349,7 +1404,9 @@ func _draw_misc(ci: Control) -> void:
 				Color(UiKit.HWANG_HI if _edge_gold else UiKit.TXT_ON_DARK_2, a5), 0)
 	# 연속 굿 칩(하단 가운데): ○ 해원 | ◆ 퇴치 — 같은 글자 크기·굵기
 	var any: bool = _streak_vis[0] > 0.0 or _streak_vis[1] > 0.0
-	if any:
+	if any and _lean:
+		_draw_streak_edge(ci, w, h)   # 정리 모드: 오른쪽 아래 작은 칩 하나만
+	elif any:
 		var nowr: float = Time.get_ticks_msec() / 1000.0
 		# 군중(design/19 §5.1)이면 칩 하나만 가운데에: 0.15초 주색 테(_streak_hot)인 칩 우선, 아니면 수가 큰 칩
 		# 크게(Juice.fx_big)면 군중이어도 두 칩 다(블라인드 19:30 — '처치 ×N' 이 몰아 잡는 느낌을 가장 잘 전했다. 하단이라 무당을 가리지 않는다)

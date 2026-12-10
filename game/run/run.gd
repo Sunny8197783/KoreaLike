@@ -390,12 +390,15 @@ func _on_level_up(_lv: int) -> void:
 	_lv_hold += 1
 
 
-## 지금 점지를 띄우면 흐름이 끊기는 구간인가(시련 강림~해결·합일·작두·보스 등장 연출).
+## 지금 점지를 띄우면 흐름이 끊기는 구간인가(시련 강림~해결·합일 강림 연출·작두·보스 등장 연출).
+## 합일은 예고·강림·호명(HAPIL_OMEN~HAPIL_CALL) 동안만 바쁘다. HAPIL_ACTIVE 는 18:00 뒤 끝까지 머무는 상태라
+## 예전 조건(tp >= HAPIL_OMEN)은 18:00 이후 모든 레벨업을 최대 보류(90초)까지 묶어 두었다(재설계 M1 버그 수정).
 func _jeomji_busy() -> bool:
 	var tp: int = trials.ph
 	if tp == TrialDirector.Ph.DESCEND or tp == TrialDirector.Ph.CONFIRM or tp == TrialDirector.Ph.CLEAR \
 			or tp == TrialDirector.Ph.TRIAL or tp == TrialDirector.Ph.RESOLVE or tp == TrialDirector.Ph.POSSESSION \
-			or tp == TrialDirector.Ph.JEOMJI or tp >= TrialDirector.Ph.HAPIL_OMEN:
+			or tp == TrialDirector.Ph.JEOMJI or tp == TrialDirector.Ph.HAPIL_OMEN or tp == TrialDirector.Ph.HAPIL_DESCEND \
+			or tp == TrialDirector.Ph.HAPIL_CALL:
 		return true
 	if spawn.jakdu_active:
 		return true

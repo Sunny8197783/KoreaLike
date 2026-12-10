@@ -1255,6 +1255,13 @@ func _ladder_done() -> Dictionary:
 ## short 는 HUD 목표 줄용(22자 이내), long 은 결과 화면·신당 '출발' 패널용.
 func next_goal() -> Dictionary:
 	var d: Dictionary = _ladder_done()
+	# 스테이지 1 정리(재설계 M1-D): 시련·합일이 꺼진 판이면 그 사다리 칸은 건너뛴다(오지 않는 사건을 목표로 걸지 않게)
+	if not TrialDirector.stage_flag("trials_enabled", true):
+		d["trial1"] = true
+		d["trial2"] = true
+		d["hapil"] = true
+	elif not TrialDirector.stage_flag("possession_enabled", true):
+		d["hapil"] = true
 	if not bool(d["trial1"]):
 		return {"id": "trial1", "short": "03:00 첫 신령의 시험 넘기기", "tiny": "03:00 첫 시험", "long": "03:00 첫 신령의 시험 넘기기 — 빛나는 원으로 들어가 싸우거나 모시기"}
 	if not bool(d["trial2"]):

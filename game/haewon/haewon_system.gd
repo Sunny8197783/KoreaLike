@@ -105,6 +105,10 @@ var _tg_x: PackedFloat32Array = PackedFloat32Array()     # 모트가 날아갈 �
 var _tg_y: PackedFloat32Array = PackedFloat32Array()
 var _tg_n: int = 0
 var wongwi_returns: int = 0
+## 스테이지 게이트(data/waves_stage1.json wongwi_return_enabled, 재설계 M1). false 면 실전에서
+##   · 원귀 회귀(성난 귀신)를 부르지 않는다 — 문턱은 넘긴 것으로 치고(_crossed) 살기·알갱이 수치는 그대로 계산한다(출현 배율 등 내부 수치 유지).
+##   · 살 알갱이·모트·정화 티끌을 그리지 않는다(바닥 먹 점 잡음 제거). 연습 굿판은 원귀를 가르치므로 언제나 켬.
+var wongwi_return_enabled: bool = true
 
 # --- 추임새(얼씨구 배너, 캐논 G5) ---
 var _combo_window: float = 2.0
@@ -129,6 +133,14 @@ var _brd_fx: Dictionary = {}
 var _brd_a: float = 0.0
 var _brd_t: float = 0.0
 var _brd_vis: bool = false
+## 스테이지 1 정리(재설계 M1 반복 2, docs/redesign/04 §1·§7): 시련 꺼진 실전(waves_stage1.trials_enabled = false, 연습 굿판 제외)에서는
+##   신명 오름 색동 테두리 시트(화면 전체 틀 + 모서리 장식 — 09:00 캡처에서 잡음이었고 오른쪽 위 'Lv' 글과 겹쳤다) 대신
+##   왼·오른·아래 가장자리 3px 금 #f5d66b 빛만 낮은 α 로 그린다. 위 가장자리와 HUD 윗줄(y < 44)은 비운다 — HUD 글 위에 그리지 않는다.
+##   오름 상태 표지(들어옴 0.15초·박 맥동·마지막 3초 점멸·나감 0.45초)는 그대로 = 신명 오름(장단 −15%p)을 읽는 작은 표지.
+var _brd_lean: bool = false
+const LEAN_EDGE_A: Array[float] = [0.34, 0.18, 0.08]     # 가장자리 바깥 → 안 1px 씩(가산)
+const LEAN_TOP_CLEAR: float = 44.0                         # 왼·오른 빛이 시작하는 y(HUD 윗줄 아래)
+const LEAN_GOLD: Color = Color(0.9608, 0.8392, 0.4196)     # #f5d66b
 var _sal_had: bool = false
 var _font: Font = null
 var _bn_text: String = ""
@@ -172,6 +184,10 @@ func _ready() -> void:
 	_wongwi_max = int(Data.num("combat_core", "salgi.wongwi_count.max", 3))
 	_wongwi_fx_time = Data.num("combat_core", "salgi.wongwi_fx_time", 1.2)
 	_wg_han = Data.num("enemies", "scaling.wongwi.han_mult", 4.0)
+	var wre: Variant = Data.get_value("waves_stage1", "wongwi_return_enabled", true)
+	wongwi_return_enabled = Game.tutorial_mode or (bool(wre) if wre != null else true)
+	var tre: Variant = Data.get_value("waves_stage1", "trials_enabled", true)
+	_brd_lean = not Game.tutorial_mode and not (bool(tre) if tre != null else true)
 	_combo_window = Data.num("combat_core", "chuimsae.combo_window", 2.0)
 	var hs: Variant = Data.get_value("combat_core", "chuimsae.haewon_steps", [])
 	_h_steps = hs if hs is Array else []
@@ -391,7 +407,8 @@ func cleanse_zone(ring: RingClosure) -> int:
 	var w: float = 0.0
 	for i in GRAIN_CAP:
 		if g_alive[i] != 0 and ring.in_zone(Vector2(g_x[i], g_y[i])):
-			ring.add_cleanse_fx(Vector2(g_x[i], g_y[i]))
+			if wongwi_return_enabled:   # 알갱이를 숨긴 판: 보이지 않는 알갱이에서 티끌이 솟지 않게(연출 전용)
+				ring.add_cleanse_fx(Vector2(g_x[i], g_y[i]))
 			w += g_w[i]
 			g_alive[i] = 0
 			g_count -= 1
@@ -417,7 +434,7 @@ func cleanse_circle(pos: Vector2, r_px: float, max_n: int) -> int:
 		var dy: float = g_y[i] - pos.y
 		if dx * dx + dy * dy > r2:
 			continue
-		if ring != null:
+		if ring != null and wongwi_return_enabled:
 			ring.add_cleanse_fx(Vector2(g_x[i], g_y[i]))
 		w += g_w[i]
 		g_alive[i] = 0
@@ -607,6 +624,9 @@ func _wongwi_return(th: int) -> void:
 		var sd: Node = Game.run_root.get("spawn") as Node
 		if sd != null and bool(sd.get("assist_no_wongwi")):
 			return
+	# 스테이지 게이트(wongwi_return_enabled = false): 같은 방식으로 문턱만 넘기고 성난 귀신은 부르지 않는다.
+	if not wongwi_return_enabled:
+		return
 	var w: float = grains_weight()
 	wongwi_returns += 1
 	# 신호 먼저: enemies 가 이 신호로 원귀를 직접 세우면(같은 틱 스폰) 그 자리를 모트 목표로 쓰고 여기서는 스폰하지 않는다.
@@ -761,7 +781,12 @@ func _process(delta: float) -> void:
 				alive += 1
 		if alive == 0:
 			m_n = 0
-	if g_count > 0 or m_n > 0 or _sal_had:
+	if not wongwi_return_enabled:
+		# 살 알갱이 숨김(스테이지 게이트): 다시 그리지 않는다(남은 그림만 한 번 지운다)
+		if _sal_had:
+			_sal_layer.queue_redraw()
+			_sal_had = false
+	elif g_count > 0 or m_n > 0 or _sal_had:
 		_sal_layer.queue_redraw()
 		_sal_had = g_count > 0 or m_n > 0
 	# 색동 테두리: 계단 페이드(인 0.15s / 아웃 0.45s)
@@ -787,6 +812,8 @@ func _process(delta: float) -> void:
 
 
 func _draw_sal() -> void:
+	if not wongwi_return_enabled:
+		return   # 살 알갱이 숨김(스테이지 게이트, 수치는 그대로)
 	var t: float = Game.anim_time()
 	# 알갱이 크기(텍스처)별로 세 번 나눠 그린다 — 텍스처가 번갈아 바뀌면 묶음 그리기가 끊겨 draw call 이 알갱이 수만큼 는다
 	_sal_b0.clear()
@@ -852,9 +879,8 @@ func _draw_border() -> void:
 	if _brd_a <= 0.0:
 		return
 	var regions: Array = _brd_fx.get("regions", [])
-	if regions.is_empty():
+	if regions.is_empty() and not _brd_lean:
 		return
-	var fi: int = int(floorf(_brd_t * float(_brd_fx["fps"]))) % regions.size()
 	var vs: Vector2 = _border.get_viewport_rect().size
 	# 박 맥동: 박 머리 1.0 → 0.7 (계단 4단)
 	var ph: float = Beat.beat_phase()
@@ -863,8 +889,28 @@ func _draw_border() -> void:
 	# 오름 마지막 3초: 0.25s 간격 점멸(곧 끝남 예고)
 	if Game.sinmyeong_oreum and _oreum_left < 3.0 and fmod(_oreum_left, 0.5) < 0.25:
 		a *= 0.45
+	if _brd_lean:
+		_draw_border_lean(vs, a)
+		return
+	var fi: int = int(floorf(_brd_t * float(_brd_fx["fps"]))) % regions.size()
 	var r: Rect2 = regions[fi]
 	_border.draw_texture_rect_region(_brd_fx["texture"], Rect2(Vector2.ZERO, vs), r, Color(1, 1, 1, a))
+
+
+## 정리 모드 신명 테: 왼·오른·아래 가장자리 3px 금 빛(가산, 바깥 → 안 α 감쇠). 위 가장자리·HUD 윗줄은 비우고,
+## 왼·오른 빛은 LEAN_TOP_CLEAR 에서 8px 씩 3단으로 들어온다. 모서리는 겹치지 않게 아래 줄이 가로 전체, 옆줄은 그 위까지.
+func _draw_border_lean(vs: Vector2, a: float) -> void:
+	var y0: float = LEAN_TOP_CLEAR
+	var y_end: float = vs.y - float(LEAN_EDGE_A.size())
+	for k in LEAN_EDGE_A.size():
+		var c: Color = Color(LEAN_GOLD, LEAN_EDGE_A[k] * a)
+		_border.draw_rect(Rect2(0.0, vs.y - 1.0 - float(k), vs.x, 1.0), c)
+		for st in 3:
+			var ys: float = y0 + 8.0 * float(st)
+			var ye: float = y_end if st == 2 else ys + 8.0
+			var cs: Color = Color(c, c.a * float(st + 1) / 3.0)
+			_border.draw_rect(Rect2(float(k), ys, 1.0, ye - ys), cs)
+			_border.draw_rect(Rect2(vs.x - 1.0 - float(k), ys, 1.0, ye - ys), cs)
 
 
 func _draw_banner() -> void:
