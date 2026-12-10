@@ -268,8 +268,10 @@ func proj_visual(tag: int) -> Dictionary:
 	# 날아감(design/19 §5.2 B②): 몸통 한지 심(진행 방향 선) + 잔상 2장(붉은·결합 = jk-hi, 흰 = 한지) — 날리는 무구 전부.
 	#   신칼 10px · 각궁 화살 몸통 · 검기 12px · 지전 6px. 진화·결합 탄은 scale 2 기본(32px 이하 시트·절차 그림).
 	out["core_len"] = int(CORE_LEN.get(stem, 8))
-	out["ghosts"] = 2
-	out["ghost_col"] = K.COL_HANJI if is_white() else K.COL_JEOK_HI
+	# M3 반복 2: 풀이 그리던 잔상 그림(같은 붉은 탄 그림 2~6장 겹쳐 찍기)은 끈다 — 단계가 오르면 붉은 사다리·쐐기 면이 됐다(6:30 신장칼·9:00 넋신칼).
+	# 지나간 길은 붓 획(brush_pass: 옅은 금 갈필 + 머리의 가는 심)이 맡는다. 측정도 획(measure_stroke)이 센다.
+	out["ghosts"] = 0
+	out["ghost_col"] = K.COL_HANJI
 	if kind != KIND_WEAPON and not out.has("scale"):
 		var fxd: Dictionary = VfxLib.get_fx(StringName(out["fx"])) if out.has("fx") else {}
 		var big: bool = false
@@ -292,6 +294,151 @@ func projectile_texture() -> Texture2D:
 		else:
 			_proc_tex = make_blade_texture(10, 3)
 	return _proc_tex
+
+
+# ─── 획(stroke): 내 탄이 지나온 길(M3-G2 → M3 반복 2 붓 획) ────────────────────────────
+## 탄마다 지나온 길(던질 때 속도 × cover.stroke_s, 날아간 시간 이하)을 붓 획 하나로(04 §6, WeaponBase.BrushBatch):
+## 넓은 자리(머리 폭 = 판정 지름 × stroke_w → 꼬리 STROKE_TAIL 배)는 옅은 금 → 한지 갈필 가닥(α ≤ 0.15), 붉음·흰빛은 머리의 가는 심만
+## (흰 → 금 → 붉은 무구 #e4604f → 사라짐, 나이 0.16~0.24초). 길 위 한 점은 탄이 지난 뒤 0.35초 안에 한지 잔상(α ≤ 0.07)으로 내려가고
+## stroke_s 에 사라진다. 가닥은 고르지 않게 끊기고 조금 휜다(STROKE_BOW) — 신칼 세 자루 부채가 손에 모이는 붉은 쐐기 면이 되지 않게.
+## 진화·결합 = 심 2px·흰 금(붉음 대신 금). 렌더 전용(풀 배열 읽기 — 시뮬·난수 무관). footprint 는 같은 나이 곡선에서 보이는 토막만 잰다.
+## 층: 무구 본 층 맨 아래 붓 묶음(WeaponManager.brush_main, 월드 z4) — 위협 층(CanvasLayer 7·9)보다 아래.
+const STROKE_TAIL: float = 0.3
+const STROKE_BOW: float = 0.05
+
+
+## i 번 탄의 획 길이·폭·속도(배열을 만들지 않게 멤버에 남긴다): _so_ln 길이 px(0 = 획 없음), _so_d 뒤쪽 단위 방향, _so_w 머리 폭 px,
+## _so_sp 던질 때 속도 px/s, _so_seed 무늬 씨앗.
+var _so_ln: float = 0.0
+var _so_d: Vector2 = Vector2.ZERO
+var _so_w: float = 0.0
+var _so_sp: float = 1.0
+var _so_seed: int = 0
+
+
+func _stroke_of(pp: ProjectilePool, i: int, te: float, ww: float, sp0: float) -> void:
+	var v: Vector2 = Vector2(pp.vx[i], pp.vy[i])
+	var sp: float = v.length()
+	_so_ln = 0.0
+	if sp < 1.0:
+		return
+	var age: float = maxf(0.0, Game.time_sec() - pp.born[i])
+	# 길이는 '던질 때 속도'(레벨 spd) 기준 — 지금 속도로 재면 신칼처럼 꼭짓점에서 느려지는 탄의 획이 뭉툭한 토막이 된다
+	_so_sp = maxf(sp, sp0)
+	_so_ln = _so_sp * minf(te, age)
+	_so_d = -v / sp
+	_so_w = maxf(2.0, roundf(2.0 * pp.rad[i] * ww))
+	_so_seed = brush_seed(i) + int(pp.born[i] * 60.0) * 31
+
+
+## 획 잔상(cover.stroke_fade 초): 탄이 사라진(꽂힘·사거리 끝·되돌아옴) 뒤 마지막 획이 그 자리에 남아 계속 나이 들며 옅어진다 — 빠른 화살·검기도
+## 지나간 길이 읽힌다. 프레임마다 한 번(그리기·측정 어느 쪽이 먼저 불러도) 살아 있는 탄의 획을 기억해 두고, 사라진 칸의 획을 잔상으로 옮긴다.
+## 렌더 전용(풀 배열 읽기, 연출 시계 Game.anim_time). 내 탄 칸 목록은 WeaponManager.proj_idx(프레임마다 한 번 4096칸을 훑어 무구별로 나눔).
+const FADE_CAP: int = 24
+var _fd: Array = []                 # [머리(지면), 뒤 방향, 길이, 머리 폭, 시작(anim 초), 속도, 씨앗]
+var _live: Dictionary = {}          # 풀 칸 → [born, 머리, 뒤 방향, 길이, 머리 폭, 속도, 씨앗]
+var _trk_frame: int = -1
+
+
+func _my_idx(pp: ProjectilePool) -> PackedInt32Array:
+	var wm: WeaponManager = mgr as WeaponManager
+	if wm == null:
+		return PackedInt32Array()
+	return wm.proj_idx(pp, slot)
+
+
+func _track_strokes(pp: ProjectilePool) -> void:
+	var fr: int = Engine.get_process_frames()
+	if fr == _trk_frame:
+		return
+	_trk_frame = fr
+	var fade: float = cover_v("stroke_fade", 0.0)
+	var now: float = Game.anim_time()
+	var k: int = 0
+	while k < _fd.size():
+		if now - float(_fd[k][4]) > fade or now < float(_fd[k][4]):
+			_fd.remove_at(k)
+		else:
+			k += 1
+	if fade <= 0.0:
+		_live.clear()
+		return
+	var te: float = cover_v("stroke_s", 0.0)
+	var ww: float = cover_v("stroke_w", 1.0)
+	var sp0: float = s("spd", 10.0) * K.UNIT_PX * speed_mult()
+	var seen: Dictionary = {}
+	for i: int in _my_idx(pp):
+		_stroke_of(pp, i, te, ww, sp0)
+		seen[i] = [pp.born[i], Vector2(pp.px[i], pp.py[i]), _so_d, _so_ln, _so_w, _so_sp, _so_seed]
+	for i2: int in _live:
+		var o: Array = _live[i2]
+		if seen.has(i2) and float(seen[i2][0]) == float(o[0]):
+			continue
+		if float(o[3]) >= 3.0:
+			_fd.append([o[1], o[2], o[3], o[4], now, o[5], o[6]])
+			if _fd.size() > FADE_CAP:
+				_fd.remove_at(0)
+	_live = seen
+
+
+func brush_pass(bb: BrushBatch) -> void:
+	var te: float = cover_v("stroke_s", 0.0)
+	if te <= 0.0:
+		return
+	var pp: ProjectilePool = pool()
+	if pp == null or (pp.player_alive <= 0 and _fd.is_empty()):
+		return
+	var fxa: float = fx_alpha()
+	if fxa <= 0.02:
+		return
+	var t: int = vis_tier()
+	var red: bool = not is_white()
+	var al: float = pp._alpha
+	var hole: Rect2 = body_hole()
+	var lift: Vector2 = Vector2(0, -pp._lift_player)
+	_track_strokes(pp)
+	if not _fd.is_empty():
+		var fade: float = maxf(0.01, cover_v("stroke_fade", 0.0))
+		var now: float = Game.anim_time()
+		for e: Array in _fd:
+			var dt: float = now - float(e[4])
+			var u: float = clampf(1.0 - dt / fade, 0.0, 1.0)
+			if u <= 0.0:
+				continue
+			# 사라진 탄의 획: 길 위 점들이 계속 나이 든다(+dt) — 심은 0.1초 안에 꺼진다
+			bb.stroke_straight(e[0] + lift, e[1], e[2], dt, e[5], te, e[3], STROKE_TAIL, red, t, int(e[6]), hole, fxa * u, STROKE_BOW,
+				clampf(1.0 - dt / 0.1, 0.0, 1.0))
+	var ww: float = cover_v("stroke_w", 1.0)
+	var sp0: float = s("spd", 10.0) * K.UNIT_PX * speed_mult()
+	for i: int in _my_idx(pp):
+		_stroke_of(pp, i, te, ww, sp0)
+		if _so_ln < 3.0:
+			continue
+		var gp: Vector2 = Vector2(lerpf(pp.ppx[i], pp.px[i], al), lerpf(pp.ppy[i], pp.py[i], al)) + lift
+		bb.stroke_straight(gp, _so_d, _so_ln, 0.0, _so_sp, te, _so_w, STROKE_TAIL, red, t, _so_seed, hole, fxa, STROKE_BOW)
+
+
+## 발자국: 획(측정 전용, 붓 획과 같은 중심선·폭·나이 곡선 — 보이는 토막만) — 탄 그림 원은 vis_probe 가 ProjectilePool 에서 칸별로 더한다.
+func footprint(fp: TierFx) -> void:
+	var te: float = cover_v("stroke_s", 0.0)
+	if not fp.record_m or te <= 0.0:
+		return
+	var pp: ProjectilePool = pool()
+	if pp == null:
+		return
+	_track_strokes(pp)
+	var fade: float = maxf(0.01, cover_v("stroke_fade", 0.0))
+	var now: float = Game.anim_time()
+	for e: Array in _fd:
+		var dt: float = now - float(e[4])
+		BrushBatch.measure_straight(fp, e[0], e[1], e[2], dt, e[5], te, e[3], STROKE_TAIL, clampf(1.0 - dt / fade, 0.0, 1.0))
+	var ww: float = cover_v("stroke_w", 1.0)
+	var sp0: float = s("spd", 10.0) * K.UNIT_PX * speed_mult()
+	for i: int in _my_idx(pp):
+		_stroke_of(pp, i, te, ww, sp0)
+		if _so_ln < 3.0:
+			continue
+		BrushBatch.measure_straight(fp, Vector2(pp.px[i], pp.py[i]), _so_d, _so_ln, 0.0, _so_sp, te, _so_w, STROKE_TAIL)
 
 
 func draw(ci: CanvasItem) -> void:

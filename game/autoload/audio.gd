@@ -205,6 +205,8 @@ func _process(delta: float) -> void:
 		_clock += delta * float(maxi(1, Game.sim_speed))
 	var t: float = now()
 	_last_now = t
+	if _bg_task >= 0 or not _bg_queue.is_empty():
+		_pump_conv()
 	if DebugTools.perf_on:
 		_process_timed(t, delta)
 	else:
@@ -501,21 +503,36 @@ func play_def(d: int, volume_db: float = 0.0, pitch: float = 1.0, pos: Vector2 =
 	return slot
 
 
-## 웹 전용: 짧은 OGG 테이크를 처음 울릴 때 한 번 PCM(AudioStreamWAV)으로 풀어 둔다.
-## OGG 는 play() 마다 보비스 디코더를 새로 만든다(코드북 해석, 네이티브 0.38ms·웹 1ms+) — 웹은 이것이 프레임마다 쌓인다.
+## 짧은 OGG 테이크를 처음 울릴 때 한 번 PCM(AudioStreamWAV)으로 풀어 둔다.
+## OGG 는 play() 마다 보비스 디코더를 새로 만든다(코드북 해석, 네이티브 0.4~0.6ms·웹 1ms+) — 처치가 몰리면 프레임마다 쌓인다.
 ## WAV 는 1µs 대. 보이스 장부(_v_stream·합침 판정)는 원래 OGG 를 그대로 쓰고, 플레이어에 넣는 것만 바꾼다.
+##   웹(스레드 없음): 메인 스레드에서 한 프레임에 하나만 변환(그 첫 재생에서).
+##   데스크톱(재설계 M3 P): 첫 재생은 OGG 그대로 울리고, 변환은 WorkerThreadPool 에서 하나씩(메인 스레드 멈춤 0) —
+##     끝나면 다음 재생부터 WAV. 같은 믹스 레이트로 미리 리샘플한 PCM 이라 들리는 소리는 같다.
 const FAST_MAX_SEC: float = 4.0
 var _web: bool = OS.has_feature("web")
 var _wav_cache: Dictionary = {}       # AudioStreamOggVorbis -> AudioStream(WAV, 변환 실패면 원본)
 var _conv_frame: int = -1
+# 데스크톱 배경 변환(메인 스레드만 읽고 쓴다 — 일꾼은 _bg_src → _bg_out 하나만 다룬다)
+var _bg_want: Dictionary = {}         # 대기·진행 중인 OGG(중복 방지)
+var _bg_queue: Array[AudioStreamOggVorbis] = []
+var _bg_task: int = -1
+var _bg_src: AudioStreamOggVorbis = null
+var _bg_out: AudioStream = null
+var stat_wav_conv: int = 0
 
 
 func _fast_stream(s: AudioStream) -> AudioStream:
-	if not _web or not (s is AudioStreamOggVorbis):
+	if silent or not (s is AudioStreamOggVorbis):
 		return s
 	var c: Variant = _wav_cache.get(s)
 	if c != null:
 		return c
+	if not _web:
+		if not _bg_want.has(s):
+			_bg_want[s] = true
+			_bg_queue.append(s as AudioStreamOggVorbis)
+		return s
 	# 변환은 한 프레임에 하나만 — 후반에 처음 듣는 소리가 한꺼번에 몰리면 한 프레임에 수십 ms 가 쌓인다.
 	# 이번 프레임 몫을 이미 썼으면 이번엔 OGG 그대로 울리고(캐시 안 함) 다음 첫 재생 때 변환한다.
 	var fr: int = Engine.get_process_frames()
@@ -525,6 +542,39 @@ func _fast_stream(s: AudioStream) -> AudioStream:
 	var w: AudioStream = _ogg_to_wav(s as AudioStreamOggVorbis)
 	_wav_cache[s] = w
 	return w
+
+
+## 데스크톱: 배경 변환 하나가 끝났으면 캐시에 넣고 다음 것을 건다(프레임마다 1회, 메인 스레드).
+func _pump_conv() -> void:
+	if _bg_task >= 0:
+		if not WorkerThreadPool.is_task_completed(_bg_task):
+			return
+		WorkerThreadPool.wait_for_task_completion(_bg_task)
+		_bg_task = -1
+		_wav_cache[_bg_src] = _bg_out if _bg_out != null else _bg_src
+		_bg_want.erase(_bg_src)
+		_bg_src = null
+		_bg_out = null
+		stat_wav_conv += 1
+	if _bg_queue.is_empty() or _shut:
+		return
+	_bg_src = _bg_queue.pop_front()
+	_bg_out = null
+	_bg_task = WorkerThreadPool.add_task(_bg_job, false, "audio_wav")
+
+
+func _bg_job() -> void:
+	_bg_out = _ogg_to_wav(_bg_src)
+
+
+func _bg_stop() -> void:
+	if _bg_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_bg_task)
+		_bg_task = -1
+	_bg_queue.clear()
+	_bg_want.clear()
+	_bg_src = null
+	_bg_out = null
 
 
 static func _ogg_to_wav(s: AudioStreamOggVorbis) -> AudioStream:
@@ -673,7 +723,7 @@ func print_stats(tag: String) -> void:
 		tag, Game.time_sec(), stat_plays, stat_agg_hits, stat_agg_plays, stat_merges, stat_borrows, stat_recycles, stat_cap_cuts, stat_steals,
 		stat_drops, stat_dedup, stat_peak_voices, ms])
 	if tag == "shutdown":
-		print("[audio] top cut=%s drop=%s stolen=%s" % [_top(_d_cut), _top(_d_drop), _top(_d_victim)])
+		print("[audio] top cut=%s drop=%s stolen=%s wav_conv=%d" % [_top(_d_cut), _top(_d_drop), _top(_d_victim), stat_wav_conv])
 
 
 ## 진단(종료 시 1회): 카운트 상위 4개 정의 "id:n".
@@ -708,6 +758,8 @@ func _exit_tree() -> void:
 
 
 func _release() -> void:
+	_bg_stop()
+	_wav_cache.clear()
 	for p in _pool:
 		p.stop()
 		p.stream = null

@@ -105,6 +105,13 @@ var _touched_n: int = 0
 var _fr: Array = []
 var _fr_cheondo: Array = []
 var _fr_sub: Array = []
+# 재설계 M3 P(성능, 그림 불변): 넋 동무 프레임은 32×32 PNG 한 장씩이라 동무마다 텍스처가 바뀌어 묶음이 끊겼다(동무 24 → draw call ~24).
+# 쓰는 프레임 전부를 높이가 같은 가로 한 줄 아틀라스로 모아(UV.y = 프레임 안 높이 그대로 → yeongga_soul 셰이더의 아래쪽 흐림 불변)
+# 같은 픽셀을 draw_texture_rect_region 으로 그린다 → 행렬 전체가 묶음 1개. 높이가 다르거나 4096px 를 넘으면 예전 방식.
+const ATLAS_MAX_W: int = 4096
+var _atlas: Texture2D = null
+var _atlas_src: Dictionary = {}      # 프레임 Texture2D → 아틀라스 안 Rect2
+var _drew_last: bool = true
 var _overlay: Node2D = null
 var substitutes: int = 0             # 텔레메트리: 대신 맞기 횟수
 var substitute_denied_small: int = 0  # 행렬 ≤ min_train 이라 거절
@@ -177,6 +184,7 @@ func _ready() -> void:
 		_fr.append(per)
 		_fr_cheondo.append(SpriteLib.anim_frames(BODY_IDS[b5], "cheondo", "south"))
 		_fr_sub.append(SpriteLib.anim_frames(BODY_IDS[b5], "daesin_matgi", "south"))
+	_build_atlas()
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = load("res://haewon/yeongga_soul.gdshader") as Shader   # M1-C(예전 shaders/yeongga.gdshader 대체)
 	mat.set_shader_parameter(&"ghost_alpha", SOUL_ALPHA)
@@ -187,6 +195,58 @@ func _ready() -> void:
 	_overlay.draw.connect(_draw_overlay)
 	add_child(_overlay)
 	Events.enemy_killed.connect(_on_enemy_killed)
+
+
+## 프레임 아틀라스(렌더 전용). 실패하면 _atlas = null 로 두고 프레임 텍스처를 그대로 그린다.
+func _build_atlas() -> void:
+	var uniq: Array[Texture2D] = []
+	var lists: Array = []
+	for per: Array in _fr:
+		lists.append_array(per)
+	lists.append_array(_fr_cheondo)
+	lists.append_array(_fr_sub)
+	var h: int = -1
+	var w: int = 0
+	for fl: Array in lists:
+		for t: Texture2D in fl:
+			if t == null or _atlas_src.has(t):
+				continue
+			var sz: Vector2i = Vector2i(t.get_size())
+			if h < 0:
+				h = sz.y
+			if sz.y != h or sz.x <= 0:
+				_atlas_src.clear()
+				return
+			_atlas_src[t] = Rect2(w, 0, sz.x, sz.y)
+			uniq.append(t)
+			w += sz.x
+	if uniq.is_empty() or w > ATLAS_MAX_W:
+		_atlas_src.clear()
+		return
+	var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for t2: Texture2D in uniq:
+		var im: Image = t2.get_image()
+		if im == null:
+			_atlas_src.clear()
+			return
+		if im.is_compressed():
+			im.decompress()
+		im.convert(Image.FORMAT_RGBA8)
+		var r: Rect2 = _atlas_src[t2]
+		img.blit_rect(im, Rect2i(Vector2i.ZERO, im.get_size()), Vector2i(int(r.position.x), 0))
+	_atlas = ImageTexture.create_from_image(img)
+
+
+## 프레임 하나(아틀라스가 있으면 같은 픽셀을 아틀라스에서).
+func _blit(tex: Texture2D, at: Vector2, col: Color) -> void:
+	if _atlas != null:
+		var r: Variant = _atlas_src.get(tex)
+		if r != null:
+			var rr: Rect2 = r
+			draw_texture_rect_region(_atlas, Rect2(at, rr.size), rr, col)
+			return
+	draw_texture(tex, at, col)
 
 
 func capacity() -> int:
@@ -489,8 +549,12 @@ func _process(_delta: float) -> void:
 			if d_t[i] > _dep_len(d_kind[i]):
 				d_alive[i] = 0
 				d_n -= 1
-	queue_redraw()
-	_overlay.queue_redraw()
+	# 재설계 M3 P: 행렬·떠나는 영가가 없으면 다시 그리지 않는다(마지막 1번은 지우기)
+	var busy: bool = count > 0 or d_n > 0
+	if busy or _drew_last:
+		queue_redraw()
+		_overlay.queue_redraw()
+	_drew_last = busy
 	# 오컬트 조명: 행렬이 어둠 속에서 은은히 빛나는 넋의 줄(4기마다 1점, 최대 6 — 프레임 광원 48 공유)
 	if count > 0:
 		var ra: float = Game.render_alpha
@@ -561,10 +625,10 @@ func _draw() -> void:
 		var org: Vector2 = pos - Vector2(roundf(sz.x * 0.5), sz.y - 3.0)
 		if d == K.Dir.WEST:
 			draw_set_transform(Vector2(org.x + sz.x, org.y), 0.0, Vector2(-1, 1))
-			draw_texture(tex, Vector2.ZERO, col)
+			_blit(tex, Vector2.ZERO, col)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		else:
-			draw_texture(tex, org, col)
+			_blit(tex, org, col)
 	# 떠나는 영가
 	for i in DEP_CAP:
 		if d_alive[i] == 0 or d_delay[i] > 0.0:
@@ -592,7 +656,7 @@ func _draw() -> void:
 		var a2: float = 0.95 if fi2 < 6 else 0.5
 		if d_soft[i] != 0:
 			a2 *= 0.45
-		draw_texture(tex2, pos2.round() - Vector2(roundf(sz2.x * 0.5), sz2.y - 9.0), Color(1, 1, 1, a2))
+		_blit(tex2, pos2.round() - Vector2(roundf(sz2.x * 0.5), sz2.y - 9.0), Color(1, 1, 1, a2))
 
 
 ## 셰이더 없이: 무르익음 표식(금빛 테·등불 점), 대신 맞기 넋전 종이 조각.

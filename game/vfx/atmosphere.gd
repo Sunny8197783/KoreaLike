@@ -166,6 +166,7 @@ func _ready() -> void:
 	_mk_d.resize(MARK_CAP)
 	_mk_i.resize(MARK_CAP)
 	_build_sanctum()
+	_omen_ready()
 	Events.run_started.connect(func(_c: StringName) -> void: _reset())
 	Events.beat.connect(_on_beat)
 
@@ -215,6 +216,7 @@ func _reset() -> void:
 	Juice.crowd_dim = 0.0
 	stat_max_motes = 0
 	stat_lights_max = 0
+	_omen_reset()
 
 
 # ─── 성역 배치: 원점 둘레 굿판 ─────────────────────────────────────────
@@ -232,6 +234,7 @@ func _add_prop(kind: int, x: float, y: float, w: float = 0.0) -> void:
 
 func _build_sanctum() -> void:
 	_pn = 0
+	_cells_last = Vector4i(0, 0, -1, -1)
 	# (M1 A) 굿판 가운데는 싸우는 자리 — 소품을 마당 가장자리로 물렸다(예전: 제상 −5u, 연등 줄 −6u, 촛대 8쌍 7u×5u 타원).
 	# 제상(북쪽) + 연등 줄(제상 뒤, 두 신장대 사이 금줄에 연등)
 	_add_prop(P.ALTAR, 0.0, -7.5 * U)
@@ -261,14 +264,22 @@ func _hash2(x: int, y: int) -> int:
 	return absi(h ^ (h >> 16))
 
 
-## 화면 근처 셀의 해시 소품을 _sanctum_n 뒤에 다시 채운다(카메라가 셀을 넘을 때만 바뀌지만 매 프레임 계산해도 셀 ≤ 12개).
+var _cells_last: Vector4i = Vector4i(0, 0, -1, -1)   # 마지막으로 채운 셀 범위(x0, y0, x1, y1). _build_sanctum 이 비운다
+
+
+## 화면 근처 셀의 해시 소품을 _sanctum_n 뒤에 다시 채운다(카메라가 셀을 넘을 때만 바뀐다 — 그때만 다시 채운다).
 func _fill_world_props(view: Rect2) -> void:
-	_pn = _sanctum_n
 	var cs: float = CELL_U * U
 	var x0: int = int(floorf((view.position.x - 64.0) / cs))
 	var y0: int = int(floorf((view.position.y - 64.0) / cs))
 	var x1: int = int(floorf((view.end.x + 64.0) / cs))
 	var y1: int = int(floorf((view.end.y + 64.0) / cs))
+	# 재설계 M3 P(성능, 그림 불변): 셀 범위가 같으면 채운 결과도 같다(해시·성역 고정) → 다시 채우지 않는다.
+	var cells: Vector4i = Vector4i(x0, y0, x1, y1)
+	if cells == _cells_last:
+		return
+	_cells_last = cells
+	_pn = _sanctum_n
 	for cy in range(y0, y1 + 1):
 		for cx in range(x0, x1 + 1):
 			var h: int = _hash2(cx, cy)
@@ -318,6 +329,7 @@ func _process(delta: float) -> void:
 	if dt > 0.0:
 		_spawn_ambient(view, dt)
 		_step_motes(dt)
+	_omen_step(view, dt)
 	_update_crowd_dim(delta)
 	_props_node.queue_redraw()
 	_motes_node.queue_redraw()
@@ -389,11 +401,14 @@ func _ignite() -> void:
 
 
 func _alloc_mote() -> int:
-	for k in MOTE_CAP:
-		var j: int = (_mhead + k) % MOTE_CAP
-		if _mon[j] == 0:
-			_mhead = (j + 1) % MOTE_CAP
-			return j
+	# 재설계 M3 P(성능, 그림 불변): 가득 찼으면(3:00 뒤 거의 늘 320/320) 빈칸 훑기(320칸)를 건너뛴다 — 훑어도 못 찾고 아래로 온다.
+	# 처치마다 1~4개라 몰살(한 틱 100+ 처치) 때 이 훑기가 한 틱에 수만 번 돌았다.
+	if mote_count < MOTE_CAP:
+		for k in MOTE_CAP:
+			var j: int = (_mhead + k) % MOTE_CAP
+			if _mon[j] == 0:
+				_mhead = (j + 1) % MOTE_CAP
+				return j
 	var j2: int = _mhead                         # 가득 차면 가장 오래된 자리부터 덮는다
 	_mhead = (_mhead + 1) % MOTE_CAP
 	return j2
@@ -673,10 +688,20 @@ func _draw_lantern_line(i: int, p: Vector2) -> void:
 		_props_node.draw_texture(_pole_tex, Vector2(p.x + w - 8.0, p.y - 62.0))
 	var iw: int = int(w)
 	var sag: float = 7.0
+	# 금줄: 1px 계단 포물선. 같은 높이로 이어지는 픽셀은 가로 띠 하나로(같은 픽셀, draw_rect 224 → ~15번 — 재설계 M3 P)
+	var run_x: int = 0
+	var run_y: float = top
 	for x in iw:
 		var u: float = float(x) / maxf(w, 1.0)
 		var y: float = top + floorf(sag * 4.0 * u * (1.0 - u) + 0.5)
-		_props_node.draw_rect(Rect2(p.x + float(x), y, 1.0, 1.0), C_ROPE)
+		if x == 0:
+			run_y = y
+		elif y != run_y:
+			_props_node.draw_rect(Rect2(p.x + float(run_x), run_y, float(x - run_x), 1.0), C_ROPE)
+			run_x = x
+			run_y = y
+	if iw > 0:
+		_props_node.draw_rect(Rect2(p.x + float(run_x), run_y, float(iw - run_x), 1.0), C_ROPE)
 	var ltex: Texture2D = _lantern_tex if _is_lit(i) or _lantern_off_tex == null else _lantern_off_tex
 	if ltex == null:
 		return
@@ -691,6 +716,7 @@ func _draw_lantern_line(i: int, p: Vector2) -> void:
 
 func _draw_motes() -> void:
 	_draw_pullil_marks()
+	_draw_wind()
 	for j in MOTE_CAP:
 		if _mon[j] == 0:
 			continue
@@ -727,3 +753,344 @@ func _draw_motes() -> void:
 				if u > 0.75 and int(_mage[j] * 12.0) % 2 == 0:
 					continue                                # 꺼져 감: 점멸
 				_motes_node.draw_rect(Rect2(x, y, 1.0, 1.0), C_EMBER_HW if (u < 0.3 and (j % 3) == 0) else C_SPARK)
+
+
+# ─── 용의 전조: 그림자 바람 · 그을린 땅 · 불씨 자국 (재설계 M3 반복 2, 패키지 O) ─────────────
+## 연출 전용(시뮬 무관, 난수는 randf()/해시 — 시뮬 Rng 를 쓰지 않는다). 색은 한지·재·마른 잎·숯·주황 잉걸불뿐(자홍 금지, 04 §2).
+##  · 그림자 바람(shadow_wind, vfx/dragon_shadow.gd 가 매 프레임): 용 머리 둘레에서 재·한지·마른 잎 가닥이 진행 방향으로 쓸려 간다.
+##    전용 풀 WIND_CAP(처치 조각이 일반 풀 320 을 늘 채워 덮어쓰지 않게). 그리기 = 1px 선 묶음 1번.
+##  · 그을린 땅(Events.omen &"scorch" {fade_sec} 부터, TOD.scorch 로 짙어짐): 월드 셀(SC_CELL) 해시 자리의 숯 얼룩(탄 가장자리 + 그을음
+##    + 숯 속) + 잉걸불 점(6Hz 계단 깜빡임) + 금 간 불 줄 + 가끔 오르는 불티. fade_sec 동안 자리마다 차례로 불이 붙고(불티 터짐),
+##    밀도 = SC_DENS_MAX × (0.45 + 0.55·TOD.scorch). 얼룩은 셀 범위·밀도 단계가 바뀔 때만 다시 그린다. 바닥 층 z −7(소품 −6 아래).
+##  · 불씨 자국(scorch_mark, enemy_hazards 가 불씨 낙하 순간): 작은 숯 얼룩 + 잉걸불이 SC_MARK_LIFE 초 동안 식어 간다.
+const WIND_CAP: int = 160
+const C_LEAF: Color = Color(0.486, 0.404, 0.294)          # #7c674b 마른 잎(흙)
+const SC_CELL: float = 112.0
+const SC_CAP: int = 64
+const SC_DENS_MAX: float = 0.6
+const SC_LV0: float = 0.6                                  # 전조 순간 바로 이만큼 불붙는다(나머지는 fade_sec 동안)
+const SC_MARK_CAP: int = 24
+const SC_MARK_LIFE: float = 6.0
+const C_CHAR: Color = Color(0.067, 0.055, 0.051)          # #110e0d 숯 속
+const C_CHAR2: Color = Color(0.110, 0.090, 0.078)         # #1c1714 그을음
+const C_SC_RIM: Color = Color(0.255, 0.149, 0.090)        # #412617 탄 가장자리(어두운 주황 갈색)
+
+var _wx: PackedFloat32Array = PackedFloat32Array()
+var _wy: PackedFloat32Array = PackedFloat32Array()
+var _wvx: PackedFloat32Array = PackedFloat32Array()
+var _wvy: PackedFloat32Array = PackedFloat32Array()
+var _wage: PackedFloat32Array = PackedFloat32Array()
+var _wlife: PackedFloat32Array = PackedFloat32Array()
+var _wc: PackedByteArray = PackedByteArray()              # 0 한지 · 1 재 · 2 마른 잎
+var _whead: int = 0
+var wind_count: int = 0
+var _wind_acc: float = 0.0
+var _w_pts: PackedVector2Array = PackedVector2Array()
+var _w_cols: PackedColorArray = PackedColorArray()
+var stat_wind_max: int = 0
+
+var _sc_node: Node2D                                      # 숯 얼룩(정적, 바뀔 때만 다시 그림)
+var _sc_fx: Node2D                                        # 잉걸불 점·불 줄·불씨 자국(6Hz)
+var _sc_t0: float = -1.0
+var _sc_fade: float = 8.0
+var _sc_dens: float = 0.0
+var _sc_sig: Vector4i = Vector4i(0, 0, -1, -1)
+var _sc_sig_d: int = -1
+var _sc_x: PackedFloat32Array = PackedFloat32Array()
+var _sc_y: PackedFloat32Array = PackedFloat32Array()
+var _sc_r: PackedFloat32Array = PackedFloat32Array()
+var _sc_h: PackedInt32Array = PackedInt32Array()
+var _sc_n: int = 0
+var _sc_step: int = -1
+var _sc_spark_acc: float = 0.0
+var _mk_x: PackedFloat32Array = PackedFloat32Array()      # 불씨 자국
+var _mk_y: PackedFloat32Array = PackedFloat32Array()
+var _mk_t: PackedFloat32Array = PackedFloat32Array()      # 남은 초(0 = 빈칸)
+var _mk_head: int = 0
+var stat_scorch_n: int = 0
+
+
+func _omen_ready() -> void:
+	_wx.resize(WIND_CAP)
+	_wy.resize(WIND_CAP)
+	_wvx.resize(WIND_CAP)
+	_wvy.resize(WIND_CAP)
+	_wage.resize(WIND_CAP)
+	_wlife.resize(WIND_CAP)
+	_wc.resize(WIND_CAP)
+	_wlife.fill(0.0)
+	_sc_x.resize(SC_CAP)
+	_sc_y.resize(SC_CAP)
+	_sc_r.resize(SC_CAP)
+	_sc_h.resize(SC_CAP)
+	_mk_x.resize(SC_MARK_CAP)
+	_mk_y.resize(SC_MARK_CAP)
+	_mk_t.resize(SC_MARK_CAP)
+	_mk_t.fill(0.0)
+	_sc_node = Node2D.new()
+	_sc_node.name = "Scorch"
+	_sc_node.z_as_relative = false
+	_sc_node.z_index = -7                                 # 바닥(−10..−8) 위, 소품(−6) 아래
+	add_child(_sc_node)
+	_sc_node.draw.connect(_draw_scorch)
+	_sc_fx = Node2D.new()
+	_sc_fx.name = "ScorchEmbers"
+	_sc_fx.z_as_relative = false
+	_sc_fx.z_index = -7
+	add_child(_sc_fx)
+	_sc_fx.draw.connect(_draw_scorch_fx)
+	if Events.has_signal(&"omen"):
+		Events.omen.connect(_on_omen)
+
+
+func _omen_reset() -> void:
+	if _wlife.is_empty():
+		return
+	_wlife.fill(0.0)
+	wind_count = 0
+	_wind_acc = 0.0
+	_sc_t0 = -1.0
+	_sc_dens = 0.0
+	_sc_n = 0
+	_sc_sig_d = -1
+	_mk_t.fill(0.0)
+	stat_wind_max = 0
+	stat_scorch_n = 0
+	if _sc_node != null:
+		_sc_node.queue_redraw()
+		_sc_fx.queue_redraw()
+
+
+func _on_omen(kind: StringName, p: Dictionary) -> void:
+	if kind == &"scorch":
+		_sc_t0 = Game.time_sec()
+		_sc_fade = maxf(0.5, float(p.get("fade_sec", 8.0)))
+
+
+## 용 그림자 바람(dragon_shadow 가 매 프레임). head = 머리 둘레(월드), spd = 그림자 속도(px/초), thick = 몸 굵기, k = 세기 0..1.
+func shadow_wind(head: Vector2, dir: Vector2, spd: float, thick: float, dt: float, k: float) -> void:
+	if dt <= 0.0 or k <= 0.0 or _wlife.is_empty():
+		return
+	var nrm: Vector2 = Vector2(-dir.y, dir.x)
+	_wind_acc += dt * 240.0 * k
+	while _wind_acc >= 1.0:
+		_wind_acc -= 1.0
+		var side: float = -1.0 if randf() < 0.5 else 1.0
+		var p: Vector2 = head + dir * _rnd(-thick * 1.6, thick * 0.9) + nrm * side * _rnd(0.1, 1.6) * thick
+		var v: Vector2 = dir * spd * _rnd(0.45, 0.9) + nrm * side * _rnd(25.0, 95.0)
+		var j: int = _whead
+		_whead = (_whead + 1) % WIND_CAP
+		if _wlife[j] <= 0.0:
+			wind_count += 1
+		_wx[j] = p.x
+		_wy[j] = p.y
+		_wvx[j] = v.x
+		_wvy[j] = v.y
+		_wage[j] = 0.0
+		_wlife[j] = _rnd(0.35, 0.75)
+		var r: float = randf()
+		_wc[j] = 0 if r < 0.45 else (1 if r < 0.75 else 2)
+	stat_wind_max = maxi(stat_wind_max, wind_count)
+
+
+## 불씨 낙하 자국(enemy_hazards 가 낙하 순간에): 숯 얼룩 + 잉걸불이 SC_MARK_LIFE 초 동안 식는다 + 주황 불티 터짐.
+func scorch_mark(pos: Vector2, r_px: float = 12.0) -> void:
+	if _mk_t.is_empty():
+		return
+	var j: int = _mk_head
+	_mk_head = (_mk_head + 1) % SC_MARK_CAP
+	_mk_x[j] = roundf(pos.x)
+	_mk_y[j] = roundf(pos.y)
+	_mk_t[j] = SC_MARK_LIFE
+	var n: int = clampi(int(r_px * 0.5), 4, 10)
+	for k2 in n:
+		var a: float = randf() * TAU
+		spawn_mote(M.SPARK, pos + Vector2(cos(a), sin(a) * 0.5) * _rnd(2.0, r_px * 0.6), Vector2(cos(a) * _rnd(10, 40), _rnd(-60, -25)), _rnd(0.6, 1.2))
+	for k3 in 3:
+		spawn_mote(M.SMOKE, pos + Vector2(_rnd(-6, 6), _rnd(-4, 2)), Vector2(_rnd(-4, 4), _rnd(-16, -9)), _rnd(1.4, 2.2))
+
+
+func _omen_step(view: Rect2, dt: float) -> void:
+	if _wlife.is_empty():
+		return
+	# 바람 가닥: 공기 저항으로 느려지며 사라진다
+	if dt > 0.0 and wind_count > 0:
+		var drag: float = maxf(0.0, 1.0 - 2.2 * dt)
+		for j in WIND_CAP:
+			if _wlife[j] <= 0.0:
+				continue
+			_wage[j] += dt
+			if _wage[j] >= _wlife[j]:
+				_wlife[j] = 0.0
+				wind_count -= 1
+				continue
+			_wx[j] += _wvx[j] * dt
+			_wy[j] += _wvy[j] * dt
+			_wvx[j] *= drag
+			_wvy[j] *= drag
+	# 불씨 자국 식기
+	if dt > 0.0:
+		for j2 in SC_MARK_CAP:
+			if _mk_t[j2] > 0.0:
+				_mk_t[j2] = maxf(0.0, _mk_t[j2] - dt)
+	_scorch_step(view, dt)
+
+
+## 그을린 땅 밀도·자리 갱신. 자리(셀 해시) 집합이 바뀔 때만 얼룩을 다시 그리고, 새로 불붙은 자리는 불티를 터뜨린다.
+func _scorch_step(view: Rect2, dt: float) -> void:
+	var sc: float = TOD.scorch if Game.run_active else 0.0
+	var lv: float = 0.0
+	if _sc_t0 >= 0.0:
+		lv = SC_LV0 + (1.0 - SC_LV0) * clampf((Game.time_sec() - _sc_t0) / _sc_fade, 0.0, 1.0)
+	elif sc >= 0.6:
+		lv = 1.0                                           # 중간 시작(--start-sec) 등 전조를 못 받은 판
+	var dens: float = SC_DENS_MAX * (0.45 + 0.55 * clampf(sc, 0.0, 1.0)) * lv if lv > 0.0 else 0.0
+	var dq: int = int(dens * 100.0)                        # 1% 단계로만 다시 셈
+	var x0: int = int(floorf((view.position.x - 40.0) / SC_CELL))
+	var y0: int = int(floorf((view.position.y - 40.0) / SC_CELL))
+	var x1: int = int(floorf((view.end.x + 40.0) / SC_CELL))
+	var y1: int = int(floorf((view.end.y + 40.0) / SC_CELL))
+	var sig: Vector4i = Vector4i(x0, y0, x1, y1)
+	if sig != _sc_sig or dq != _sc_sig_d:
+		var prev_d: float = float(_sc_sig_d) / 100.0 if _sc_sig_d >= 0 else 0.0
+		var same_cells: bool = sig == _sc_sig
+		_sc_sig = sig
+		_sc_sig_d = dq
+		_sc_dens = float(dq) / 100.0
+		_sc_n = 0
+		for cy in range(y0, y1 + 1):
+			for cx in range(x0, x1 + 1):
+				var h: int = _hash2(cx * 7 + 3, cy * 13 - 11)
+				var thr: float = float(h % 1000) / 1000.0
+				if thr >= _sc_dens or _sc_n >= SC_CAP:
+					continue
+				var h2: int = _hash2(h, cx - cy)
+				var px: float = float(cx) * SC_CELL + 18.0 + float(h2 % int(SC_CELL - 36.0))
+				var py: float = float(cy) * SC_CELL + 18.0 + float((h2 >> 8) % int(SC_CELL - 36.0))
+				_sc_x[_sc_n] = px
+				_sc_y[_sc_n] = py
+				_sc_r[_sc_n] = 13.0 + float((h2 >> 16) % 17)
+				_sc_h[_sc_n] = h2
+				_sc_n += 1
+				# 이번에 막 불붙은 자리(밀도가 문턱을 넘음) — 화면 안이면 불티가 확 터진다
+				if same_cells and thr >= prev_d and view.has_point(Vector2(px, py)):
+					for k in 8:
+						spawn_mote(M.SPARK, Vector2(px + _rnd(-8, 8), py + _rnd(-3, 3)), Vector2(_rnd(-14, 14), _rnd(-50, -22)), _rnd(0.8, 1.6))
+					spawn_mote(M.SMOKE, Vector2(px, py - 2.0), Vector2(_rnd(-3, 3), _rnd(-14, -8)), _rnd(1.6, 2.4))
+		stat_scorch_n = _sc_n
+		_sc_node.queue_redraw()
+	# 잉걸불 6Hz 계단 깜빡임 + 가끔 오르는 불티
+	var step: int = int(floorf(_t * 6.0))
+	var marks: bool = _any_mark()
+	if (_sc_n > 0 or marks) and step != _sc_step:
+		_sc_step = step
+		_sc_fx.queue_redraw()
+	elif _sc_n == 0 and not marks and _sc_step != -1:
+		_sc_step = -1
+		_sc_fx.queue_redraw()
+	if _sc_n > 0 and dt > 0.0:
+		_sc_spark_acc += dt * 0.35 * float(_sc_n)
+		while _sc_spark_acc >= 1.0:
+			_sc_spark_acc -= 1.0
+			var i: int = randi() % _sc_n
+			var sp: Vector2 = Vector2(_sc_x[i] + _rnd(-_sc_r[i] * 0.5, _sc_r[i] * 0.5), _sc_y[i] + _rnd(-2.0, 2.0))
+			if view.has_point(sp):
+				spawn_mote(M.SPARK, sp, Vector2(_rnd(-6, 6), _rnd(-26, -12)), _rnd(1.2, 2.2))
+
+
+func _any_mark() -> bool:
+	for j in SC_MARK_CAP:
+		if _mk_t[j] > 0.0:
+			return true
+	return false
+
+
+## 숯 얼룩 하나: 지면 원근 타원(ry = rx·0.5), 줄마다 해시로 1~2px 들쭉날쭉. 가장자리(탄 갈색) → 그을음 → 숯 속.
+func _blob(ci: Node2D, c: Vector2, rx: float, h: int, col: Color, k: float) -> void:
+	var r: float = rx * k
+	var ry: int = maxi(1, int(r * 0.5))
+	for yy in range(-ry, ry + 1):
+		var f: float = float(yy) / float(ry)
+		var hw: float = r * sqrt(maxf(0.0, 1.0 - f * f)) + float((_hash2(h + yy * 17, 5) % 3) - 1)
+		if hw < 1.0:
+			continue
+		var off: float = float((_hash2(h, yy * 3 + 1) % 3) - 1)
+		ci.draw_rect(Rect2(floorf(c.x - hw + off), c.y + float(yy), floorf(hw * 2.0), 1.0), col)
+
+
+func _draw_scorch() -> void:
+	for i in _sc_n:
+		var c: Vector2 = Vector2(_sc_x[i], _sc_y[i])
+		_blob(_sc_node, c, _sc_r[i] + 2.0, _sc_h[i], C_SC_RIM, 1.0)
+		_blob(_sc_node, c, _sc_r[i], _sc_h[i] + 1, C_CHAR2, 1.0)
+		_blob(_sc_node, c, _sc_r[i], _sc_h[i] + 2, C_CHAR, 0.6)
+
+
+## 잉걸불 점 + 금 간 불 줄(6Hz 계단, 반투명 없음) + 불씨 자국.
+func _draw_scorch_fx() -> void:
+	var st: int = maxi(_sc_step, 0)
+	for i in _sc_n:
+		var c: Vector2 = Vector2(_sc_x[i], _sc_y[i])
+		var r: float = _sc_r[i]
+		var h: int = _sc_h[i]
+		# 금 간 불 줄 둘(숯 속을 가로지르는 주황 실금)
+		for l in 2:
+			var hl: int = _hash2(h, 40 + l)
+			var a: Vector2 = c + Vector2(float(hl % 9) - 4.0 - r * 0.35, float((hl >> 4) % 5) - 2.0)
+			var ln: int = 3 + (hl >> 8) % 5
+			var on: bool = (_hash2(st + l * 3, h) % 5) != 0
+			if on:
+				_sc_fx.draw_rect(Rect2(floorf(a.x), floorf(a.y), float(ln), 1.0), C_EMBER)
+				_sc_fx.draw_rect(Rect2(floorf(a.x) + float(ln), floorf(a.y) + 1.0, 2.0, 1.0), C_EMBER)
+		# 잉걸불 점 다섯(밝음 #ffc27a · 주황 #ff8a3a · 어둠 #d96b2e · 꺼짐 — 계단 깜빡임)
+		for e in 5:
+			var he: int = _hash2(h + e * 29, 7)
+			var p: Vector2 = c + Vector2(float(he % int(r * 1.4 + 1.0)) - r * 0.7, float((he >> 6) % int(r * 0.7 + 1.0)) - r * 0.35)
+			var lvl: int = _hash2(st, he) % 6
+			if lvl == 0:
+				continue
+			var col: Color = C_EMBER_HW if lvl == 5 else (C_SPARK if lvl >= 3 else C_EMBER)
+			var big: bool = lvl == 5 and (e % 2) == 0
+			_sc_fx.draw_rect(Rect2(floorf(p.x), floorf(p.y), 2.0 if big else 1.0, 1.0), col)
+	# 불씨 자국: 처음 1초는 숯 + 밝은 잉걸불, 뒤로 갈수록 잉걸불이 줄고 마지막 1.5초는 픽셀이 빠지며 사라진다
+	for j in SC_MARK_CAP:
+		var tl: float = _mk_t[j]
+		if tl <= 0.0:
+			continue
+		var c2: Vector2 = Vector2(_mk_x[j], _mk_y[j])
+		var age: float = SC_MARK_LIFE - tl
+		var hj: int = _hash2(int(c2.x), int(c2.y))
+		if tl > 1.5 or (st + j) % 2 == 0:
+			_blob(_sc_fx, c2, 9.0, hj, C_SC_RIM, 1.0)
+			_blob(_sc_fx, c2, 7.0, hj + 1, C_CHAR, 1.0)
+		var n_e: int = clampi(int(6.0 * tl / SC_MARK_LIFE) + 1, 1, 6)
+		for e2 in n_e:
+			var he2: int = _hash2(hj + e2 * 31, st)
+			var p2: Vector2 = c2 + Vector2(float(he2 % 11) - 5.0, float((he2 >> 5) % 5) - 2.0)
+			var col2: Color = C_EMBER_HW if age < 1.0 else (C_SPARK if (he2 % 3) != 0 else C_EMBER)
+			_sc_fx.draw_rect(Rect2(floorf(p2.x), floorf(p2.y), 1.0, 1.0), col2)
+
+
+## 그림자 바람 가닥: 속도 반대쪽으로 꼬리 3~10px 의 1px 선(한지·재·마른 잎). 끝 25%는 점멸.
+func _draw_wind() -> void:
+	if wind_count <= 0:
+		return
+	_w_pts.clear()
+	_w_cols.clear()
+	for j in WIND_CAP:
+		if _wlife[j] <= 0.0:
+			continue
+		var u: float = _wage[j] / _wlife[j]
+		if u > 0.75 and int(_wage[j] * 20.0) % 2 == 0:
+			continue
+		var v: Vector2 = Vector2(_wvx[j], _wvy[j])
+		var sp: float = v.length()
+		var tail: float = clampf(sp * 0.03, 3.0, 10.0)
+		var p: Vector2 = Vector2(floorf(_wx[j]) + 0.5, floorf(_wy[j]) + 0.5)
+		var q: Vector2 = p - (v / maxf(sp, 0.001)) * tail
+		_w_pts.append(p)
+		_w_pts.append(Vector2(floorf(q.x) + 0.5, floorf(q.y) + 0.5))
+		var c: int = _wc[j]
+		_w_cols.append(C_HANJI if c == 0 else (C_ASH if c == 1 else C_LEAF))
+	if _w_pts.size() >= 2:
+		_motes_node.draw_multiline_colors(_w_pts, _w_cols, -1.0)

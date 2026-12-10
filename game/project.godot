@@ -15,6 +15,7 @@ boot_splash/show_image=false
 
 [autoload]
 
+BgWindow="*res://autoload/bg_window.gd"
 Data="*res://autoload/data.gd"
 AssetCache="*res://autoload/asset_cache.gd"
 Rng="*res://autoload/rng.gd"

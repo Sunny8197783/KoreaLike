@@ -421,7 +421,7 @@ func _is_start_white(wid: String) -> bool:
 	return false
 
 
-## 첫 어둑시니: 공수 레인 「쳐다볼수록 커진다…」 + 오프스크린 표지, 커지거나 오래 보이면 '등을 돌려라'
+## 첫 어둑시니: 공수 레인 "쳐다볼수록 커진다…" + 오프스크린 표지, 커지거나 오래 보이면 '등을 돌려라'
 func _on_elite(h: int, sp: StringName) -> void:
 	_track_off(h, false)
 	var sid: String = String(sp)
@@ -436,7 +436,7 @@ func _on_elite(h: int, sp: StringName) -> void:
 			print("[ui] lane t=%.1f id=eoduk_1" % Game.time_sec())
 		var hud: Node = get_parent()
 		if hud != null and hud.has_method("push_lane"):
-			hud.call("push_lane", "「%s」" % String(UiCopy.HINT["eoduk_1"]), true, 3.5)
+			hud.call("push_lane", String(UiCopy.HINT["eoduk_1"]), true, 3.5)
 
 
 ## 19:58 보스 예고: 지금 기운이 부를 손님을 공수 레인에 한 줄(원인 → 결과 잇기). 길잡이 설정과 무관하게 매 판.

@@ -389,6 +389,22 @@ func _reset_state() -> void:
 	_dbg_vac_i = 0
 
 
+var _xpc_t: PackedFloat32Array = PackedFloat32Array()   # 경험치 배율 곡선(waves_stage1.xp_curve) 시각
+var _xpc_m: PackedFloat32Array = PackedFloat32Array()   # 같은 칸의 배율
+
+
+## 경험치 배율(곡선 직선 보간, 첫 점 앞·끝 점 뒤는 끝값).
+func _xp_mult(t: float) -> float:
+	var n: int = _xpc_t.size()
+	if t <= _xpc_t[0]:
+		return _xpc_m[0]
+	for i in range(1, n):
+		if t < _xpc_t[i]:
+			var k: float = (t - _xpc_t[i - 1]) / maxf(0.001, _xpc_t[i] - _xpc_t[i - 1])
+			return lerpf(_xpc_m[i - 1], _xpc_m[i], k)
+	return _xpc_m[n - 1]
+
+
 func _load_params() -> void:
 	_max_spd = Data.num("combat_core", "xp.magnet_max_speed_u", 12.0) * K.UNIT_PX
 	_accel = maxf(0.01, Data.num("combat_core", "xp.magnet_accel_time", 0.25))
@@ -430,6 +446,16 @@ func _load_params() -> void:
 	var sc: Variant = Data.get_value("combat_core", "xp.orb_scatter_px", null)
 	if sc is Array and (sc as Array).size() >= 2:
 		_orb_scatter = Vector2(float(sc[0]), float(sc[1]))
+	# 시각별 경험치 배율(waves_stage1.xp_curve [[게임초, 배율], …], 사이는 직선 보간, 끝 밖은 끝값). 없거나 연습 굿판이면 1.
+	# 03 §4 레벨 목표(6:00 16 · 9:00 22 · 10:00 24)를 초반 3분을 굶기지 않고 맞추려고(M3 I 요청).
+	_xpc_t.clear()
+	_xpc_m.clear()
+	var xc: Variant = Data.get_value("waves_stage1", "xp_curve", null)
+	if xc is Array and not Game.tutorial_mode:
+		for e: Variant in xc:
+			if e is Array and (e as Array).size() >= 2:
+				_xpc_t.append(float(e[0]))
+				_xpc_m.append(float(e[1]))
 
 
 func _build_draw() -> void:
@@ -645,6 +671,8 @@ func _grid_nearest(x: float, y: float, r: float) -> int:
 func spawn_orb(pos: Vector2, value: float) -> void:
 	if value <= 0.0:
 		return
+	if not _xpc_t.is_empty():
+		value *= _xp_mult(Game.time_sec())
 	# M2-E 분수: 흩어짐 ±orb_scatter_px(Rng pickup 호출 수·순서 그대로 — 범위만 넓힘)
 	var x: float = pos.x + Rng.range_s(&"pickup", -_orb_scatter.x, _orb_scatter.x)
 	var y: float = pos.y + Rng.range_s(&"pickup", -_orb_scatter.y, _orb_scatter.y)
@@ -1107,7 +1135,11 @@ func _open_box(k: int, pos: Vector2, bonus: float, sub: int) -> void:
 	var results: Array = []
 	var wm: Variant = Game.weapons
 	if wm is Object and (wm as Object).has_method("open_box"):
-		var rv: Variant = (wm as Object).call("open_box", KIND_IDS[k], items)
+		# 진화·결합 허용(waves_stage1.box_rules): 중간보스 등급(sub ≥ evolve_min_sub) 상자이거나 evolve_any_after_sec 뒤.
+		# 키가 없으면 0 → 언제나 허용(옛 동작). 03 §2 '첫 진화 ~5:45 = 강철이 상자'.
+		var allow_special: bool = sub >= int(Data.num("waves_stage1", "box_rules.evolve_min_sub", 0.0)) \
+			or Game.time_sec() >= Data.num("waves_stage1", "box_rules.evolve_any_after_sec", 0.0)
+		var rv: Variant = (wm as Object).call("open_box", KIND_IDS[k], items, allow_special)
 		if rv is Array:
 			results = rv
 	var extra: float = 0.0
@@ -1161,6 +1193,7 @@ func _sim_pending() -> void:
 
 
 func _add_fx(x: float, y: float, c: int) -> void:
+	_fx_last = Game.game_tick
 	_fx_x[_fx_head] = x
 	_fx_y[_fx_head] = y
 	_fx_t[_fx_head] = Game.game_tick
@@ -1178,6 +1211,9 @@ var stat_orb_culled: int = 0
 
 
 var stat_render_us: int = 0               # 마지막 구슬 그리기 준비(_process) 시간(us, 계측 전용)
+# 재설계 M3 P(성능, 그림 불변): 특수 픽업·초혼발 꼬리·획득 반짝이 하나도 없으면 _items 를 다시 그리지 않는다(마지막 1번은 지우기).
+var _fx_last: int = -100000
+var _items_drew: bool = false
 
 
 func _process(_delta: float) -> void:
@@ -1265,7 +1301,10 @@ func _process(_delta: float) -> void:
 	if n2 != _orb_sent.z:
 		mm2.visible_instance_count = n2
 	_orb_sent = Vector3i(n0, n1, n2)
-	_items.queue_redraw()
+	var ib: bool = special_count > 0 or (_pull_t > 0.0 and count > 0) or tick - _fx_last < FX_TICKS
+	if ib or _items_drew:
+		_items.queue_redraw()
+	_items_drew = ib
 	stat_render_us = Time.get_ticks_usec() - t_us0
 
 

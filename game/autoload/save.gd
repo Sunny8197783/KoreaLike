@@ -1266,16 +1266,21 @@ func next_goal() -> Dictionary:
 		return {"id": "trial1", "short": "03:00 첫 신령의 시험 넘기기", "tiny": "03:00 첫 시험", "long": "03:00 첫 신령의 시험 넘기기 — 빛나는 원으로 들어가 싸우거나 모시기"}
 	if not bool(d["trial2"]):
 		return {"id": "trial2", "short": "06:30 두 번째 시험 넘기기", "tiny": "06:30 둘째 시험", "long": "06:30 두 번째 신령의 시험을 넘기기"}
+	# 시각·보스 이름은 판 데이터에서(재설계 M3: 10:00 판, 스테이지 1 보스 = boss.name_ko '흑룡'). 키가 없으면 옛 20:00 판 문구.
+	var mb_s: String = K.fmt_time(Data.num("waves_stage1", "midboss.time_sec", 600.0))
+	var bt_s: String = K.fmt_time(Data.num("waves_stage1", "boss_time_sec", 1200.0))
+	var bn: String = String(Data.get_value("waves_stage1", "boss.name_ko", "역려"))
+	var bn_eul: String = bn + MetaRules.josa(bn, "을", "를")
 	if not bool(d["mboss"]):
-		return {"id": "mboss", "short": "10:00 큰 귀신 이기기", "tiny": "10:00 큰 귀신", "long": "10:00 큰 귀신을 쓰러뜨리거나 풀어 주기"}
+		return {"id": "mboss", "short": "%s 큰 귀신 이기기" % mb_s, "tiny": "%s 큰 귀신" % mb_s, "long": "%s 큰 귀신을 쓰러뜨리거나 풀어 주기" % mb_s}
 	if not bool(d["hapil"]):
 		return {"id": "hapil", "short": "18:00 신령 모두 내림까지", "tiny": "18:00 신령 내림", "long": "18:00까지 버텨 모신 신령을 모두 내려오게 하기"}
 	if not bool(d["boss"]):
-		return {"id": "boss", "short": "20:00 역려를 보내기", "tiny": "20:00 역려 보내기", "long": "20:00 마지막에 오는 역병 귀신 역려를 보내기"}
+		return {"id": "boss", "short": "%s %s 보내기" % [bt_s, bn_eul], "tiny": "%s %s 보내기" % [bt_s, bn], "long": "%s 마지막에 오는 %s 보내기" % [bt_s, bn_eul]}
 	if not bool(d["bow"]):
-		return {"id": "bow", "short": "역려를 풀어 보내기", "tiny": "역려 풀어 보내기", "long": "많이 풀어 주어(절반 넘게) 역려를 한의 얼굴로 불러 풀어 보내기"}
+		return {"id": "bow", "short": "%s 풀어 보내기" % bn_eul, "tiny": "%s 풀어 보내기" % bn, "long": "많이 풀어 주어(절반 넘게) %s 한의 얼굴로 불러 풀어 보내기" % bn_eul}
 	if not bool(d["sal"]):
-		return {"id": "sal", "short": "역려를 베어 쓰러뜨리기", "tiny": "역려 베어 보내기", "long": "많이 처치해(절반 넘게) 역려를 살의 얼굴로 불러 쓰러뜨리기"}
+		return {"id": "sal", "short": "%s 베어 쓰러뜨리기" % bn_eul, "tiny": "%s 베어 보내기" % bn, "long": "많이 처치해(절반 넘게) %s 살의 얼굴로 불러 쓰러뜨리기" % bn_eul}
 	# 무당 인연(가장 가까운 것)
 	var best_cid: String = ""
 	var best_k: float = -1.0

@@ -28,6 +28,7 @@ var _fps_mult: PackedFloat32Array = PackedFloat32Array()
 var _delay: PackedFloat32Array = PackedFloat32Array()
 var _life: PackedFloat32Array = PackedFloat32Array()
 var _frame: PackedInt32Array = PackedInt32Array()
+var _fnext: PackedFloat32Array = PackedFloat32Array()  # 재설계 M3 P: 다음 프레임 경계(이 시각 전에는 frame_at 을 다시 부르지 않는다)
 var _active: PackedByteArray = PackedByteArray()
 var _total: PackedFloat32Array = PackedFloat32Array()   # 원샷 총 길이(초). 반복·수명 지정 = INF(전역 재사용 제외)
 var _type_n: Dictionary = {}                            # fx_id → 활성 수(종류 상한 판정을 O(1)로)
@@ -55,6 +56,7 @@ func _ready() -> void:
 	_delay.resize(POOL)
 	_life.resize(POOL)
 	_frame.resize(POOL)
+	_fnext.resize(POOL)
 	_active.resize(POOL)
 	_total.resize(POOL)
 	for i in POOL:
@@ -135,6 +137,7 @@ func _play(fx_id: StringName, pos: Vector2, scl: float, fl: int, modc: Color, z:
 	_ids[i] = fx_id
 	_t[i] = 0.0
 	_frame[i] = 0
+	_fnext[i] = _edge(fx, 0, 0.0)
 	_delay[i] = delay
 	_life[i] = life
 	_fps_mult[i] = fps_mult
@@ -172,11 +175,12 @@ func _find_slot(fx_id: StringName, list_cap: int) -> int:
 		if oldest_same >= 0:
 			stat_recycled += 1
 			return oldest_same
-	for k in POOL:
-		var j: int = (_next + k) % POOL
-		if _active[j] == 0:
-			_next = (j + 1) % POOL
-			return j
+	if active_count < POOL:                         # 재설계 M3 P: 가득 찼으면 빈칸 훑기(256칸)를 건너뛴다(훑어도 못 찾는다)
+		for k in POOL:
+			var j: int = (_next + k) % POOL
+			if _active[j] == 0:
+				_next = (j + 1) % POOL
+				return j
 	# 풀 가득: 반복·수명 지정(상시 오라·시련 기둥) 슬롯은 빼고, 원샷 중 진행률이 가장 높은 것을 재사용
 	var old: int = -1
 	var best: float = -1.0
@@ -221,10 +225,33 @@ func _process(delta: float) -> void:
 		if _life[i] > 0.0 and _t[i] >= _life[i]:
 			stop(i)
 			continue
-		var f: int = VfxLib.frame_at(_fx[i], _t[i])
+		if _t[i] < _fnext[i]:
+			continue                                   # 같은 프레임(시트 12~24fps → 렌더 프레임 3~5번에 1번만 아래를 탄다)
+		var fx: Dictionary = _fx[i]
+		var f: int = VfxLib.frame_at(fx, _t[i])
 		if f < 0:
 			stop(i)
 			continue
+		_fnext[i] = _edge(fx, f, _t[i])
 		if f != _frame[i]:
 			_frame[i] = f
-			_sprites[i].region_rect = (_fx[i]["regions"] as Array)[f]
+			_sprites[i].region_rect = (fx["regions"] as Array)[f]
+
+
+## 프레임 f 가 끝나는 시각(재생 시계, VfxLib.frame_at 과 같은 규칙: 균일 = (f+1)/fps, 아니면 t_end[f], 반복은 바퀴 시작 더함).
+## 반올림 차이로 늦게 넘기지 않게 0.1ms 일찍 — 그때 frame_at 이 같은 프레임을 돌려주면 경계를 다시 잡을 뿐이다.
+static func _edge(fx: Dictionary, f: int, t: float) -> float:
+	var total: float = fx["total"]
+	var base: float = 0.0
+	if bool(fx["loop"]) and total > 0.0 and t >= total:
+		base = t - fmod(t, total)
+	var e: float = total
+	if bool(fx["uniform"]):
+		var fps: float = float(fx["fps"])
+		if fps > 0.0:
+			e = minf(float(f + 1) / fps, total)
+	else:
+		var te: PackedFloat32Array = fx["t_end"]
+		if f >= 0 and f < te.size():
+			e = te[f]
+	return base + e - 1.0e-4

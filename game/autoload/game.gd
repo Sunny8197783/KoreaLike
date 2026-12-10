@@ -142,9 +142,12 @@ func set_fullscreen(on: bool, save_pref: bool = true) -> void:
 		Save.save_profile()
 
 
-## 헤드리스·무비 캡처·--resolution 지정 실행은 창을 건드리지 않는다.
+## 헤드리스·무비 캡처·--resolution 지정 실행·자동 실행(BgWindow: 창을 화면 밖에 둠)은 창을 건드리지 않는다.
+## 자동 실행에 저장된 전체 화면 선호를 적용하면 시험 창이 사람 화면을 통째로 덮는다.
 func _display_locked() -> bool:
 	if DisplayServer.get_name() == "headless":
+		return true
+	if BgWindow.is_auto():
 		return true
 	var all: PackedStringArray = OS.get_cmdline_args()
 	return all.has("--write-movie") or all.has("--resolution")

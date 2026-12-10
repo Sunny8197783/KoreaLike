@@ -808,6 +808,10 @@ func _process(delta: float) -> void:
 	_brd_vis = _brd_a > 0.0
 	if _bn_t < _bn_dur + 0.3:
 		_bn_t += delta
+		# 가운데 자리를 다른 주인(막 배너·사건 카드 등)이 가져가면 붓 슬램은 바로 물러난다 — 위·가운데 글은 하나만(M3 반복 2)
+		var co: StringName = Juice.center_owner
+		if co != &"" and co != &"brush" and _bn_t < _bn_dur:
+			_bn_t = _bn_dur + 0.3
 		_banner.queue_redraw()
 
 

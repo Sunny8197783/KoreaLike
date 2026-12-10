@@ -11,7 +11,7 @@ extends Node2D
 ##   offer_candidates() -> Array[Dictionary]  = roll_offers(3) (ui/levelup.gd 호환: 3장이면 그대로 표시됨)
 ##   apply_offer(choice) -> bool            카드 적용(무구·패시브·충전 항목). ui 가 무구만 add_or_level 로 처리하는 현행 경로도 지원:
 ##                                          패시브·충전 카드는 Events.levelup_chosen 을 받아 여기서 적용한다(중복 적용 방지 플래그 "_applied").
-##   open_box(box_id, items := 1) -> Array[Dictionary]  길흉 상자·넋함 내용(결합 → 진화 → 무구 +1 → 패시브 +1 → 엽전, 상자당 결합+진화 1회)
+##   open_box(box_id, items := 1, allow_special := true) -> Array[Dictionary]  길흉 상자·넋함 내용(결합 → 진화 → 무구 +1 → 패시브 +1 → 엽전, 상자당 결합+진화 1회)
 ##   can_evolve(weapon_id) / evolve(weapon_id) -> bool / unite(union_id) -> bool / evolvable_ids() -> Array
 ##   target_mult(enemy_slot) -> float       표식(삼지창)·공포(호작도) 피해 증폭 — WeaponBase.deal 이 사용
 ##   set_mark(enemy_slot, dur_s, amp) / set_fear(enemy_slot, dur_s, amp) / set_buff(key, strength)
@@ -41,6 +41,10 @@ var _last_g7: int = -100
 var _offer_trace_left: int = 12          # --autotest: 진화·결합 조건 문구가 붙은 카드 앞 12장만 로그
 var _ground: Node2D = null
 var _debug_spec: String = ""
+## 측정 전용(재설계 M3-G2): --wpn-lock — --wpn 지급 뒤 빌드를 얼린다(점지·상자·패시브 카드가 무구·패시브를 바꾸지 않음).
+## 무구 하나를 한 레벨에 고정해 화면 덮음(atk_cover)을 재는 용도. 인자가 없으면 아무 일도 없다(시뮬 불변).
+var _lock: bool = false
+var _granting: bool = false
 var _verdict_ready_tick: int = 0
 
 
@@ -52,6 +56,16 @@ var big_sheets: int = 0                  # 이번 프레임 그린 64px 넘는 �
 ## 고리 묶음(렌더 전용): 본 층·바닥 층 고리·점선을 색마다 draw_multiline 1번으로(WeaponBase.draw_ring/draw_dotted_ring 이 넣는다).
 var rb_main: RingBatch = null
 var rb_ground: RingBatch = null
+## 붓 획 묶음(재설계 M3 반복 2, 렌더 전용): 본 층·바닥 층마다 모든 무구의 획을 꼭짓점 색 삼각형 한 묶음으로(층마다 그리기 1번).
+## 본 층 묶음은 무구 그림(시트·고리)보다 먼저 그린다 — 획 위에 공전체·칼 그림이 올라온다.
+var brush_main: WeaponBase.BrushBatch = null
+var brush_ground: WeaponBase.BrushBatch = null
+## 그리기 비용(렌더 전용 측정, M3 반복 2): 본 층·바닥 층·가산 층·TierFx 의 _draw 합(us) — 지난 완성 프레임 값(vis_probe wm_draw_ms).
+var stat_draw_us: int = 0
+var _draw_acc_us: int = 0
+## 나눔(같은 지난 프레임): [0] 본 층 붓 획 · [1] 본 층 무구 그림 + 발자국 · [2] 바닥 층 · [3] TierFx + 가산 층.
+var stat_draw_part: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+var _draw_part: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 ## 큰 순간 예산(렌더 전용, 후반 보강): 방울 큰 박·작두 갈라짐·큰 호·넋전 번쩍이 동시에 2칸, 시작 간격 9틱. 밀어내기 없음.
 ## 빙의(HitFeedback._hapil_until) 중과 고리 해원 직후 0.6초는 거절한다(그 순간의 주인공은 고리·강림).
 ## 크게(2회차, Juice.fx_big): 동시 3칸(시작 간격 9틱은 그대로). 끄면 1회차 2칸.
@@ -106,6 +120,8 @@ func _ready() -> void:
 	_add_ci.draw.connect(_draw_add)
 	rb_main = RingBatch.new(self)
 	rb_ground = RingBatch.new(_ground)
+	brush_main = WeaponBase.BrushBatch.new()
+	brush_ground = WeaponBase.BrushBatch.new()
 	tier_fx = TierFx.new()
 	tier_fx.name = "TierFx"
 	add_child(tier_fx)
@@ -194,6 +210,7 @@ func setup_character(char_id: StringName) -> void:
 		_schedule.append({"wpn": "wpn_sinkal", "at_s": 0.0})
 	# 디버그·캡처: --wpn=wpn_woldo:8,psv_obangkkeun:1,evo_manwoldo,union_neoksinkal (런 시작 시 지급)
 	_debug_spec = DebugTools.arg("wpn")
+	_lock = DebugTools.arg("wpn-lock", "0") != "0"
 	_box_at.clear()
 	for tk: String in DebugTools.arg("box-at").split(",", false):
 		_box_at.append(float(tk))
@@ -235,6 +252,8 @@ func passive_count() -> int:
 
 
 func add_or_level(item_id: StringName) -> int:
+	if _lock and not _granting:
+		return -1
 	var sid: String = Data.resolve_id(String(item_id))
 	if sid.begins_with("psv_"):
 		return _add_passive(StringName(sid))
@@ -963,6 +982,8 @@ func _on_levelup_chosen(c: Dictionary) -> void:
 	if k == "weapon":
 		c["_applied"] = true       # ui 가 add_or_level 로 이미 적용
 		return
+	if _lock:
+		return
 	apply_offer(c)
 
 
@@ -1088,10 +1109,13 @@ func _evolve_burst(nw: WeaponBase) -> void:
 
 ## 길흉 상자·넋함(02 18 / weapons.json evolution_rule.box_contents). items = 상자 등급 1/3/5.
 ## 반환: [{kind: union|evolution|weapon_up|passive_up|yeopjeon, id, from}] — 연출·정산은 호출자(pickups/ui).
-func open_box(_box_id: StringName, items: int = 1) -> Array[Dictionary]:
+## allow_special=false 면 이 상자에서는 진화·결합 없이 강화만 준다(waves_stage1.box_rules — 판단은 PickupManager).
+func open_box(_box_id: StringName, items: int = 1, allow_special: bool = true) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	_trace("box %s items=%d" % [_box_id, items])
-	var special_used: bool = false
+	if _lock:
+		return out
+	_trace("box %s items=%d%s" % [_box_id, items, "" if allow_special else " no_evo"])
+	var special_used: bool = not allow_special
 	for _k in maxi(1, items):
 		if not special_used:
 			var u: Dictionary = _union_ready()
@@ -1197,6 +1221,7 @@ func _grant_special(sid: StringName) -> bool:
 
 ## --wpn=wpn_woldo:8,psv_obangkkeun:1,evo_manwoldo,union_neoksinkal,clear
 func _debug_grant(spec: String) -> void:
+	_granting = true
 	for part: String in spec.split(",", false):
 		var kv: PackedStringArray = part.split(":")
 		var item: String = kv[0].strip_edges()
@@ -1211,7 +1236,8 @@ func _debug_grant(spec: String) -> void:
 		for _i in maxi(1, n - cur):
 			if add_or_level(StringName(item)) < 0:
 				break
-	print("[combat] debug grant: ", spec, " -> ", debug_summary())
+	_granting = false
+	print("[combat] debug grant: ", spec, " -> ", debug_summary(), " lock=", _lock)
 
 
 func debug_summary() -> String:
@@ -1245,17 +1271,63 @@ func _exit_tree() -> void:
 
 
 func _process(_delta: float) -> void:
+	stat_draw_us = _draw_acc_us
+	_draw_acc_us = 0
+	stat_draw_part = _draw_part
+	_draw_part = PackedInt32Array([0, 0, 0, 0])
 	queue_redraw()
 	_ground.queue_redraw()
 	_add_ci.queue_redraw()
 
 
+## TierFx 등 자식 층이 자기 _draw 비용을 더한다(렌더 전용 측정).
+## 내 탄 칸 목록(렌더 전용, 프레임마다 한 번): 무구 칸(wslot) → 풀 칸 번호. 날리는 무구의 붓 획·측정이 4096칸을 각자 여러 번 돌지 않게
+## (M3 반복 2 그리기 예산). 시뮬이 쓰는 배열은 읽기만 한다.
+var _pidx_frame: int = -1
+var _pidx: Dictionary = {}
+
+
+func proj_idx(pp: ProjectilePool, slot_i: int) -> PackedInt32Array:
+	var fr: int = Engine.get_process_frames()
+	if fr != _pidx_frame:
+		_pidx_frame = fr
+		_pidx.clear()
+		var left: int = pp.player_alive
+		for i in ProjectilePool.CAPACITY:
+			if left <= 0:
+				break
+			var f: int = pp.flags[i]
+			if (f & ProjectilePool.F_ALIVE) == 0 or (f & ProjectilePool.F_ENEMY) != 0:
+				continue
+			left -= 1
+			var ws: int = pp.wslot[i]
+			var arr: PackedInt32Array = _pidx.get(ws, PackedInt32Array())
+			arr.append(i)
+			_pidx[ws] = arr
+	return _pidx.get(slot_i, PackedInt32Array())
+
+
+func note_draw_us(us: int) -> void:
+	_draw_acc_us += us
+	_draw_part[3] += us
+
+
 func _draw() -> void:
+	var t0: int = Time.get_ticks_usec()
 	add_cmds.clear()
 	big_sheets = 0
 	_assign_strong()
 	if tier_fx != null:
 		tier_fx.begin()
+	# 붓 획 먼저(본 층 맨 아래, 한 묶음): 무구 그림이 그 위에 온다
+	brush_main.begin()
+	# 화면 밖 획은 건너뛴다(그리기 예산) — 지금 보이는 월드 사각형 + 여유 48px
+	var vp: Viewport = get_viewport()
+	brush_main.view = (vp.get_canvas_transform().affine_inverse() * vp.get_visible_rect()).grow(48.0) if vp != null else Rect2()
+	for w0 in slots:
+		w0.brush_all(brush_main)
+	brush_main.flush(self)
+	var t1: int = Time.get_ticks_usec()
 	for w in slots:
 		w.draw_all(self)
 		if tier_fx != null:
@@ -1263,6 +1335,10 @@ func _draw() -> void:
 			for sw in w.subs:
 				sw.footprint(tier_fx)
 	rb_main.flush(self)
+	var t2: int = Time.get_ticks_usec()
+	_draw_part[0] += t1 - t0
+	_draw_part[1] += t2 - t1
+	_draw_acc_us += t2 - t0
 
 
 ## 진한 고리 칸(고리 정리 4회차, 렌더 전용): 이번 프레임 무당 중심 고리를 진하게 그릴 무구를 우선순위(strong_want)대로
@@ -1302,13 +1378,21 @@ func push_add(tex: Texture2D, dst: Rect2, src: Rect2, xf: Transform2D, modc: Col
 
 
 func _draw_add() -> void:
+	var t0: int = Time.get_ticks_usec()
 	for c: Array in add_cmds:
 		_add_ci.draw_set_transform_matrix(c[3])
 		_add_ci.draw_texture_rect_region(c[0], c[1], c[2], c[4])
 	_add_ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+	note_draw_us(Time.get_ticks_usec() - t0)
 
 
 func _draw_ground() -> void:
+	var t0: int = Time.get_ticks_usec()
+	brush_ground.begin()
 	for w in slots:
 		w.draw_ground_all(_ground)
+	brush_ground.flush(_ground)
 	rb_ground.flush(_ground)
+	var dt: int = Time.get_ticks_usec() - t0
+	_draw_part[2] += dt
+	_draw_acc_us += dt

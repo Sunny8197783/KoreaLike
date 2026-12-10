@@ -101,16 +101,18 @@ const STATS: Dictionary = {
 ## 화면에서 방향을 뒤집어 읽는 스탯('장단 −10%'(쿨다운) → '공격 속도 +10%'). UiKit.stat_invert(id).
 const STAT_INVERT: Array[String] = ["stat_jangdan"]
 
-## '지금 할 일' 목표 줄(design/19 §1.3). 22자 안팎, 행동부터, 어미 '~세요'. HUD(hud.gd _pick_goal)가 우선순위로 하나 고른다.
-## 첫 등장 쉬운 풀이: 역려(goal2 '역병 귀신 역려') · 흰 길(ring '걸어온 흰 길') · 공물상(gongmul '차린 상(공물상)').
+## '지금 할 일' 목표 줄(design/19 §1.3). 행동부터, 어미 '~세요'. HUD(hud.gd _pick_goal)가 우선순위로 하나 고른다.
+## 재설계 M3 H: 스테이지 1 이 쓰는 줄은 16자 안팎(한눈에 읽히게) — 설명은 waves 예고 띠·길잡이 힌트가 한다. 괄호 없음.
+## 스테이지 1(재설계 M3 J): 목표 줄은 쓸모 있을 때만(처음 몇 초·위험·포위·강철이·보스) — 나머지 때는 그 자리에 '다음 · 사건 0:24' 한 줄.
+## 스테이지 1 보스 = 흑룡(검은 용). %s 자리에 보스 이름(UiCopy.eul 로 을/를)을 넣는 문장은 이름을 데이터에서 받는다.
 ## 왼쪽 아래 힌트 줄(HINT)은 같은 말을 되풀이하지 않는다 — 목표 줄 = 무엇을 할지, 힌트 = 어떻게·왜.
 const GOAL: Dictionary = {
-	"goal": "목표: %s까지 굿판을 버티세요",
-	"goal2": "끝에 오는 역병 귀신 역려를 보내세요",
+	"goal": "%s까지 버티세요",
+	"goal2": "그때 검은 용이 내려와요",
 	"bonus": "신당의 힘: %s",
 	"next_goal": "이번 판 목표: %s",
 	"danger": "위험! 무리에서 빠져나가세요",
-	"danger_long": "귀신이 적은 쪽으로 걸으세요 — 풀어 준 넋 동무가 대신 맞아 줘요",
+	"danger_long": "귀신이 적은 쪽으로 걸으세요",
 	"trial_low": "물러나세요 — 시험은 져도 괜찮아요",
 	"trial_fight": "큰 신령 곁에서 무기로 싸우세요",
 	"trial_serve": "작은 넋들을 문으로 모셔 오세요",
@@ -118,30 +120,52 @@ const GOAL: Dictionary = {
 	"trial_soon": "곧 신령의 시험 — 빛나는 원으로 가세요",
 	"sal_near": "원한이 차요 — 흰 무기로 풀어 늦추세요",
 	"midboss": "%s — 쓰러뜨리거나 풀어 주세요",
-	"boss_han": "흰 매듭을 밟아 역려를 풀어 주세요",
-	"boss_han_n": "흰 매듭을 밟아 역려를 풀어 주세요 (%d/%d)",
-	"boss_sal": "역려를 베어 쓰러뜨리세요",
-	"settle": "저승사자가 넋을 데려가요 — 버티세요",
-	"walk": "걸으며 버티세요 · 무기는 저절로 쳐요",
+	"midboss_s1": "%s 쓰러뜨리세요",
+	"ring_out": "금빛 틈으로 나가세요",
+	"boss_han": "흰 매듭을 밟아 풀어 주세요",
+	"boss_han_n": "흰 매듭 밟기 %d/%d",
+	"boss_sal": "%s 쓰러뜨리세요",
+	"settle": "저승사자가 와요 · 버티세요",
+	"walk": "걷기만 하면 저절로 싸워요",
 	"white": "흰 테두리 귀신에게 다가가세요",
 	"yeongga": "흰 테두리를 더 풀어 넋 동무를 모으세요",
 	"ring": "걸어온 흰 길로 귀신을 한 바퀴 감싸세요",
 	"grow": "구슬을 모아 무기를 키우세요",
 	"next_trial": "버티세요 · 다음 시험 %s",
-	"last_stand": "버티세요 · %s 역려가 와요",
+	"last_stand": "버티세요 · %s 흑룡이 와요",
 	"elite": "강한 귀신을 잡아 상자를 얻으세요",
 	"to_hapil": "버티며 신령을 모으세요 · 18:00 모두 내려와요",
 	"hapil": "신령과 함께 마지막 공세를 버티세요",
 	"to_hapil_solo": "버티세요 · 18:00 마지막 공세가 와요",
 	"hapil_solo": "홀로 마지막 공세를 버티세요",
 	"gongmul": "차린 상(공물상)을 흰 길로 감싸세요",
-	"boss_soon": "버티세요 · %s 역병 귀신 역려가 와요",
+	"boss_soon": "곧 %s 내려와요 — 준비하세요",
 	"box_first": "상자를 주우면 무기가 진화해요",
 }
 
-## 이야기 카드(실전 00:01, design/19 §1.1·§3). 거리 카드 자리(prio 2, 2.4초). 셋째 줄(작게)은 Save.current_request_line() 이 있으면 그것.
-const STORY_TITLE: String = "어머니를 보내는 굿"
-const STORY_LINE: String = "길 잃은 넋들이 몰려와요 — 버티세요"
+## 스테이지 1 보스 이름(데이터 waves_stage1.boss.name_ko · hud.boss_name_ko 가 없을 때).
+const BOSS_NAME: String = "흑룡"
+## 진행 바 이름표(데이터 hud.bar_label_ko 가 없을 때) · '다음' 한 줄(%s 이름, %s 남은 시간 m:ss)
+const BAR_LABEL: String = "용이 내려오기까지"
+const NEXT_FMT: String = "다음 · %s %s"
+## 진행 바 표지 이름(데이터 hud_marks[].label 이 없을 때). 키 = HudTimeline.KIND_NAME.
+const MARK_LABEL: Dictionary = {
+	"chest": "상자 귀신",
+	"swarm": "귀신 떼",
+	"elite": "강한 귀신",
+	"ring": "포위",
+	"midboss": "강철이",
+	"talisman": "벽사 부적",
+	"vacuum": "구슬 모으기",
+	"dragon": "흑룡",
+	"fire": "용의 불씨",
+	"omen": "용의 기척",
+}
+
+## 이야기 카드(실전 00:01, design/19 §1.1·§3 → 재설계 03 §0). 데이터 banners 에 0:06 전 글이 있으면 띄우지 않는다.
+## 셋째 줄(작게)은 Save.current_request_line() 이 있으면 그것.
+const STORY_TITLE: String = "어머니의 넋을 찾아서"
+const STORY_LINE: String = "10분 버티면 검은 용이 내려와요"
 
 ## 쉼 메뉴 규칙 3줄(design/19 §4.7-4)
 const PAUSE_RULES: Array[String] = [
@@ -155,7 +179,7 @@ const PAUSE_RULES: Array[String] = [
 const HINT: Dictionary = {
 	"move": "WASD·방향키로 걸으며 귀신을 피해요",
 	"pullil": "○ 흰 테두리 귀신은 방울 곁에 두면 저절로 풀려요",
-	"white_grant": "내 신령이 %s 내렸어요 — ○ 흰 무기는 풀어 줘요",
+	"white_grant": "흰 무기 %s 받았어요",
 	"first_haewon": "풀어 줌! 풀린 넋은 넋 동무가 되어 대신 맞아 줘요",
 	"ring": "점선 끝 매듭을 밟으면 감싸기가 닫혀요 — 안쪽이 한꺼번에 풀려요",
 	"ring_walk": "흰 테두리 귀신 둘레를 동그랗게 걸어 보세요 — 안쪽이 한꺼번에 풀려요",
@@ -171,7 +195,7 @@ const HINT: Dictionary = {
 	"need_white": "○ 흰 무기가 있어야 풀 수 있어요 — 새 힘 고르기에서 ○ 를 고르세요",
 	"jeomji": "하나를 고르세요 · ◆ 붉은 무기는 베기, ○ 흰 무기는 풀기",
 	"sinmyeong": "신명! 흰 길 감싸기가 더 쉽게 닫혀요",
-	"giun": "↑ 풀어 준 만큼 흰 칸, 벤 만큼 검은 칸 — 20:00 보스 모습이 바뀌어요",
+	"giun": "↑ 풀어 준 만큼 흰 칸, 벤 만큼 검은 칸 — 끝에 오는 보스 모습이 바뀌어요",
 	"daesin": "넋 동무가 대신 맞고 떠났어요 — 많이 풀수록 방패가 두꺼워요",
 	"eoduk_1": "쳐다볼수록 커진다… 어둑시니",
 	"eoduk_2": "어둑시니는 붉은 무기로 칠수록 커져요 — 등을 돌려 걸으면 사라져요",
@@ -190,12 +214,13 @@ const DEATH_TIP_LOW_HAEWON: String = "흰 무기로 풀어 주면 넋 동무가 
 const DEATH_TIP_HIGH_HAEWON: String = "붉은 무기로 베면 원혼 구슬이 온전히 모여요 — 빨리 강해져요"
 const DEATH_TIP_NO_RING: String = "걸어온 흰 길을 다시 밟아 귀신을 한 바퀴 감싸 보세요"
 const DEATH_TIP_FEW_WEAPONS: String = "새 힘 고르기에서 새 무기를 받아 칸을 채우세요"
-const DEATH_TIP_TIMEOUT: String = "역려의 흰 매듭을 밟아 풀어야 해요 — 매듭이 뜨면 그 자리로 가세요"
+const DEATH_TIP_TIMEOUT: String = "흑룡의 흰 매듭을 밟아 풀어야 해요 — 매듭이 뜨면 그 자리로 가세요"
 
-## 19:58 보스 예고: 지금 기운(넋 비율 N)이 부를 역려의 얼굴(한형 N≥0.55 · 살형 ≤0.45). design/19 §4.5
-const BOSS_FORM_HAN: String = "흰 칸이 많아요 — 역려가 한의 얼굴로 와요"
-const BOSS_FORM_SAL: String = "검은 칸이 많아요 — 역려가 살의 얼굴로 와요"
-const BOSS_FORM_MID: String = "흰 칸·검은 칸이 반반 — 역려의 얼굴이 아직 안 정해졌어요"
+## 보스 직전 예고: 지금 기운(넋 비율 N)이 부를 보스의 얼굴(한형 N≥0.55 · 살형 ≤0.45). design/19 §4.5. 스테이지 1 보스 = 흑룡.
+## 재설계 M3 H: 공수 레인 한 줄이라 16자 안팎(스테이지 1 은 흰 칸·검은 칸 기운 바가 숨어 있어 '칸' 말을 뺐다).
+const BOSS_FORM_HAN: String = "흑룡이 한의 얼굴로 와요"
+const BOSS_FORM_SAL: String = "흑룡이 살의 얼굴로 와요"
+const BOSS_FORM_MID: String = "흑룡의 얼굴은 아직 몰라요"
 
 
 static func weapon_line(id: String) -> String:
@@ -213,6 +238,16 @@ static func eul(word: String) -> String:
 	if c >= 0xAC00 and c <= 0xD7A3 and (c - 0xAC00) % 28 != 0:
 		return word + "을"
 	return word + "를"
+
+
+## 받침에 따라 이/가(마지막 글자가 한글이 아니면 '가')
+static func iga(word: String) -> String:
+	if word == "":
+		return word
+	var c: int = word.unicode_at(word.length() - 1)
+	if c >= 0xAC00 and c <= 0xD7A3 and (c - 0xAC00) % 28 != 0:
+		return word + "이"
+	return word + "가"
 
 
 static func char_line(id: String) -> String:

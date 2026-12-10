@@ -87,7 +87,7 @@ func _proc(id: StringName, pos: Vector2, full: bool = true) -> void:
 		return
 	# 가장자리 레인(왼쪽 위 공수 자리). hud 분할이 공개 이름을 만들면 그것을, 없으면 지금 이름을 쓴다.
 	if hud.has_method(&"push_edge"):
-		hud.call(&"push_edge", s, true)
+		hud.call(&"push_edge", s, true, 0)                   # 우선순위 0 = 바쁘면 버려도 되는 곁말(상자 결과를 밀어내지 않게)
 	elif hud.has_method(&"_push_edge"):
 		hud.call(&"_push_edge", s, true)
 

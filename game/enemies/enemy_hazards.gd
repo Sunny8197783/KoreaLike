@@ -155,7 +155,14 @@ var fl_dy: PackedFloat32Array = PackedFloat32Array()
 var fl_a: PackedFloat32Array = PackedFloat32Array()
 var fl_b: PackedFloat32Array = PackedFloat32Array()
 var _fl_head: int = 0
+var _fl_last: int = -100000         # 마지막 섬광 기록 틱(섬광이 남아 있는 동안만 위협 층을 다시 그린다)
 var _view: Rect2 = Rect2()          # 이번 프레임 화면(월드 좌표) — 화면 밖 위협은 건너뛴다
+# 재설계 M3 P(성능, 그림 불변): 그릴 것이 없으면 다시 그리지 않고(마지막 1번은 지우기), 그림은 틱 상태만 읽으므로
+# 연출 틱이 바뀐 프레임에만 다시 그린다(고주사율 화면·히트스톱 프레임). 무당 몸 구멍 유니폼은 매 프레임 맞춘다.
+var _w_drew: bool = false
+var _w_tick: int = -1
+var _th_drew: bool = false
+var _th_tick: int = -1
 
 
 func _ready() -> void:
@@ -211,6 +218,8 @@ func _ready() -> void:
 	_tb = TL.new()
 	_threat = TL.make_layer(self, K.THREAT_LAYER, "Telegraphs", true)   # M1 반복 2: 무당 몸 자리는 비운다(위계 무당 > 위협)
 	_threat.draw.connect(_draw_threats)
+	if Events.has_signal(&"omen"):
+		Events.omen.connect(_on_omen_fr)      # 용의 불씨 낙하(렌더 전용, M3 반복 2 패키지 O)
 
 
 func clear_all() -> void:
@@ -223,6 +232,7 @@ func clear_all() -> void:
 	_tg_n = 0
 	_z_n = 0
 	fl_tick.fill(-100000)
+	_fr.clear()
 	_restore_slow()
 
 
@@ -650,24 +660,40 @@ func hit_circle_now(c: Vector2, r: float, dmg: float, src: StringName = &"enemy_
 # ─── 그리기 ────────────────────────────────────────────────────────────
 
 func _process(_delta: float) -> void:
-	queue_redraw()
+	if not _fr.is_empty():
+		_fr_step()
+	var tick: int = Game.anim_tick_cur
+	var wb: bool = z_count > 0 or o_alive.has(1) or (LEGACY_WORLD_TG and tg_count > 0)
+	if (wb and tick != _w_tick) or (not wb and _w_drew):
+		queue_redraw()
+		_w_tick = tick
+		_w_drew = wb
 	if _edge != null:
 		_edge.queue_redraw()
 	if _threat != null:
-		_threat.queue_redraw()
+		var tb: bool = tg_count > 0 or z_count > 0 or absi(tick - _fl_last) <= FLASH_TICKS
+		if (tb and tick != _th_tick) or (not tb and _th_drew):
+			_threat.queue_redraw()
+			_th_tick = tick
+			_th_drew = tb
+		elif tb and _tb != null:
+			_tb.sync_hole(_threat)
 
 
 ## 월드 바닥 층(z −1): 위협이 아닌 것만 — 아군 장판(맑은 물·단비) · 살 덩어리 · 고 매듭.
 ## 예고·위험 장판·파동은 위협 층(_draw_threats)에서. LEGACY_WORLD_TG 면 예전처럼 여기서도 그린다.
 func _draw() -> void:
 	var tick: int = Game.anim_tick_cur
-	# 장판(바닥) 먼저
+	# 장판(바닥) 먼저 — 점선·해칭 1px 선은 모아서 한 번에(다른 도형 앞에서 끊어 그리기 순서 그대로)
+	_wl_on = true
 	for k in _z_n:
 		if z_alive[k] == 0:
 			continue
 		if not LEGACY_WORLD_TG and _is_threat_zone(z_kind[k]):
 			continue
 		_draw_zone(k, tick)
+	_wl_flush()
+	_wl_on = false
 	for k2 in OBJ_CAP:
 		if o_alive[k2] == 1 and o_kind[k2] == OKind.LUMP:
 			_draw_lump(k2, tick)
@@ -686,22 +712,78 @@ func _p(v: Vector2) -> Vector2:
 	return Vector2(floorf(v.x + 0.5) + 0.5, floorf(v.y + 0.5) + 0.5)
 
 
+# 재설계 M3 P(성능, 그림 불변): 바닥 층 장판의 점선·해칭 1px 선(맑은 물 테 한 바퀴 = draw_line ~100번)을 모아
+# draw_multiline_colors 한 번으로. 같은 끝점·같은 얇은 선이라 픽셀이 같고, 채움·호를 그리기 전에 비워 순서도 같다.
+var _wl_on: bool = false
+var _wl_pts: PackedVector2Array = PackedVector2Array()
+var _wl_cols: PackedColorArray = PackedColorArray()
+
+
+func _wl_line(a: Vector2, b: Vector2, col: Color) -> void:
+	if _wl_on:
+		_wl_pts.append(a)
+		_wl_pts.append(b)
+		_wl_cols.append(col)
+	else:
+		draw_line(a, b, col, -1.0)
+
+
+func _wl_flush() -> void:
+	if _wl_pts.size() >= 2:
+		draw_multiline_colors(_wl_pts, _wl_cols, -1.0)
+	_wl_pts.clear()
+	_wl_cols.clear()
+
+
 ## 점선 원(정수 픽셀 근사): dash/gap px.
+## 재설계 M3 P(성능): 9:00 무렵 단비 장판이 10~20개 깔리면 점선 테 두 바퀴 × 장판 수(선분 1000개+)를 GDScript 삼각함수·반올림으로
+## 매 틱 다시 셌다(world _draw 1~1.7ms). 이제 단위 점선 표(분할 수·점선 비율마다 한 번)를 Transform2D 로 회전·확대·이동하고
+## (네이티브 배열 연산), 1.5·2^23 을 더하는 float32 저장으로 정수 반올림 → 빼고 +0.5(픽셀 중심). 끝점 = 예전 _p(c + (cos, sin)·r)
+## 과 같은 정수 픽셀(float32 계산 순서 차이로 .5 경계에 1e-5px 안으로 붙은 끝점만 드물게 1px 갈릴 수 있다 — 눈으로 구별 불가).
+const _RND_OFF: float = 12582912.0          # 1.5·2^23: [2^23, 2^24) 의 float32 간격 = 1 → 더하며 정수로 반올림(±4194304px 안)
+var _t_rnd_on: Transform2D = Transform2D(0.0, Vector2(_RND_OFF, _RND_OFF))
+var _t_rnd_off: Transform2D = Transform2D(0.0, Vector2(-_RND_OFF, -_RND_OFF))
+var _t_half: Transform2D = Transform2D(0.0, Vector2(0.5, 0.5))
+var _dash_units: Dictionary = {}            # Vector3(n, dash, gap) → 단위원 점선 끝점 쌍(2n개)
+
+
+func _dash_unit(n: int, dash: float, gap: float) -> PackedVector2Array:
+	var key: Vector3 = Vector3(float(n), dash, gap)
+	var u: Variant = _dash_units.get(key)
+	if u != null:
+		return u
+	var arr: PackedVector2Array = PackedVector2Array()
+	arr.resize(n * 2)
+	var step: float = TAU / float(n)
+	var da: float = step * dash / (dash + gap)
+	for k in n:
+		var a0: float = step * float(k)
+		arr[k * 2] = Vector2(cos(a0), sin(a0))
+		arr[k * 2 + 1] = Vector2(cos(a0 + da), sin(a0 + da))
+	_dash_units[key] = arr
+	return arr
+
+
 func _dash_circle(c: Vector2, r: float, col: Color, dash: float = 4.0, gap: float = 3.0, phase: float = 0.0) -> void:
 	if r < 2.0:
 		return
 	var circ: float = TAU * r
 	var n: int = maxi(6, int(circ / (dash + gap)))
-	var step: float = TAU / float(n)
-	var da: float = step * dash / (dash + gap)
-	for k in n:
-		var a0: float = phase + step * float(k)
-		draw_line(_p(c + Vector2(cos(a0), sin(a0)) * r), _p(c + Vector2(cos(a0 + da), sin(a0 + da)) * r), col, -1.0)
+	var pts: PackedVector2Array = _t_half * (_t_rnd_off * (_t_rnd_on * (Transform2D(phase, Vector2(r, r), 0.0, c) * _dash_unit(n, dash, gap))))
+	if _wl_on:
+		_wl_pts.append_array(pts)
+		var cs: PackedColorArray = PackedColorArray()
+		cs.resize(n)
+		cs.fill(col)
+		_wl_cols.append_array(cs)
+	else:
+		draw_multiline(pts, col, -1.0)
 
 
 func _circle(c: Vector2, r: float, col: Color) -> void:
 	if r < 1.0:
 		return
+	_wl_flush()
 	draw_arc(_p(c), r, 0.0, TAU, maxi(12, int(r * 0.8)), col, -1.0, false)
 
 
@@ -715,7 +797,7 @@ func _hatch_circle(c: Vector2, r: float, col: Color, spacing: float, phase: floa
 			var h: float = sqrt(r * r - dd * dd)
 			var base: Vector2 = c + Vector2(s * 0.5, s * 0.5)
 			var dir: Vector2 = Vector2(0.70711, -0.70711) * h
-			draw_line(_p(base - dir), _p(base + dir), col, -1.0)
+			_wl_line(_p(base - dir), _p(base + dir), col)
 		s += spacing
 
 
@@ -968,11 +1050,13 @@ func _draw_zone(k: int, tick: int) -> void:
 					for g in n:
 						var a0: float = z_gap[k] + step * float(g) + hg
 						var a1: float = z_gap[k] + step * float(g + 1) - hg
+						_wl_flush()
 						draw_arc(_p(c), r, a0, a1, 12, C_CH, -1.0, false)
 						draw_arc(_p(c), maxf(1.0, r - 1.0), a0, a1, 12, C_HK, -1.0, false)
 		ZKind.MUL_CLEAR, ZKind.DANBI:
 			# 이로운 땅(맑은 물·단비 = 생기 회복, M1 반복 2): 청록은 넋 구슬 전용, 해칭은 피해 장판 무늬 → 한지 옅은 바닥 + 한지 점선 테
 			#   + 안쪽 금 점선 한 바퀴(천천히 돎). 구슬·위협 어느 쪽으로도 읽히지 않게 낮은 α. 끝 1초는 4틱 점멸(테 α 낮춤).
+			_wl_flush()
 			draw_circle(_p(c), maxf(r - 1.0, 1.0), Color(C_HJ, 0.07))
 			_dash_circle(c, r, Color(C_HJ, 0.30 if ending else 0.55), 3.0, 3.0, float(age) * 0.004)
 			_dash_circle(c, r * 0.62, Color(C_HW_HI, 0.30), 2.0, 4.0, -float(age) * 0.006)
@@ -1080,7 +1164,7 @@ func _draw_gauge(ci: Node2D, k: int, tick: int) -> void:
 		if e >= 240 or o_v[k] > 0.0:
 			_bubble_done = true
 		else:
-			_draw_bubble(ci, c + Vector2(0, -10), "공물을 바쳐 대접하라")
+			_draw_bubble(ci, c + Vector2(0, -10), "공물을 바쳐 대접해 주세요")
 
 
 func _draw_bubble(ci: Node2D, bottom: Vector2, text: String) -> void:
@@ -1236,6 +1320,7 @@ func _flash_push(i: int) -> void:
 	var k: int = _fl_head
 	_fl_head = (_fl_head + 1) % FLASH_CAP
 	fl_tick[k] = Game.game_tick
+	_fl_last = Game.game_tick
 	fl_shape[k] = tg_shape[i]
 	fl_x[k] = tg_x[i]
 	fl_y[k] = tg_y[i]
@@ -1286,6 +1371,8 @@ func _draw_threats() -> void:
 		if not _on_view(Vector2(fl_x[f], fl_y[f]), 48.0 + fl_a[f]):
 			continue
 		_th_flash(b, f, float(age) / float(FLASH_TICKS))
+	if not _fr.is_empty():
+		_th_fire_rain(b)
 	b.flush(_threat)
 
 
@@ -1504,6 +1591,9 @@ func _th_zone(b: TL, k: int, tick: int) -> void:
 		return
 	if age < 8:
 		r *= float(age + 1) / 9.0            # 퍼짐(8틱)
+	elif not ending:
+		_th_zone_cached(b, k, c, r, zk, age)
+		return
 	# 채움은 낮은 α(장판 아래 무리·무당이 비쳐 보이게), 대신 테두리를 2px 로 또렷하게(장판은 오래 남아 윤곽이 먼저 읽혀야 한다).
 	var fill: Color = Color(TH_MID, 0.22 * fa)
 	var edge: Color = TH
@@ -1525,6 +1615,78 @@ func _th_zone(b: TL, k: int, tick: int) -> void:
 		b.circle(c, r - 1.0, Color(edge, ea))
 
 
+# 재설계 M3 P(성능, 그림 불변): 다 퍼졌고(8틱+) 끝나 가지 않는 장판은 모양·색이 틱마다 같다 → 채움·테두리를 장판 칸마다
+# 작은 ThreatLayer 두 개(채움 / 테두리)에 한 번 만들어 두고 merge(append_array)만 한다. 해칭은 흐르지만(위상 = 나이·0.05) 20틱마다
+# 같은 모양이라 위상 칸마다 한 번 만들어 둔다. 채움 → 해칭 → 테두리 순서로 이어 붙여 그리기 순서는 예전과 같다.
+# 칸 재사용·종류 전환·반경 변경은 서명(태어난 틱·반경·자리·종류·피해 여부)으로 알아채 다시 만든다. 퍼지는 8틱·끝 1초는 예전처럼 매 틱 새로.
+var _zc_fill: Array = []                    # 칸 → TL(채움) 또는 null
+var _zc_edge: Array = []                    # 칸 → TL(테두리)
+var _zc_born: PackedInt64Array = PackedInt64Array()
+var _zc_sig: Array[Vector4] = []            # (r, x, y, 종류·2 + 피해 여부)
+var _zc_hatch: Array = []                   # 칸 → Array(HATCH_PERIOD) of TL(해칭 위상별) — 서명이 바뀌면 비운다
+const HATCH_PERIOD: int = 20                # 해칭 위상 나이·0.05 의 소수부 주기(틱)
+
+
+func _th_zone_cached(b: TL, k: int, c: Vector2, r: float, zk: int, age: int) -> void:
+	if _zc_fill.size() != Z_CAP:
+		_zc_fill.resize(Z_CAP)
+		_zc_edge.resize(Z_CAP)
+		_zc_born.resize(Z_CAP)
+		_zc_born.fill(-1)
+		_zc_sig.resize(Z_CAP)
+	var dmg: bool = z_dps[k] > 0.0
+	var sig: Vector4 = Vector4(r, c.x, c.y, float(zk * 2 + (1 if dmg else 0)))
+	var zf: TL = _zc_fill[k]
+	var ze: TL = _zc_edge[k]
+	if zf == null:
+		zf = TL.new()
+		ze = TL.new()
+		_zc_fill[k] = zf
+		_zc_edge[k] = ze
+		_zc_born[k] = -1
+	if _zc_born[k] != z_born[k] or _zc_sig[k] != sig:
+		_zc_born[k] = z_born[k]
+		_zc_sig[k] = sig
+		if k < _zc_hatch.size():
+			_zc_hatch[k] = []
+		var fill: Color = Color(TH_MID, 0.22)
+		var edge: Color = TH
+		if zk == ZKind.MUL_BLACK:
+			fill = Color(TH_DARK, 0.45)
+			edge = TH_MID
+		elif zk == ZKind.GAMUM:
+			fill = Color(TH_DARK, 0.32)
+			edge = TH_MID
+		zf.begin()
+		zf.fill_circle(c, r, fill)
+		ze.begin()
+		ze.circle(c, r + 1.0, Color(TH_DARK, 0.9))
+		if zk == ZKind.GAMUM:
+			ze.dash_circle(c, r, Color(edge, 1.0), 3.0, 3.0)
+		else:
+			ze.circle(c, r, Color(edge, 1.0))
+			ze.circle(c, r - 1.0, Color(edge, 1.0))
+	b.merge(zf)
+	if dmg:
+		# 피해 장판 = 해칭(흐름): 위상 = 나이·0.05 의 소수부 → 20틱 주기로 같은 모양. 주기 안 칸마다 한 번 만들어 둔다.
+		if _zc_hatch.size() != Z_CAP:
+			_zc_hatch.resize(Z_CAP)
+		var hv: Variant = _zc_hatch[k]
+		var hs: Array = hv if hv is Array else []
+		if hs.size() != HATCH_PERIOD:
+			hs = []
+			hs.resize(HATCH_PERIOD)
+			_zc_hatch[k] = hs
+		var hi: int = posmod(age, HATCH_PERIOD)
+		var zh: TL = hs[hi]
+		if zh == null:
+			zh = TL.new()
+			hs[hi] = zh
+			zh.hatch_circle(c, r - 3.0, Color(TH, 0.34), 6.0, float(age) * 0.05)
+		b.merge(zh)
+	b.merge(ze)
+
+
 func _th_wave_arc(b: TL, c: Vector2, r: float, a0: float, a1: float) -> void:
 	b.fill_band(c, r - 5.0, r + 5.0, a0, a1, Color(TH_MID, 0.32))
 	b.arc(c, r + 2.0, a0, a1, TH_DARK)
@@ -1532,3 +1694,66 @@ func _th_wave_arc(b: TL, c: Vector2, r: float, a0: float, a1: float) -> void:
 	b.arc(c, r, a0, a1, TH_HI)
 	b.arc(c, r - 1.0, a0, a1, TH)
 	b.arc(c, r - 2.0, a0, a1, TH_DARK)
+
+
+# ─── 용의 불씨 낙하(재설계 M3 반복 2, 패키지 O — 렌더 전용, 시뮬 무관) ────────────────────
+## Events.omen &"fire_rain" {points, radius_px, telegraph_sec}: 판정은 그대로 예고 원(add_tg CIRCLE·HIT, 위 _th_tg 의 자홍 쓸기 1.0초)이 한다.
+## 여기서는 예고 마지막 FR_FALL_S 동안 하늘(오른쪽 위 FR_FROM)에서 불씨가 가속하며 떨어져 판정 순간 원 가운데에 닿게 그린다.
+## 용의 불은 위협이라 자홍(04 §2 '용 갈기·눈·불'): 먹 자홍 테 + 자홍 + 코어, 꼬리 줄. 닿으면 무해한 주황 숯 자국·불티
+## (vfx/atmosphere.gd scorch_mark — 장식 불은 주황). 시각은 Game.time_sec()(시뮬 시계: 멈춤·배속을 따른다).
+const FR_FALL_S: float = 0.45
+const FR_FROM: Vector2 = Vector2(36.0, -170.0)
+var _fr: Array[Dictionary] = []
+
+
+func _on_omen_fr(kind: StringName, p: Dictionary) -> void:
+	if kind != &"fire_rain":
+		return
+	var pts: Variant = p.get("points", null)
+	if not (pts is PackedVector2Array) or (pts as PackedVector2Array).is_empty():
+		return
+	_fr.append({"pts": pts, "t0": Game.time_sec(), "tele": maxf(0.5, float(p.get("telegraph_sec", 1.0))),
+		"r": float(p.get("radius_px", 40.0)), "hit": false})
+
+
+## 낙하 순간 숯 자국, 끝난 낙하 정리(렌더 프레임마다).
+func _fr_step() -> void:
+	var now: float = Game.time_sec()
+	for k in range(_fr.size() - 1, -1, -1):
+		var f: Dictionary = _fr[k]
+		var e: float = now - float(f["t0"])
+		var tele: float = float(f["tele"])
+		if not bool(f["hit"]) and e >= tele:
+			f["hit"] = true
+			var vp: VfxPlayer = Game.vfx as VfxPlayer
+			if vp != null and vp.atmosphere != null:
+				for c: Vector2 in (f["pts"] as PackedVector2Array):
+					vp.atmosphere.scorch_mark(c, float(f["r"]) * 0.5)
+		if e > tele + 0.5 or e < -1.0:
+			_fr.remove_at(k)
+
+
+func _th_fire_rain(b: TL) -> void:
+	var now: float = Game.time_sec()
+	var u: Vector2 = FR_FROM.normalized()
+	for f: Dictionary in _fr:
+		var e: float = now - float(f["t0"])
+		var tele: float = float(f["tele"])
+		var q: float = (e - (tele - FR_FALL_S)) / FR_FALL_S
+		if q < 0.0 or q >= 1.0:
+			continue
+		var qq: float = q * q                                    # 가속하며 떨어진다
+		for c: Vector2 in (f["pts"] as PackedVector2Array):
+			if not _on_view(c, 200.0):
+				continue
+			var s: Vector2 = c + FR_FROM
+			var pos: Vector2 = s.lerp(c, qq)
+			var tl: float = minf(40.0, (pos - s).length())
+			if tl > 6.0:
+				b.line(pos + u * 5.0 + Vector2(1, 1), pos + u * tl + Vector2(1, 1), Color(TH_DARK, 0.9))
+				b.line(pos + u * 5.0, pos + u * tl, Color(TH_MID, 0.95))
+				b.line(pos + u * 5.0, pos + u * tl * 0.5, TH)
+			var r: float = 3.5 + 1.5 * q                              # 가까워질수록 조금 커진다
+			b.fill_circle(pos, r + 1.0, TH_DARK)
+			b.fill_circle(pos, r, TH)
+			b.fill_circle(pos, r * 0.5, TH_CORE)

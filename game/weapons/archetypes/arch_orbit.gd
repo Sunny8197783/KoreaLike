@@ -87,6 +87,51 @@ func tick(dt: float) -> void:
 					schedule_strike(em.pos_of(t), 0.35, s("petal_r", 1.0) * K.UNIT_PX * area_mult(), s("petal_dmg", 10.0), 0.0, fx_name("fx_petal"))
 
 
+# ─── 궤적 획: 공전체가 지나온 호(M3-G2 → M3 반복 2 붓 획) ───────────────────────────────
+## 공전체마다 지나온 호(각속도 × cover.stroke_s)를 붓 획 하나로(04 §6, WeaponBase.BrushBatch): 머리 = 판정 지름 × stroke_w → 꼬리 TRAIL_TAIL 배.
+## 넓은 자리는 옅은 금 → 한지 갈필 가닥(α ≤ 0.15), 머리에만 가는 심(흰 → 금 → 한지). 호 위 한 점은 공전체가 지난 뒤 0.35초 안에
+## 한지 잔상(α ≤ 0.07)으로 내려간다 — 예전 한지 α0.5(⅓ 단위로 잘려 0.67) 꽉 찬 띠가 무당 둘레 두꺼운 황토 초승달로 보였다.
+## 진화·결합은 궤도 바깥(머리 폭/2 + 5px)에 1px 금 밝음 메아리 호(머리 ⅔, 0.35 → 0). 렌더 전용. footprint 가 같은 띠(보이는 토막)를 잰다.
+const TRAIL_TAIL: float = 0.3
+
+
+## 꼬리 호 각(rad): 각속도 × stroke_s. 다음 공전체와의 사이(2π/n)의 85%를 넘지 않는다 — 꼬리끼리 겹치지 않고 틈이 남아 하나하나 읽힌다.
+func _trail_span() -> float:
+	return minf(_omega_eff() * cover_v("stroke_s", 0.0), TAU / float(maxi(1, _count())) * 0.85)
+
+
+func _omega_eff() -> float:
+	return deg_to_rad(s("omega", 180.0)) * (1.0 + (speed_mult() - 1.0) * 0.5)
+
+
+func _trail_w() -> float:
+	var hr: float = maxf(s("hitbox", 0.35), 0.25) * K.UNIT_PX * sqrt(area_mult())
+	return maxf(2.0, roundf(2.0 * hr * cover_v("stroke_w", 1.0)))
+
+
+func brush_pass(bb: BrushBatch) -> void:
+	if _active_t <= 0.0:
+		return
+	var span: float = _trail_span()
+	var fxa: float = fx_alpha()
+	if span <= 0.01 or fxa <= 0.02:
+		return
+	var oc: Vector2 = render_origin() + Vector2(0, -12)
+	var n: int = _count()
+	var r: float = s("area", 1.6) * K.UNIT_PX * area_mult()
+	var w: float = _trail_w()
+	var t: int = vis_tier()
+	var hole: Rect2 = body_hole()
+	var te: float = cover_v("stroke_s", 0.0)
+	var om: float = maxf(0.1, _omega_eff())
+	for k in n:
+		bb.stroke_arc(oc, r, _phase + TAU * float(k) / float(n), span, 0.0, om, te, w, TRAIL_TAIL, false, t, brush_seed(k), hole, fxa)
+	if t >= 4:
+		for k3 in n:
+			var a1: float = _phase + TAU * float(k3) / float(n)
+			bb.arc_strand(oc, r + roundf(w * 0.5) + 5.0, a1 - span * 0.67, a1, 1.0, Color(TierFx.COL_GOLD_HI, 0.35 * fxa), brush_seed(k3) + 5, hole, 0.15)
+
+
 func draw(ci: CanvasItem) -> void:
 	var now: int = Game.anim_tick()
 	var wp: float = windup_prog()
@@ -178,3 +223,14 @@ func footprint(fp: TierFx) -> void:
 	var vr: float = maxf(hr, 7.0 * tier_scale())
 	for k in n:
 		fp.circle(_orbit_pos(k, n) + rp, vr, t, col_hi(), TierFx.M_SMALL)
+	# M3-G2 궤적 획(측정 전용): 그린 붓 획 띠와 같은 넓이
+	var span: float = _trail_span()
+	if not fp.record_m or span <= 0.01:
+		return
+	var r: float = s("area", 1.6) * K.UNIT_PX * area_mult()
+	var w: float = _trail_w()
+	var c: Vector2 = player_pos() + Vector2(0, -12)
+	var te: float = cover_v("stroke_s", 0.0)
+	var om: float = maxf(0.1, _omega_eff())
+	for k2 in n:
+		BrushBatch.measure_arc(fp, c, r, _phase + TAU * float(k2) / float(n), span, 0.0, om, te, w, TRAIL_TAIL)

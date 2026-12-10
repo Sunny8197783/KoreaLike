@@ -39,7 +39,15 @@ var s_w: PackedFloat32Array = PackedFloat32Array()
 var s_t: PackedInt32Array = PackedInt32Array()
 var s_life: PackedFloat32Array = PackedFloat32Array()
 var s_col: PackedColorArray = PackedColorArray()
+var s_after: PackedByteArray = PackedByteArray()      # 1 = 휘두름 선분(단계 0 도 잔상을 그린다, M3-G2)
 var s_n: int = 0
+## 나이(초, 재설계 M3 반복 2): 휘두름·파동·빛줄기처럼 '한 번 친' 모양은 친 뒤 흐른 초(≥0), 늘 있는 모양(오라·장판·공전체)은 −1.
+## 나이 ≤ vis_s(0.35초) = 획(단계 장식이 1 → 0 으로 옅어짐), 그 뒤 여운 = 한지 갈필 잔상(α ≤ 0.08)만 — 측정도 보이는 동안만 센다.
+var c_age: PackedFloat32Array = PackedFloat32Array()
+var a_age: PackedFloat32Array = PackedFloat32Array()
+var s_age: PackedFloat32Array = PackedFloat32Array()
+## 잔상 가닥 묶음(꼭짓점 색 삼각형, 이 층 그리기 1번).
+var brush_b: WeaponBase.BrushBatch = null
 ## 좌표는 렌더 좌표(무당 둘레 모양은 render_origin 기준)로 넣는다 — 측정에서는 지면 좌표와 몇 px 차이뿐이라 그대로 쓴다.
 var rb: RingBatch = null
 const AREA_GLINTS: PackedInt32Array = [0, 2, 3, 4, 6]
@@ -63,7 +71,7 @@ var stat_sparks: int = 0
 func _ready() -> void:
 	z_as_relative = false
 	z_index = 5
-	for a: String in ["c_r", "c_life", "a_r", "a_a0", "a_a1", "a_life", "s_w", "s_life"]:
+	for a: String in ["c_r", "c_life", "a_r", "a_a0", "a_a1", "a_life", "s_w", "s_life", "c_age", "a_age", "s_age"]:
 		var f: PackedFloat32Array = PackedFloat32Array()
 		f.resize(CAP)
 		set(a, f)
@@ -79,12 +87,14 @@ func _ready() -> void:
 		var cc: PackedColorArray = PackedColorArray()
 		cc.resize(CAP)
 		set(a4, cc)
+	s_after.resize(CAP)
 	sp_pos.resize(SP_CAP)
 	sp_vel.resize(SP_CAP)
 	sp_t0.resize(SP_CAP)
 	sp_t0.fill(-100.0)
 	sp_col.resize(SP_CAP)
 	rb = RingBatch.new(self)
+	brush_b = WeaponBase.BrushBatch.new()
 
 
 # ─── 모양 넣기(WeaponBase.footprint 가 부른다) ─────────────────────────
@@ -101,21 +111,25 @@ func begin() -> void:
 var m_c: PackedVector3Array = PackedVector3Array()
 var m_s: PackedFloat32Array = PackedFloat32Array()
 const M_CAP: int = 2048
+## 측정 전용 모양을 모을지(재설계 M3-G2): 화면에 그리는 TierFx(WeaponManager 자식)는 측정을 하지 않으니 false 로 두어
+## 무구 footprint 의 측정 전용 계산(탄 획·길베 궤적)을 건너뛴다. vis_probe 의 측정용 TierFx 는 true.
+var record_m: bool = false
 
 
 func mcircle(c: Vector2, r: float) -> void:
-	if m_c.size() < M_CAP and r >= 1.0:
+	if record_m and m_c.size() < M_CAP and r >= 1.0:
 		m_c.append(Vector3(c.x, c.y, r))
 
 
 func mseg(a: Vector2, b: Vector2, w: float) -> void:
-	if m_s.size() < M_CAP * 5:
+	if record_m and m_s.size() < M_CAP * 5:
 		m_s.append_array(PackedFloat32Array([a.x, a.y, b.x, b.y, maxf(1.0, w)]))
 
 
-func circle(c: Vector2, r: float, tier: int, col: Color, mode: int = M_AREA, life: float = 1.0) -> void:
+func circle(c: Vector2, r: float, tier: int, col: Color, mode: int = M_AREA, life: float = 1.0, age: float = -1.0) -> void:
 	if c_n >= CAP or r < 1.0:
 		return
+	c_age[c_n] = age
 	c_pos[c_n] = c
 	c_r[c_n] = r
 	c_t[c_n] = tier
@@ -125,9 +139,10 @@ func circle(c: Vector2, r: float, tier: int, col: Color, mode: int = M_AREA, lif
 	c_n += 1
 
 
-func arc(c: Vector2, r: float, a0: float, a1: float, tier: int, col: Color, life: float = 1.0) -> void:
+func arc(c: Vector2, r: float, a0: float, a1: float, tier: int, col: Color, life: float = 1.0, age: float = -1.0) -> void:
 	if a_n >= CAP or r < 1.0:
 		return
+	a_age[a_n] = age
 	a_pos[a_n] = c
 	a_r[a_n] = r
 	a_a0[a_n] = a0
@@ -138,9 +153,12 @@ func arc(c: Vector2, r: float, a0: float, a1: float, tier: int, col: Color, life
 	a_n += 1
 
 
-func seg(a: Vector2, b: Vector2, w: float, tier: int, col: Color, life: float = 1.0) -> void:
+## after0 = 휘두름(찌르기) 선분: 단계 0(Lv1-2)에도 여운 잔상(무구 색 1px 옅게)을 그린다(재설계 M3-G2). 장판 천처럼 늘 있는 선분은 false.
+func seg(a: Vector2, b: Vector2, w: float, tier: int, col: Color, life: float = 1.0, after0: bool = false, age: float = -1.0) -> void:
 	if s_n >= CAP or a.distance_squared_to(b) < 1.0:
 		return
+	s_age[s_n] = age
+	s_after[s_n] = 1 if after0 else 0
 	s_a[s_n] = a
 	s_b[s_n] = b
 	s_w[s_n] = maxf(1.0, w)
@@ -201,26 +219,143 @@ func _process(_d: float) -> void:
 func _draw() -> void:
 	if Game.player == null:
 		return
+	var t0: int = Time.get_ticks_usec()
 	var p: Player = Game.player as Player
 	var hole: Rect2 = Rect2(K.rndv(p.render_pos if p != null else Vector2.ZERO) + Vector2(-16, -42), Vector2(32, 48))
 	var at: float = Game.anim_time()
 	var fxa: float = WeaponBase.fx_alpha()
 	var crowd: bool = WeaponBase.fx_crowd()
+	brush_b.begin()
 	for i in c_n:
-		_draw_circle(c_pos[i], c_r[i], c_t[i], c_m[i], c_life[i], c_col[i], at, fxa, crowd, hole, i)
+		var ka: float = wake_k(c_age[i], c_life[i])
+		if ka > 0.004 and c_m[i] == M_PULSE:
+			_after_circle(c_pos[i], c_r[i], ka * fxa, c_age[i], hole, i)
+		_draw_circle(c_pos[i], c_r[i], c_t[i], c_m[i], stroke_k(c_age[i], c_life[i]), c_col[i], at, fxa, crowd, hole, i)
 	for i2 in a_n:
-		_draw_arc(a_pos[i2], a_r[i2], a_a0[i2], a_a1[i2], a_t[i2], a_life[i2], a_col[i2], fxa, hole)
+		var ka2: float = wake_k(a_age[i2], a_life[i2])
+		if ka2 > 0.004:
+			_after_arc(a_pos[i2], a_r[i2], a_a0[i2], a_a1[i2], ka2 * fxa, a_age[i2], hole, i2)
+		_draw_arc(a_pos[i2], a_r[i2], a_a0[i2], a_a1[i2], a_t[i2], stroke_k(a_age[i2], a_life[i2]), a_col[i2], fxa, hole)
 	for i3 in s_n:
-		_draw_seg(s_a[i3], s_b[i3], s_w[i3], s_t[i3], s_life[i3], s_col[i3], fxa, hole)
+		# 찌르기(after0)는 친 순간부터 붓 자국, 빛줄기·천(after0 아님)은 원형이 붓 획을 따로 그려 잔상만
+		var ka3: float = wake_k(s_age[i3], s_life[i3]) if s_after[i3] != 0 else after_k(s_age[i3], s_life[i3])
+		if ka3 > 0.004:
+			_after_seg(s_a[i3], s_b[i3], s_w[i3], ka3 * fxa, s_age[i3], hole, i3)
+		_draw_seg(s_a[i3], s_b[i3], s_w[i3], s_t[i3], stroke_k(s_age[i3], s_life[i3]), s_col[i3], fxa, hole, s_after[i3] != 0)
+	brush_b.flush(self)
 	rb.flush(self)
 	_draw_sparks(at, hole)
+	var wm: WeaponManager = get_parent() as WeaponManager
+	if wm != null:
+		wm.note_draw_us(Time.get_ticks_usec() - t0)
+
+
+# ─── 획 → 잔상(재설계 M3 반복 2, 04 §6 '수명 0.12~0.35초') ──────────────────
+## 한 번 친 모양(나이 ≥ 0)의 단계 장식 세기: 나이 0 → vis_s(0.35초) 동안 1 → 0 (life 가 더 작으면 life). 늘 있는 모양(나이 −1)은 life.
+static func stroke_k(age: float, life: float) -> float:
+	if age < 0.0:
+		return life
+	return minf(life, clampf(1.0 - age / WeaponBase.BrushBatch.vis_s(), 0.0, 1.0))
+
+
+## 여운 잔상 세기(α): 나이 0.6·vis_s 부터 한지 갈필(α after_a ≤ 0.08)이 차오르고, 수명 끝 35%(life < 0.35)에서 사라진다.
+## 늘 있는 모양·여운 없는 모양(수명이 vis_s 안에 끝남)은 0.
+static func after_k(age: float, life: float) -> float:
+	if age < 0.0:
+		return 0.0
+	var vs: float = WeaponBase.BrushBatch.vis_s()
+	var fin: float = clampf((age - vs * 0.6) / (vs * 0.4), 0.0, 1.0)
+	return WeaponBase.BrushBatch.after_a() * fin * clampf(life / 0.35, 0.0, 1.0)
+
+
+## 붓 자국 세기(α, 파동·회전 베기·부채꼴 베기·찌르기): 친 순간부터 쓸고 간 자리에 옅은 금 갈필 가닥(body_a × 0.8 ≤ 0.13)이 남고
+## vis_s 동안 한지 잔상(after_a ≤ 0.08)으로 내려간 뒤 수명 끝 35%에서 사라진다. 늘 있는 모양(나이 −1)은 0.
+## (예전: 넓은 자리는 그리지 않고 테만 그리면서 원판·부채꼴 전체를 셌다 — '보이는 것만 센다'에 어긋남.)
+static func wake_k(age: float, life: float) -> float:
+	if age < 0.0:
+		return 0.0
+	var vs: float = WeaponBase.BrushBatch.vis_s()
+	var a0: float = WeaponBase.BrushBatch.body_a() * 0.8
+	return lerpf(a0, WeaponBase.BrushBatch.after_a(), clampf(age / vs, 0.0, 1.0)) * clampf(life / 0.35, 0.0, 1.0)
+
+
+## 측정 규칙(보이는 것만 센다): 늘 있는 모양은 그대로. 한 번 친 모양은 붓 자국 α ≥ vis_min_a 일 때만(빛줄기·천은 획 단계 + 잔상).
+static func counts(age: float, life: float) -> bool:
+	if age < 0.0:
+		return true
+	return wake_k(age, life) >= WeaponBase.BrushBatch.vis_min_a()
+
+
+static func counts_seg(age: float, life: float, thrust: bool) -> bool:
+	if age < 0.0 or thrust:
+		return counts(age, life)
+	if age <= WeaponBase.BrushBatch.vis_s():
+		return true
+	return after_k(age, life) >= WeaponBase.BrushBatch.vis_min_a()
+
+
+## 붓 자국 동심 가닥이 덮는 안쪽 반경(측정용, _after_circle·_after_arc 와 같은 간격·고리 수 WAKE_RINGS).
+const WAKE_RINGS: int = 6
+static func wake_r_in(r: float, sector: bool) -> float:
+	if sector:
+		return maxf(r * 0.3, r - float(WAKE_RINGS - 1) * clampf(r / 6.0, 6.0, 9.0))
+	return maxf(r * 0.2, r - float(WAKE_RINGS - 1) * clampf(r / 6.0, 7.0, 10.0))
+
+
+## 파동·회전 베기 잔상: 끝 반경에서 안쪽으로 동심 한지 가닥(간격 ≤10px, 군데군데 끊김) — 쓸고 간 원판이 먹 번짐처럼 남는다.
+func _after_circle(c: Vector2, r: float, a: float, age: float, hole: Rect2, idx: int) -> void:
+	var sp: float = clampf(r / 6.0, 7.0, 10.0)
+	var rr: float = r
+	var k: int = 0
+	var cb: Color = _wake_col(age)
+	while rr >= maxf(6.0, r * 0.2) and k < WAKE_RINGS:
+		var ph: float = float(_hash(idx * 97 + k * 13) & 1023) / 1023.0 * TAU
+		brush_b.arc_strand(c, rr, ph, ph + TAU, 1.0 if k > 0 else 1.5, Color(cb, a * (0.55 + 0.45 * rr / r)), idx * 53 + k, hole)
+		rr -= sp
+		k += 1
+
+
+## 붓 자국 색: 친 순간 옅은 금 → vis_s 에 한지.
+static func _wake_col(age: float) -> Color:
+	return WeaponBase.BrushBatch.COL_PALE_GOLD.lerp(K.COL_HANJI, clampf(age / WeaponBase.BrushBatch.vis_s(), 0.0, 1.0))
+
+
+## 베기(부채꼴) 잔상: 부채꼴 안을 동심 한지 호 가닥으로(안쪽일수록 짧고 옅게) — 붓으로 쓸어 낸 자리.
+func _after_arc(c: Vector2, r: float, a0: float, a1: float, a: float, age: float, hole: Rect2, idx: int) -> void:
+	var sp: float = clampf(r / 6.0, 6.0, 9.0)
+	var span: float = a1 - a0
+	var rr: float = r
+	var k: int = 0
+	var cb: Color = _wake_col(age)
+	while rr >= maxf(6.0, r * 0.3) and k < WAKE_RINGS:
+		var h: int = _hash(idx * 211 + k * 17)
+		var trim0: float = span * 0.1 * float(h & 255) / 255.0 * (1.0 - rr / r + 0.3)
+		var trim1: float = span * 0.1 * float((h >> 8) & 255) / 255.0 * (1.0 - rr / r + 0.3)
+		brush_b.arc_strand(c, rr, a0 + trim0, a1 - trim1, 1.0 if k > 0 else 1.5, Color(cb, a * (0.55 + 0.45 * rr / r)), idx * 59 + k, hole)
+		rr -= sp
+		k += 1
+
+
+## 찌르기·빛줄기 잔상: 판정 폭 안 나란한 한지 가닥(간격 ≤ 6px), 끝으로 옅어짐.
+func _after_seg(pa: Vector2, pb: Vector2, w: float, a: float, age: float, hole: Rect2, idx: int) -> void:
+	var d: Vector2 = (pb - pa).normalized()
+	var nr: Vector2 = Vector2(-d.y, d.x)
+	var ns: int = clampi(int(w / 6.0) + 1, 2, 6)
+	var cb: Color = _wake_col(age)
+	for k in ns:
+		var off: float = (float(k) / float(ns - 1) - 0.5) * w * 0.85
+		var h: int = _hash(idx * 389 + k * 29)
+		var cut: float = 0.12 * float(h & 255) / 255.0
+		var q0: Vector2 = pa + nr * off
+		var q1: Vector2 = pa.lerp(pb, 1.0 - cut) + nr * off
+		brush_b.seg_strand(q0, q1, 1.0 if k != ns / 2 else 1.5, Color(cb, a), Color(cb, a * 0.5), idx * 61 + k, hole)
 
 
 ## 상시 원: 테를 도는 반짝 혜성(단계 1: 2개 · 2: 3 · 3: 4 · 4: 6, 큰 원일수록 +1) — 고리는 더 늘리지 않는다(고리 정리 원칙).
 ## 순간 원(파동): 단계 2+ 금 밝음 테, 3+ 안쪽 흰 심 1px + 바깥 불티 8가닥, 4 바깥 r+5 메아리.
 ## 작은 물체: 단계 1+ 둘레 반짝 고리(r+2), 3+ 흰 심 점.
 func _draw_circle(c: Vector2, r: float, t: int, m: int, life: float, col: Color, at: float, fxa: float, crowd: bool, hole: Rect2, idx: int) -> void:
-	if t <= 0:
+	if t <= 0 and m != M_PULSE:
 		return
 	var cc: Vector2 = K.rndv(c)
 	match m:
@@ -247,7 +382,8 @@ func _draw_circle(c: Vector2, r: float, t: int, m: int, life: float, col: Color,
 			if t >= 2:
 				rb.ring(cc, roundf(r), qa(COL_GOLD_HI if col != K.COL_HANJI else K.COL_BAEK, al), 2 if t >= 3 else 1, false, hole)
 			else:
-				rb.dotted(cc, roundf(r), qa(col, 0.6 * al), 3, at, -1, hole)
+				# 단계 0(Lv1-2, M3-G2): 같은 점선을 더 옅게 — 파동·회전 베기 자리가 여운 동안 남는 잔상
+				rb.dotted(cc, roundf(r), qa(col, (0.6 if t >= 1 else 0.35) * al), 3, at, -1, hole)
 			if t >= 3:
 				rb.ring(cc, roundf(r) - 2.0, qa(COL_CORE, 0.85 * al), 1, false, hole)
 				var nr: int = 8 if t == 3 else 12
@@ -289,16 +425,17 @@ func _glint(q: Vector2, col: Color, t: int, fxa: float, hole: Rect2) -> void:
 		draw_rect(Rect2(q, Vector2(1, 1)), COL_CORE)
 
 
-## 호(베기): 단계 1 무구 색 바깥 호 r+2, 2+ 금 밝음 테(r+1), 3+ 흰 심(r−1)·호 끝 불티, 4 바깥 r+5 메아리.
+## 호(베기): 단계 0 무구 색 1px 호 옅게(여운 잔상, M3-G2), 1 무구 색 바깥 호 r+2, 2+ 금 밝음 테(r+1), 3+ 흰 심(r−1)·호 끝 불티, 4 바깥 r+5 메아리.
 func _draw_arc(c: Vector2, r: float, a0: float, a1: float, t: int, life: float, col: Color, fxa: float, hole: Rect2) -> void:
-	if t <= 0:
-		return
 	var al: float = life * fxa
 	if al <= 0.02:
 		return
 	var cc: Vector2 = K.rndv(c)
 	var seg_n: int = clampi(int((a1 - a0) * r / 6.0), 6, 48)
 	var rr: float = roundf(r)
+	if t <= 0:
+		rb.arc(cc, rr + 1.0, a0, a1, seg_n, qa(col, 0.4 * al), false, hole)
+		return
 	if t == 1:
 		rb.arc(cc, rr + 2.0, a0, a1, seg_n, qa(col, 0.7 * al), false, hole)
 		return
@@ -315,9 +452,10 @@ func _draw_arc(c: Vector2, r: float, a0: float, a1: float, t: int, life: float, 
 		rb.arc(cc, rr + 5.0, a0, a1, seg_n, qa(COL_CORE, 0.5 * al), false, hole)
 
 
-## 선분(찌르기·빛줄기·길베 천): 단계 1 끝 반짝, 2+ 양옆 금 밝음 1px, 3+ 가운데 흰 심 + 끝 불꽃, 4 폭 +2 바깥 메아리.
-func _draw_seg(a: Vector2, b: Vector2, w: float, t: int, life: float, col: Color, fxa: float, hole: Rect2) -> void:
-	if t <= 0:
+## 선분(찌르기·빛줄기·길베 천): 단계 0 찌르기만 양옆 무구 색 1px 옅게(여운 잔상, M3-G2), 1 끝 반짝, 2+ 양옆 금 밝음 1px,
+## 3+ 가운데 흰 심 + 끝 불꽃, 4 폭 +2 바깥 메아리.
+func _draw_seg(a: Vector2, b: Vector2, w: float, t: int, life: float, col: Color, fxa: float, hole: Rect2, after0: bool = false) -> void:
+	if t <= 0 and not after0:
 		return
 	var al: float = life * fxa
 	if al <= 0.02:
@@ -325,6 +463,12 @@ func _draw_seg(a: Vector2, b: Vector2, w: float, t: int, life: float, col: Color
 	var d: Vector2 = (b - a).normalized()
 	var nrm: Vector2 = Vector2(-d.y, d.x)
 	var hw: float = roundf(w * 0.5) + 1.0
+	if t <= 0:
+		rb.lines(PackedVector2Array([K.rndv(a + nrm * hw), K.rndv(b + nrm * hw), K.rndv(a - nrm * hw), K.rndv(b - nrm * hw)]), qa(col, 0.35 * al), 1.0, hole)
+		return
+	if t == 1:
+		# M3-G2: 단계 1 도 찌르기·빛줄기 판정 폭 양옆에 무구 색 1px(여운 동안 쓸고 간 띠가 보이게 — 예전엔 끝 반짝만)
+		rb.lines(PackedVector2Array([K.rndv(a + nrm * hw), K.rndv(b + nrm * hw), K.rndv(a - nrm * hw), K.rndv(b - nrm * hw)]), qa(col, 0.6 * al), 1.0, hole)
 	if t >= 2:
 		var pts: PackedVector2Array = PackedVector2Array([K.rndv(a + nrm * hw), K.rndv(b + nrm * hw), K.rndv(a - nrm * hw), K.rndv(b - nrm * hw)])
 		if t >= 4:
@@ -368,12 +512,19 @@ func measure(view: Rect2, x_c: PackedVector3Array = PackedVector3Array(), x_s: P
 	_grid.resize(gw * gh)
 	_grid.fill(0)
 	var sum: int = 0
+	# 보이는 것만(M3 반복 2): 한 번 친 모양의 여운은 잔상 α ≥ vis_min_a 동안만 센다(counts)
+	# 한 번 친 원·부채꼴은 붓 자국 동심 가닥이 덮는 띠(wake_r_in ~ r)만 — 큰 파동 안쪽 빈 원판은 세지 않는다
 	for i in c_n:
-		sum += _mark_circle(view, gw, gh, c_pos[i], c_r[i], 0.0, TAU, false)
+		if counts(c_age[i], c_life[i]):
+			var rin: float = wake_r_in(c_r[i], false) if (c_age[i] >= 0.0 and c_m[i] == M_PULSE) else 0.0
+			sum += _mark_circle(view, gw, gh, c_pos[i], c_r[i], 0.0, TAU, false, rin)
 	for i2 in a_n:
-		sum += _mark_circle(view, gw, gh, a_pos[i2], a_r[i2], a_a0[i2], a_a1[i2], true)
+		if counts(a_age[i2], a_life[i2]):
+			var rin2: float = wake_r_in(a_r[i2], true) if a_age[i2] >= 0.0 else 0.0
+			sum += _mark_circle(view, gw, gh, a_pos[i2], a_r[i2], a_a0[i2], a_a1[i2], true, rin2)
 	for i3 in s_n:
-		sum += _mark_seg(view, gw, gh, s_a[i3], s_b[i3], s_w[i3])
+		if counts_seg(s_age[i3], s_life[i3], s_after[i3] != 0):
+			sum += _mark_seg(view, gw, gh, s_a[i3], s_b[i3], s_w[i3])
 	for cb: PackedVector3Array in [m_c, x_c]:
 		for v: Vector3 in cb:
 			sum += _mark_circle(view, gw, gh, Vector2(v.x, v.y), v.z, 0.0, TAU, false)
@@ -388,20 +539,22 @@ func measure(view: Rect2, x_c: PackedVector3Array = PackedVector3Array(), x_s: P
 	return Vector2(minf(1.0, float(sum) / tot), float(uni) / tot)
 
 
-func _mark_circle(view: Rect2, gw: int, gh: int, c: Vector2, r: float, a0: float, a1: float, sector: bool) -> int:
+func _mark_circle(view: Rect2, gw: int, gh: int, c: Vector2, r: float, a0: float, a1: float, sector: bool, r_in: float = 0.0) -> int:
 	var x0: int = clampi(int(floorf((c.x - r - view.position.x) / GRID)), 0, gw)
 	var x1: int = clampi(int(ceilf((c.x + r - view.position.x) / GRID)), 0, gw)
 	var y0: int = clampi(int(floorf((c.y - r - view.position.y) / GRID)), 0, gh)
 	var y1: int = clampi(int(ceilf((c.y + r - view.position.y) / GRID)), 0, gh)
 	var n: int = 0
 	var r2: float = r * r
+	var ri2: float = r_in * r_in
 	var mid: float = (a0 + a1) * 0.5
 	var half: float = (a1 - a0) * 0.5
 	for gy in range(y0, y1):
 		for gx in range(x0, x1):
 			var q: Vector2 = view.position + Vector2((float(gx) + 0.5) * GRID, (float(gy) + 0.5) * GRID)
 			var d: Vector2 = q - c
-			if d.length_squared() > r2:
+			var dl: float = d.length_squared()
+			if dl > r2 or dl < ri2:
 				continue
 			if sector and absf(wrapf(d.angle() - mid, -PI, PI)) > half:
 				continue
@@ -424,7 +577,11 @@ func _mark_seg(view: Rect2, gw: int, gh: int, a: Vector2, b: Vector2, w: float) 
 	for gy in range(y0, y1):
 		for gx in range(x0, x1):
 			var q: Vector2 = view.position + Vector2((float(gx) + 0.5) * GRID, (float(gy) + 0.5) * GRID)
-			var tt: float = clampf((q - a).dot(ab) / l2, 0.0, 1.0)
+			# 평평한 끝(재설계 M3-G2): 굵은 선(draw_line·RingBatch)은 끝이 둥글지 않다 — 끝 반원을 세면 이어진 토막(획·궤적 호)의
+			# 이음매마다 같은 칸을 두 번 더해 합(atk_cover)이 부풀었다(넋전 궤적 Lv8 33%). 선분 사이 투영 0..1 만 센다.
+			var tt: float = (q - a).dot(ab) / l2
+			if tt < 0.0 or tt > 1.0:
+				continue
 			if q.distance_squared_to(a + ab * tt) > hw * hw:
 				continue
 			n += 1

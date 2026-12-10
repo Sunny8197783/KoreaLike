@@ -377,9 +377,9 @@ func _pull_cluster() -> void:
 func proj_visual(tag: int) -> Dictionary:
 	# 검기·창기(design/19 §5.3 만월도·파진창): 한지 심 + 잔상 2(내 탄 60개·군중이면 끔은 풀이 본다)
 	if tag == 1 and fx_name("fx_wave") != &"":
-		return {"fx": fx_name("fx_wave"), "orient": &"dir4", "core_len": 10, "ghosts": 2, "ghost_col": K.COL_JEOK_HI}
+		return {"fx": fx_name("fx_wave"), "orient": &"dir4", "core_len": 10, "ghosts": 2, "ghost_col": K.COL_HANJI}   # M3 반복 2: 잔상은 한지(붉음은 탄 그림만)
 	if tag == 1:
-		return {"orient": &"dir4", "core_len": 12, "ghosts": 2, "ghost_col": K.COL_JEOK_HI}
+		return {"orient": &"dir4", "core_len": 12, "ghosts": 2, "ghost_col": K.COL_HANJI}
 	return super.proj_visual(tag)
 
 
@@ -642,11 +642,13 @@ func _stroke(ci: CanvasItem, from: Vector2, d: Vector2, ln: float, c: Color, edg
 
 
 ## M2-F 발자국: 타격 기록(홀드+후딜 동안) — 회전 = 순간 원, 부채꼴 = 호(부채꼴 넓이), 찌르기·갈래 = 선분. 회오리 = 작은 원.
+## M3-G2: 후딜 뒤 여운(cover.linger, 단계별 초) 동안 같은 모양이 남는다 — M3 반복 2: 단계 장식은 친 뒤 0.35초 안에 사라지고(획),
+## 그 뒤 여운은 TierFx 가 한지 갈필 잔상(α ≤ 0.08)으로 그린다(나이 age 를 넘김). 측정도 보이는 동안만.
 func footprint(fp: TierFx) -> void:
 	var t: int = vis_tier()
 	var now: int = Game.anim_tick()
 	var o: Vector2 = render_origin()
-	var total: float = maxf(0.05, hold_s() + recovery_s())
+	var total: float = maxf(0.05, hold_s() + recovery_s() + linger_s())
 	var shp: String = _shape()
 	var ch: Color = col_hi()
 	for k in SW_CAP:
@@ -657,13 +659,13 @@ func footprint(fp: TierFx) -> void:
 		var d: Vector2 = sw_dir[k]
 		if sw_kind[k] == C_THRUST:
 			var org: Vector2 = (o if shp != "thrust" else sw_org[k] - player_pos() + o) + Vector2(0, -14)
-			fp.seg(org, org + d * sw_len[k], maxf(4.0, s("width", 0.4) * K.UNIT_PX), t, ch, life)
+			fp.seg(org, org + d * sw_len[k], maxf(4.0, s("width", 0.4) * K.UNIT_PX), t, ch, life, true, age)
 		elif shp == "spin":
-			fp.circle(o + Vector2(0, -2), sw_len[k], t, ch, TierFx.M_PULSE, life)
+			fp.circle(o + Vector2(0, -2), sw_len[k], t, ch, TierFx.M_PULSE, life, age)
 		else:
 			var half: float = deg_to_rad(s("angle", 90.0)) * 0.5
 			var a: float = d.angle()
-			fp.arc(o + Vector2(0, -14), sw_len[k], a - half, a + half, t, ch, life)
+			fp.arc(o + Vector2(0, -14), sw_len[k], a - half, a + half, t, ch, life, age)
 	if bool(params.get("whirls", false)):
 		var nw: int = maxi(1, int(s("whirl", 2)))
 		for k2 in nw:

@@ -150,7 +150,8 @@ func area_mult() -> float:
 ## 판정도 정직하게 조금 큰다: area_mult × TIER_AREA(원형별 비중 tier_area_k — 레벨 표가 이미 반경을 키우는 오라·장판은 절반).
 const TIER_SCALE: PackedFloat32Array = [1.0, 1.25, 1.5, 1.75, 2.0]
 const TIER_AREA: PackedFloat32Array = [1.0, 1.06, 1.12, 1.18, 1.25]
-const TIER_GHOSTS: PackedInt32Array = [2, 3, 4, 5, 6]
+## 잔상 그림 수(풀): M3 반복 2 — 날리는 무구는 잔상 대신 붓 획(arch_projectile ghosts 0), 남은 건 베기 검기·창기(한지)뿐이라 3장까지만.
+const TIER_GHOSTS: PackedInt32Array = [2, 2, 3, 3, 3]
 const TIER_SPARKS: PackedInt32Array = [0, 1, 2, 3, 4]
 
 
@@ -195,6 +196,68 @@ func tier_area() -> float:
 
 func tier_area_k() -> float:
 	return 1.0
+
+
+## 화면 장악 예산 수단(재설계 M3-G2, docs/redesign/99 "M3 G2 무구별 화면 장악 예산"): weapons.json 무구 정의의 "cover" 사전.
+## 값은 숫자 하나 또는 시각 단계(vis_tier 0..4 = Lv1-2 / 3-5 / 6-7 / 8 / 진화·결합)별 배열. 진화·결합·부속은 자기 정의에 키가 없으면
+## 원본 무구(base_id) 것을 쓴다. 렌더 전용 값만 둔다(그림 길이·여운·폭) — 판정·시뮬을 바꾸는 값은 레벨 행(area·amt·dur…)에.
+##   linger  : 베기·파동·빛줄기의 여운(초) — 후딜이 끝난 뒤 그 모양이 단계 장식(TierFx)으로 남는 시간.
+##   stroke_s: 날아가는 것·공전체의 획 길이(초 × 속도) · stroke_w: 획 머리 폭(판정 지름 배수).
+func cover_v(key: String, default: float) -> float:
+	var c: Variant = def.get("cover", null)
+	if not (c is Dictionary) or not (c as Dictionary).has(key):
+		c = Data.weapon(String(base_id)).get("cover", null)
+	if not (c is Dictionary):
+		return default
+	var v: Variant = (c as Dictionary).get(key, null)
+	if v is Array and not (v as Array).is_empty():
+		var a: Array = v
+		var e: Variant = a[mini(vis_tier(), a.size() - 1)]
+		return float(e) if (e is float or e is int) else default
+	if v is float or v is int:
+		return float(v)
+	return default
+
+
+## 베기·파동·빛줄기 여운(초, cover.linger). 부속은 0(결합 본체가 주인공).
+func linger_s() -> float:
+	return 0.0 if is_sub else maxf(0.0, cover_v("linger", 0.0))
+
+
+# ─── 붓 획(재설계 M3 반복 2, 04 §6 '획: 시작이 굵고 끝이 가늘다 · 흰 심 → 금/적 → 사라짐') ─────────────
+## 넓은 자리 = 옅은 한지·금 갈필 가닥(α ≤ 0.16), 붉음·흰빛 = 머리의 가는 심만, 0.35초 뒤엔 한지 잔상(α ≤ 0.08)만(BrushBatch).
+## 획은 무구 층마다 한 묶음(WeaponManager.brush_main — 본 층 맨 아래, 한 번에 그림). 측정은 같은 나이 곡선에서 보이는 토막만.
+## (예전 M3-G2 taper_* 는 알파를 ⅓ 단위로 올려 자른 색(TierFx.qa)으로 꽉 찬 띠를 그려, α0.06 바탕이 0.33 붉은 쐐기 면이 됐다.)
+const BrushBatch = preload("res://weapons/brush_batch.gd")
+
+
+## 이 무구 층의 붓 묶음(본 층 = WeaponManager.brush_main, 바닥 층 = brush_ground). 그 밖의 ci 면 null.
+func brush(ci: CanvasItem) -> BrushBatch:
+	var wm: WeaponManager = mgr as WeaponManager
+	if wm == null:
+		return null
+	if ci == wm:
+		return wm.brush_main
+	if ci == wm._ground:
+		return wm.brush_ground
+	return null
+
+
+## 붓 획 칸(WeaponManager._draw 가 무구 그림보다 먼저 부른다): 원형이 덮어써 bb 에 획을 넣는다. 렌더 전용.
+func brush_pass(_bb: BrushBatch) -> void:
+	pass
+
+
+func brush_all(bb: BrushBatch) -> void:
+	brush_pass(bb)
+	for sw in subs:
+		sw.brush_pass(bb)
+
+
+## 획 무늬 씨앗(가닥 끊김·휨 방향): 무구 칸·번호의 고정 해시 — 프레임마다 흔들리지 않는다.
+func brush_seed(k: int) -> int:
+	return (slot + 1) * 7349 + k * 104729 + (0 if not is_sub else 31)
+
 
 
 ## 공격 발자국(렌더 전용, 재설계 M2-F): 지금 화면에 보이는 내 공격 모양을 fp 에 넣는다 — TierFx 가 단계 장식(금 테·흰 심·반짝)을

@@ -69,6 +69,11 @@ const F_VANISH: int = 4194304         # 조용히 사라지는 중(분열·삼�
 enum Arc { CHASE, GREED, ATTACH, RANGED, CHARGER, ZONER, SCREEN, FLOAT, LURCH, PROCESSION, SWARM, ORBIT, BIG }
 # --- 이동 모드 ---
 enum Mv { SEEK, HOLD, VEL, POINT, ORBIT, FLEE, ATTACH, STRAFE, WANDER, DRIFT }
+const MR_NONE: int = 0
+const MR_LINE: int = 1
+const MR_RING: int = 2
+const MR_DIR: int = 3
+const MR_AWAY: int = 4
 # --- 아키타입 공통 상태 ---
 const S_BASE: int = 0
 const S_SEEK2: int = 1
@@ -123,6 +128,17 @@ var host_n: PackedByteArray          # 붙은 객귀 수
 var rscale: PackedByteArray          # 정수 렌더 배율(어둑시니 1~3), 0 = 1
 var pose_dy: PackedInt32Array        # bigs 자세 오프셋(절: 엎드림 등) — 스쿼시 dy 에 더함
 var big: Array = []                  # 슬롯 → bigs 제어 객체(일반 잡귀 null)
+# --- 재설계 M3-I 진형 이동(waves 가 spawn opts·공개 함수로 요청). MR_NONE = 평소 AI ---
+#   MR_LINE  떼몰이 직진: mr_x/y = 방향, mr_r = 추적 섞기(0..1, ≤0.1), 화면 저편을 지나면 조용히 사라진다
+#   MR_RING  에워싸기 수축: mr_x/y = 중심(고정), mr_r = 멈춤 반경 px → 닿으면 평소 추적
+#   MR_DIR   흩어짐(용 그림자): mr_x/y = 달아날 방향 → mr_t 뒤 평소 AI
+#   MR_AWAY  모두 도망(9:30): 산 무당에게서 바깥으로, mr_r = 이 거리 넘으면 멈춤
+var mr_mode: PackedByteArray
+var mr_t: PackedFloat32Array          # 남은 초
+var mr_x: PackedFloat32Array
+var mr_y: PackedFloat32Array
+var mr_sp: PackedFloat32Array         # px/s
+var mr_r: PackedFloat32Array
 # --- 연출·넉백 상태(GAME_FEEL 4장). 렌더 전용 값과 넉백 거리 모델·국소 정지(시뮬, 결정론) ---
 var ppx: PackedFloat32Array            # 보간용 직전 틱 좌표
 var ppy: PackedFloat32Array
@@ -180,6 +196,29 @@ var sp_body_w: PackedInt32Array = PackedInt32Array()   # M1 반복 2: 몸 폭(px
 var sp_shadow: Array[Vector2i] = []
 var sp_cap: Array[Vector2i] = []        # 스쿼시 상한 (dy, dx_s)
 var sp_massf: PackedFloat32Array = PackedFloat32Array()
+# ─── 재설계 M3 반복 2 성능(package S): 종 등록 때 한 번 계산해 두는 값(스폰·렌더 핫 루프에서 Dictionary·StringName 비교를 없앤다).
+# 스폰 값은 예전 식과 같은 double 로 담는다(PackedFloat64Array — float32 로 담으면 곱셈 반올림이 달라져 결정성이 깨진다).
+const TC_COMMON: int = 0                 # common·minion (시간 배율 T)
+const TC_ELITE: int = 1                  # elite (T × E)
+const TC_OTHER: int = 2                  # mboss·boss·chaser 등(시간 배율 없음)
+var sp_tc: PackedByteArray = PackedByteArray()          # 위 TC_*
+var sp_han0: PackedFloat64Array = PackedFloat64Array()  # 기본 한(han_base / han_fixed 규칙 적용 뒤)
+var sp_t1: PackedByteArray = PackedByteArray()          # 1 = han_fixed(중간보스 제외) → 시간 배율 1
+var sp_rad0: PackedFloat64Array = PackedFloat64Array()  # hit_radius_u × UNIT_PX
+var sp_spd0: PackedFloat64Array = PackedFloat64Array()  # speed_u × UNIT_PX
+var sp_mass0: PackedFloat64Array = PackedFloat64Array() # mass(inf = 9999)
+var sp_cdmg0: PackedFloat64Array = PackedFloat64Array() # contact_dmg
+var sp_cscale: PackedByteArray = PackedByteArray()      # 1 = 접촉 피해 시간 배율(common·minion·elite)
+var sp_fbits: PackedInt32Array = PackedInt32Array()     # 정의에서 오는 상태 비트(F_ELITE_PLUS 등)
+var sp_smallbul: PackedByteArray = PackedByteArray()    # 1 = 작은 도깨비불(한 = 부모 × 0.3)
+var sp_rclass: PackedByteArray = PackedByteArray()      # 렌더: 0 일반 / 1 큰 몸(정예·중간보스·보스, 외곽선 플래시) / 2 chaser(틴트 없음)
+var sp_bar: PackedByteArray = PackedByteArray()         # 렌더: bit0 정예 체력바 후보(보스·중간보스 아님), bit1 tier == elite
+var sp_shw: PackedInt32Array = PackedInt32Array()       # = sp_shadow[s].x
+var sp_shh: PackedInt32Array = PackedInt32Array()       # = sp_shadow[s].y
+var sp_capy: PackedInt32Array = PackedInt32Array()      # = sp_cap[s].x
+var sp_capx: PackedInt32Array = PackedInt32Array()      # = sp_cap[s].y
+var _sp_mm: Array[MultiMesh] = []                       # = sp_mm[s].multimesh (프레임마다 노드 속성 읽기 생략)
+var _sp_fm_sent: PackedInt32Array = PackedInt32Array()  # 마지막으로 보낸 flash_mode(-1 = 아직)
 var _shadow_mm: MultiMeshInstance2D
 var _shadow_shader: Shader
 
@@ -230,6 +269,13 @@ var _maetim_grace: float = 3.0            # 일반·하위 변형 복귀 직후 
 var _maetim_grace_move: float = 0.7       # 비적대 동안 이동 배율
 var _contact_cd_default: float = 0.5
 var _recycle_px: float = 22.0 * 32.0
+var _recycle_to_px: float = 13.0 * 32.0       # 재배치 거리(반대편). waves_stage1.director.recycle_to_u
+# 진형 이동(M3-I) 값: waves_stage1.runtime.march / director.spawn_ring.view_*
+var _mr_home: float = 0.08                  # 떼몰이 추적 섞기 기본값(≤0.1)
+var _mr_exit_px: float = 12.0 * 32.0        # 떼몰이: 무당을 이만큼 지나 화면 밖이면 사라짐
+var _view_hx: float = 10.0 * 32.0           # 화면 반폭(px, 무당 기준)
+var _view_hy: float = 5.625 * 32.0
+var _view_m: float = 1.0 * 32.0             # 화면 밖 판정 여유
 var _player_hit_r: float = 0.3 * 32.0
 var _shader: Shader
 var _scratch: PackedInt32Array = PackedInt32Array()
@@ -453,6 +499,10 @@ var _mm_stage: PackedFloat32Array = PackedFloat32Array()
 var _mm_off: PackedInt32Array = PackedInt32Array()      # 종 s 구간 시작(float 단위)
 var _mm_cap: PackedInt32Array = PackedInt32Array()      # 구간을 잡을 때의 종 s MultiMesh instance_count
 var _mm_sent: PackedInt32Array = PackedInt32Array()     # 지난 프레임에 보낸 인스턴스 수(0 → 0 이면 버퍼 생략)
+var _mm_dirty: bool = true                               # 성능(M3 반복 2): 종 추가·_grow 뒤에만 _mm_stage_check 가 구간을 다시 본다
+var _ys_vis: PackedInt32Array = PackedInt32Array()       # 렌더 1차: 화면 안 슬롯(active 순서) — 이것만 y 정렬
+var _r_rx: PackedInt32Array = PackedInt32Array()         # 렌더 1차에서 구한 보간·반올림 좌표(= K.rnd(lerpf(...)), 슬롯별)
+var _r_ry: PackedInt32Array = PackedInt32Array()
 var _sh_stage: PackedFloat32Array = PackedFloat32Array()
 var stat_render_culled: int = 0
 var _cull_n: PackedInt32Array = PackedInt32Array()   # 이번 프레임 종별 컬링 수(잔상 '빈 MultiMesh' 판정용)
@@ -462,6 +512,12 @@ var stat_render_us: int = 0               # 마지막 render() 걸린 시간(us,
 const MM_AABB: AABB = AABB(Vector3(-1.0e6, -1.0e6, -1.0), Vector3(2.0e6, 2.0e6, 2.0))
 const HAEWON_TICKS: int = 33           # dying_t 0.55s
 const HAEWON_TICKS_ELITE: int = 54     # 정예 이상 0.9s(몸이 커서 상승을 길게)
+# = K.DIR_CENTER / K.DIR_HALF / K.DIR_ROW 사본(핫 루프에서 다른 스크립트 상수 조회 생략, 값 동일)
+const DIR_C4: PackedFloat32Array = [90.0, 0.0, -90.0, 180.0]
+const DIR_H4: PackedFloat32Array = [35.0, 55.0, 35.0, 55.0]
+const DIR_ROW4: PackedInt32Array = [0, 1, 2, 1]
+const DIR_KEEP_SN: float = 0.9656   # < tan(44°): 남·북 유지 칸(반각 35+10 = 45°) 안쪽 1° 여유
+const DIR_KEEP_EW: float = 2.0503   # < tan(64°): 동·서 유지 칸(반각 55+10 = 65°) 안쪽 1° 여유
 const DIR8: Array[Vector2] = [Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(-1, 1), Vector2(-1, 0), Vector2(-1, -1), Vector2(0, -1), Vector2(1, -1)]
 # 스프라이트 별칭(종 ID → 에셋 폴더). 데이터 ID 와 아트 폴더 이름이 다른 것.
 const SPRITE_ALIAS: Dictionary = {
@@ -520,6 +576,8 @@ func _ready() -> void:
 	add_child(_overlay)
 	_bar_buf.resize(BAR_STRIDE * 64)
 	Events.wongwi_return.connect(_on_wongwi_return)
+	Events.weapon_added.connect(_wslot_invalidate)
+	Events.weapon_evolved.connect(_wslot_invalidate)
 	# 첫 등장 끊김 방지: v1 에 나오는 종은 런 시작 때 아틀라스·MultiMesh 를 미리 만든다(정예·보스 시트가 크다)
 	for sid: StringName in PRELOAD_SPECIES:
 		_species(sid)
@@ -528,7 +586,8 @@ func _ready() -> void:
 func _alloc() -> void:
 	for arr_name: String in ["px", "py", "vx", "vy", "kbx", "kby", "han", "han_max", "radius", "speed", "mass", "contact", "contact_cd", "pullil_t", "grace_t", "flash", "dying_t", "ppx", "ppy", "aph", "arate", "kb_s", "kb_used",
 			"rdie_dx", "rdie_dy", "r_fl_x", "r_fl_y",
-			"ai_t", "ai_cd", "ai_x", "ai_y", "ai_vx", "ai_vy", "ai_sp", "ai_dir", "smult", "cmult", "dtaken"]:
+			"ai_t", "ai_cd", "ai_x", "ai_y", "ai_vx", "ai_vy", "ai_sp", "ai_dir", "smult", "cmult", "dtaken",
+			"mr_t", "mr_x", "mr_y", "mr_sp", "mr_r"]:
 		var a: PackedFloat32Array = PackedFloat32Array()
 		a.resize(CAPACITY)
 		set(arr_name, a)
@@ -538,7 +597,7 @@ func _alloc() -> void:
 		var b: PackedInt32Array = PackedInt32Array()
 		b.resize(CAPACITY)
 		set(arr_name, b)
-	for arr_name: String in ["facing", "nudge_d", "hit_w", "dir_hold", "ai_s", "ai_m", "zoim", "host_n", "rscale", "rdie_w"]:
+	for arr_name: String in ["facing", "nudge_d", "hit_w", "dir_hold", "ai_s", "ai_m", "zoim", "host_n", "rscale", "rdie_w", "mr_mode"]:
 		var c: PackedByteArray = PackedByteArray()
 		c.resize(CAPACITY)
 		set(arr_name, c)
@@ -600,6 +659,14 @@ func _load_params() -> void:
 	_maetim_grace_move = Data.num("combat_core", "han.maetim_return_grace_rules.move_mult", 0.7)
 	_contact_cd_default = Data.num("enemies", "global_rules.contact_cd_s_default", 0.5)
 	_recycle_px = Data.num("waves_stage1", "director.recycle_radius", 22.0) * K.UNIT_PX
+	_recycle_to_px = Data.num("waves_stage1", "director.recycle_to_u", 13.0) * K.UNIT_PX
+	_mr_home = clampf(Data.num("waves_stage1", "runtime.march.homing", 0.08), 0.0, 0.1)
+	_mr_exit_px = Data.num("waves_stage1", "runtime.march.exit_past_u", 12.0) * K.UNIT_PX
+	var vh: Variant = Data.get_value("waves_stage1", "director.spawn_ring.view_half_u", [10.0, 5.625])
+	if vh is Array and (vh as Array).size() >= 2:
+		_view_hx = float(vh[0]) * K.UNIT_PX
+		_view_hy = float(vh[1]) * K.UNIT_PX
+	_view_m = Data.num("waves_stage1", "runtime.march.offscreen_margin_u", 1.0) * K.UNIT_PX
 	_player_hit_r = Data.num("enemies", "global_rules.player_hitbox_u", 0.3) * K.UNIT_PX
 	_tele_common = Data.num("enemies", "global_rules.telegraph_min_s.common", 0.5)
 	_child_share = Data.num("enemies", "minions.6.spawn_share", 0.08)
@@ -690,6 +757,7 @@ func _load_params() -> void:
 	_r_prj_spd = Data.num("enemies", "projectiles.prj_wonhon_tan.speed_u", 3.0) * U
 	_r_prj_life = Data.num("enemies", "projectiles.prj_wonhon_tan.life_s", 3.0)
 	_r_prj_r = Data.num("enemies", "projectiles.prj_wonhon_tan.radius_u", 0.18) * U
+	_r_prj_dmg = Data.num("enemies", "projectiles.prj_wonhon_tan.dmg_base", 7.0)    # 피해 = dmg_base × C(m)
 	_c_trig = Data.num("enemies", "archetypes.arc_charger.trigger_dist_u", 6.0) * U
 	_c_cd = Data.num("enemies", "archetypes.arc_charger.cooldown_s", 4.0)
 	_c_wind = maxf(_tele_common, Data.num("enemies", "archetypes.arc_charger.windup_s", 0.6))
@@ -1020,7 +1088,76 @@ func _species(id: StringName) -> int:
 	if ms is String and String(ms) == "inf":
 		mfv = 0.0
 	sp_massf.append(mfv)
+	_sp_cache(def, StringName(tier), sid)
+	_sp_mm.append(mm)
+	_sp_fm_sent.append(-1)
+	sp_shw.append(sh.x)
+	sp_shh.append(sh.y)
+	sp_capy.append(sp_cap[idx].x)
+	sp_capx.append(sp_cap[idx].y)
+	_mm_dirty = true
 	return idx
+
+
+## 종별 스폰 상수(재설계 M3 반복 2 성능). spawn() 의 예전 식을 종 단위로 옮겼다 — 같은 정의·같은 순서의 double 연산.
+func _sp_cache(def: Dictionary, tier: StringName, sid: String) -> void:
+	var tc: int = TC_OTHER
+	var base_han: float = 12.0
+	match tier:
+		K.TIER_COMMON, K.TIER_MINION:
+			tc = TC_COMMON
+			base_han = _numf(def.get("han_base", null), 12.0)
+		K.TIER_ELITE:
+			tc = TC_ELITE
+			base_han = _numf(def.get("han_base", null), 400.0)
+		K.TIER_MBOSS:
+			base_han = _numf(def.get("han_fixed", null), 13000.0)
+		K.TIER_BOSS:
+			base_han = 130000.0     # bigs 가 형태(살/한)로 다시 정한다
+		_:
+			base_han = _numf(def.get("han_fixed", def.get("han_base", null)), 1.0)
+	var t1: int = 0
+	if def.has("han_fixed") and tier != K.TIER_MBOSS:
+		base_han = _numf(def.get("han_fixed", null), base_han)
+		t1 = 1
+	sp_tc.append(tc)
+	sp_han0.append(base_han)
+	sp_t1.append(t1)
+	sp_rad0.append(_numf(def.get("hit_radius_u", null), 0.3) * K.UNIT_PX)
+	sp_spd0.append(_numf(def.get("speed_u", null), 1.6) * K.UNIT_PX)
+	var ms: Variant = def.get("mass", 1.0)
+	sp_mass0.append(9999.0 if (ms is String and ms == "inf") else _numf(ms, 1.0))
+	sp_cdmg0.append(_numf(def.get("contact_dmg", null), 5.0))
+	sp_cscale.append(1 if (tier == K.TIER_COMMON or tier == K.TIER_MINION or tier == K.TIER_ELITE) else 0)
+	var f: int = 0
+	if tier in [K.TIER_ELITE, K.TIER_MBOSS, K.TIER_BOSS, K.TIER_CHASER]:
+		f |= F_ELITE_PLUS | F_NO_RECYCLE
+	if bool(def.get("flying", false)):
+		f |= F_FLYING
+	if bool(def.get("auto_target_exempt", false)):
+		f |= F_AUTO_TARGET_EXEMPT
+	if bool(def.get("immune_all", false)):
+		f |= F_INVULN
+	if bool(def.get("projectiles_pass", false)) or def.get("targetable", true) == false:
+		f |= F_PASS | F_AUTO_TARGET_EXEMPT
+	if def.get("hostile", true) == false or def.get("contact", true) == false or def.get("contact_damage", true) == false:
+		f |= F_NONHOSTILE
+	if sid.ends_with("__child"):
+		f |= F_CHILD
+	sp_fbits.append(f)
+	sp_smallbul.append(1 if sid == "enm_dokkaebi_bul__small" else 0)
+	var rc: int = 0
+	if tier == K.TIER_ELITE or tier == K.TIER_MBOSS or tier == K.TIER_BOSS:
+		rc = 1
+	elif tier == &"chaser":
+		rc = 2
+	sp_rclass.append(rc)
+	var bar: int = 0
+	if tier != K.TIER_BOSS and tier != K.TIER_MBOSS:
+		bar |= 1
+	if tier == K.TIER_ELITE:
+		bar |= 2
+	sp_bar.append(bar)
 
 
 ## M1-C 렌더 전용: 체력바 높이 = 발 피벗에서 아틀라스 S/E/N 3행 중 가장 높은 불투명 픽셀까지(종마다 한 번, 네이티브 get_used_rect).
@@ -1104,40 +1241,32 @@ func spawn(species_id: StringName, pos: Vector2, opts: Dictionary = {}) -> int:
 	if free_count <= 0:
 		return -1
 	var sid0: StringName = species_id
+	# 재설계 M3 반복 2 성능: 종 정의(Dictionary) 값은 _sp_cache 가 종 등록 때 한 번 계산한다. 아래 식·난수 순서는 예전과 같다.
+	var wongwi: bool = bool(opts.get("wongwi", false))
 	# 아이 얼굴 변형(07 5.1): 달걀귀신 스폰의 8%(상한 10%)를 대체
-	if sid0 == &"enm_dalgyal_gwisin" and not bool(opts.get("no_variant", false)) and not bool(opts.get("wongwi", false)) \
+	if sid0 == &"enm_dalgyal_gwisin" and not bool(opts.get("no_variant", false)) and not wongwi \
 			and Rng.chance(&"spawn", clampf(_child_share, 0.0, 0.1)):
 		sid0 = &"enm_dalgyal_gwisin__child"
-	var s: int = _species(sid0)
-	var def: Dictionary = sp_def[s]
+	var s: int = int(sp_index.get(sid0, -1))
+	if s < 0:
+		s = _species(sid0)
 	free_count -= 1
 	var i: int = free_list[free_count]
 	active[active_count] = i
 	active_pos[i] = active_count
 	active_count += 1
-	var tier: StringName = sp_tier[s]
+	var tc: int = sp_tc[s]
 	var m: float = Game.time_sec() / 60.0
-	var wongwi: bool = bool(opts.get("wongwi", false))
 	var s_mult: float = 1.0 + _s_k * Game.salgi
 	var t_mult: float = 1.0
-	var base_han: float = 12.0
-	match tier:
-		K.TIER_COMMON, K.TIER_MINION:
-			t_mult = 1.0 + _t_a * m + _t_b * m * m
-			base_han = _numf(def.get("han_base", null), 12.0)
-		K.TIER_ELITE:
-			t_mult = (1.0 + _t_a * m + _t_b * m * m) * (1.0 + _e_e * maxf(0.0, m - _e_m0))
-			base_han = _numf(def.get("han_base", null), 400.0)
-		K.TIER_MBOSS:
-			base_han = _numf(def.get("han_fixed", null), 13000.0)
-		K.TIER_BOSS:
-			base_han = 130000.0     # bigs 가 형태(살/한)로 다시 정한다
-		_:
-			base_han = _numf(def.get("han_fixed", def.get("han_base", null)), 1.0)
-	if def.has("han_fixed") and tier != K.TIER_MBOSS:
-		base_han = _numf(def.get("han_fixed", null), base_han)
+	var base_han: float = sp_han0[s]
+	if tc == TC_COMMON:
+		t_mult = 1.0 + _t_a * m + _t_b * m * m
+	elif tc == TC_ELITE:
+		t_mult = (1.0 + _t_a * m + _t_b * m * m) * (1.0 + _e_e * maxf(0.0, m - _e_m0))
+	if sp_t1[s] == 1:
 		t_mult = 1.0
-	if String(sid0) == "enm_dokkaebi_bul__small":
+	if sp_smallbul[s] == 1:
 		base_han = float(opts.get("parent_han", 14.0)) * 0.3
 		t_mult = 1.0
 	var wmul: float = _numf(_wongwi.get("han_mult", null), 4.0) if wongwi else 1.0
@@ -1150,19 +1279,18 @@ func spawn(species_id: StringName, pos: Vector2, opts: Dictionary = {}) -> int:
 	kby[i] = 0.0
 	han_max[i] = hm
 	han[i] = hm * float(opts.get("han_ratio", 1.0))
-	radius[i] = _numf(def.get("hit_radius_u", null), 0.3) * K.UNIT_PX
-	var spd: float = _numf(def.get("speed_u", null), 1.6) * K.UNIT_PX
-	if tier == K.TIER_COMMON or tier == K.TIER_MINION:
+	radius[i] = sp_rad0[s]
+	var spd: float = sp_spd0[s]
+	if tc == TC_COMMON:
 		spd *= minf(1.0 + _v_v * m, _v_cap)
 	if wongwi:
 		spd = minf(spd * _numf(_wongwi.get("speed_mult", null), 1.2), _speed_cap_wongwi)
 	speed[i] = spd
-	var ms: Variant = def.get("mass", 1.0)
-	mass[i] = 9999.0 if (ms is String and ms == "inf") else _numf(ms, 1.0)
+	mass[i] = sp_mass0[s]
 	if wongwi:
 		mass[i] *= _numf(_wongwi.get("mass_mult", null), 2.0)
-	var cdm: float = _numf(def.get("contact_dmg", null), 5.0)
-	if tier == K.TIER_COMMON or tier == K.TIER_MINION or tier == K.TIER_ELITE:
+	var cdm: float = sp_cdmg0[s]
+	if sp_cscale[s] == 1:
 		cdm *= 1.0 + _c_c * m
 	if wongwi:
 		cdm *= _numf(_wongwi.get("contact_mult", null), 1.5)
@@ -1176,8 +1304,9 @@ func spawn(species_id: StringName, pos: Vector2, opts: Dictionary = {}) -> int:
 	facing[i] = K.Dir.SOUTH
 	ppx[i] = pos.x
 	ppy[i] = pos.y
-	aph[i] = Rng.randf_s(&"fx")                 # 위상 오프셋(군중 동기화 깨기)
-	arate[i] = Rng.range_s(&"fx", 0.9, 1.1)     # fps ±10% 지터
+	var rfx: RandomNumberGenerator = Rng.stream(&"fx")   # = Rng.randf_s/range_s(&"fx") 와 같은 스트림·같은 순서
+	aph[i] = rfx.randf()                        # 위상 오프셋(군중 동기화 깨기)
+	arate[i] = rfx.randf_range(0.9, 1.1)        # fps ±10% 지터
 	kb_s[i] = 0.0
 	kb_used[i] = 0.0
 	hit_tick[i] = -100000
@@ -1194,20 +1323,21 @@ func spawn(species_id: StringName, pos: Vector2, opts: Dictionary = {}) -> int:
 	ai_s[i] = S_BASE
 	ai_m[i] = Mv.SEEK
 	ai_t[i] = 0.0
-	ai_cd[i] = Rng.range_s(&"ai", 0.5, 2.0)     # 첫 행동 엇갈림
+	var rai: RandomNumberGenerator = Rng.stream(&"ai")
+	ai_cd[i] = rai.randf_range(0.5, 2.0)        # 첫 행동 엇갈림
 	ai_x[i] = pos.x
 	ai_y[i] = pos.y
 	ai_vx[i] = 0.0
 	ai_vy[i] = 0.0
 	ai_sp[i] = spd
-	ai_dir[i] = 1.0 if Rng.chance(&"ai", 0.5) else -1.0
+	ai_dir[i] = 1.0 if rai.randf() < 0.5 else -1.0
 	ai_link[i] = int(opts.get("parent", -1))
 	ai_tg[i] = -1
 	smult[i] = 1.0
 	cmult[i] = 1.0
 	dtaken[i] = 1.0
 	spawn_tick[i] = Game.game_tick
-	var intro_def: float = 0.4 if (tier == K.TIER_COMMON or tier == K.TIER_MINION) else 0.8
+	var intro_def: float = 0.4 if tc == TC_COMMON else 0.8
 	intro_ticks[i] = maxi(1, int(roundf(float(opts.get("intro_s", intro_def)) * K.TICK_HZ)))
 	last_dmg_tick[i] = -100000
 	zoim[i] = 0
@@ -1216,28 +1346,17 @@ func spawn(species_id: StringName, pos: Vector2, opts: Dictionary = {}) -> int:
 	pose_dy[i] = 0
 	big[i] = null
 	cell_x[i] = 0x7FFFFFFF  # 다음 rebuild_hash 전까지 해시에 없음
-	var f: int = F_ALIVE
-	if tier in [K.TIER_ELITE, K.TIER_MBOSS, K.TIER_BOSS, K.TIER_CHASER] or bool(opts.get("elite_plus", false)) or wongwi:
+	var f: int = F_ALIVE | sp_fbits[s]          # 정예+·비행·자동 조준 제외·무적·통과·비적대·아이(종 정의)
+	if wongwi or bool(opts.get("elite_plus", false)):
 		f |= F_ELITE_PLUS | F_NO_RECYCLE
-	if bool(def.get("flying", false)):
-		f |= F_FLYING
-	if bool(def.get("auto_target_exempt", false)):
-		f |= F_AUTO_TARGET_EXEMPT
 	if bool(opts.get("no_recycle", false)):
 		f |= F_NO_RECYCLE
 	if wongwi:
 		f |= F_WONGWI
-	if bool(def.get("immune_all", false)):
-		f |= F_INVULN
-	if bool(def.get("projectiles_pass", false)) or def.get("targetable", true) == false:
-		f |= F_PASS | F_AUTO_TARGET_EXEMPT
-	if def.get("hostile", true) == false or def.get("contact", true) == false or def.get("contact_damage", true) == false:
-		f |= F_NONHOSTILE
-	if String(sid0).ends_with("__child"):
-		f |= F_CHILD
 	flags[i] = f
 	sp_alive[s] += 1
 	_arch_init(i, s, opts)
+	_march_init(i, s, opts)
 	var h: int = handle_of(i)
 	if sp_arch[s] == Arc.BIG and bigs != null:
 		bigs.call("attach", i, opts)
@@ -1247,7 +1366,7 @@ func spawn(species_id: StringName, pos: Vector2, opts: Dictionary = {}) -> int:
 	Events.enemy_spawned.emit(h, sid0, tier_out)
 	if tier_out == K.TIER_ELITE:
 		Events.elite_spawned.emit(h, sid0)
-	if tier == K.TIER_BOSS and bigs != null:
+	if sp_tier[s] == K.TIER_BOSS and bigs != null:
 		Events.boss_spawned.emit(h, sid0, bigs.call("form_of", i))
 	return h
 
@@ -1298,7 +1417,7 @@ func vanish(slot: int) -> void:
 func _arch_init(i: int, s: int, opts: Dictionary) -> void:
 	match sp_arch[s]:
 		Arc.FLOAT:
-			ai_cd[i] = _f_split_t if String(sp_ids[s]) != "enm_dokkaebi_bul__small" else _f_small_life
+			ai_cd[i] = _f_split_t if sp_smallbul[s] == 0 else _f_small_life   # sp_smallbul = 작은 도깨비불(enm_dokkaebi_bul__small)
 			ai_dir[i] = Rng.range_s(&"ai", 0.0, TAU)
 		Arc.PROCESSION:
 			# 무당 옆 3u 를 지나가는 직선(상문 행렬). 방향은 스폰 순간 고정.
@@ -1690,6 +1809,10 @@ func sim_think_move(dt: float) -> void:
 	var a1: float = 1.0 - exp(-dt / 0.15)
 	var a2: float = 1.0 - exp(-2.0 * dt / 0.15)
 	var far2: float = (15.0 * K.UNIT_PX) * (15.0 * K.UNIT_PX)
+	var rec2: float = _recycle_px * _recycle_px
+	var ppx0: float = ppos.x                       # = ppos.x / ppos.y (루프 안 Vector2 성분 읽기 생략, 같은 값)
+	var ppy0: float = ppos.y
+	var phr: float = _player_hit_r
 	var gawi_n: int = 0
 	if bigs != null:
 		bigs.call("sim_pre", dt)
@@ -1723,14 +1846,27 @@ func sim_think_move(dt: float) -> void:
 			if grace_t[i] <= 0.0:
 				flags[i] &= ~F_GRACE
 				f = flags[i]
-		var dx: float = ppos.x - px[i]
-		var dy: float = ppos.y - py[i]
+		var dx: float = ppx0 - px[i]
+		var dy: float = ppy0 - py[i]
 		var d2: float = dx * dx + dy * dy
 		var far: bool = d2 > far2 and not elite_plus
+		# 진형 이동(M3-I): 도는 동안 AI 결정·공격 타이머를 멈추고 아래에서 진형 속도로 움직인다
+		var mm: int = mr_mode[i]
+		if mm != MR_NONE:
+			mr_t[i] -= dt
+			if mm == MR_LINE and _march_line_gone(i, ppos):
+				vanish(i)
+				k += 1
+				continue
+			if mr_t[i] <= 0.0:
+				if _march_end(i, ppos):
+					k += 1
+					continue
+				mm = MR_NONE
 		# AI 타이머·쿨다운(국소 정지 중에도 흐른다: 공격 타이머는 넉백 중에도 돈다, 07 2.5)
 		if ai_cd[i] > 0.0:
 			ai_cd[i] -= dt
-		if ai_t[i] > 0.0:
+		if ai_t[i] > 0.0 and mm == MR_NONE:
 			ai_t[i] -= dt
 			if ai_t[i] <= 0.0:
 				if big[i] != null:
@@ -1741,7 +1877,9 @@ func sim_think_move(dt: float) -> void:
 					k += 1
 					continue
 		var d: float = sqrt(d2) + 0.0001
-		if big[i] != null:
+		if mm != MR_NONE:
+			pass
+		elif big[i] != null:
 			bigs.call("think", i, dt, ppos, d)
 			if (flags[i] & F_DYING) != 0:
 				k += 1
@@ -1793,13 +1931,41 @@ func sim_think_move(dt: float) -> void:
 			spd = minf(spd, _speed_cap_common if (f & F_WONGWI) == 0 else _speed_cap_wongwi)
 		var tvx: float = 0.0
 		var tvy: float = 0.0
-		var stop_r: float = (radius[i] + _player_hit_r) * 0.8
 		var ux: float = dx / d
 		var uy: float = dy / d
-		if gt >= stagger_until[i]:
+		var marching: bool = mm != MR_NONE and mode != Mv.ATTACH
+		if marching:
+			if gt >= stagger_until[i]:
+				var ms: float = mr_sp[i] * mv
+				match mm:
+					MR_LINE:
+						var hm: float = mr_r[i]
+						var lx: float = mr_x[i] * (1.0 - hm) + ux * hm
+						var ly: float = mr_y[i] * (1.0 - hm) + uy * hm
+						var ll: float = sqrt(lx * lx + ly * ly) + 0.0001
+						tvx = lx / ll * ms
+						tvy = ly / ll * ms
+					MR_RING:
+						var cx: float = mr_x[i] - px[i]
+						var cy: float = mr_y[i] - py[i]
+						var cdist: float = sqrt(cx * cx + cy * cy) + 0.0001
+						if cdist <= mr_r[i]:
+							mr_t[i] = 0.0                   # 다음 틱에 평소 추적으로
+						else:
+							var cs: float = minf(ms, (cdist - mr_r[i]) * 6.0)
+							tvx = cx / cdist * cs
+							tvy = cy / cdist * cs
+					MR_DIR:
+						tvx = mr_x[i] * ms
+						tvy = mr_y[i] * ms
+					MR_AWAY:
+						if d < mr_r[i]:
+							tvx = -ux * ms
+							tvy = -uy * ms
+		elif gt >= stagger_until[i]:
 			match mode:
 				Mv.SEEK:
-					if d > stop_r:
+					if d > (radius[i] + phr) * 0.8:   # = stop_r(SEEK 에서만 쓴다)
 						if pullil and not elite_plus:
 							# 배회(07 giseak.common_overlay: slow_wander_toward_player). 결정적: 시간·슬롯 위상만 쓴다(RNG 소비 없음).
 							var wa: float = sin(tsec * 1.3 + float(i) * 1.7) * 0.9
@@ -1869,7 +2035,7 @@ func sim_think_move(dt: float) -> void:
 						vy[i] = vy[hs]
 						k += 1
 						continue
-		if mode == Mv.VEL:
+		if mode == Mv.VEL and not marching:
 			vx[i] = tvx
 			vy[i] = tvy
 		else:
@@ -1883,14 +2049,35 @@ func sim_think_move(dt: float) -> void:
 			if mode == Mv.HOLD or (fx * fx + fy * fy) < 16.0:
 				fx = dx                                 # 멈춰 있으면 무당을 본다(조준·예고 중)
 				fy = dy
-			var nf: int = K.dir4_from_vec(Vector2(fx, fy), facing[i], 10.0)
-			if nf != facing[i]:
-				facing[i] = nf
-				dir_hold[i] = _dir_hold_ticks       # 방향 최소 유지 0.25s(B16)
+			# = K.dir4_from_vec(Vector2(fx, fy), facing[i], 10.0) 을 그대로 펼침(적 수만큼 도는 곳 — 스크립트 함수 호출 생략, 같은 식)
+			var cur: int = facing[i]
+			# 빠른 길: 지금 방향 칸(±반각+10°) 안쪽 1° 여유 안이면 각도 계산 없이 그대로(정확한 식도 '유지'를 낸다 — 경계 근처만 아래로)
+			var keep: bool = false
+			if cur == K.Dir.SOUTH:
+				keep = fy > 0.0 and absf(fx) < fy * DIR_KEEP_SN
+			elif cur == K.Dir.EAST:
+				keep = fx > 0.0 and absf(fy) < fx * DIR_KEEP_EW
+			elif cur == K.Dir.NORTH:
+				keep = fy < 0.0 and absf(fx) < -fy * DIR_KEEP_SN
+			else:
+				keep = fx < 0.0 and absf(fy) < -fx * DIR_KEEP_EW
+			var fv: Vector2 = Vector2(fx, fy)
+			if not keep and fv.length_squared() >= 0.0001:
+				var ang: float = rad_to_deg(atan2(fv.y, fv.x))
+				var c4: int = clampi(cur, 0, 3)
+				var nf: int = c4
+				if absf(wrapf(ang - DIR_C4[c4], -180.0, 180.0)) > DIR_H4[c4] + 10.0:
+					for q in 4:
+						if absf(wrapf(ang - DIR_C4[q], -180.0, 180.0)) <= DIR_H4[q]:
+							nf = q
+							break
+				if nf != cur:
+					facing[i] = nf
+					dir_hold[i] = _dir_hold_ticks       # 방향 최소 유지 0.25s(B16)
 		# 재배치: 플레이어에서 너무 멀면 반대편 스폰 링으로(design/08 recycle)
-		if d2 > _recycle_px * _recycle_px and (f & (F_NO_RECYCLE | F_PULLIL)) == 0 and mode != Mv.ATTACH:
+		if d2 > rec2 and (f & (F_NO_RECYCLE | F_PULLIL)) == 0 and mode != Mv.ATTACH:
 			var ang: float = atan2(-dy, -dx) + PI + Rng.range_s(&"spawn", -0.6, 0.6)
-			var rr: float = 13.0 * K.UNIT_PX
+			var rr: float = _recycle_to_px
 			px[i] = ppos.x + cos(ang) * rr
 			py[i] = ppos.y + sin(ang) * rr
 			ppx[i] = px[i]                          # 순간이동: 보간 끊기
@@ -1947,8 +2134,8 @@ func _separate(gt: int) -> void:
 				_sep_big[nbig] = i
 				nbig += 1
 			continue
-		var cx: int = int(floor(px[i] / SEP_CELL))
-		var cy: int = int(floor(py[i] / SEP_CELL))
+		var cx: int = int(floorf(px[i] / SEP_CELL))
+		var cy: int = int(floorf(py[i] / SEP_CELL))
 		_sep_cx[i] = cx
 		_sep_cy[i] = cy
 		var b: int = ((cx * 73856093) ^ (cy * 19349663)) & SEP_MASK
@@ -1977,11 +2164,13 @@ func _separate(gt: int) -> void:
 			var cx: int = _sep_cx[i]
 			var cy: int = _sep_cy[i]
 			var visited: int = 0
-			for oy in range(-1, 2):
-				for ox in range(-1, 2):
-					var ccx: int = cx + ox
-					var ccy: int = cy + oy
-					var j: int = _sep_head[((ccx * 73856093) ^ (ccy * 19349663)) & SEP_MASK]
+			# 3×3 칸(oy −1..1 바깥, ox −1..1 안 — 예전 순서 그대로). 이웃 6 / 살핌 16 상한에 닿으면 남은 칸은 볼 것이 없다.
+			var ccy: int = cy - 1
+			for oy in 3:
+				var hy: int = ccy * 19349663
+				var ccx: int = cx - 1
+				for ox in 3:
+					var j: int = _sep_head[((ccx * 73856093) ^ hy) & SEP_MASK]
 					while j != -1 and found < 6 and visited < SEP_VISIT_CAP:
 						if j != i and _sep_cx[j] == ccx and _sep_cy[j] == ccy:
 							visited += 1
@@ -1991,11 +2180,16 @@ func _separate(gt: int) -> void:
 							var dd: float = ddx * ddx + ddy * ddy
 							if dd < rs * rs and dd > 0.0001:
 								var dl: float = sqrt(dd)
-								var push: float = (rs - dl) / dl * (mass[j] / (mi + mass[j]))
+								var mj: float = mass[j]
+								var push: float = (rs - dl) / dl * (mj / (mi + mj))
 								sx += ddx * push
 								sy += ddy * push
 								found += 1
 						j = _sep_next[j]
+					ccx += 1
+				if found >= 6 or visited >= SEP_VISIT_CAP:
+					break
+				ccy += 1
 		# 큰 몸(정예 이상): 작은 몸은 큰 몸에서 밀려나고, 큰 몸끼리도 서로 민다. 큰 몸은 작은 몸에 밀리지 않는다(질량).
 		for b2 in nbig:
 			var j2: int = _sep_big[b2]
@@ -2030,11 +2224,11 @@ func rebuild_hash() -> void:
 		if (flags[i] & (F_DYING | F_HIDDEN)) != 0:
 			cell_x[i] = 0x7FFFFFFF
 			continue
-		var cx: int = int(floor(px[i] / CELL_PX))
-		var cy: int = int(floor(py[i] / CELL_PX))
+		var cx: int = int(floorf(px[i] / CELL_PX))
+		var cy: int = int(floorf(py[i] / CELL_PX))
 		cell_x[i] = cx
 		cell_y[i] = cy
-		var b: int = _bucket(cx, cy)
+		var b: int = ((cx * 73856093) ^ (cy * 19349663)) & HASH_MASK   # = _bucket(cx, cy)
 		next_in_cell[i] = hash_head[b]
 		hash_head[b] = i
 	_perf_hash_us += Time.get_ticks_usec() - t0
@@ -2045,13 +2239,14 @@ func query_circle(pos: Vector2, r: float, out: PackedInt32Array, max_out: int = 
 	var cap: int = out.size() if max_out < 0 else mini(max_out, out.size())
 	var n: int = 0
 	var reach: float = r + 1.6 * K.UNIT_PX
-	var x0: int = int(floor((pos.x - reach) / CELL_PX))
-	var x1: int = int(floor((pos.x + reach) / CELL_PX))
-	var y0: int = int(floor((pos.y - reach) / CELL_PX))
-	var y1: int = int(floor((pos.y + reach) / CELL_PX))
+	var x0: int = int(floorf((pos.x - reach) / CELL_PX))
+	var x1: int = int(floorf((pos.x + reach) / CELL_PX))
+	var y0: int = int(floorf((pos.y - reach) / CELL_PX))
+	var y1: int = int(floorf((pos.y + reach) / CELL_PX))
 	for cy in range(y0, y1 + 1):
+		var hy: int = cy * 19349663
 		for cx in range(x0, x1 + 1):
-			var j: int = hash_head[_bucket(cx, cy)]
+			var j: int = hash_head[((cx * 73856093) ^ hy) & HASH_MASK]   # = _bucket(cx, cy)
 			while j != -1:
 				if cell_x[j] == cx and cell_y[j] == cy and (flags[j] & (F_ALIVE | F_DYING | F_PASS)) == F_ALIVE:
 					var dx: float = px[j] - pos.x
@@ -2113,7 +2308,7 @@ func resolve_hits() -> void:
 			if c == K.DmgColor.NONE:
 				continue
 			var i: int = hq_slot[q]
-			if gen[i] != hq_gen[q] or not is_alive(i):
+			if gen[i] != hq_gen[q] or (flags[i] & (F_ALIVE | F_DYING)) != F_ALIVE:   # = not is_alive(i)
 				hq_color[q] = K.DmgColor.NONE  # 처치 확정된 대상의 나머지 히트는 버린다
 				continue
 			var eff: int = c
@@ -2446,7 +2641,8 @@ func _species_result(i: int, s: int, kind: StringName, pos: Vector2) -> void:
 			elif hazards != null:
 				var m: float = Game.time_sec() / 60.0
 				hazards.call("add_zone", 3, pos, Data.num("enemies", "zones.obj_hyungsal_jangpan.radius_u", 1.5) * K.UNIT_PX,
-					Data.num("enemies", "zones.obj_hyungsal_jangpan.duration_s", 3.0), 8.0 * (1.0 + _c_c * m), -1, 0.0)
+					Data.num("enemies", "zones.obj_hyungsal_jangpan.duration_s", 3.0),
+					Data.num("enemies", "zones.obj_hyungsal_jangpan.dps_base", 8.0) * (1.0 + _c_c * m), -1, 0.0)
 		"enm_dokkaebi_bul":
 			if not haewon:
 				var hm: float = han_max[i]
@@ -2600,10 +2796,19 @@ func _print_perf() -> void:
 var _wslot_obj: Array = []                 # 무구 슬롯 → 마지막으로 본 무구 객체(무게 등급 캐시)
 var _wslot_w: PackedInt32Array = PackedInt32Array()
 var _wslot_thrust: PackedByteArray = PackedByteArray()
+var _wslot_tick: PackedInt32Array = PackedInt32Array()   # 성능(M3 반복 2): 이 틱에 weapon_at 으로 확인한 슬롯(틱당 슬롯마다 1번만 묻는다)
+var _wslot_has: PackedByteArray = PackedByteArray()      # 확인 결과 무구 객체가 있었나
 var _w_src_thrust: bool = false            # 직전 _weight_of 의 찌르기 여부(같은 틱 안에서만 유효)
 
 
+## 무구 획득·진화·결합: 슬롯 객체가 바뀐다 → 이번 틱 확인 기록을 지운다(다음 히트에서 다시 묻는다).
+func _wslot_invalidate(_a: Variant = null, _b: Variant = null) -> void:
+	_wslot_tick.fill(-1)
+
+
 ## 피해 출처(무구 슬롯) → 무게 등급 0 경 / 1 중 / 2 중량. 무구 외 출처(-1)는 default. 슬롯별 객체 캐시(진화로 바뀌면 다시 찾는다).
+## 성능: Game.weapons.call("weapon_at") 는 틱당 슬롯마다 한 번(히트마다 묻던 것). 슬롯 객체는 점지·상자(틱 밖·틱 17)에서만 바뀌고,
+## 바뀔 때 weapon_added/weapon_evolved 로 확인 기록을 지운다 — 같은 틱 같은 슬롯이면 예전과 같은 객체를 본다.
 func _weight_of(src: int) -> int:
 	_w_src_thrust = false
 	if src < 0 or src >= 16 or Game.weapons == null:
@@ -2612,14 +2817,24 @@ func _weight_of(src: int) -> int:
 		_wslot_obj.resize(16)
 		_wslot_w.resize(16)
 		_wslot_thrust.resize(16)
-	var wo: Variant = Game.weapons.call("weapon_at", src)
-	if not (wo is Object):
+		_wslot_tick.resize(16)
+		_wslot_tick.fill(-1)
+		_wslot_has.resize(16)
+	var gt: int = Game.game_tick
+	if _wslot_tick[src] != gt:
+		_wslot_tick[src] = gt
+		var wo: Variant = Game.weapons.call("weapon_at", src)
+		if not (wo is Object):
+			_wslot_has[src] = 0
+			return _w_default
+		_wslot_has[src] = 1
+		if _wslot_obj[src] != wo:
+			_wslot_obj[src] = wo
+			var wid: StringName = StringName(String((wo as Object).get("id")))
+			_wslot_w[src] = int(_w_of.get(wid, _w_default))
+			_wslot_thrust[src] = 1 if _w_thrust.has(wid) else 0
+	elif _wslot_has[src] == 0:
 		return _w_default
-	if _wslot_obj[src] != wo:
-		_wslot_obj[src] = wo
-		var wid: StringName = StringName(String((wo as Object).get("id")))
-		_wslot_w[src] = int(_w_of.get(wid, _w_default))
-		_wslot_thrust[src] = 1 if _w_thrust.has(wid) else 0
 	_w_src_thrust = _wslot_thrust[src] == 1
 	return _wslot_w[src]
 
@@ -2697,20 +2912,23 @@ func render(alpha: float) -> void:
 	var at: float = Game.anim_time()
 	var fmode: int = Juice.enemy_flash_mode
 	var kr: bool = Juice.kill_react and _kr_body
-	if _cull_n.size() != sp_count.size():
-		_cull_n.resize(sp_count.size())
-	for s in sp_count.size():
-		sp_count[s] = 0
-		sp_count_front[s] = 0
-		_cull_n[s] = 0
-		sp_mat[s].set_shader_parameter("anim_time", at)
-		var tr: StringName = sp_tier[s]
+	var nsp: int = sp_count.size()
+	if _cull_n.size() != nsp:
+		_cull_n.resize(nsp)
+	sp_count.fill(0)
+	sp_count_front.fill(0)
+	_cull_n.fill(0)
+	# 셰이더 값(성능 M3 반복 2): flash_mode 는 바뀔 때만, anim_time 은 아래 끝에서 이번 프레임에 그려지는 종에만 보낸다
+	for s in nsp:
 		var fm: int = fmode
-		if tr == K.TIER_ELITE or tr == K.TIER_MBOSS or tr == K.TIER_BOSS:
+		var rc: int = sp_rclass[s]
+		if rc == 1:
 			fm = 1 if fmode == 0 else fmode        # 큰 몸은 외곽선 플래시(온몸 한지 치환 = 그림이 선화로 보이는 문제)
-		elif tr == &"chaser":
+		elif rc == 2:
 			fm = 2                                 # 저승사자·손님(비적대): 피격 틴트 없음
-		sp_mat[s].set_shader_parameter("flash_mode", fm)
+		if _sp_fm_sent[s] != fm:
+			_sp_fm_sent[s] = fm
+			sp_mat[s].set_shader_parameter(&"flash_mode", fm)
 	_send_crowd_base()
 	var smm: MultiMesh = _shadow_mm.multimesh
 	var sh_need: int = active_count + (KR_GCAP if kr else 0)
@@ -2736,7 +2954,6 @@ func render(alpha: float) -> void:
 		var rp: Variant = Game.player.get("render_pos")
 		ply = (rp as Vector2).y if rp is Vector2 else Game.player.global_position.y
 		plx = (rp as Vector2).x if rp is Vector2 else Game.player.global_position.x
-	_ysort(alpha, ply)
 	var crowd_unhide: bool = active_count >= _crowd_unhide_n
 	var bar_n: int = 0
 	var bar_cap: int = _bar_buf.size() / BAR_STRIDE
@@ -2749,31 +2966,19 @@ func render(alpha: float) -> void:
 	var cx1: float = maxf(cw0.x, cw1.x) + RENDER_CULL_PX
 	var cy0: float = minf(cw0.y, cw1.y) - RENDER_CULL_PX
 	var cy1: float = maxf(cw0.y, cw1.y) + RENDER_CULL_PX
-	for kk in active_count:
+	var gtk: int = Game.game_tick
+	var still2: float = _still_v * _still_v
+	# 1차(성능 M3 반복 2): 숨김·잔상 몫·화면 밖을 먼저 걸러 낸다(화면 밖은 걷기 위상만 진행). 남은 몸만 발 y 로 정렬한다.
+	#   예전엔 활성 전부를 정렬한 뒤 걸렀다 — 같은 안정 정렬이라 화면 안 몸의 그리기 순서는 같다.
+	var nv: int = _vis_pass(alpha, kr, cx0, cx1, cy0, cy1, gtk, adt)
+	_ysort_vis(nv, ply)
+	for kk in nv:
 		var i: int = _ys_order[kk]
 		var f: int = flags[i]
-		if (f & F_HIDDEN) != 0:
-			continue
-		if kr and (f & F_DYING) != 0:
-			var g0: int = rg_of[i]
-			if g0 >= 0 and g_live[g0] == 1 and g_slot[g0] == i and g_t0[g0] == die_tick[i] and (g_inpl[g0] == 0 or g_kind[g0] == 1):
-				continue                                 # 처치 반응 잔상이 그린다(_render_ghosts)
 		var s: int = species[i]
-		var rx: float = K.rnd(lerpf(ppx[i], px[i], alpha))
-		var ry: float = K.rnd(lerpf(ppy[i], py[i], alpha))
-		# 몸 크기만큼 더 넉넉히(발 피벗 → 몸은 위로 선다: 아래·좌우에 몸 높이 × 배율). 위쪽은 발이 화면 위 96px 밖이면 몸도 밖.
-		var cpad: float = float(sp_body_h[s] * maxi(1, rscale[i]))
-		if big[i] == null and (rx < cx0 - cpad or rx > cx1 + cpad or ry < cy0 or ry > cy1 + cpad):
-			# 화면 밖: 인스턴스·그림자 없음. 걷기 애니 위상만 아래와 같은 식으로 진행(다시 들어올 때 프레임이 같다)
-			_cull_n[s] += 1
-			if (f & F_DYING) == 0 and Game.game_tick >= freeze_until[i]:
-				var sp2c: float = vx[i] * vx[i] + vy[i] * vy[i]
-				if sp2c >= _still_v * _still_v:
-					var ratio_c: float = clampf(sqrt(sp2c) / maxf(speed[i], 1.0), _ratio_min, _ratio_max)
-					aph[i] += adt * sp_fps[s] * arate[i] * ratio_c / float(sp_cols[s])
-			stat_render_culled += 1
-			continue
-		var kyf: float = ry                              # = _ys_key_y(i, alpha)(같은 보간·반올림)
+		var rx: float = float(_r_rx[i])                  # = K.rnd(lerpf(ppx[i], px[i], alpha))
+		var ry: float = float(_r_ry[i])
+		var kyf: float = ry                              # 정렬 키와 같은 값(같은 보간·반올림)
 		var front: bool = USE_FRONT_MM and kyf > ply
 		# 가림 창(design/18 §1.4): 무당 몸(발 아래 몸 높이+2px·좌우 22px) 위에 겹치는 앞줄 잡귀는 뒤 MultiMesh 로 — 적 수와 무관하게 늘
 		if front and crowd_unhide and big[i] == null and kyf - ply < float(sp_body_h[s]) + 2.0 and absf(lerpf(ppx[i], px[i], alpha) - plx) < 22.0:
@@ -2783,15 +2988,21 @@ func render(alpha: float) -> void:
 			var bbh: float = float(sp_body_h[s] * maxi(1, rscale[i]))
 			if kyf - ply < bbh and absf(lerpf(ppx[i], px[i], alpha) - plx) < bbh * 0.5:
 				front = false
-		var mm: MultiMesh = (sp_mm_front[s] if front else sp_mm[s]).multimesh
-		var idx: int = sp_count_front[s] if front else sp_count[s]
-		if idx >= mm.instance_count:
-			_grow(s, idx + 1, front)
-			mm = (sp_mm_front[s] if front else sp_mm[s]).multimesh
-			_mm_stage_check()
+		var mm: MultiMesh = null
+		var idx: int = 0
 		if front:
+			mm = sp_mm_front[s].multimesh
+			idx = sp_count_front[s]
+			if idx >= mm.instance_count:
+				_grow(s, idx + 1, true)
+				mm = sp_mm_front[s].multimesh
+				_mm_stage_check()
 			sp_count_front[s] = idx + 1
 		else:
+			idx = sp_count[s]
+			if idx >= _mm_cap[s]:                    # _mm_cap[s] = 뒤 MultiMesh instance_count(_mm_stage_check 가 맞춰 둔다)
+				_grow(s, idx + 1, false)
+				_mm_stage_check()
 			sp_count[s] = idx + 1
 		var bits: float = 0.0
 		if (f & F_PULLIL) != 0:
@@ -2802,8 +3013,8 @@ func render(alpha: float) -> void:
 			bits += 128.0 * float(stage)
 			if stage == 3 and bar_n < bar_cap:
 				var bo: int = bar_n * BAR_STRIDE
-				_bar_buf[bo] = K.rnd(lerpf(ppx[i], px[i], alpha))
-				_bar_buf[bo + 1] = K.rnd(lerpf(ppy[i], py[i], alpha)) - float(sp_body_h[s]) - 7.0
+				_bar_buf[bo] = rx                            # = K.rnd(lerpf(ppx[i], px[i], alpha))
+				_bar_buf[bo + 1] = ry - float(sp_body_h[s]) - 7.0
 				_bar_buf[bo + 2] = -1.0
 				_bar_buf[bo + 3] = 0.0
 				_bar_buf[bo + 4] = 0.0
@@ -2825,9 +3036,9 @@ func render(alpha: float) -> void:
 		var dis: float = 0.0
 		var oy: float = 0.0
 		var ox: float = 0.0
-		var shw: int = sp_shadow[s].x
-		var frozen: bool = Game.game_tick < freeze_until[i]
-		var age: int = Game.game_tick - spawn_tick[i]
+		var shw: int = sp_shw[s]
+		var frozen: bool = gtk < freeze_until[i]
+		var age: int = gtk - spawn_tick[i]
 		if (f & F_DYING) != 0:
 			var e: int = gt - die_tick[i]
 			if (f & F_TOECHI_BURST) != 0:
@@ -2852,14 +3063,13 @@ func render(alpha: float) -> void:
 				shw = maxi(2, shw - rise * 2)
 				dis = clampf(float(e) / float(tot), 0.0, 1.0)
 		else:
+			var sp2: float = vx[i] * vx[i] + vy[i] * vy[i]
 			if frozen:
 				bits += 32.0
-			else:
-				var sp2: float = vx[i] * vx[i] + vy[i] * vy[i]
-				if sp2 >= _still_v * _still_v:
-					var ratio: float = clampf(sqrt(sp2) / maxf(speed[i], 1.0), _ratio_min, _ratio_max)
-					aph[i] += adt * sp_fps[s] * arate[i] * ratio / float(cols)
-			var vmov: bool = vx[i] * vx[i] + vy[i] * vy[i] >= _still_v * _still_v or kb_t[i] >= 0
+			elif sp2 >= still2:
+				var ratio: float = clampf(sqrt(sp2) / maxf(speed[i], 1.0), _ratio_min, _ratio_max)
+				aph[i] += adt * sp_fps[s] * arate[i] * ratio / float(cols)
+			var vmov: bool = sp2 >= still2 or kb_t[i] >= 0
 			frame = int(floorf(fposmod(aph[i], 1.0) * cols)) if vmov else 0
 			var fe: int = gt - flash_tick[i]
 			if fe >= 0 and fe < _flash_ticks:
@@ -2896,8 +3106,8 @@ func render(alpha: float) -> void:
 				dis = -1.0 + float(age) / float(intro_ticks[i])
 				shw = maxi(2, int(float(shw) * float(age) / float(intro_ticks[i])))
 			# 정예 체력바(화면 안, 32px, 35% 눈금). M1-C: 정예(tier elite)는 가득 찬 상태에서도 늘 보인다 — 머리 위 막대 = '큰 위협' 표지(04 §5)
-			if (f & F_ELITE_PLUS) != 0 and (f & F_PASS) == 0 and bar_n < bar_cap and sp_tier[s] != K.TIER_BOSS and sp_tier[s] != K.TIER_MBOSS \
-					and (han[i] < han_max[i] or sp_tier[s] == K.TIER_ELITE) and absf(rx - plx) < 360.0 and absf(ry - ply) < 220.0:
+			if (f & F_ELITE_PLUS) != 0 and (f & F_PASS) == 0 and bar_n < bar_cap and (sp_bar[s] & 1) != 0 \
+					and (han[i] < han_max[i] or (sp_bar[s] & 2) != 0) and absf(rx - plx) < 360.0 and absf(ry - ply) < 220.0:
 				var bo2: int = bar_n * BAR_STRIDE
 				_bar_buf[bo2] = rx
 				_bar_buf[bo2 + 1] = ry - float(sp_bar_h[s] * maxi(1, rscale[i])) - 6.0   # M1-C: 가장 높은 머리 위 6px
@@ -2905,13 +3115,14 @@ func render(alpha: float) -> void:
 				_bar_buf[bo2 + 3] = 1.0 if (f & F_PULLIL) != 0 else 0.0
 				_bar_buf[bo2 + 4] = float(sp_body_w[s] * maxi(1, rscale[i]))   # M1 반복 2: 몸 폭 → 막대 폭(32~64, hazards 가 자른다)
 				bar_n += 1
-		var cap2: Vector2i = sp_cap[s]
-		dy = clampi(dy, -4, 4) if big[i] != null else clampi(dy, -cap2.x, cap2.x)
-		dx = clampi(dx, -cap2.y, cap2.y)
+		var capy: int = sp_capy[s]
+		var capx: int = sp_capx[s]
+		dy = clampi(dy, -4, 4) if big[i] != null else clampi(dy, -capy, capy)
+		dx = clampi(dx, -capx, capx)
 		var fc: int = facing[i]
 		if fc == K.Dir.NORTH and sp_no_n[s] == 1:
 			fc = K.Dir.WEST if vx[i] < 0.0 else K.Dir.EAST     # N 행 없는 종(대귀·도깨비): 등 돌림 대신 옆모습
-		var xcode: float = float(mini(frame, 7) + 8 * K.DIR_ROW[fc] + (32 if fc == K.Dir.WEST else 0))
+		var xcode: float = float(mini(frame, 7) + 8 * DIR_ROW4[fc] + (32 if fc == K.Dir.WEST else 0))
 		if fl > 0 and (f & F_WHITE_FLASH) != 0 and (f & F_DYING) == 0 and not fl_tick0:
 			bits += 512.0                                # 백 무구 피격 2틱째부터: 셰이더가 외곽선만 한지로(몸 전체 흰 덩어리 방지). 틱0 은 온몸 임팩트. 최대 1023
 		var zcode: float = float(fl + 4 * (dy + 4) + 36 * (dx + 2))
@@ -2941,19 +3152,21 @@ func render(alpha: float) -> void:
 			_sh_stage[so + 5] = 1.0
 			_sh_stage[so + 7] = ry
 			_sh_stage[so + 8] = float(shw) * sc
-			_sh_stage[so + 9] = float(sp_shadow[s].y)
+			_sh_stage[so + 9] = float(sp_shh[s])
 			sn += 1
 	if kr:
 		sn = _render_ghosts(sn, smm, ply, plx)
-	for s in sp_count.size():
+	for s in nsp:
 		var c0: int = sp_count[s]
-		var bmm: MultiMesh = sp_mm[s].multimesh
+		var bmm: MultiMesh = _sp_mm[s]
 		if c0 > 0:
 			var o0: int = _mm_off[s]
 			RenderingServer.multimesh_set_buffer(bmm.get_rid(), _mm_stage.slice(o0, o0 + _mm_cap[s] * MM_STRIDE))
 		if c0 != _mm_sent[s]:
 			bmm.visible_instance_count = c0
 			_mm_sent[s] = c0
+		if c0 > 0 or sp_count_front[s] > 0:
+			sp_mat[s].set_shader_parameter(&"anim_time", at)   # 그려지는 종만(안 그려지는 종의 값은 보이지 않는다 — 다시 그릴 때 이 줄이 맞춘다)
 		if USE_FRONT_MM or sp_count_front[s] > 0:
 			sp_mm_front[s].multimesh.visible_instance_count = sp_count_front[s]   # 앞쪽 층(꺼짐 — 늘 0)
 	if sn > 0:
@@ -3112,6 +3325,9 @@ func _render_ghosts(sn: int, smm: MultiMesh, ply: float, plx: float) -> int:
 
 ## 준비 버퍼 구간 다시 잡기: 종 수나 어느 종의 instance_count(_grow)가 바뀌었을 때만. 이미 쓴 칸은 새 자리로 옮긴다.
 func _mm_stage_check() -> void:
+	if not _mm_dirty:
+		return                               # 종 수·instance_count 그대로(바뀌는 곳: 종 등록·_grow 가 표시한다)
+	_mm_dirty = false
 	var n: int = sp_mm.size()
 	var same: bool = _mm_cap.size() == n
 	if same:
@@ -3254,39 +3470,80 @@ func _draw_dust() -> void:
 			_dust_node.draw_rect(Rect2(K.rndv(bx - Vector2(_dust_dx[k], _dust_dy[k]) * sp + Vector2(0, -1)), Vector2(1, 1)), col)
 
 
-func _ys_key_y(i: int, alpha: float) -> int:
-	return int(K.rnd(lerpf(ppy[i], py[i], alpha)))
-
-
-## 활성 적을 발 y(정수) 오름차순으로 _ys_order 에 채운다. 범위가 YSORT_RANGE 를 넘으면 플레이어 기준 창으로 자른다.
-func _ysort(alpha: float, ply: float) -> void:
+## 렌더 1차(성능 M3 반복 2): active 순서로 돌며 숨김·잔상 몫을 빼고, 보간·반올림 좌표를 _r_rx/_r_ry 에 적고,
+## 화면 밖(일반 잡귀)은 걷기 위상만 진행한 뒤 뺀다. 남은 슬롯을 _ys_vis 에(active 순서), 발 y 를 _ys_key 에. 반환 = 개수.
+func _vis_pass(alpha: float, kr: bool, cx0: float, cx1: float, cy0: float, cy1: float, gtk: int, adt: float) -> int:
 	if _ys_order.size() < CAPACITY:
 		_ys_order.resize(CAPACITY)
 		_ys_key.resize(CAPACITY)
 		_ys_cnt.resize(YSORT_RANGE + 1)
-	if active_count == 0:
+	if _ys_vis.size() < CAPACITY:
+		_ys_vis.resize(CAPACITY)
+		_r_rx.resize(CAPACITY)
+		_r_ry.resize(CAPACITY)
+	var still2: float = _still_v * _still_v
+	var nv: int = 0
+	var nc: int = 0
+	for k in active_count:
+		var i: int = active[k]
+		var f: int = flags[i]
+		if (f & F_HIDDEN) != 0:
+			continue
+		if kr and (f & F_DYING) != 0:
+			var g0: int = rg_of[i]
+			if g0 >= 0 and g_live[g0] == 1 and g_slot[g0] == i and g_t0[g0] == die_tick[i] and (g_inpl[g0] == 0 or g_kind[g0] == 1):
+				continue                                 # 처치 반응 잔상이 그린다(_render_ghosts)
+		var s: int = species[i]
+		var rx: float = floorf(lerpf(ppx[i], px[i], alpha) + 0.5)   # = K.rnd(...)
+		var ry: float = floorf(lerpf(ppy[i], py[i], alpha) + 0.5)
+		# 몸 크기만큼 더 넉넉히(발 피벗 → 몸은 위로 선다: 아래·좌우에 몸 높이 × 배율). 위쪽은 발이 화면 위 96px 밖이면 몸도 밖.
+		if big[i] == null:
+			var cpad: float = float(sp_body_h[s] * maxi(1, rscale[i]))
+			if rx < cx0 - cpad or rx > cx1 + cpad or ry < cy0 or ry > cy1 + cpad:
+				# 화면 밖: 인스턴스·그림자 없음. 걷기 애니 위상만 화면 안과 같은 식으로 진행(다시 들어올 때 프레임이 같다)
+				_cull_n[s] += 1
+				if (f & F_DYING) == 0 and gtk >= freeze_until[i]:
+					var sp2c: float = vx[i] * vx[i] + vy[i] * vy[i]
+					if sp2c >= still2:
+						var ratio_c: float = clampf(sqrt(sp2c) / maxf(speed[i], 1.0), _ratio_min, _ratio_max)
+						aph[i] += adt * sp_fps[s] * arate[i] * ratio_c / float(sp_cols[s])
+				nc += 1
+				continue
+		_r_rx[i] = int(rx)
+		_r_ry[i] = int(ry)
+		_ys_vis[nv] = i
+		_ys_key[nv] = int(ry)
+		nv += 1
+	stat_render_culled += nc
+	return nv
+
+
+## _vis_pass 가 남긴 nv 개를 발 y(정수) 오름차순으로 _ys_order 에 채운다(counting sort, 같은 y 는 active 순서 — 안정).
+## 범위가 YSORT_RANGE 를 넘으면 플레이어 기준 창으로 자른다(예전 _ysort 와 같은 규칙).
+func _ysort_vis(nv: int, ply: float) -> void:
+	if nv == 0:
 		return
 	var ymin: int = 1 << 30
 	var ymax: int = -(1 << 30)
-	for k in active_count:
-		var y: int = _ys_key_y(active[k], alpha)
-		_ys_key[k] = y
-		ymin = mini(ymin, y)
-		ymax = maxi(ymax, y)
+	for v in nv:
+		var y: int = _ys_key[v]
+		if y < ymin:
+			ymin = y
+		if y > ymax:
+			ymax = y
 	if ymax - ymin >= YSORT_RANGE:
 		var c: int = int(ply) if ply < 1.0e8 else (ymin + ymax) / 2
 		ymin = c - YSORT_RANGE / 2
 	_ys_cnt.fill(0)
-	for k in active_count:
-		var b: int = clampi(_ys_key[k] - ymin, 0, YSORT_RANGE - 1)
-		_ys_key[k] = b
+	for v in nv:
+		var b: int = clampi(_ys_key[v] - ymin, 0, YSORT_RANGE - 1)
+		_ys_key[v] = b
 		_ys_cnt[b + 1] += 1
-	# 누적 합은 쓰인 칸 범위까지만(재설계 M2 반복 2 — 예전엔 매 프레임 4096 칸 전부)
 	for b in mini(ymax - ymin + 1, YSORT_RANGE):
 		_ys_cnt[b + 1] += _ys_cnt[b]
-	for k in active_count:
-		var b2: int = _ys_key[k]
-		_ys_order[_ys_cnt[b2]] = active[k]
+	for v in nv:
+		var b2: int = _ys_key[v]
+		_ys_order[_ys_cnt[b2]] = _ys_vis[v]
 		_ys_cnt[b2] += 1
 
 
@@ -3298,6 +3555,128 @@ func _grow(s: int, need: int, front: bool = false) -> void:
 	mm.visible_instance_count = -1
 	mm.instance_count = cap   # 버퍼 재생성(드묾). 이번 프레임에 다시 채운다.
 	mm.visible_instance_count = 0
+	_mm_dirty = true
+
+
+# ─── 진형 이동(재설계 M3-I, docs/redesign/03 §2) ──────────────────────────
+## waves(spawn_director)가 spawn opts 와 아래 공개 함수로 요청한다. 결정론: 난수를 쓰지 않는다(방향·시간은 요청자가 정함).
+##   opts march_dir(Vector2)+march_speed_u+march_sec(+march_home 0..0.1)  → MR_LINE(떼몰이 직진, 화면 저편에서 사라짐)
+##   opts march_target(Vector2)+march_speed_u+march_stop_u+march_sec      → MR_RING(에워싸기: 고정 중심으로 천천히 수축)
+## 큰 개체(bigs 가 모는 정예·보스)는 직진·수축을 받지 않는다.
+
+func supports_march() -> bool:
+	return true
+
+
+func _march_init(i: int, s: int, opts: Dictionary) -> void:
+	mr_mode[i] = MR_NONE
+	mr_t[i] = 0.0
+	if sp_arch[s] == Arc.BIG:
+		return
+	var sp_u: float = float(opts.get("march_speed_u", 0.0))
+	if sp_u <= 0.0:
+		return
+	var mv: Variant = opts.get("march_dir", null)
+	var mt: Variant = opts.get("march_target", null)
+	if mv is Vector2 and (mv as Vector2).length_squared() > 0.0001:
+		var dv: Vector2 = (mv as Vector2).normalized()
+		mr_mode[i] = MR_LINE
+		mr_x[i] = dv.x
+		mr_y[i] = dv.y
+		mr_r[i] = clampf(float(opts.get("march_home", _mr_home)), 0.0, 0.1)
+	elif mt is Vector2:
+		mr_mode[i] = MR_RING
+		mr_x[i] = (mt as Vector2).x
+		mr_y[i] = (mt as Vector2).y
+		mr_r[i] = float(opts.get("march_stop_u", 3.0)) * K.UNIT_PX
+	else:
+		return
+	mr_sp[i] = sp_u * K.UNIT_PX
+	mr_t[i] = maxf(0.1, float(opts.get("march_sec", 20.0)))
+
+
+## 화면(무당 기준 반폭 + 여유) 밖인가.
+func _offscreen(i: int, ppos: Vector2) -> bool:
+	return absf(px[i] - ppos.x) > _view_hx + _view_m or absf(py[i] - ppos.y) > _view_hy + _view_m
+
+
+## 떼몰이: 진행 방향으로 무당을 _mr_exit_px 넘게 지나 화면 밖이면 끝(조용히 사라진다).
+func _march_line_gone(i: int, ppos: Vector2) -> bool:
+	var along: float = (px[i] - ppos.x) * mr_x[i] + (py[i] - ppos.y) * mr_y[i]
+	return along > _mr_exit_px and _offscreen(i, ppos)
+
+
+## 진형 이동 끝. 떼몰이가 화면 밖에서 끝나면 사라지고(true), 아니면 평소 AI(재배치 허용)로 돌아간다.
+func _march_end(i: int, ppos: Vector2) -> bool:
+	var m: int = mr_mode[i]
+	mr_mode[i] = MR_NONE
+	mr_t[i] = 0.0
+	if m == MR_LINE and _offscreen(i, ppos):
+		vanish(i)
+		return true
+	if (m == MR_LINE or m == MR_RING) and (flags[i] & F_ELITE_PLUS) == 0:
+		flags[i] &= ~F_NO_RECYCLE
+	return false
+
+
+## 용 그림자 흩어짐: 띠(원점 o, 단위 방향 dir, 진행 거리 [a0, a1] px, 반폭 hw px) 안의 일반 잡귀가
+## 띠 바깥쪽(수직)으로 sec 초 sp_px 속도로 달아난다. 이미 진형 중인 개체(떼·포위·도망)는 건드리지 않는다. 반환 = 새로 흩어진 수.
+func scatter_band(o: Vector2, dir: Vector2, a0: float, a1: float, hw: float, sec: float, sp_px: float) -> int:
+	var dv: Vector2 = dir.normalized() if dir.length_squared() > 0.0001 else Vector2.RIGHT
+	var nx: float = -dv.y
+	var ny: float = dv.x
+	var cnt: int = 0
+	for k in active_count:
+		var i: int = active[k]
+		var f: int = flags[i]
+		if (f & (F_DYING | F_HIDDEN | F_ELITE_PLUS | F_PASS)) != 0 or big[i] != null or ai_m[i] == Mv.ATTACH:
+			continue
+		if mr_mode[i] != MR_NONE:
+			continue
+		var rx: float = px[i] - o.x
+		var ry: float = py[i] - o.y
+		var al: float = rx * dv.x + ry * dv.y
+		if al < a0 or al > a1:
+			continue
+		var pd: float = rx * nx + ry * ny
+		if absf(pd) > hw:
+			continue
+		var sg: float = 1.0 if pd >= 0.0 else -1.0
+		mr_mode[i] = MR_DIR
+		mr_x[i] = nx * sg
+		mr_y[i] = ny * sg
+		mr_sp[i] = sp_px
+		mr_t[i] = sec
+		mr_r[i] = 0.0
+		cnt += 1
+	return cnt
+
+
+## 9:30 '무언가 다가온다': 살아 있는 적(보스·사자·NPC 제외)이 무당에게서 바깥으로 달아나 stop_px 밖에서 멈춘다.
+## 재배치를 끄고(되돌아오지 않게) 진행 중 예고를 취소한다. 반환 = 도망친 수.
+func flee_all(sec: float, sp_px: float, stop_px: float) -> int:
+	var cnt: int = 0
+	for k in active_count:
+		var i: int = active[k]
+		var f: int = flags[i]
+		if (f & (F_DYING | F_NONHOSTILE)) != 0:
+			continue
+		var tr: StringName = sp_tier[species[i]]
+		if tr == K.TIER_BOSS or tr == K.TIER_CHASER or ai_m[i] == Mv.ATTACH:
+			continue
+		mr_mode[i] = MR_AWAY
+		mr_t[i] = sec
+		mr_sp[i] = sp_px
+		mr_r[i] = stop_px
+		flags[i] |= F_NO_RECYCLE
+		kb_t[i] = -1
+		if hazards != null:
+			hazards.call("cancel_owner", handle_of(i))
+		if ai_tg[i] >= 0 and hazards != null:
+			hazards.call("cancel", ai_tg[i])
+			ai_tg[i] = -1
+		cnt += 1
+	return cnt
 
 
 # ─── bigs 가 쓰는 쓰기 창구(다른 스크립트에서 Packed 배열 원소를 직접 쓰면 배열 전체 복사가 일어난다) ───

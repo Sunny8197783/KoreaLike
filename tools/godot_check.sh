@@ -27,6 +27,11 @@ else OUT="$CAP"; LOG="$CAP/godot_check.log"; fi
 mkdir -p "$OUT"
 MOVIE_AT="${MOVIE_AT:-74}"
 MOVIE_ARGS="${MOVIE_ARGS:-}"
+# 판 시각은 데이터에서(재설계 M3: 10:00 판 + 용). 보스 시각 BT, 강제 사자 FS(없으면 BT+210).
+# 완주 안전망 = FS + 90(강제 사자 뒤 정산 시간 초과 13:30 → 결과 ~13:36 에도 넉넉), 거둠 검사 = BT − 10 에서 시작.
+read -r BT FS < <(python -c "import json,sys;d=json.load(open(sys.argv[1],encoding='utf-8'));b=float(d.get('boss_time_sec',1200));print(int(b),int(float(d.get('forced_saja_sec',b+210))))" "$ROOT/data/waves_stage1.json" 2>/dev/null | tr -d '\r' || echo "1200 1410")
+BT="${BT:-1200}"; FS="${FS:-1410}"
+FULL_QUIT=$((FS + 90))
 : > "$LOG"
 
 run() { echo "+ $*" | tee -a "$LOG"; "$@" 2>&1 | tee -a "$LOG" | tail -n 25; }
@@ -85,7 +90,7 @@ need "^\[title\] open intro_seen=true offered=true practice_done=true first_run_
 if [ "${1:-}" = "--geodum" ]; then
   # 보스 강제 해원 → 사자 정산 단계에서 정기 0 → '굿판 거둠'(victory=true, ending=gutpan_geodum)
   echo "== 3e) settle death -> gutpan_geodum" | tee -a "$LOG"
-  run "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 20000 -- --autotest --seed=4 --start-sec=1190 --speed=10 --waves-boss-resolve=haewon --waves-boss-resolve-after=3 --autotest-die=settle --quit-at=1700 --result-hold=1.0
+  run "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 20000 -- --autotest --seed=4 --start-sec=$((BT - 10)) --speed=10 --waves-boss-resolve=haewon --waves-boss-resolve-after=3 --autotest-die=settle --quit-at=$((BT + 500)) --result-hold=1.0
   grep -q "ending=gutpan_geodum" "$LOG" || echo "ERROR: settle death did not end as gutpan_geodum" | tee -a "$LOG"
 fi
 if [ "${1:-}" = "--builds" ]; then
@@ -94,18 +99,18 @@ if [ "${1:-}" = "--builds" ]; then
   C2="${BUILD_CHAR2:-char_myeongdu}"
   pids=()
   for ch in char_mansin "$C2"; do for sd in 2 7 11; do
-    "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 30000 -- --autotest --seed=$sd --char=$ch --bot-pick=pair --quit-at=1560 --speed=10 > "$OUT/build_${ch}_${sd}.log" 2>&1 &
+    "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 30000 -- --autotest --seed=$sd --char=$ch --bot-pick=pair --quit-at=$FULL_QUIT --speed=10 > "$OUT/build_${ch}_${sd}.log" 2>&1 &
     pids+=($!)
   done; done
   for p in "${pids[@]}"; do wait "$p"; done
   for f in "$OUT"/build_*.log; do cat "$f" >> "$LOG"; grep -E "^\[autotest\] build " "$f"; done
 fi
 if [ "${1:-}" = "--full" ]; then
-  # 20:00 보스 → 저승사자 정산 → Events.stage_finished → 정산 화면까지(강제 사자 23:00 + 살 거둠). quit-at 은 안전망.
-  echo "== 3b) autotest bot, full run to stage_finished at x10" | tee -a "$LOG"
+  # 보스(BT, 스테이지 1 = 10:00) → 저승사자 정산 → Events.stage_finished → 정산 화면까지(강제 사자 FS = 13:30 + 살 거둠). quit-at 은 안전망.
+  echo "== 3b) autotest bot, full run to stage_finished at x10 (boss ${BT}s, forced ${FS}s, quit-at ${FULL_QUIT})" | tee -a "$LOG"
   # CHECK_PROFILE=<이름> 이면 그 새 프로필로(같은 프로필 재사용 시 시뮬이 갈린다)
   # shellcheck disable=SC2086
-  run "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 30000 -- --autotest --seed=2 --bot-pick=pair --quit-at=1560 --speed=10 ${CHECK_PROFILE:+--profile=$CHECK_PROFILE}
+  run "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 30000 -- --autotest --seed=2 --bot-pick=pair --quit-at=$FULL_QUIT --speed=10 ${CHECK_PROFILE:+--profile=$CHECK_PROFILE}
   grep -E "^\[autotest\] build " "$LOG" | tail -1
 fi
 if [ "${1:-}" = "--movie" ]; then
@@ -113,7 +118,7 @@ if [ "${1:-}" = "--movie" ]; then
   rm -f "$OUT"/frame*.png
   # 1280x720(×2), 시뮬레이션 ×10, 게임 74초에 quit_game 으로 종료(--quit-after 로 끊으면 오디오 누수 오류). 50프레임마다 1장만 남긴다.
   # shellcheck disable=SC2086
-  run "$GODOT" --path "$PROJ" --resolution 1280x720 --write-movie "$OUT/frame.png" --fixed-fps 60 --quit-after 100000 -- --autotest --seed=1 --speed=10 --quit-at="$MOVIE_AT" $MOVIE_ARGS
+  run "$GODOT" --path "$PROJ" --write-movie "$OUT/frame.png" --fixed-fps 60 --quit-after 100000 -- --autotest --seed=1 --speed=10 --quit-at="$MOVIE_AT" $MOVIE_ARGS
   for f in "$OUT"/frame*.png; do n=$(basename "$f" .png); n=${n#frame}; n=$((10#$n)); [ $((n % 50)) -eq 0 ] || rm -f "$f"; done
   ls "$OUT"/frame*.png 2>/dev/null | tee -a "$LOG"
 fi

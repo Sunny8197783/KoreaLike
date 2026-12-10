@@ -47,6 +47,24 @@ uniform float moon_r = 22.0;
 uniform float beat_pulse = 0.0;              // 박 머리 0..1 (색동 맥동)
 uniform float fx_time = 0.0;                 // 실시간 초(스크립트 공급 — TIME 은 편집기·일시정지와 어긋난다)
 
+// 7 용 그림자(재설계 M3 반복 2, 패키지 O — vfx/dragon_shadow.gd 가 화면 px 캡슐로 실루엣을 보낸다, screen_fx 가 전달)
+//   층 < 5(땅·몹·픽업·내 공격·무당 몸 빼고)를 먹-청으로 곱해 누른다. 위협(7·9)·무당 테(8)·HUD(10+)는 이 뒤라 그 위에 그대로.
+//   캡슐 합집합 SDF(머리·턱·사슴뿔·수염·갈기·몸 마디·다리·발톱·꼬리) → 가장자리 sh_soft px 에 걸쳐 4단 디더 계단.
+uniform float sh_amt = 0.0;                  // 0 = 꺼짐(계산 안 함). 등장 포락선 0..1
+uniform vec4 sh_bbox = vec4(0.0);            // 화면 px (x0, y0, x1, y1) — 밖은 계산하지 않는다
+uniform int sh_n = 0;
+uniform vec4 sh_seg[64];                     // 캡슐 끝점 (ax, ay, bx, by) 화면 px
+uniform vec2 sh_rad[64];                     // 캡슐 반지름 (ra, rb) px
+uniform float sh_soft = 4.0;                 // 가장자리 부드러움(px)
+uniform vec4 sh_tint : source_color = vec4(0.45, 0.52, 0.70, 1.0);   // 코어 곱(먹-청, 명도 약 −48%)
+uniform float sh_desat = 0.35;               // 그림자 안 채도 낮춤
+uniform float sh_dim = 0.0;                  // 머리가 들어올 때 화면 전체 잠깐 어둡게(0..0.15)
+uniform sampler2D body_tex : filter_nearest; // 무당 몸 셀(그림자를 받지 않는다 — threat_hole 과 같은 방식, 화면 px)
+uniform vec2 body_tl = vec2(0.0);
+uniform vec2 body_cell_origin = vec2(0.0);
+uniform vec2 body_cell_size = vec2(0.0);     // 0 = 구멍 없음
+uniform float body_flip = 0.0;
+
 const vec3 SD0 = vec3(0.784, 0.196, 0.176);  // 적 #c8322d
 const vec3 SD1 = vec3(0.961, 0.839, 0.420);  // 황 #f5d66b
 const vec3 SD2 = vec3(0.333, 0.722, 0.667);  // 청록 #55b8aa
@@ -136,6 +154,40 @@ void fragment() {
 
 	// 3 거리 색조(약하게)
 	c *= tint.rgb;
+
+	// 7 용 그림자: 화면을 가로지르는 먹-청 실루엣(위협·무당·HUD 는 이 층 뒤라 위에 남는다)
+	if (sh_amt > 0.001 && px.x >= sh_bbox.x && px.y >= sh_bbox.y && px.x <= sh_bbox.z && px.y <= sh_bbox.w) {
+		vec2 p = px + 0.5;
+		float sd = 1e5;
+		for (int i = 0; i < sh_n; i++) {
+			vec4 s = sh_seg[i];
+			vec2 pa = p - s.xy;
+			vec2 ba = s.zw - s.xy;
+			float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-4), 0.0, 1.0);
+			sd = min(sd, length(pa - ba * h) - mix(sh_rad[i].x, sh_rad[i].y, h));
+		}
+		float m = clamp(0.5 - sd / (2.0 * sh_soft), 0.0, 1.0);
+		if (m > 0.0) {
+			float hole = 0.0;
+			if (body_cell_size.x > 0.5) {
+				vec2 lp = floor(px - body_tl);
+				if (lp.x >= 0.0 && lp.y >= 0.0 && lp.x < body_cell_size.x && lp.y < body_cell_size.y) {
+					if (body_flip > 0.5) {
+						lp.x = body_cell_size.x - 1.0 - lp.x;
+					}
+					if (texelFetch(body_tex, ivec2(body_cell_origin + lp), 0).a > 0.5) {
+						hole = 1.0;
+					}
+				}
+			}
+			// 가장자리 4단 디더 계단 + 몸 속(가장자리에서 12px 안)으로 갈수록 조금 더 짙게
+			float k = sh_amt * band(m, 4.0, th) * (0.8 + 0.2 * clamp(-sd / 12.0, 0.0, 1.0)) * (1.0 - hole);
+			float ls = dot(c, LUMA);
+			c = mix(c, vec3(ls), sh_desat * k);
+			c *= mix(vec3(1.0), sh_tint.rgb, k);
+		}
+	}
+	c *= 1.0 - sh_dim;
 
 	vec2 d = SCREEN_UV - vec2(0.5);
 	d.x *= 1.6;

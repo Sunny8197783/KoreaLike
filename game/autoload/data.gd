@@ -89,6 +89,23 @@ func _build_indices() -> void:
 			for e: Variant in arr:
 				if e is Dictionary and e.has("id"):
 					_enemies[String(e["id"])] = e
+	# 변종(variant_of, 예: enm_dalgyal_gwisin__child "stats: same as parent"): 부모의 전투 수치를 물려받는다(자기 키가 이긴다).
+	# 예전엔 빠진 키가 코드 기본값으로 떨어졌다(아이 달걀귀신 속도 1.6 = 부모 2.2 아님, M3 I 요청).
+	for vid: String in _enemies.keys():
+		var vd: Dictionary = _enemies[vid]
+		var par: Dictionary = _enemies.get(String(vd.get("variant_of", "")), {})
+		if par.is_empty():
+			continue
+		var merged: Dictionary = vd.duplicate()
+		for k: String in VARIANT_STAT_KEYS:
+			if not merged.has(k) and par.has(k):
+				merged[k] = par[k]
+		_enemies[vid] = merged
+
+
+## 변종이 부모에게서 물려받는 전투 수치 키(이름·얼굴·출현 규칙 같은 다른 키는 물려받지 않는다).
+const VARIANT_STAT_KEYS: PackedStringArray = ["hit_radius_u", "han_base", "speed_u", "accel_time_s", "contact_dmg",
+	"contact_cd_s", "mass", "xp", "archetype", "flying", "status_profile", "canvas_px"]
 
 
 func _index(arr: Variant) -> Dictionary:

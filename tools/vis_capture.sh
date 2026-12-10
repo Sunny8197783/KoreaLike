@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # 가시성 기준 캡처(전/후 비교용). 한 런을 처음부터 ×SPEED 로 빨리 감다가 각 시각 LEAD 초 전부터 1배속으로 낮춰
 # STEP 초 간격으로 DUR 초 동안 화면(640×360 내부 → ×3 최근접 = 1920×1080 창과 같은 픽셀)과 화면 수치를 남긴다.
-# 무비 모드가 아니라 창 실행(--resolution 1280x720 = 정수 ×2, 내부 640×360 그대로) + 더미 오디오(무음) + 고정 60fps.
+# 무비 모드가 아니라 창 실행(1280x720 = 정수 ×2, 내부 640×360 그대로) + 더미 오디오(무음) + 고정 60fps.
+# 창은 autoload/bg_window.gd 가 화면 밖·무포커스로 보낸다(사람 화면을 안 덮음). 눈으로 보려면 EXTRA="--bg-window=0".
 # 사용:
 #   bash tools/vis_capture.sh before           # → game/captures/vis/before/<mmss>/shot_NN.png, vis_stats.jsonl, run.log
 #   bash tools/vis_capture.sh after            # 같은 조건으로 '후'
@@ -29,7 +30,7 @@ QUIT=$(python -c "print(int(float('$LAST')+float('$DUR'))+2)")
 WOUT="$(cd "$OUT" && pwd -W 2>/dev/null || pwd)"
 rm -f "$OUT/vis_stats.jsonl"
 echo "+ seed=$SEED speed=$SPEED pick=$PICK extra=$EXTRA at=$AT dur=$DUR step=$STEP lead=$LEAD quit=$QUIT out=$WOUT" | tee "$OUT/run.log"
-"$GODOT" --path "$ROOT/game" --resolution 1280x720 --audio-driver Dummy --fixed-fps 60 --disable-vsync --quit-after 400000 -- \
+"$GODOT" --path "$ROOT/game" --audio-driver Dummy --fixed-fps 60 --disable-vsync --quit-after 400000 -- \
   --autotest --seed="$SEED" --bot-pick="$PICK" --speed="$SPEED" --quit-at="$QUIT" \
   --vis-stats --vis-at="$AT" --vis-dur="$DUR" --vis-step="$STEP" --vis-lead="$LEAD" --vis-out="$WOUT" --vis-scale=3 $EXTRA \
   >> "$OUT/run.log" 2>&1

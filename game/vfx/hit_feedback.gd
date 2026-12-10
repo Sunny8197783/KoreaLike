@@ -782,7 +782,8 @@ func _cheondo_label(count: int) -> void:
 		return
 	var hud: Object = Game.run_root.get("hud") if Game.run_root != null else null
 	if hud != null and hud.has_method(&"push_edge"):
-		hud.call(&"push_edge", "넋 동무 %d명이 저승길로 떠났어요" % _cd_pending, false)
+		# 조용한 알림(prio 0): 위쪽에 다른 글이 떠 있으면 기다렸다가 늦으면 버린다(재설계 M3 H — 위 글은 한 번에 하나)
+		hud.call(&"push_edge", "넋 동무 %d명이 떠났어요" % _cd_pending, false, 0)
 	_cd_shown += 1
 	_cd_label_t = t
 	_cd_pending = 0

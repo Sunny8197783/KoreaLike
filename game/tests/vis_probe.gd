@@ -18,10 +18,15 @@ extends Node
 ##                              0.45초 0.25배 슬로모션 + 밀어내기 + PowerFx 충격파)을 함께 건다 = 꽉 찬 화면 + 떼 처치 + 부적 + 레벨업 슬로.
 ##   --vis-stress-fx=0.5        소환 → 부적·레벨업 사건 간격(게임 초). 프로파일에서 '산 무리' 구간을 길게 볼 때 늘린다.
 ##                              --vis-zone=1 과 같이 주면 자홍 장판·예고도 깔린다. 이 인자를 줄 때만 시뮬이 바뀐다(검사 전용).
+##   --vis-noshot               (재설계 M3-G2 측정) PNG 를 저장하지 않고 수치만 남긴다 — 헤드리스(--headless)에서도 돈다.
+##   --vis-cover=1              (재설계 M3-G2) 창(target ~ target+dur) 안 매 프레임 공격 덮음을 재서 평균·최대를 낸다:
+##                              [vis] cover 한 줄 + <out>/vis_cover.jsonl. 무구별 값은 그 무구의 탄(ProjectilePool, 칸 wslot)까지 합친 것.
+##                              --wpn=clear,<id>:<lv> --wpn-lock(weapon_manager) 과 같이 쓰면 무구 하나·레벨 하나의 덮음 예산을 잰다.
 ## 성능 수치(모든 캡처): 앞 장 이후 프레임(캡처 프레임·그 다음 프레임 제외)의 frame_ms_avg/p95/max·fps_clean·proc_ms_avg.
 ##   창이 끝나면 [vis] window 한 줄 + <out>/vis_window.jsonl 한 줄: 창 전체(target 부터) 프레임 시간 avg/p95/p99/max, 장별 fps_clean
 ##   최소, draw call·화면 안 적·이펙트·입자 방출기·피해 숫자 최댓값(--vis-stress 면 stress=N, 실제 소환 수).
 ##   [vis] window_split 한 줄: 적 몸 그리기 준비(EnemyManager.render, stat_render_us)·구슬(PickupManager._process) ms avg/max,
+##   무구 층 그리기(WeaponManager.stat_draw_us: 본 층·바닥 층·가산 층·TierFx _draw 합, M3 반복 2) wm_draw_ms avg/max,
 ##   뷰포트 렌더 CPU·GPU ms(RenderingServer 측정). 장별 [vis] 줄의 kt=[..] = 최근 처치 똑딱 음(C6 기준 반음, '!' = D7→D6 강세).
 ## 화면 글 분류(design/18 §5 표 아래, 11-25 갱신 — 위치 기준):
 ##   글 주인이 그린 프레임의 사각형(vis_rects, 640×360)을 읽는다. 'pos:' 키(붓 슬램·힌트 줄)는 위치로 가른다:
@@ -67,6 +72,16 @@ var _stress_fx_at: float = 0.5         # 소환 뒤 부적·레벨업 사건까�
 var _stress_n: int = 0
 var _stress_ph: int = 0                 # 0 대기 · 1 소환함 · 2 부적·레벨업 걸음
 var _stress_got: int = 0
+var _noshot: bool = false
+var _cov_on: bool = false
+# 창 안 매 프레임 덮음 누적(--vis-cover): 합·합집합·무구별(키 = atk_by 의 이름)
+var _cv_n: int = 0
+var _cv_sum: float = 0.0
+var _cv_max: float = 0.0
+var _cv_uni: float = 0.0
+var _cv_uni_max: float = 0.0
+var _cv_by: Dictionary = {}          # name -> [합, 최대]
+var _cv_en: int = 0
 
 
 func _ready() -> void:
@@ -84,12 +99,15 @@ func _ready() -> void:
 	_zone_test = DebugTools.arg("vis-zone", "0") != "0"
 	_stress_n = maxi(0, int(DebugTools.arg("vis-stress", "0")))
 	_stress_fx_at = maxf(0.0, float(DebugTools.arg("vis-stress-fx", "0.5")))
+	_noshot = DebugTools.arg("vis-noshot", "0") != "0"
+	_cov_on = DebugTools.arg("vis-cover", "0") != "0"
 	DirAccess.make_dir_recursive_absolute(_out)
 	# 렌더 시간 측정(뷰포트 CPU·GPU ms) — 창 요약의 GPU/CPU 나눔용
 	_vp_rid = get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(_vp_rid, true)
-	# 캡처 창이 다른 창에 가려지거나 최소화되면 그리기가 멈춘다 → 캡처 중에는 항상 위 + 포커스 안 뺏기.
-	if DebugTools.arg("vis-ontop", "1") != "0" and DisplayServer.get_name() != "headless":
+	# 창은 autoload/bg_window.gd 가 화면 밖 보통 창으로 보낸다(화면 밖이어도 그리기 계속 — 최소화만 멈춤).
+	# 항상 위·포커스 금지는 사람 화면을 덮고 닫기·최소화 클릭을 버리므로 기본 끔. 눈으로 볼 때만 --vis-ontop=1.
+	if DebugTools.arg("vis-ontop", "0") != "0" and DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_ALWAYS_ON_TOP, true)
 		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
 	print("[vis] probe on at=%s dur=%.2f step=%.2f lead=%.2f scale=%d fast=%d stress=%d zone=%s out=%s" % [
@@ -122,6 +140,10 @@ var _w_or_max: float = 0.0
 var _w_rcpu: float = 0.0
 var _w_gpu: float = 0.0
 var _w_gpu_max: float = 0.0
+# 무구 층 그리기 비용(재설계 M3 반복 2, WeaponManager.stat_draw_us = 본 층·바닥 층·가산 층·TierFx _draw 합, 지난 완성 프레임)
+var _w_wd: float = 0.0
+var _w_wd_max: float = 0.0
+var _w_wdp: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])   # 나눔 합(ms): 붓 획 · 본 층 · 바닥 층 · TierFx+가산
 var _vp_rid: RID = RID()
 
 
@@ -142,6 +164,13 @@ func _process(_delta: float) -> void:
 			_w_er_max = maxf(_w_er_max, er)
 			_w_or += orr
 			_w_or_max = maxf(_w_or_max, orr)
+			var wd: float = float(_g(Game.weapons, "stat_draw_us", 0)) / 1000.0
+			_w_wd += wd
+			_w_wd_max = maxf(_w_wd_max, wd)
+			var wp: Variant = _g(Game.weapons, "stat_draw_part", null)
+			if wp is PackedInt32Array and (wp as PackedInt32Array).size() >= 4:
+				for q in 4:
+					_w_wdp[q] += float((wp as PackedInt32Array)[q]) / 1000.0
 			if _vp_rid.is_valid():
 				var g: float = RenderingServer.viewport_get_measured_render_time_gpu(_vp_rid)
 				_w_rcpu += RenderingServer.viewport_get_measured_render_time_cpu(_vp_rid)
@@ -163,8 +192,12 @@ func _process(_delta: float) -> void:
 			if _zone_test:
 				_place_test_zones()
 		return
+	if _cov_on and t >= target:
+		_cover_sample()
 	if t >= target + _dur + 0.001:
 		_win_report(target)
+		if _cov_on:
+			_cover_report(target)
 		_in_win = false
 		_idx += 1
 		Game.set_sim_speed(_fast)
@@ -252,9 +285,86 @@ func _win_reset() -> void:
 	_w_er_max = 0.0
 	_w_or = 0.0
 	_w_or_max = 0.0
+	_w_wd = 0.0
+	_w_wd_max = 0.0
+	_w_wdp = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 	_w_rcpu = 0.0
 	_w_gpu = 0.0
 	_w_gpu_max = 0.0
+	_cv_n = 0
+	_cv_sum = 0.0
+	_cv_max = 0.0
+	_cv_uni = 0.0
+	_cv_uni_max = 0.0
+	_cv_by.clear()
+	_cv_en = 0
+
+
+## --vis-cover: 이번 프레임 화면 덮음(합·합집합·무구별)을 누적한다. 렌더 전용 읽기.
+func _cover_sample() -> void:
+	var view: Rect2 = _view_rect()
+	var cov: Vector2 = atk_coverage(view)
+	_cv_n += 1
+	_cv_sum += cov.x
+	_cv_max = maxf(_cv_max, cov.x)
+	_cv_uni += cov.y
+	_cv_uni_max = maxf(_cv_uni_max, cov.y)
+	for part: String in _cov_by.split(",", false):
+		var nm: String = part.get_slice(":", 0)
+		var v: float = float(part.get_slice(":", 1))
+		var a: Array = _cv_by.get(nm, [0.0, 0.0])
+		a[0] = float(a[0]) + v
+		a[1] = maxf(float(a[1]), v)
+		_cv_by[nm] = a
+	var em: Node = Game.enemies
+	if em != null:
+		var fl: PackedInt32Array = em.get("flags")
+		var ex: PackedFloat32Array = em.get("px")
+		var ey: PackedFloat32Array = em.get("py")
+		var r: Rect2 = view.grow(8.0)
+		var en: int = 0
+		for i in fl.size():
+			if (fl[i] & EM_ALIVE) != 0 and (fl[i] & EM_HIDDEN) == 0 and r.has_point(Vector2(ex[i], ey[i])):
+				en += 1
+		_cv_en += en
+
+
+func _cover_report(target: float) -> void:
+	var tag: String = "%02d%02d" % [int(target) / 60, int(target) % 60]
+	var n: float = float(maxi(1, _cv_n))
+	var by: Dictionary = {}
+	var parts: PackedStringArray = PackedStringArray()
+	for nm: String in _cv_by:
+		var a: Array = _cv_by[nm]
+		by[nm] = [snappedf(float(a[0]) / n, 0.001), snappedf(float(a[1]), 0.001)]
+		parts.append("%s:%.3f/%.3f" % [nm, float(a[0]) / n, float(a[1])])
+	var d: Dictionary = {"at": tag, "frames": _cv_n, "cover_avg": snappedf(_cv_sum / n, 0.001), "cover_max": snappedf(_cv_max, 0.001),
+		"union_avg": snappedf(_cv_uni / n, 0.001), "union_max": snappedf(_cv_uni_max, 0.001), "by": by,
+		"en_screen_avg": snappedf(float(_cv_en) / n, 0.1), "lv": Game.level, "t": snappedf(Game.time_sec(), 0.01)}
+	var path: String = _out.path_join("vis_cover.jsonl")
+	var f: FileAccess = FileAccess.open(path, FileAccess.READ_WRITE if FileAccess.file_exists(path) else FileAccess.WRITE)
+	if f != null:
+		f.seek_end()
+		f.store_line(JSON.stringify(d))
+		f.close()
+	print("[vis] cover at=%s frames=%d avg=%.3f max=%.3f union_avg=%.3f union_max=%.3f en_screen_avg=%.1f by=%s" % [
+		tag, _cv_n, float(d.cover_avg), _cv_max, float(d.union_avg), _cv_uni_max, float(d.en_screen_avg), ",".join(parts)])
+
+
+## 화면 사각형(월드 좌표) — 캔버스 변환의 역으로 화면 네 귀퉁이를 월드로. 헤드리스 창은 크기가 달라 stretch expand 로
+## 보이는 칸이 넓어지므로, 기준 화면(프로젝트 viewport_width × height = 640×360)과 다르면 같은 가운데의 기준 크기로 자른다.
+func _view_rect() -> Rect2:
+	var vp: Viewport = get_viewport()
+	var inv: Transform2D = vp.get_canvas_transform().affine_inverse()
+	var vs: Vector2 = vp.get_visible_rect().size
+	var a: Vector2 = inv * Vector2.ZERO
+	var b: Vector2 = inv * vs
+	var r: Rect2 = Rect2(a, b - a).abs()
+	var base: Vector2 = Vector2(float(ProjectSettings.get_setting("display/window/size/viewport_width", 640)),
+		float(ProjectSettings.get_setting("display/window/size/viewport_height", 360)))
+	if absf(r.size.x - base.x) > 1.0 or absf(r.size.y - base.y) > 1.0:
+		r = Rect2(r.get_center() - base * 0.5, base)
+	return r
 
 
 func _pct(sorted_us: PackedInt32Array, q: float) -> float:
@@ -282,6 +392,9 @@ func _win_report(target: float) -> void:
 		"dmgnum_max": _w_dn_max, "dying_max": _w_dying_max, "eproj_max": _w_eproj_max,
 		"en_render_ms_avg": snappedf(_w_er / float(maxi(1, nfr)), 0.001), "en_render_ms_max": snappedf(_w_er_max, 0.001),
 		"orb_render_ms_avg": snappedf(_w_or / float(maxi(1, nfr)), 0.001), "orb_render_ms_max": snappedf(_w_or_max, 0.001),
+		"wm_draw_ms_avg": snappedf(_w_wd / float(maxi(1, nfr)), 0.001), "wm_draw_ms_max": snappedf(_w_wd_max, 0.001),
+		"wm_draw_split_ms": [snappedf(_w_wdp[0] / float(maxi(1, nfr)), 0.001), snappedf(_w_wdp[1] / float(maxi(1, nfr)), 0.001),
+			snappedf(_w_wdp[2] / float(maxi(1, nfr)), 0.001), snappedf(_w_wdp[3] / float(maxi(1, nfr)), 0.001)],
 		"render_cpu_ms_avg": snappedf(_w_rcpu / float(maxi(1, nfr)), 0.01),
 		"gpu_ms_avg": snappedf(_w_gpu / float(maxi(1, nfr)), 0.01), "gpu_ms_max": snappedf(_w_gpu_max, 0.01)}
 	var path: String = _out.path_join("vis_window.jsonl")
@@ -294,9 +407,9 @@ func _win_report(target: float) -> void:
 		tag, _stress_n, _stress_got, nfr, float(d.fps_avg), float(d.fps_min_shot), float(d.frame_ms_avg), float(d.frame_ms_p95),
 		float(d.frame_ms_p99), float(d.frame_ms_max), int(d.over_16_7), int(d.over_33_3), _w_dc_max, _w_en_max, _w_vfx_max,
 		_w_part_max, _w_dn_max, _w_dying_max, _w_eproj_max])
-	print("[vis] window_split at=%s en_render_ms avg=%.3f max=%.3f orb_render_ms avg=%.3f max=%.3f render_cpu_ms avg=%.2f gpu_ms avg=%.2f max=%.2f" % [
+	print("[vis] window_split at=%s en_render_ms avg=%.3f max=%.3f orb_render_ms avg=%.3f max=%.3f wm_draw_ms avg=%.3f max=%.3f split=%s render_cpu_ms avg=%.2f gpu_ms avg=%.2f max=%.2f" % [
 		tag, float(d.en_render_ms_avg), float(d.en_render_ms_max), float(d.orb_render_ms_avg), float(d.orb_render_ms_max),
-		float(d.render_cpu_ms_avg), float(d.gpu_ms_avg), float(d.gpu_ms_max)])
+		float(d.wm_draw_ms_avg), float(d.wm_draw_ms_max), str(d.wm_draw_split_ms), float(d.render_cpu_ms_avg), float(d.gpu_ms_avg), float(d.gpu_ms_max)])
 
 
 var _post_drawn: bool = false
@@ -309,6 +422,9 @@ func _on_post_draw() -> void:
 func _capture(target: float, t_req: float) -> void:
 	# 창이 가려지거나 최소화되면 frame_post_draw 가 오지 않아 캡처가 영원히 멈춘다(12-10 before_redesign).
 	# 그려진 프레임을 최대 30 프레임까지 기다리고, 그래도 없으면 마지막 화면으로 찍고 넘어간다.
+	if _noshot:
+		_capture_stats_only(target, t_req)
+		return
 	_post_drawn = false
 	if not RenderingServer.frame_post_draw.is_connected(_on_post_draw):
 		RenderingServer.frame_post_draw.connect(_on_post_draw)
@@ -335,6 +451,22 @@ func _capture(target: float, t_req: float) -> void:
 	st["t_req"] = snappedf(t_req, 0.01)
 	st["raw"] = [raw.x, raw.y]
 	st["scale"] = _scale
+	_record_shot(tag, st)
+
+
+## --vis-noshot: PNG 없이 같은 수치 줄만(헤드리스 측정).
+func _capture_stats_only(target: float, t_req: float) -> void:
+	var tag: String = "%02d%02d" % [int(target) / 60, int(target) % 60]
+	var st: Dictionary = _stats()
+	st["at"] = tag
+	st["n"] = _shot_n
+	st["file"] = ""
+	st["t"] = snappedf(Game.time_sec(), 0.01)
+	st["t_req"] = snappedf(t_req, 0.01)
+	_record_shot(tag, st)
+
+
+func _record_shot(tag: String, st: Dictionary) -> void:
 	var f: FileAccess = FileAccess.open(_out.path_join("vis_stats.jsonl"), FileAccess.READ_WRITE if FileAccess.file_exists(_out.path_join("vis_stats.jsonl")) else FileAccess.WRITE)
 	if f != null:
 		f.seek_end()
@@ -374,15 +506,24 @@ func atk_coverage(view: Rect2) -> Vector2:
 	if _meter == null:
 		_meter = TierFx.new()
 		_meter._ready()
+		_meter.record_m = true
 	var parts: PackedStringArray = PackedStringArray()
+	# 내 탄은 칸(wslot)별로 나눠 그 무구 몫에 더한다(재설계 M3-G2 — 예전 'proj:' 묶음 한 칸 대신). 모양은 ProjectilePool.footprint 와 같다.
+	var nsl: int = wm.slot_count()
+	var xc_by: Array = []
+	var xs_by: Array = []
+	for _k in nsl:
+		xc_by.append(PackedVector3Array())
+		xs_by.append(PackedFloat32Array())
 	var xc: PackedVector3Array = PackedVector3Array()
 	var xs: PackedFloat32Array = PackedFloat32Array()
 	var pool: ProjectilePool = Game.projectiles as ProjectilePool
 	if pool != null:
-		pool.footprint(view, xc, xs)
-		_meter.begin()
-		parts.append("proj:%.3f" % _meter.measure(view, xc, xs).x)
-	for i in wm.slot_count():
+		_proj_fp(pool, wm, view, xc_by, xs_by)
+		for k2 in nsl:
+			xc.append_array(xc_by[k2])
+			xs.append_array(xs_by[k2])
+	for i in nsl:
 		var w: WeaponBase = wm.weapon_at(i)
 		if w == null:
 			continue
@@ -390,9 +531,9 @@ func atk_coverage(view: Rect2) -> Vector2:
 		w.footprint(_meter)
 		for sw in w.subs:
 			sw.footprint(_meter)
-		parts.append("%s%d:%.3f" % [String(w.id).trim_prefix("wpn_").trim_prefix("evo_"), w.level, _meter.measure(view).x])
+		parts.append("%s%d:%.3f" % [String(w.id).trim_prefix("wpn_").trim_prefix("evo_"), w.level, _meter.measure(view, xc_by[i], xs_by[i]).x])
 	_meter.begin()
-	for i2 in wm.slot_count():
+	for i2 in nsl:
 		var w2: WeaponBase = wm.weapon_at(i2)
 		if w2 == null:
 			continue
@@ -401,6 +542,40 @@ func atk_coverage(view: Rect2) -> Vector2:
 			sw2.footprint(_meter)
 	_cov_by = ",".join(parts)
 	return _meter.measure(view, xc, xs)
+
+
+## ProjectilePool.footprint 와 같은 모양(그림 원 vis_r + 잔상 띠)을 칸별로 나눠 담는다. 렌더 전용 읽기.
+func _proj_fp(pool: ProjectilePool, wm: WeaponManager, view: Rect2, out_c: Array, out_s: Array) -> void:
+	var g: Rect2 = view.grow(24.0)
+	var pa: int = pool.player_alive
+	var cap: int = (6 if pa <= 60 else 2) if pa <= 120 else 0
+	var left: int = pa
+	for i in ProjectilePool.CAPACITY:
+		if left <= 0:
+			break
+		var f: int = pool.flags[i]
+		if (f & ProjectilePool.F_ALIVE) == 0 or (f & ProjectilePool.F_ENEMY) != 0:
+			continue
+		left -= 1
+		var ws: int = pool.wslot[i]
+		if ws < 0 or ws >= out_c.size():
+			continue
+		var p: Vector2 = Vector2(pool.px[i], pool.py[i])
+		if not g.has_point(p):
+			continue
+		var vis: Dictionary = pool._visual(ws, pool.ptag[i], wm)
+		var vr: float = maxf(float(vis.get("vis_r", 8.0)), pool.rad[i] * 0.5)
+		var pc: PackedVector3Array = out_c[ws]
+		pc.append(Vector3(p.x, p.y, vr))
+		out_c[ws] = pc
+		var gn: int = mini(int(vis.get("ghosts_t", 0)), cap)
+		var vv: Vector2 = Vector2(pool.vx[i], pool.vy[i])
+		if gn > 0 and vv.length_squared() > 1.0:
+			var stp: float = maxf(3.0, vv.length() / float(K.TICK_HZ))
+			var q: Vector2 = p - vv.normalized() * stp * float(gn)
+			var ps: PackedFloat32Array = out_s[ws]
+			ps.append_array(PackedFloat32Array([q.x, q.y, p.x, p.y, vr * 1.4]))
+			out_s[ws] = ps
 
 
 func _exit_tree() -> void:
@@ -447,11 +622,11 @@ func _g(n: Node, prop: String, def: Variant) -> Variant:
 
 func _stats() -> Dictionary:
 	var vp: Viewport = get_viewport()
-	var inv: Transform2D = vp.get_canvas_transform().affine_inverse()
 	var vs: Vector2 = vp.get_visible_rect().size
-	var a: Vector2 = inv * Vector2.ZERO
-	var b: Vector2 = inv * vs
-	var rect: Rect2 = Rect2(a, b - a).abs().grow(8.0)
+	var vrect: Rect2 = _view_rect()
+	var a: Vector2 = vrect.position
+	var b: Vector2 = vrect.end
+	var rect: Rect2 = vrect.grow(8.0)
 	var pp: Vector2 = Game.player.global_position if Game.player != null else Vector2.ZERO
 	var ps: Vector2 = vp.get_canvas_transform() * pp
 	var d: Dictionary = {"player_world": [roundi(pp.x), roundi(pp.y)], "player_screen": [roundi(ps.x), roundi(ps.y)],
@@ -517,6 +692,9 @@ func _stats() -> Dictionary:
 	d["pproj"] = mp
 	# 재설계 M2-F 공격 덮음: 화면(640×360) 중 내 공격 그림(탄 원·잔상 띠·오라·장판·베기 호·공전체·빛줄기)이 덮는 비율.
 	# atk_cover = 모양마다 화면으로 잘라 더한 넓이 합(상한 1) · atk_union = 겹침 뺀 합집합(8px 칸).
+	# 재는 것 = 발자국(모양 넓이), 알파가 아니다. M3 반복 2부터 '보이는 것만': 붓 획은 몸통 α ≥ brush.vis_min_a(0.05)인 토막,
+	# 한 번 친 모양(베기·파동·빛줄기)의 여운은 한지 잔상 α ≥ vis_min_a 동안만(TierFx.counts). 오라·장판·공전체 같은 늘 있는 모양은 그대로.
+	d["wm_draw_ms"] = snappedf(float(_g(Game.weapons, "stat_draw_us", 0)) / 1000.0, 0.001)
 	var cov: Vector2 = atk_coverage(Rect2(a, b - a).abs())
 	d["atk_cover"] = snappedf(cov.x, 0.001)
 	d["atk_union"] = snappedf(cov.y, 0.001)

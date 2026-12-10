@@ -1,36 +1,39 @@
 {
-  "schema_version": "1.2",
+  "schema_version": "2.0",
   "canon_v1_2_log": [
-    "캐논 v1.2 / 16 C·D 반영 (2026-11-22): geori_dwitjeon_rules.note 표시명 '선바위 굿당'"
+    "캐논 v1.2 / 16 C·D 반영 (2026-11-22): geori_dwitjeon_rules.note 표시명 '선바위 굿당'",
+    "재설계 M3-I (2026-12-10): 10분 스테이지 1(docs/redesign/03). 20분 시간표·시련·작두·뒷전 예약을 걷어 내고 새 키(pickups_timed·omens·banners·hud_marks·tod_keys)를 더했다.",
+    "재설계 M3 반복 2 B (2026-12-11): 처음 두 판 보조에서 8:00 불가사리 → 거구귀(쇠붙이 흡수가 시작 무구 신칼을 막아 약한 빌드가 못 잡음). 적 피해 조정은 enemies.json. 용 그림자 매개변수(shadow_*)·presenter 문기둥·틈 표지 높이·구슬 꼬리·silence_ui_dim_alpha·boss.silence_desat/vignette 는 패키지 O 요청값(코드 기본값과 같음)."
   ],
-  "doc": "design/08-stages-waves.md 8장 (stage_guksadang 표준 굿판). v1.1 리뷰 반영: 시간 배율(hp/dmg/spd_mult) 삭제 — 한·접촉·속도 시간 곡선은 data/enemies.json scaling(T_han/C_damage/V_speed, 07 소유)만 사용. 시련 시각·가중치는 06 정본 사본. 정예는 이 파일 elites가 표준 모드 단일 출처. min_alive(=target)/interval/batch는 스테이지 배율 적용 전 기준값. 주기 공급 ≈ combat_core kills_per_min × 1.0~1.25. v1.2(캐논 v1.2, 2026-11-21): 시련 4슬롯 180/390/750/930 + 합일 1080(모신 신령 전원), TRIAL 30·DESCEND 8, 살 우세 정산 '살 거둠', 손님신 ID 교체(boss_yeokryeo·elite_yeokgwi_ttae), 3분박 1/3박 그리드, 살기 연속식, 작두거리 순서 18:20 행렬→18:35 작두 40초.",
+  "doc": "재설계 M3-I(docs/redesign/03-stage1-timeline.md): 스테이지 1 '검은 용이 내려오는 밤' — 10:00 굿판 + 보스. 모든 시각·수치는 이 파일이 정본이다(코드 기본값은 대체값). min_alive = 월드 목표 수(화면 안 수 en_screen 목표는 03 §2), 스폰은 director.spawn_ring.mode view_rect(화면 가장자리 바로 밖). 새 키: pickups_timed[] 시각 픽업, omens[] 용의 전조, banners[] 막 배너·자막(Events.stage_banner), hud_marks[] 진행 바 아이콘(HUD 가 읽음), tod_keys[] 시간대 색(vfx/time_of_day.gd), elites[].kind chest_ghost(빛나는 상자 귀신), midboss.han_mult. 옛 20분 키(trials·jakdu_ganglim·geori_dwitjeon_rules)는 읽는 곳이 있어 남기되 enabled false.",
   "stage_id": "stage_guksadang",
   "mode_id": "mode_pyojun",
-  "duration_sec": 1200,
-  "boss_time_sec": 1200,
-  "forced_saja_sec": 1380,
+  "duration_sec": 600,
+  "boss_time_sec": 600,
+  "forced_saja_sec": 810,
   "trials_enabled": false,
   "possession_enabled": false,
   "wongwi_return_enabled": false,
   "giun_hint": {
-    "first_run_sec": 652,
+    "first_run_sec": 330,
     "later_sec": 120,
     "doc": "onboarding_hints hint_giun: waves 가 Events.hint_requested(&\"giun\") 로 ui 길잡이(UiCopy.HINT.giun)에 청한다. 시련 예고·시련·중간보스 중이면 끝날 때까지 미룬다."
   },
   "first_run_assist": {
     "enabled": true,
     "runs_done_lt": 2,
-    "until_sec": 225,
-    "ramp_until_sec": 390,
+    "until_sec": 100,
+    "ramp_until_sec": 180,
     "spawn_budget_mult": 0.8,
     "pullil_after_white": true,
-    "pullil_fallback_sec": 240,
+    "pullil_fallback_sec": 120,
     "jeomji_gate_until_sec": 40,
     "no_wongwi_return": true,
     "replace_elites": {
-      "elite_eodukssini": "elite_geogu_gwi"
+      "elite_eodukssini": "elite_geogu_gwi",
+      "elite_bulgasari": "elite_geogu_gwi"
     },
-    "doc": "onboarding_hints.json rules.first_gutpan_assist 의 값싼 부분(마감 빌드). 조건: Save.first_run_pending() 또는 Save.runs_done() < runs_done_lt. 00:00~until_sec 스폰 목표 ×spawn_budget_mult, 어둑시니 정예 → 거구귀, 원귀 회귀 끔(haewon 이 SpawnDirector.assist_no_wongwi 를 본다). 12분 초굿 모드는 이번 빌드에서 숨김. design/19 §3(11-26): until_sec 180→225(첫 시험 완화 3:45까지), pullil_after_white = 흰 무기(방울)를 받을 때까지 기색 문턱 끔(못 받으면 pullil_fallback_sec 에 되돌림), jeomji_gate_until_sec = 그전에 쌓인 레벨업은 0:40 부터(Run.jeomji_gate). 검토(11-26): ramp_until_sec = until_sec 뒤 두 번째 시험(6:30)까지 ×spawn_budget_mult → ×1.0 선형 회복(3:45 절벽 방지)."
+    "doc": "처음 두 판 보조(M3-I 10분 판에 맞춤): 0:00~until_sec 스폰 목표 ×spawn_budget_mult, until_sec~ramp_until_sec 선형으로 ×1.0. pullil_after_white = 흰 무기를 받을 때까지 기색 문턱 끔(pullil_fallback_sec 에 되돌림), jeomji_gate_until_sec = 그전 레벨업은 0:40 부터. replace_elites: 어둑시니 → 거구귀, 불가사리 → 거구귀(M3 반복 2: 불가사리는 쇠붙이 무구 피해를 먹고 커져 신칼 빌드가 8:00–9:00 에 맞아 쓰러짐 — 짝 봇 무진화 판 8:00–9:00 불가사리 피해 74–160)."
   },
   "multipliers": {
     "stage_density": 1.0,
@@ -45,8 +48,8 @@
   },
   "director": {
     "tick_hz": 60,
-    "cap_alive": 400,
-    "event_cap_bonus": 80,
+    "cap_alive": 420,
+    "event_cap_bonus": 120,
     "refill_per_tick": 12,
     "spawn_ring": {
       "r_min": 12.5,
@@ -58,9 +61,19 @@
         "back": 0.15
       },
       "idle_uniform_after_sec": 2.0,
-      "max_retries": 6
+      "max_retries": 6,
+      "mode": "view_rect",
+      "view_half_u": [
+        10.0,
+        5.625
+      ],
+      "view_margin_u": [
+        0.8,
+        2.2
+      ],
+      "doc_m3": "mode view_rect: 고른 방향으로 화면 직사각형(무당 기준 반폭 view_half_u = 640×360 / 32px) 가장자리까지 + view_margin_u[min,max]. ring 이면 옛 r_min~r_max 원. recycle_radius 넘게 멀어진 잡귀는 반대편 recycle_to_u 로 옮긴다."
     },
-    "recycle_radius": 22.0,
+    "recycle_radius": 18.0,
     "recycle_exempt_tags": [
       "elite",
       "midboss",
@@ -73,7 +86,7 @@
       "post_trial": 0.7,
       "post_trial_sec": 15,
       "post_trial_ramp_sec": 10,
-      "midboss": 0.5
+      "midboss": 0.6
     },
     "salgi_effect_mode": "continuous",
     "salgi_continuous": {
@@ -84,136 +97,125 @@
     },
     "elite_trial_exclusion_sec": 10,
     "elite_defer_if_in_trial": true,
-    "floor_ratio": 0.5,
+    "floor_ratio": 0.9,
     "periodic_skip_if_alive_gte_target": true,
     "periodic_interval_divided_by_window_mult": true,
     "common_speed_abs_cap": 3.6,
     "refill_note": "alive < target*floor_ratio 이면 틱당 최대 refill_per_tick 보충. 주기 공급은 alive >= target 이면 생략(08 5.1)",
-    "wongwi_defer_during_midboss": true
+    "wongwi_defer_during_midboss": true,
+    "recycle_to_u": 12.5
   },
   "first_appear_sec": {
-    "enm_dalgyal_gwisin": 0,
-    "enm_agwi": 0,
-    "enm_gaekgwi": 60,
-    "enm_cheonyeo_gwisin": 180,
-    "enm_mongdal_gwisin": 180,
-    "enm_mul_gwisin": 210,
-    "enm_hosik_wonhon": 240,
-    "enm_dokkaebi_bul": 360,
-    "enm_yeongsan": 390,
+    "enm_subi": 5,
+    "enm_agwi": 5,
+    "enm_dalgyal_gwisin": 30,
+    "enm_cheonyeo_gwisin": 90,
+    "enm_mongdal_gwisin": 150,
+    "enm_dokkaebi_bul": 210,
+    "enm_yeongsan": 240,
+    "enm_hosik_wonhon": 360,
+    "enm_mul_gwisin": 450,
     "enm_sangmun": 480,
-    "enm_subi": 720,
-    "enm_hwehwe_gwisin": 750,
-    "elite_eodukssini": 450
+    "enm_gaekgwi": 9999,
+    "enm_hwehwe_gwisin": 9999,
+    "elite_eodukssini": 9999
   },
   "geori": [
     {
       "id": "geori_jutang_bujeong",
-      "title_easy_ko": "1막 · 잡귀 쫓기",
-      "todo_ko": "귀신이 몰려와요 — 걸으며 버티세요",
+      "title_easy_ko": "1막 · 굿판 지키기",
+      "todo_ko": "귀신을 쓸어 내며 힘을 모으세요",
       "start_sec": 0,
-      "end_sec": 180,
-      "jangdan": "jinyangjo",
-      "bpm": 45,
-      "quant_grid": 0.25,
-      "grid_div": 4,
-      "music_switch": "6beat",
-      "bgm_cue": "mus_guksadang_jinyang",
-      "display_name_key": "geori_jutang_bujeong.name",
-      "name_ko": "주당물림·부정거리",
-      "jangdan_ko": "진양조",
-      "subtitle_ko": "굿판의 부정을 가시고 잡귀를 물린다"
-    },
-    {
-      "id": "geori_gamang_sansin",
-      "title_easy_ko": "2막 · 신령 맞이",
-      "todo_ko": "신령을 청한다 — 곧 신령이 시험하러 온다",
-      "start_sec": 180,
-      "end_sec": 360,
+      "end_sec": 120,
       "jangdan": "jungmori",
       "bpm": 80,
       "quant_grid": 0.5,
       "grid_div": 2,
-      "music_switch": "bar",
+      "music_switch": "6beat",
       "bgm_cue": "mus_guksadang_jungmori",
-      "display_name_key": "geori_gamang_sansin.name",
-      "name_ko": "가망청배·산신거리",
+      "display_name_key": "geori_jutang_bujeong.name",
+      "name_ko": "주당물림·부정거리",
       "jangdan_ko": "중모리",
-      "subtitle_ko": "신을 청해 모신다 — 산이 운다"
+      "subtitle_ko": "용이 다시 오기 전에 굿판을 지킨다",
+      "music_tier": "jd_jungmori"
     },
     {
-      "id": "geori_byeolsang_daegam_jeseok",
-      "title_easy_ko": "3막 · 강한 귀신",
-      "todo_ko": "강한 귀신이 나온다 — 잡으면 상자",
-      "start_sec": 360,
-      "end_sec": 720,
+      "id": "geori_gamang_sansin",
+      "title_easy_ko": "2막 · 몰려드는 넋",
+      "todo_ko": "한쪽으로 비켜 쓸어 내세요",
+      "start_sec": 120,
+      "end_sec": 240,
       "jangdan": "jungjungmori",
       "bpm": 95,
       "quant_grid": 0.3333,
       "grid_div": 3,
       "music_switch": "bar",
       "bgm_cue": "mus_guksadang_jungjungmori",
-      "display_name_key": "geori_byeolsang_daegam_jeseok.name",
-      "name_ko": "별상·대감·제석거리",
+      "display_name_key": "geori_gamang_sansin.name",
+      "name_ko": "가망청배·산신거리",
       "jangdan_ko": "중중모리",
-      "subtitle_ko": "복을 비는 거리"
+      "subtitle_ko": "넋들이 떼를 지어 온다",
+      "music_tier": "jd_jungjungmori"
     },
     {
-      "id": "geori_janggun_gunung_changbu",
-      "title_easy_ko": "4막 · 거센 밤",
-      "todo_ko": "귀신이 거세져요 — 18:00까지 버티세요",
-      "start_sec": 720,
-      "end_sec": 1080,
+      "id": "geori_byeolsang_daegam_jeseok",
+      "title_easy_ko": "2막 · 거세지는 밤",
+      "todo_ko": "둘러싸이면 틈으로 빠져나가세요",
+      "start_sec": 240,
+      "end_sec": 360,
       "jangdan": "jajinmori",
       "bpm": 120,
       "quant_grid": 0.3333,
       "grid_div": 3,
       "music_switch": "bar",
       "bgm_cue": "mus_guksadang_jajinmori",
-      "display_name_key": "geori_janggun_gunung_changbu.name",
-      "name_ko": "장군·군웅·창부거리",
+      "display_name_key": "geori_byeolsang_daegam_jeseok.name",
+      "name_ko": "별상·대감·제석거리",
       "jangdan_ko": "자진모리",
-      "subtitle_ko": "장군이 칼을 들고 굿판을 지킨다"
+      "subtitle_ko": "용이 보낸 전령이 온다",
+      "music_tier": "jd_jajinmori"
     },
     {
-      "id": "geori_jakdu",
-      "title_easy_ko": "5막 · 작두",
-      "todo_ko": "모신 신령이 모두 내려온다 — 마지막 공세",
-      "start_sec": 1080,
-      "end_sec": 1155,
+      "id": "geori_janggun_gunung_changbu",
+      "title_easy_ko": "3막 · 용이 깨어난다",
+      "todo_ko": "계속 쓸어 내세요",
+      "start_sec": 360,
+      "end_sec": 510,
       "jangdan": "danmori",
       "bpm": 160,
       "quant_grid": 0.5,
       "grid_div": 2,
       "music_switch": "bar",
       "bgm_cue": "mus_guksadang_hapil_sinawi",
-      "display_name_key": "geori_jakdu.name",
-      "name_ko": "작두거리",
+      "display_name_key": "geori_janggun_gunung_changbu.name",
+      "name_ko": "장군·군웅·창부거리",
       "jangdan_ko": "단모리",
-      "subtitle_ko": "신령이 모두 내려 작두를 탄다"
+      "subtitle_ko": "멀리서 용이 운다",
+      "music_tier": "jd_danmori"
     },
     {
-      "id": "geori_dwitjeon",
-      "title_easy_ko": "6막 · 배웅",
-      "todo_ko": "남은 귀신에게 차린 상을 먹여 보낸다",
-      "start_sec": 1155,
-      "end_sec": 1200,
+      "id": "geori_jakdu",
+      "title_easy_ko": "3막 · 불타는 밤",
+      "todo_ko": "불씨 원을 피하세요",
+      "start_sec": 510,
+      "end_sec": 600,
       "jangdan": "jinobangjin",
       "bpm": 180,
       "quant_grid": 0.5,
       "grid_div": 2,
       "music_switch": "bar",
       "bgm_cue": "mus_guksadang_dwitjeon",
-      "display_name_key": "geori_dwitjeon.name__stage_guksadang",
-      "name_ko": "뒷전",
-      "jangdan_ko": "당악",
-      "subtitle_ko": "남은 잡귀잡신을 풀어 먹여 보낸다"
+      "display_name_key": "geori_jakdu.name",
+      "name_ko": "작두거리",
+      "jangdan_ko": "진오방진",
+      "subtitle_ko": "하늘이 불탄다",
+      "music_tier": "jd_jinobangjin"
     },
     {
       "id": "geori_myeongbu",
-      "title_easy_ko": "역병 귀신 역려",
+      "title_easy_ko": "검은 용 흑룡",
       "todo_ko": "이 굿판에 엉긴 마지막 한",
-      "start_sec": 1200,
+      "start_sec": 600,
       "end_sec": null,
       "jangdan": "boss",
       "bpm": null,
@@ -224,7 +226,7 @@
       "display_name_key": "geori_myeongbu.name",
       "name_ko": "명부 대면",
       "jangdan_ko": "보스 장단",
-      "subtitle_ko": "역병 귀신 역려를 맞는다"
+      "subtitle_ko": "검은 용 흑룡을 맞는다"
     }
   ],
   "tempo_heung_accel_max": 0.08,
@@ -238,7 +240,8 @@
       "stage_weight": {
         "deity_sansin": 1.2,
         "deity_janggun": 1.2
-      }
+      },
+      "note": "trials_enabled false(스테이지 1) — 쓰지 않음"
     },
     {
       "slot": 2,
@@ -249,7 +252,8 @@
       "stage_weight": {
         "deity_sansin": 1.2,
         "deity_janggun": 1.2
-      }
+      },
+      "note": "trials_enabled false(스테이지 1) — 쓰지 않음"
     },
     {
       "slot": 3,
@@ -260,7 +264,8 @@
       "stage_weight": {
         "deity_sansin": 1.2,
         "deity_janggun": 1.2
-      }
+      },
+      "note": "trials_enabled false(스테이지 1) — 쓰지 않음"
     },
     {
       "slot": 4,
@@ -271,7 +276,8 @@
       "stage_weight": {
         "deity_sansin": 1.2,
         "deity_janggun": 1.2
-      }
+      },
+      "note": "trials_enabled false(스테이지 1) — 쓰지 않음"
     },
     {
       "slot": 5,
@@ -280,7 +286,8 @@
       "type": "hapil",
       "momju_guaranteed": false,
       "stage_weight": {},
-      "participants": "all_enshrined"
+      "participants": "all_enshrined",
+      "note": "trials_enabled false(스테이지 1) — 쓰지 않음"
     }
   ],
   "trial_rules": {
@@ -302,33 +309,37 @@
   "minutes": [
     {
       "minute": 0,
-      "min_alive": 12,
-      "interval_sec": 2.0,
-      "batch": 1,
+      "min_alive": 22,
+      "interval_sec": 0.8,
+      "batch": 2,
       "hostile": true,
       "pool": [
         {
-          "id": "enm_dalgyal_gwisin",
-          "weight": 70
+          "id": "enm_subi",
+          "weight": 45
         },
         {
           "id": "enm_agwi",
           "weight": 30
+        },
+        {
+          "id": "enm_dalgyal_gwisin",
+          "weight": 40
         }
       ],
       "pool_windows": [
         {
           "from_sec": 0,
-          "to_sec": 20,
-          "min_alive": 16,
+          "to_sec": 30,
+          "min_alive": 14,
           "pool": [
             {
-              "id": "enm_agwi",
-              "weight": 80
+              "id": "enm_subi",
+              "weight": 55
             },
             {
-              "id": "enm_dalgyal_gwisin",
-              "weight": 20
+              "id": "enm_agwi",
+              "weight": 45
             }
           ]
         }
@@ -336,766 +347,156 @@
     },
     {
       "minute": 1,
-      "min_alive": 24,
-      "interval_sec": 1.2,
-      "batch": 1,
+      "min_alive": 34,
+      "interval_sec": 0.7,
+      "batch": 2,
       "hostile": true,
       "pool": [
         {
-          "id": "enm_dalgyal_gwisin",
-          "weight": 55
+          "id": "enm_subi",
+          "weight": 45
         },
         {
           "id": "enm_agwi",
-          "weight": 25
+          "weight": 20
         },
         {
-          "id": "enm_gaekgwi",
-          "weight": 20
+          "id": "enm_dalgyal_gwisin",
+          "weight": 28
+        },
+        {
+          "id": "enm_cheonyeo_gwisin",
+          "weight": 2
+        }
+      ],
+      "pool_windows": [
+        {
+          "from_sec": 90,
+          "to_sec": 120,
+          "min_alive": 40
         }
       ]
     },
     {
       "minute": 2,
-      "min_alive": 36,
-      "interval_sec": 1.6,
-      "batch": 2,
+      "min_alive": 54,
+      "interval_sec": 0.6,
+      "batch": 3,
       "hostile": true,
       "pool": [
         {
-          "id": "enm_dalgyal_gwisin",
-          "weight": 50
+          "id": "enm_subi",
+          "weight": 52
         },
         {
           "id": "enm_agwi",
-          "weight": 25
+          "weight": 7
         },
         {
-          "id": "enm_gaekgwi",
-          "weight": 25
+          "id": "enm_dalgyal_gwisin",
+          "weight": 24
+        },
+        {
+          "id": "enm_cheonyeo_gwisin",
+          "weight": 1.5
+        },
+        {
+          "id": "enm_mongdal_gwisin",
+          "weight": 8
+        }
+      ],
+      "pool_windows": [
+        {
+          "from_sec": 150,
+          "to_sec": 180,
+          "min_alive": 60
         }
       ]
     },
     {
       "minute": 3,
-      "min_alive": 30,
-      "interval_sec": 1.2,
-      "batch": 2,
+      "min_alive": 58,
+      "interval_sec": 0.6,
+      "batch": 3,
       "hostile": true,
       "pool": [
         {
-          "id": "enm_dalgyal_gwisin",
-          "weight": 35
+          "id": "enm_subi",
+          "weight": 50
         },
         {
           "id": "enm_agwi",
-          "weight": 10
+          "weight": 6
         },
         {
-          "id": "enm_gaekgwi",
-          "weight": 15
+          "id": "enm_dalgyal_gwisin",
+          "weight": 24
         },
         {
           "id": "enm_cheonyeo_gwisin",
-          "weight": 20
+          "weight": 1.5
         },
         {
           "id": "enm_mongdal_gwisin",
-          "weight": 20
+          "weight": 8
         },
         {
-          "id": "enm_mul_gwisin",
-          "weight": 10,
-          "from_sec": 210
+          "id": "enm_dokkaebi_bul",
+          "weight": 10
+        }
+      ],
+      "pool_windows": [
+        {
+          "from_sec": 210,
+          "to_sec": 240,
+          "min_alive": 84,
+          "interval_sec": 0.5,
+          "batch": 4
         }
       ]
     },
     {
       "minute": 4,
-      "min_alive": 50,
-      "interval_sec": 1.0,
-      "batch": 2,
+      "min_alive": 90,
+      "interval_sec": 0.5,
+      "batch": 4,
       "hostile": true,
       "pool": [
         {
-          "id": "enm_dalgyal_gwisin",
-          "weight": 25
+          "id": "enm_subi",
+          "weight": 36
         },
         {
           "id": "enm_agwi",
           "weight": 10
         },
         {
-          "id": "enm_gaekgwi",
-          "weight": 10
+          "id": "enm_dalgyal_gwisin",
+          "weight": 26
         },
         {
           "id": "enm_cheonyeo_gwisin",
-          "weight": 15
+          "weight": 2
         },
         {
           "id": "enm_mongdal_gwisin",
-          "weight": 15
+          "weight": 9
         },
         {
-          "id": "enm_mul_gwisin",
-          "weight": 10
+          "id": "enm_dokkaebi_bul",
+          "weight": 14
         },
         {
-          "id": "enm_hosik_wonhon",
-          "weight": 15
+          "id": "enm_yeongsan",
+          "weight": 8
         }
       ]
     },
     {
       "minute": 5,
-      "min_alive": 64,
-      "interval_sec": 1.3,
-      "batch": 3,
-      "hostile": true,
-      "pool": [
-        {
-          "id": "enm_dalgyal_gwisin",
-          "weight": 20
-        },
-        {
-          "id": "enm_agwi",
-          "weight": 10
-        },
-        {
-          "id": "enm_gaekgwi",
-          "weight": 10
-        },
-        {
-          "id": "enm_cheonyeo_gwisin",
-          "weight": 15
-        },
-        {
-          "id": "enm_mongdal_gwisin",
-          "weight": 15
-        },
-        {
-          "id": "enm_mul_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_hosik_wonhon",
-          "weight": 20
-        }
-      ]
-    },
-    {
-      "minute": 6,
-      "min_alive": 56,
-      "interval_sec": 1.1,
-      "batch": 3,
-      "hostile": true,
-      "pool": [
-        {
-          "id": "enm_dalgyal_gwisin",
-          "weight": 15
-        },
-        {
-          "id": "enm_agwi",
-          "weight": 10
-        },
-        {
-          "id": "enm_gaekgwi",
-          "weight": 10
-        },
-        {
-          "id": "enm_cheonyeo_gwisin",
-          "weight": 15
-        },
-        {
-          "id": "enm_mongdal_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_mul_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_hosik_wonhon",
-          "weight": 15
-        },
-        {
-          "id": "enm_dokkaebi_bul",
-          "weight": 15
-        },
-        {
-          "id": "enm_yeongsan",
-          "weight": 10,
-          "from_sec": 390
-        }
-      ]
-    },
-    {
-      "minute": 7,
       "min_alive": 90,
-      "interval_sec": 0.95,
-      "batch": 3,
-      "hostile": true,
-      "pool": [
-        {
-          "id": "enm_dalgyal_gwisin",
-          "weight": 15
-        },
-        {
-          "id": "enm_agwi",
-          "weight": 5
-        },
-        {
-          "id": "enm_gaekgwi",
-          "weight": 10
-        },
-        {
-          "id": "enm_cheonyeo_gwisin",
-          "weight": 15
-        },
-        {
-          "id": "enm_mongdal_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_mul_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_hosik_wonhon",
-          "weight": 10
-        },
-        {
-          "id": "enm_dokkaebi_bul",
-          "weight": 15
-        },
-        {
-          "id": "enm_yeongsan",
-          "weight": 10
-        }
-      ]
-    },
-    {
-      "minute": 8,
-      "min_alive": 110,
-      "interval_sec": 1.1,
+      "interval_sec": 0.5,
       "batch": 4,
-      "hostile": true,
-      "pool": [
-        {
-          "id": "enm_dalgyal_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_gaekgwi",
-          "weight": 10
-        },
-        {
-          "id": "enm_cheonyeo_gwisin",
-          "weight": 15
-        },
-        {
-          "id": "enm_mongdal_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_mul_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_hosik_wonhon",
-          "weight": 10
-        },
-        {
-          "id": "enm_dokkaebi_bul",
-          "weight": 15
-        },
-        {
-          "id": "enm_yeongsan",
-          "weight": 10
-        },
-        {
-          "id": "enm_sangmun",
-          "weight": 10
-        }
-      ]
-    },
-    {
-      "minute": 9,
-      "min_alive": 100,
-      "interval_sec": 1.0,
-      "batch": 4,
-      "hostile": true,
-      "pool": [
-        {
-          "id": "enm_dalgyal_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_gaekgwi",
-          "weight": 10
-        },
-        {
-          "id": "enm_cheonyeo_gwisin",
-          "weight": 15
-        },
-        {
-          "id": "enm_mongdal_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_mul_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_hosik_wonhon",
-          "weight": 10
-        },
-        {
-          "id": "enm_dokkaebi_bul",
-          "weight": 15
-        },
-        {
-          "id": "enm_yeongsan",
-          "weight": 10
-        },
-        {
-          "id": "enm_sangmun",
-          "weight": 10
-        }
-      ]
-    },
-    {
-      "minute": 10,
-      "min_alive": 70,
-      "interval_sec": 0.95,
-      "batch": 4,
-      "hostile": true,
-      "pool": [
-        {
-          "id": "enm_dalgyal_gwisin",
-          "weight": 15
-        },
-        {
-          "id": "enm_gaekgwi",
-          "weight": 10
-        },
-        {
-          "id": "enm_cheonyeo_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_mongdal_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_mul_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_hosik_wonhon",
-          "weight": 10
-        },
-        {
-          "id": "enm_dokkaebi_bul",
-          "weight": 15
-        },
-        {
-          "id": "enm_yeongsan",
-          "weight": 10
-        },
-        {
-          "id": "enm_sangmun",
-          "weight": 10
-        }
-      ]
-    },
-    {
-      "minute": 11,
-      "min_alive": 150,
-      "interval_sec": 1.1,
-      "batch": 5,
-      "hostile": true,
-      "pool": [
-        {
-          "id": "enm_dalgyal_gwisin",
-          "weight": 15
-        },
-        {
-          "id": "enm_gaekgwi",
-          "weight": 10
-        },
-        {
-          "id": "enm_cheonyeo_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_mongdal_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_mul_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_hosik_wonhon",
-          "weight": 10
-        },
-        {
-          "id": "enm_dokkaebi_bul",
-          "weight": 15
-        },
-        {
-          "id": "enm_yeongsan",
-          "weight": 10
-        },
-        {
-          "id": "enm_sangmun",
-          "weight": 10
-        }
-      ]
-    },
-    {
-      "minute": 12,
-      "min_alive": 140,
-      "interval_sec": 0.95,
-      "batch": 5,
-      "hostile": true,
-      "pool": [
-        {
-          "id": "enm_cheonyeo_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_mongdal_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_mul_gwisin",
-          "weight": 5
-        },
-        {
-          "id": "enm_hosik_wonhon",
-          "weight": 10
-        },
-        {
-          "id": "enm_dokkaebi_bul",
-          "weight": 10
-        },
-        {
-          "id": "enm_yeongsan",
-          "weight": 10
-        },
-        {
-          "id": "enm_sangmun",
-          "weight": 10
-        },
-        {
-          "id": "enm_subi",
-          "weight": 25
-        },
-        {
-          "id": "enm_gaekgwi",
-          "weight": 10
-        }
-      ]
-    },
-    {
-      "minute": 13,
-      "min_alive": 190,
-      "interval_sec": 1.05,
-      "batch": 6,
-      "hostile": true,
-      "pool": [
-        {
-          "id": "enm_cheonyeo_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_mongdal_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_mul_gwisin",
-          "weight": 5
-        },
-        {
-          "id": "enm_hosik_wonhon",
-          "weight": 10
-        },
-        {
-          "id": "enm_dokkaebi_bul",
-          "weight": 10
-        },
-        {
-          "id": "enm_yeongsan",
-          "weight": 10
-        },
-        {
-          "id": "enm_sangmun",
-          "weight": 10
-        },
-        {
-          "id": "enm_subi",
-          "weight": 15
-        },
-        {
-          "id": "enm_gaekgwi",
-          "weight": 5
-        },
-        {
-          "id": "enm_hwehwe_gwisin",
-          "weight": 10,
-          "from_sec": 805
-        },
-        {
-          "id": "enm_dalgyal_gwisin",
-          "weight": 5
-        }
-      ]
-    },
-    {
-      "minute": 14,
-      "min_alive": 220,
-      "interval_sec": 0.95,
-      "batch": 6,
-      "hostile": true,
-      "pool": [
-        {
-          "id": "enm_cheonyeo_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_mongdal_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_mul_gwisin",
-          "weight": 5
-        },
-        {
-          "id": "enm_hosik_wonhon",
-          "weight": 10
-        },
-        {
-          "id": "enm_dokkaebi_bul",
-          "weight": 10
-        },
-        {
-          "id": "enm_yeongsan",
-          "weight": 10
-        },
-        {
-          "id": "enm_sangmun",
-          "weight": 10
-        },
-        {
-          "id": "enm_subi",
-          "weight": 15
-        },
-        {
-          "id": "enm_gaekgwi",
-          "weight": 5
-        },
-        {
-          "id": "enm_hwehwe_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_dalgyal_gwisin",
-          "weight": 5
-        }
-      ]
-    },
-    {
-      "minute": 15,
-      "min_alive": 200,
-      "interval_sec": 0.9,
-      "batch": 6,
-      "hostile": true,
-      "pool": [
-        {
-          "id": "enm_cheonyeo_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_mongdal_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_mul_gwisin",
-          "weight": 5
-        },
-        {
-          "id": "enm_hosik_wonhon",
-          "weight": 10
-        },
-        {
-          "id": "enm_dokkaebi_bul",
-          "weight": 10
-        },
-        {
-          "id": "enm_yeongsan",
-          "weight": 10
-        },
-        {
-          "id": "enm_sangmun",
-          "weight": 10
-        },
-        {
-          "id": "enm_subi",
-          "weight": 15
-        },
-        {
-          "id": "enm_gaekgwi",
-          "weight": 5
-        },
-        {
-          "id": "enm_hwehwe_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_dalgyal_gwisin",
-          "weight": 5
-        }
-      ]
-    },
-    {
-      "minute": 16,
-      "min_alive": 260,
-      "interval_sec": 0.95,
-      "batch": 7,
-      "hostile": true,
-      "pool": [
-        {
-          "id": "enm_cheonyeo_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_mongdal_gwisin",
-          "weight": 15
-        },
-        {
-          "id": "enm_hosik_wonhon",
-          "weight": 10
-        },
-        {
-          "id": "enm_dokkaebi_bul",
-          "weight": 10
-        },
-        {
-          "id": "enm_yeongsan",
-          "weight": 10
-        },
-        {
-          "id": "enm_sangmun",
-          "weight": 10
-        },
-        {
-          "id": "enm_subi",
-          "weight": 15
-        },
-        {
-          "id": "enm_hwehwe_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_dalgyal_gwisin",
-          "weight": 10
-        }
-      ]
-    },
-    {
-      "minute": 17,
-      "min_alive": 300,
-      "interval_sec": 0.9,
-      "batch": 7,
-      "hostile": true,
-      "pool": [
-        {
-          "id": "enm_cheonyeo_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_mongdal_gwisin",
-          "weight": 15
-        },
-        {
-          "id": "enm_hosik_wonhon",
-          "weight": 10
-        },
-        {
-          "id": "enm_dokkaebi_bul",
-          "weight": 10
-        },
-        {
-          "id": "enm_yeongsan",
-          "weight": 10
-        },
-        {
-          "id": "enm_sangmun",
-          "weight": 10
-        },
-        {
-          "id": "enm_subi",
-          "weight": 15
-        },
-        {
-          "id": "enm_hwehwe_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_dalgyal_gwisin",
-          "weight": 10
-        }
-      ]
-    },
-    {
-      "minute": 18,
-      "min_alive": 340,
-      "interval_sec": 0.95,
-      "batch": 8,
-      "hostile": true,
-      "pool": [
-        {
-          "id": "enm_dalgyal_gwisin",
-          "weight": 15
-        },
-        {
-          "id": "enm_mongdal_gwisin",
-          "weight": 15
-        },
-        {
-          "id": "enm_cheonyeo_gwisin",
-          "weight": 10
-        },
-        {
-          "id": "enm_dokkaebi_bul",
-          "weight": 10
-        },
-        {
-          "id": "enm_yeongsan",
-          "weight": 10
-        },
-        {
-          "id": "enm_sangmun",
-          "weight": 10
-        },
-        {
-          "id": "enm_subi",
-          "weight": 20
-        },
-        {
-          "id": "enm_hwehwe_gwisin",
-          "weight": 10
-        }
-      ]
-    },
-    {
-      "minute": 19,
-      "min_alive": 380,
-      "interval_sec": 1.0,
-      "batch": 9,
       "hostile": true,
       "pool": [
         {
@@ -1103,33 +504,233 @@
           "weight": 30
         },
         {
-          "id": "enm_yeongsan",
-          "weight": 15
-        },
-        {
-          "id": "enm_sangmun",
-          "weight": 15
+          "id": "enm_agwi",
+          "weight": 10
         },
         {
           "id": "enm_dalgyal_gwisin",
-          "weight": 20
+          "weight": 30
+        },
+        {
+          "id": "enm_cheonyeo_gwisin",
+          "weight": 2
+        },
+        {
+          "id": "enm_mongdal_gwisin",
+          "weight": 12
+        },
+        {
+          "id": "enm_dokkaebi_bul",
+          "weight": 14
+        },
+        {
+          "id": "enm_yeongsan",
+          "weight": 8
+        }
+      ]
+    },
+    {
+      "minute": 6,
+      "min_alive": 135,
+      "interval_sec": 0.45,
+      "batch": 4,
+      "hostile": true,
+      "pool": [
+        {
+          "id": "enm_subi",
+          "weight": 28
         },
         {
           "id": "enm_agwi",
-          "weight": 20
-        }
-      ],
-      "spawn_stop_sec": 1195,
-      "hostile_rules": [
-        {
-          "from_sec": 1140,
-          "to_sec": 1155,
-          "hostile": true
+          "weight": 8
         },
         {
-          "from_sec": 1155,
-          "to_sec": 1200,
-          "hostile": "offering_gated"
+          "id": "enm_dalgyal_gwisin",
+          "weight": 28
+        },
+        {
+          "id": "enm_cheonyeo_gwisin",
+          "weight": 3
+        },
+        {
+          "id": "enm_mongdal_gwisin",
+          "weight": 12
+        },
+        {
+          "id": "enm_dokkaebi_bul",
+          "weight": 12
+        },
+        {
+          "id": "enm_yeongsan",
+          "weight": 8
+        },
+        {
+          "id": "enm_hosik_wonhon",
+          "weight": 12
+        }
+      ],
+      "pool_windows": [
+        {
+          "from_sec": 390,
+          "to_sec": 420,
+          "min_alive": 140
+        }
+      ]
+    },
+    {
+      "minute": 7,
+      "min_alive": 150,
+      "interval_sec": 0.4,
+      "batch": 5,
+      "hostile": true,
+      "pool": [
+        {
+          "id": "enm_subi",
+          "weight": 28
+        },
+        {
+          "id": "enm_agwi",
+          "weight": 6
+        },
+        {
+          "id": "enm_dalgyal_gwisin",
+          "weight": 28
+        },
+        {
+          "id": "enm_cheonyeo_gwisin",
+          "weight": 3
+        },
+        {
+          "id": "enm_mongdal_gwisin",
+          "weight": 12
+        },
+        {
+          "id": "enm_dokkaebi_bul",
+          "weight": 12
+        },
+        {
+          "id": "enm_yeongsan",
+          "weight": 8
+        },
+        {
+          "id": "enm_hosik_wonhon",
+          "weight": 12
+        },
+        {
+          "id": "enm_mul_gwisin",
+          "weight": 4
+        }
+      ],
+      "pool_windows": [
+        {
+          "from_sec": 450,
+          "to_sec": 480,
+          "min_alive": 175
+        }
+      ]
+    },
+    {
+      "minute": 8,
+      "min_alive": 180,
+      "interval_sec": 0.35,
+      "batch": 5,
+      "hostile": true,
+      "pool": [
+        {
+          "id": "enm_subi",
+          "weight": 30
+        },
+        {
+          "id": "enm_agwi",
+          "weight": 6
+        },
+        {
+          "id": "enm_dalgyal_gwisin",
+          "weight": 28
+        },
+        {
+          "id": "enm_cheonyeo_gwisin",
+          "weight": 3
+        },
+        {
+          "id": "enm_mongdal_gwisin",
+          "weight": 12
+        },
+        {
+          "id": "enm_dokkaebi_bul",
+          "weight": 12
+        },
+        {
+          "id": "enm_yeongsan",
+          "weight": 8
+        },
+        {
+          "id": "enm_hosik_wonhon",
+          "weight": 12
+        },
+        {
+          "id": "enm_mul_gwisin",
+          "weight": 4
+        },
+        {
+          "id": "enm_sangmun",
+          "weight": 6
+        }
+      ],
+      "pool_windows": [
+        {
+          "from_sec": 510,
+          "to_sec": 540,
+          "min_alive": 235
+        }
+      ]
+    },
+    {
+      "minute": 9,
+      "min_alive": 245,
+      "interval_sec": 0.3,
+      "batch": 6,
+      "hostile": true,
+      "pool": [
+        {
+          "id": "enm_subi",
+          "weight": 32
+        },
+        {
+          "id": "enm_agwi",
+          "weight": 6
+        },
+        {
+          "id": "enm_dalgyal_gwisin",
+          "weight": 28
+        },
+        {
+          "id": "enm_cheonyeo_gwisin",
+          "weight": 3
+        },
+        {
+          "id": "enm_mongdal_gwisin",
+          "weight": 12
+        },
+        {
+          "id": "enm_dokkaebi_bul",
+          "weight": 12
+        },
+        {
+          "id": "enm_yeongsan",
+          "weight": 8
+        },
+        {
+          "id": "enm_hosik_wonhon",
+          "weight": 12
+        },
+        {
+          "id": "enm_mul_gwisin",
+          "weight": 4
+        },
+        {
+          "id": "enm_sangmun",
+          "weight": 6
         }
       ]
     }
@@ -1162,240 +763,161 @@
     {
       "time_sec": 120,
       "id": "evt_ttemolli",
+      "note_ko": "첫 떼몰이: 수비 40, 왼쪽에서 오른쪽",
       "params": {
         "groups": [
           {
             "species": [
-              "enm_dalgyal_gwisin"
+              "enm_subi"
             ],
-            "count": 24,
-            "speed": 2.2,
-            "width": 4.0,
-            "direction": "perp"
+            "count": 40,
+            "speed": 2.8,
+            "width": 5.0,
+            "direction_deg": 0,
+            "homing": 0.06
           }
         ]
       }
     },
     {
-      "time_sec": 300,
-      "id": "evt_changgwi_haengnyeol",
-      "params": {
-        "leader": "enm_hosik_wonhon",
-        "leader_count": 4,
-        "shield": "enm_dalgyal_gwisin",
-        "shield_count": 16,
-        "direction_deg": 270,
-        "from": "north",
-        "speed": 1.8
-      }
-    },
-    {
-      "time_sec": 470,
+      "time_sec": 240,
       "id": "evt_ewossagi",
+      "note_ko": "첫 에워싸기: 영산 60, 틈 2",
       "params": {
         "shape": "ring",
         "species": [
-          "enm_yeongsan"
-        ],
-        "count": 28,
-        "radius": 9.0,
-        "shrink_speed": 0.8,
-        "stop_radius": 3.0,
-        "gaps": 1,
-        "gap_width": 2.5
-      }
-    },
-    {
-      "time_sec": 575,
-      "id": "evt_ttemolli",
-      "params": {
-        "groups": [
-          {
-            "species": [
-              "enm_gaekgwi"
-            ],
-            "count": 20,
-            "speed": 2.4,
-            "width": 4.0,
-            "direction": "perp"
-          },
-          {
-            "species": [
-              "enm_gaekgwi"
-            ],
-            "count": 20,
-            "speed": 2.4,
-            "width": 4.0,
-            "direction": "perp_opposite"
-          }
-        ]
-      }
-    },
-    {
-      "time_sec": 840,
-      "id": "evt_ewossagi",
-      "params": {
-        "shape": "ring",
-        "species": [
+          "enm_yeongsan",
           "enm_subi"
         ],
-        "count": 40,
-        "radius": 10.0,
-        "shrink_speed": 1.0,
-        "stop_radius": 3.0,
-        "gaps": 1,
-        "gap_width": 2.5
+        "count": 60,
+        "radius": 9.5,
+        "shrink_speed": 0.6,
+        "stop_radius": 2.5,
+        "gaps": 2,
+        "gap_width": 2.6
       }
     },
     {
-      "time_sec": 1020,
+      "time_sec": 420,
       "id": "evt_ttemolli",
+      "note_ko": "연속 떼몰이 1/3",
       "params": {
         "groups": [
           {
             "species": [
               "enm_dalgyal_gwisin"
             ],
-            "count": 60,
-            "speed": 2.2,
-            "width": 6.0,
-            "direction_deg": 180,
-            "from": "east"
-          },
-          {
-            "species": [
-              "enm_mongdal_gwisin"
-            ],
-            "count": 20,
+            "count": 30,
             "speed": 2.6,
-            "width": 3.0,
-            "direction_deg": 270,
-            "from": "north"
+            "width": 4.5,
+            "direction_deg": 0
           }
         ]
       }
     },
     {
-      "time_sec": 1125,
+      "time_sec": 430,
+      "id": "evt_ttemolli",
+      "note_ko": "연속 떼몰이 2/3",
+      "params": {
+        "groups": [
+          {
+            "species": [
+              "enm_dalgyal_gwisin"
+            ],
+            "count": 30,
+            "speed": 2.6,
+            "width": 4.5,
+            "direction_deg": 180
+          }
+        ]
+      }
+    },
+    {
+      "time_sec": 440,
+      "id": "evt_ttemolli",
+      "note_ko": "연속 떼몰이 3/3",
+      "params": {
+        "groups": [
+          {
+            "species": [
+              "enm_dalgyal_gwisin"
+            ],
+            "count": 30,
+            "speed": 2.6,
+            "width": 4.5,
+            "direction_deg": 270
+          }
+        ]
+      }
+    },
+    {
+      "time_sec": 540,
       "id": "evt_ewossagi",
+      "note_ko": "대형 에워싸기: 혼합 90, 틈 2, 약 25초",
       "params": {
         "shape": "ring",
         "species": [
           "enm_dalgyal_gwisin",
+          "enm_subi",
           "enm_mongdal_gwisin",
-          "enm_subi"
+          "enm_yeongsan"
         ],
-        "count": 60,
-        "radius": 11.0,
-        "shrink_speed": 1.0,
+        "count": 90,
+        "radius": 10.5,
+        "shrink_speed": 0.32,
         "stop_radius": 3.0,
         "gaps": 2,
-        "gap_width": 2.5
-      }
-    },
-    {
-      "time_sec": 1155,
-      "id": "evt_sangcharim",
-      "params": {
-        "ref": "geori_dwitjeon_rules"
+        "gap_width": 2.8
       }
     }
   ],
   "elites": [
     {
-      "time_sec": 420,
-      "id": "elite_geogu_gwi",
+      "time_sec": 60,
+      "id": "enm_dalgyal_gwisin",
+      "kind": "chest_ghost",
       "count": 1,
       "placement": "ring",
-      "defer_if_in_trial": true
+      "dist_u": 9.0,
+      "han_mult": 8.0,
+      "box_sub": 0,
+      "note_ko": "빛나는 상자 귀신: 잡으면 상자"
     },
     {
-      "time_sec": 450,
-      "id": "elite_eodukssini",
+      "time_sec": 180,
+      "id": "elite_geogu_gwi",
       "count": 1,
-      "placement": "darkest_fog_edge",
-      "tutorial_card": "eodukssini"
+      "placement": "ring"
     },
     {
-      "time_sec": 485,
+      "time_sec": 480,
       "id": "elite_bulgasari",
       "count": 1,
       "placement": "ring"
     },
     {
-      "time_sec": 695,
+      "time_sec": 482,
       "id": "elite_geogu_gwi",
       "count": 1,
-      "placement": "ring",
-      "defer_if_midboss_alive": true
-    },
-    {
-      "time_sec": 695,
-      "id": "elite_bulgasari",
-      "count": 1,
-      "placement": "ring",
-      "defer_if_midboss_alive": true
-    },
-    {
-      "time_sec": 810,
-      "id": "elite_dueoksini",
-      "count": 1,
       "placement": "ring"
-    },
-    {
-      "time_sec": 810,
-      "id": "elite_yeokgwi_ttae",
-      "count": 1,
-      "placement": "ring",
-      "gongsu_key": "stage_guksadang.gongsu.sonnim_1"
-    },
-    {
-      "time_sec": 860,
-      "id": "elite_eodukssini",
-      "count": 1,
-      "placement": "darkest_fog_edge"
-    },
-    {
-      "time_sec": 960,
-      "id": "elite_dueoksini",
-      "count": 2,
-      "placement": "ring",
-      "defer_if_in_trial": true
-    },
-    {
-      "time_sec": 990,
-      "id": "elite_yeokgwi_ttae",
-      "count": 2,
-      "placement": "ring",
-      "gongsu_key": "stage_guksadang.gongsu.sonnim_2"
-    },
-    {
-      "time_sec": 1050,
-      "id": "elite_eodukssini",
-      "variant": "elite_eodukssini__small",
-      "fallback": "elite_eodukssini",
-      "count": 2,
-      "placement": "darkest_fog_edge"
     }
   ],
   "midboss": {
-    "time_sec": 600,
+    "time_sec": 300,
     "pool": [
-      "mboss_daegwi",
-      "mboss_dokkaebi"
+      "mboss_gangcheori"
     ],
     "weights": [
-      50,
-      50
+      100
     ],
     "rng_stream": "rng_mboss",
     "intro_sec": 2.0,
-    "time_limit_sec": 90,
-    "post_breather_sec": 20,
+    "time_limit_sec": 75,
+    "post_breather_sec": 6,
     "post_breather_mult": 0.7,
     "bgm_cue": {
-      "mboss_daegwi": "mus_mboss_daegwi",
-      "mboss_dokkaebi": "mus_mboss_dokkaebi"
+      "mboss_gangcheori": "mus_mboss_gangcheori"
     },
     "stinger": "stg_mboss_enter",
     "time_limit_includes_intro": true,
@@ -1405,26 +927,31 @@
       "salgi_delta": 0,
       "line_key": "mboss.unresolved_exit"
     },
-    "maetim_clock": "07 2.7.1 정의를 따름(캐논 3.2.2 개정 대기)"
+    "maetim_clock": "07 2.7.1 정의를 따름(캐논 3.2.2 개정 대기)",
+    "han_mult": 0.09,
+    "doc_m3": "강철이(용의 전령) 5:00 고정, 75초 제한. han_mult = han_fixed 배율(스테이지 1 맞춤). 처치 시 중간보스 상자(최소 중길 = 3개) → 첫 진화 기회."
   },
   "boss": {
     "id": "boss_yeokryeo",
-    "pre_clear_sec": 1198,
+    "pre_clear_sec": 585,
     "pre_clear_rule": {
       "pullil": "haewon",
       "other": "toesong",
-      "toesong_orb_ratio": 0.5
+      "toesong_orb_ratio": 1.0,
+      "vacuum_delay_sec": 0.8
     },
     "silence_sec": 2.0,
+    "silence_desat": 0.85,
+    "silence_vignette": 0.45,
     "arena": {
       "object": "obj_geumjul_gutcheong",
-      "radius": 11.0,
+      "radius": 9.0,
       "outside_speed_mult": 0.5,
       "pull_speed": 0.8
     },
     "form_rule": {
-      "han_if_neok_ratio_gte": 0.70,
-      "sal_if_neok_ratio_lte": 0.60,
+      "han_if_neok_ratio_gte": 0.7,
+      "sal_if_neok_ratio_lte": 0.6,
       "tiebreak_salgi_gte_for_sal": 50,
       "note": "2026-11-24 리뷰: 보통 플레이 N 0.76~0.87 → 늘 한형이던 것을 한 ≥0.70 / 살 ≤0.60, 사이는 살기 50 판정으로. enemies.json boss_common.form_rule 과 같은 값이어야 한다(실제 판정은 enemies _boss_init)."
     },
@@ -1433,8 +960,8 @@
       "sal": "boss_yeokryeo__form_sal"
     },
     "adds": {
-      "min_alive": 40,
-      "interval_sec": 1.0,
+      "min_alive": 20,
+      "interval_sec": 1.2,
       "batch": 3,
       "pool": [
         {
@@ -1453,9 +980,19 @@
       "r_max": 9.0,
       "count": 7
     },
-    "spawn_stop_sec": 1195,
+    "spawn_stop_sec": 570,
     "spawn_dist_u": 8.0,
-    "intro_sec": 2.0
+    "intro_sec": 2.0,
+    "entrance_sec": 3.0,
+    "doc_m3": "9:30 omen flee_all = 정기 스폰 정지(spawn_stop_sec 보다 먼저면 그 시각), 9:45 pre_clear(남은 귀신 → 넋 구슬 ×toesong_orb_ratio → vacuum_delay_sec 뒤 전부 흡수), 10:00 정적 silence_sec → 10:02 보스(지금은 자리 표시 boss_yeokryeo, M4 에서 용으로 바뀜), 등장 entrance_sec. forced_saja_sec 미해결 마감.",
+    "name_ko": "흑룡",
+    "phase_ticks": [
+      0.65,
+      0.3
+    ],
+    "music": {
+      "tier": "jd_eotmori"
+    }
   },
   "settlement": {
     "geori": "geori_myeongbu",
@@ -1475,43 +1012,7 @@
     "ref": "data/combat_core.json#run_end.E3_sal_geodum",
     "bgm_cue": "mus_myeongbu_buk_solo"
   },
-  "hazards": [
-    {
-      "id": "haz_san_angae",
-      "params": {
-        "shape": "ellipse",
-        "size": [
-          8.0,
-          5.0
-        ],
-        "drift_speed": 0.6,
-        "drift_dir_change_sec": 60,
-        "gather_sec": 4.0,
-        "disperse_sec": 3.0,
-        "light_radius_mult": 0.6,
-        "darkness_bonus": 0.3,
-        "auto_candles_per_bank": 2,
-        "candle_lit_disperses": true
-      },
-      "windows": [
-        {
-          "start_sec": 420,
-          "end_sec": 495,
-          "count": 2
-        },
-        {
-          "start_sec": 850,
-          "end_sec": 880,
-          "count": 1
-        },
-        {
-          "start_sec": 1050,
-          "end_sec": 1080,
-          "count": 3
-        }
-      ]
-    }
-  ],
+  "hazards": [],
   "map": {
     "structure": "A_infinite",
     "chunk_size": 24,
@@ -1717,7 +1218,8 @@
     "hostile_rule": "offering_gated",
     "hungry_after_sec": 25,
     "hungry_speed_mult": 1.2,
-    "hungry_speed_clamp": "director.common_speed_abs_cap"
+    "hungry_speed_clamp": "director.common_speed_abs_cap",
+    "enabled": false
   },
   "scripted": [
     {
@@ -1733,13 +1235,13 @@
     {
       "time_sec": 5,
       "id": "first_spawn",
-      "species": "enm_agwi",
-      "count": 8,
+      "species": "enm_subi",
+      "count": 10,
       "shape": "arc",
-      "distance": 9.0
+      "distance": 8.0
     },
     {
-      "time_sec": 30,
+      "time_sec": 45,
       "id": "momju_white_weapon_grant",
       "with_arrow_hint": true
     },
@@ -1747,43 +1249,6 @@
       "time_sec": 90,
       "id": "ring_guide_dotted_circle",
       "radius": 3.0
-    },
-    {
-      "time_sec": 170,
-      "id": "gongsu_warn",
-      "key": "stage_guksadang.gongsu.trial_1"
-    },
-    {
-      "time_sec": 1070,
-      "id": "gongsu_warn_hapil",
-      "key": "gongsu.hapil_warn"
-    },
-    {
-      "time_sec": 1072,
-      "id": "stinger",
-      "cue": "stg_hapil_buildup"
-    },
-    {
-      "time_sec": 1080,
-      "id": "hapil",
-      "hero_window_sec": 2.0
-    },
-    {
-      "time_sec": 1100,
-      "id": "sm_jakdu_last_procession",
-      "duration_sec": 70,
-      "hero_window_sec": 2.0
-    },
-    {
-      "time_sec": 1115,
-      "id": "jakdu_ganglim",
-      "duration_sec": 40,
-      "hero_window_sec": 2.0
-    },
-    {
-      "time_sec": 1185,
-      "id": "gongsu",
-      "key": "stage_guksadang.gongsu.dwitjeon_send"
     }
   ],
   "lighting": [
@@ -1796,39 +1261,27 @@
       "ambient": 0.3
     },
     {
-      "start_sec": 360,
+      "start_sec": 330,
+      "ambient": 0.27
+    },
+    {
+      "start_sec": 450,
+      "ambient": 0.24
+    },
+    {
+      "start_sec": 540,
       "ambient": 0.26
     },
     {
-      "start_sec": 420,
-      "ambient": 0.22
-    },
-    {
-      "start_sec": 495,
-      "ambient": 0.26
-    },
-    {
-      "start_sec": 720,
-      "ambient": 0.3
-    },
-    {
-      "start_sec": 1050,
+      "start_sec": 570,
       "ambient": 0.2
     },
     {
-      "start_sec": 1080,
-      "ambient": 0.55
-    },
-    {
-      "start_sec": 1155,
-      "ambient": 0.6
-    },
-    {
-      "start_sec": 1200,
+      "start_sec": 600,
       "ambient": 0.15
     },
     {
-      "start_sec": 1202,
+      "start_sec": 602,
       "ambient": 0.35
     }
   ],
@@ -1850,54 +1303,7 @@
     "tl_eodukssini"
   ],
   "trials_source": "06-deities-possession.md 3.2(시각, 캐논 v1.2 D-01 확정) / 4.3(가중치 정본)",
-  "proposed_events": [
-    {
-      "status": "proposed",
-      "owner_def": "07",
-      "time_sec": 825,
-      "id": "evt_maeteun_tte",
-      "params": {
-        "species": "enm_yeongsan",
-        "count": 10,
-        "shared_han": true,
-        "rupture": false,
-        "group_giseak": true
-      }
-    },
-    {
-      "status": "proposed",
-      "owner_def": "07",
-      "time_sec": 975,
-      "id": "evt_maetim_kkeopjil",
-      "params": {
-        "groups": [
-          {
-            "species": "enm_sangmun",
-            "count": 4
-          },
-          {
-            "species": "enm_hwehwe_gwisin",
-            "count": 2
-          }
-        ],
-        "white_dmg_mult_shell": 0.3,
-        "shell_break_red_ratio": 0.25
-      }
-    },
-    {
-      "status": "proposed",
-      "owner_def": "07",
-      "time_sec": 1005,
-      "id": "evt_maeteun_tte",
-      "params": {
-        "species": "enm_dalgyal_gwisin",
-        "count": 12,
-        "shared_han": true,
-        "rupture": false,
-        "group_giseak": true
-      }
-    }
-  ],
+  "proposed_events": [],
   "elites_rules": {
     "single_source_for": [
       "mode_pyojun",
@@ -1915,106 +1321,7 @@
     "regular_eodukssini_per_run_max": 2
   },
   "derived": {
-    "kills_target_per_min": [
-      30,
-      45,
-      60,
-      85,
-      100,
-      115,
-      140,
-      160,
-      180,
-      200,
-      215,
-      230,
-      260,
-      285,
-      310,
-      335,
-      360,
-      380,
-      420,
-      450
-    ],
-    "kills_target_source": "data/combat_core.json curves_assumption.kills_per_min (02 소유, 사본)",
-    "supply_per_min": [
-      30,
-      50,
-      75,
-      100,
-      120,
-      138,
-      164,
-      189,
-      218,
-      240,
-      253,
-      273,
-      316,
-      343,
-      379,
-      400,
-      442,
-      467,
-      505,
-      540
-    ],
-    "elites_per_min": [
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      2,
-      1,
-      0,
-      0,
-      2,
-      0,
-      2,
-      1,
-      0,
-      4,
-      2,
-      0,
-      0
-    ],
-    "elites_total": 14,
-    "chest_clock_cumulative_sec": {
-      "420": 1,
-      "510": 3,
-      "600": 3,
-      "700": 6,
-      "810": 8,
-      "870": 9,
-      "990": 13,
-      "1060": 15,
-      "1200": 15
-    },
-    "salgi_forecast": {
-      "toechi_90": {
-        "end": 110,
-        "wongwi_sec": [
-          626,
-          810,
-          989
-        ]
-      },
-      "mixed_50": {
-        "end": 56,
-        "wongwi_sec": [
-          808,
-          1102
-        ]
-      },
-      "haewon_15": {
-        "end": 15,
-        "wongwi_sec": []
-      }
-    }
+    "note": "M3-I: 20분 판 계산값은 지웠다. 화면 적 수 목표는 docs/redesign/03 §2, 실측은 tools/vis_capture.sh(en_screen)."
   },
   "hero_window_rule": {
     "min_gap_between_signature_onsets_sec": 15,
@@ -2034,18 +1341,18 @@
     "events": {
       "evt_ttemolli": {
         "title_ko": "떼몰이",
-        "hint_ko": "무리가 와요 — 한쪽으로 빠지세요",
-        "warn_sec": 3.5
+        "hint_ko": "한쪽으로 비켜서세요",
+        "warn_sec": 5.0
       },
       "evt_ewossagi": {
         "title_ko": "에워싸기",
-        "hint_ko": "금빛 틈으로 빠져나가세요 — 원이 조여 와요",
+        "hint_ko": "금빛 틈으로 빠져나가세요",
         "warn_sec": 3.5
       },
       "evt_changgwi_haengnyeol": {
         "title_ko": "창귀 행렬",
-        "hint_ko": "흰 테두리 무리 — 흰 무기 곁으로 모으세요",
-        "hint_nowhite_ko": "흰 테두리 무리 — 흰 무기를 고르면 풀어 줄 수 있어요",
+        "hint_ko": "흰 무기 곁으로 모으세요",
+        "hint_nowhite_ko": "흰 무기로 풀어 줄 수 있어요",
         "warn_sec": 4.0
       },
       "evt_sangcharim": {
@@ -2055,24 +1362,29 @@
       },
       "elite": {
         "title_ko": "강한 귀신",
-        "hint_ko": "잡으면 상자 — 베어도 풀어도 된다",
-        "warn_sec": 2.0
+        "hint_ko": "잡으면 상자가 나와요",
+        "warn_sec": 5.0
       },
       "midboss": {
-        "title_ko": "큰 귀신",
-        "hint_ko": "90초 안에 쓰러뜨리거나 풀어 주세요",
+        "title_ko": "용이 보낸 강철이",
+        "hint_ko": "75초 안에 잡으면 진화 상자",
         "warn_sec": 3.0
       },
       "boss": {
-        "title_ko": "역병 귀신 역려",
+        "title_ko": "검은 용 흑룡",
         "hint_ko": "흰 줄 안에서 맞서세요",
         "warn_sec": 2.0
       },
       "evt_pullil_demo": {
         "title_ko": "흰 테두리 귀신",
-        "hint_ko": "칼로는 못 없애요 — 흰 무기 곁으로 가세요",
-        "hint_nowhite_ko": "칼로는 못 없애요 — 흰 무기를 고르면 풀어 줄 수 있어요",
+        "hint_ko": "흰 무기 곁으로 가세요",
+        "hint_nowhite_ko": "칼로는 못 없애요",
         "warn_sec": 0.0
+      },
+      "chest_ghost": {
+        "title_ko": "빛나는 귀신",
+        "hint_ko": "잡으면 상자가 나와요",
+        "warn_sec": 2.0
       }
     },
     "scripted": {
@@ -2090,7 +1402,7 @@
       },
       "pre_clear": {
         "title_ko": "귀신이 물러난다",
-        "hint_ko": "흰 테두리 귀신은 풀려 가고, 남은 귀신은 연기처럼 물러난다"
+        "hint_ko": "남은 귀신이 물러나요"
       },
       "daehaewon": {
         "title_ko": "한꺼번에 풀림",
@@ -2102,34 +1414,34 @@
       },
       "sal_geodum": {
         "title_ko": "원한 거둠",
-        "hint_ko": "깨어난 성난 귀신을 막으세요 — 사자가 원한을 거둬요"
+        "hint_ko": "성난 귀신을 막으세요"
       },
       "timeout": {
         "title_ko": "굿판이 닫힌다",
         "hint_ko": "저승사자가 내려와 굿을 거둔다"
       },
       "boss_form_han": {
-        "title_ko": "한이 맺힌 역려",
-        "hint_ko": "흰 매듭을 밟아 풀어 주세요 — 풀어 준 넋이 많아 한의 얼굴로 왔어요"
+        "title_ko": "한이 맺힌 흑룡",
+        "hint_ko": "흰 매듭을 밟아 풀어 주세요"
       },
       "boss_form_sal": {
-        "title_ko": "살이 낀 역려",
-        "hint_ko": "베어 쓰러뜨리세요 — 벤 귀신이 많아 살의 얼굴로 왔어요"
+        "title_ko": "살이 낀 흑룡",
+        "hint_ko": "베어 쓰러뜨리세요"
       },
       "ring_guide": {
         "title_ko": "흰 길 감싸기",
-        "hint_ko": "점선 원을 따라 한 바퀴 걸으세요 — 안쪽이 한꺼번에 풀려요"
+        "hint_ko": "점선 원을 한 바퀴 걸으세요"
       },
       "dwitjeon_bind": {
         "title_ko": "한꺼번에 풀림",
         "hint_ko": "차린 상 {n}개를 감쌌다"
       },
       "boss_resolved_haewon": {
-        "title_ko": "역려가 풀렸다",
-        "hint_ko": "이제 됐소. 역려 가는 길, 우리도 뒤따라 가겠소."
+        "title_ko": "흑룡이 풀렸다",
+        "hint_ko": "이제 됐소. 흑룡 가는 길, 우리도 뒤따라 가겠소."
       },
       "boss_resolved_toechi": {
-        "title_ko": "역려를 물렸다",
+        "title_ko": "흑룡을 물리쳤다",
         "hint_ko": "뒤따른 이들의 한은 아직 남았다"
       },
       "midboss_exit": {
@@ -2138,7 +1450,7 @@
       },
       "sal_lump": {
         "title_ko": "원한 덩어리",
-        "hint_ko": "성난 귀신을 풀거나 베세요 — 덩어리가 빨리 거둬져요"
+        "hint_ko": "성난 귀신을 풀거나 베세요"
       }
     },
     "glyph_ko": {
@@ -2164,7 +1476,8 @@
       "midboss_exit": "귀",
       "sal_lump": "살",
       "boss_form_han": "한",
-      "boss_form_sal": "살"
+      "boss_form_sal": "살",
+      "chest_ghost": "상"
     },
     "presenter": {
       "_doc": "waves/wave_presenter.gd 연출 수치(px = 640x360 논리 픽셀). 색은 art_palette 마스터 램프만.",
@@ -2182,7 +1495,16 @@
       "band_chevron_gap_px": 40,
       "after_fire_path_sec": 4.0,
       "daehaewon_ring_sec": 0.6,
-      "silence_dim_alpha": 0.45
+      "silence_ui_dim_alpha": 0.0,
+      "gate_post_h_px": 20,
+      "gate_min_half_px": 10,
+      "gate_edge_top_px": 72,
+      "vac_trail_sec": 2.6,
+      "act_banner_sec": 2.4,
+      "omen_banner_sec": 3.4,
+      "omen_fade_in_sec": 0.8,
+      "omen_fade_out_sec": 1.2,
+      "act_y": 68
     }
   },
   "jakdu_ganglim": {
@@ -2195,7 +1517,8 @@
     "low_hp_bonus_max": 1.5,
     "knockback_u": 1.4,
     "iframe_sec": 0.25,
-    "color": "red"
+    "color": "red",
+    "enabled": false
   },
   "runtime": {
     "_doc": "waves/spawn_director.gd 구현 상수(2026-11-22, waves 제안값). 08 5.4.1/5.4.2 기하와 7장 주인공 창 규칙의 런타임 해석.",
@@ -2225,11 +1548,11 @@
       "arc_deg": 100.0
     },
     "elite": {
-      "ring_u": 13.0,
+      "ring_u": 12.0,
       "dark_edge_back_cone_deg": 50.0
     },
     "midboss": {
-      "spawn_dist_u": 9.0
+      "spawn_dist_u": 8.0
     },
     "signature_onsets_from_scripted_hero_window": true,
     "major_event_ids": [
@@ -2263,6 +1586,590 @@
       "adds_after_resolve": false
     },
     "geori_card_sec": 3.2,
-    "geori_card_min_time_sec": 3.0
-  }
+    "geori_card_min_time_sec": 3.0,
+    "march": {
+      "homing": 0.08,
+      "exit_past_u": 12.0,
+      "offscreen_margin_u": 1.0,
+      "doc": "EnemyManager 진형 이동: 떼몰이 추적 섞기(≤0.1), 무당을 exit_past_u 넘게 지나 화면 밖이면 사라짐."
+    },
+    "omen": {
+      "shadow_scan_sec": 0.1
+    }
+  },
+  "pickups_timed": [
+    {
+      "time_sec": 150,
+      "kind": "pick_gongmul",
+      "where": "ahead",
+      "dist_u": 3.0,
+      "note": "공물(정기 20% 회복) — 초반 생존 맞춤"
+    },
+    {
+      "time_sec": 195,
+      "kind": "pick_gongmul",
+      "where": "ahead",
+      "dist_u": 3.0,
+      "note": "공물(정기 20% 회복) — 3:00 정예·첫 탄 구간 생존 맞춤"
+    },
+    {
+      "time_sec": 210,
+      "kind": "talisman_bomb",
+      "where": "ahead",
+      "dist_u": 3.0
+    },
+    {
+      "time_sec": 255,
+      "kind": "pick_gongmul",
+      "where": "ahead",
+      "dist_u": 3.0,
+      "note": "공물(정기 20% 회복) — 초반 생존 맞춤"
+    },
+    {
+      "time_sec": 280,
+      "kind": "vacuum",
+      "where": "ahead",
+      "dist_u": 3.0
+    },
+    {
+      "time_sec": 330,
+      "kind": "pick_gongmul",
+      "where": "ahead",
+      "dist_u": 3.0,
+      "note": "공물(정기 20% 회복) — 강철이 싸움 중 생존 맞춤"
+    },
+    {
+      "time_sec": 360,
+      "kind": "talisman_bomb",
+      "where": "ahead",
+      "dist_u": 3.0
+    },
+    {
+      "time_sec": 510,
+      "kind": "talisman_bomb",
+      "where": "ahead",
+      "dist_u": 3.0
+    }
+  ],
+  "omens": [
+    {
+      "time_sec": 345,
+      "kind": "roar_far",
+      "after_midboss_sec": 1.5,
+      "params": {
+        "sfx": "sfx_dragon_roar_far",
+        "rumble": 0.25
+      }
+    },
+    {
+      "time_sec": 390,
+      "kind": "shadow_pass",
+      "params": {
+        "speed_u": 13.0,
+        "width_u": 6.0,
+        "dur": 2.5,
+        "scatter_sec": 1.5,
+        "scatter_speed_u": 4.5,
+        "lead_u": 2.0,
+        "shadow_thick_k": 0.44,
+        "shadow_len_k": 7.5,
+        "shadow_amp_k": 0.5,
+        "shadow_core_dark": 0.52,
+        "shadow_soft_px": 4,
+        "shadow_desat": 0.40,
+        "shadow_dim": 0.10,
+        "shadow_dim_sec": 0.4,
+        "shadow_enter_px": 24,
+        "shadow_follow_k": 0.85,
+        "shadow_wind": 1.0
+      }
+    },
+    {
+      "time_sec": 450,
+      "kind": "scorch",
+      "params": {
+        "fade_sec": 8.0
+      }
+    },
+    {
+      "time_sec": 450.5,
+      "kind": "roar_far",
+      "params": {
+        "sfx": "sfx_dragon_roar_far",
+        "rumble": 0.35
+      }
+    },
+    {
+      "time_sec": 510,
+      "kind": "fire_rain",
+      "params": {
+        "count": 6,
+        "radius_u": 1.3,
+        "telegraph_sec": 1.0,
+        "damage": 8,
+        "ring_min_u": 2.0,
+        "ring_max_u": 6.0,
+        "aim_first": true,
+        "volleys": 2,
+        "volley_gap_sec": 5.0,
+        "sfx_tele": "sfx_dragon_breath_charge",
+        "sfx_tele_db": -6.0,
+        "sfx_hit": "sfx_dragon_breath",
+        "sfx_hit_db": -4.0,
+        "sfx_hit_pitch": 0.8
+      }
+    },
+    {
+      "time_sec": 540,
+      "kind": "shadow_pass",
+      "params": {
+        "speed_u": 8.0,
+        "width_u": 9.0,
+        "dur": 4.0,
+        "scatter_sec": 1.8,
+        "scatter_speed_u": 4.5,
+        "lead_u": 3.0,
+        "shadow_thick_k": 0.44,
+        "shadow_len_k": 7.5,
+        "shadow_amp_k": 0.5,
+        "shadow_core_dark": 0.52,
+        "shadow_soft_px": 4,
+        "shadow_desat": 0.40,
+        "shadow_dim": 0.10,
+        "shadow_dim_sec": 0.4,
+        "shadow_enter_px": 24,
+        "shadow_follow_k": 0.85,
+        "shadow_wind": 1.0
+      }
+    },
+    {
+      "time_sec": 570,
+      "kind": "flee_all",
+      "params": {
+        "sec": 20.0,
+        "speed_u": 5.5,
+        "stop_u": 16.0
+      }
+    },
+    {
+      "time_sec": 570.2,
+      "kind": "heartbeat",
+      "params": {}
+    },
+    {
+      "time_sec": 585,
+      "kind": "pre_clear",
+      "params": {}
+    }
+  ],
+  "omens_doc": "용의 전조(docs/redesign/03 §5). waves 가 Events.omen(kind, params) + Events.wave_event(&\"omen\", params+kind) 로 낸다. after_midboss_sec ≥ 0: 중간보스가 끝나고 그 초 뒤(정한 시각보다 먼저 끝나면 앞당김, 정한 시각에 싸우는 중이면 미룸). shadow_pass: dir_deg 없으면 무작위 방향, 길목(머리 ± width) 잡귀가 scatter_sec 동안 옆으로 달아남. fire_rain: 첫 원은 무당 자리. flee_all: 정기 스폰 정지 + 모든 귀신이 stop_u 밖으로 도망. pre_clear: 보스 전 화면 정리(boss.pre_clear_sec 와 같은 일).",
+  "banners": [
+    {
+      "time_sec": 12,
+      "title_ko": "용은 10분 뒤 다시 온다",
+      "sub_ko": "",
+      "style": "caption",
+      "sec": 3.0
+    },
+    {
+      "time_sec": 25,
+      "title_ko": "그때까지 굿판을 지키세요",
+      "sub_ko": "",
+      "style": "caption",
+      "sec": 3.0
+    },
+    {
+      "time_sec": 360,
+      "title_ko": "3막 · 용이 깨어난다",
+      "sub_ko": "멀리서 용이 울어요",
+      "style": "act",
+      "sec": 3.5
+    },
+    {
+      "time_sec": 570,
+      "title_ko": "무언가 다가온다…",
+      "sub_ko": "",
+      "style": "dread",
+      "sec": 4.0
+    }
+  ],
+  "hud_marks": [
+    {
+      "time_sec": 60,
+      "kind": "chest",
+      "label_ko": "상자 귀신"
+    },
+    {
+      "time_sec": 120,
+      "kind": "swarm",
+      "label_ko": "귀신 떼"
+    },
+    {
+      "time_sec": 180,
+      "kind": "elite",
+      "label_ko": "강한 귀신"
+    },
+    {
+      "time_sec": 210,
+      "kind": "talisman",
+      "label_ko": "벽사 부적"
+    },
+    {
+      "time_sec": 240,
+      "kind": "ring",
+      "label_ko": "포위"
+    },
+    {
+      "time_sec": 300,
+      "kind": "midboss",
+      "label_ko": "강철이"
+    },
+    {
+      "time_sec": 360,
+      "kind": "talisman",
+      "label_ko": "벽사 부적"
+    },
+    {
+      "time_sec": 420,
+      "kind": "swarm",
+      "label_ko": "귀신 떼"
+    },
+    {
+      "time_sec": 480,
+      "kind": "elite",
+      "label_ko": "강한 귀신"
+    },
+    {
+      "time_sec": 510,
+      "kind": "talisman",
+      "label_ko": "벽사 부적"
+    },
+    {
+      "time_sec": 540,
+      "kind": "ring",
+      "label_ko": "포위"
+    },
+    {
+      "time_sec": 600,
+      "kind": "dragon",
+      "label_ko": "흑룡"
+    }
+  ],
+  "tod_keys": [
+    {
+      "time_sec": 0,
+      "name": "dusk",
+      "tint": [
+        1.0,
+        0.98,
+        0.95
+      ],
+      "sat": 0.95,
+      "bright": 1.0,
+      "ember": 0.0,
+      "ground": [
+        0.239,
+        0.227,
+        0.2
+      ],
+      "sky": [
+        1.04,
+        1.0,
+        0.96
+      ]
+    },
+    {
+      "time_sec": 140,
+      "name": "dusk_hold",
+      "tint": [
+        1.0,
+        0.98,
+        0.95
+      ],
+      "sat": 0.95,
+      "bright": 1.0,
+      "ember": 0.0,
+      "ground": [
+        0.239,
+        0.227,
+        0.2
+      ],
+      "sky": [
+        1.04,
+        1.0,
+        0.96
+      ]
+    },
+    {
+      "time_sec": 180,
+      "name": "sunset",
+      "tint": [
+        1.07,
+        0.95,
+        0.91
+      ],
+      "sat": 1.0,
+      "bright": 0.97,
+      "ember": 0.0,
+      "ground": [
+        0.255,
+        0.227,
+        0.204
+      ],
+      "sky": [
+        1.22,
+        1.0,
+        0.95
+      ]
+    },
+    {
+      "time_sec": 290,
+      "name": "sunset_hold",
+      "tint": [
+        1.07,
+        0.95,
+        0.91
+      ],
+      "sat": 1.0,
+      "bright": 0.96,
+      "ember": 0.0,
+      "ground": [
+        0.255,
+        0.227,
+        0.204
+      ],
+      "sky": [
+        1.2,
+        0.99,
+        0.95
+      ]
+    },
+    {
+      "time_sec": 330,
+      "name": "dusk_blue",
+      "tint": [
+        0.9,
+        0.92,
+        1.04
+      ],
+      "sat": 0.9,
+      "bright": 0.88,
+      "ember": 0.0,
+      "ground": [
+        0.196,
+        0.196,
+        0.22
+      ],
+      "sky": [
+        0.94,
+        0.98,
+        1.12
+      ]
+    },
+    {
+      "time_sec": 420,
+      "name": "dusk_blue_hold",
+      "tint": [
+        0.88,
+        0.9,
+        1.04
+      ],
+      "sat": 0.88,
+      "bright": 0.85,
+      "ember": 0.0,
+      "ground": [
+        0.18,
+        0.182,
+        0.21
+      ],
+      "sky": [
+        0.93,
+        0.97,
+        1.13
+      ]
+    },
+    {
+      "time_sec": 450,
+      "name": "night",
+      "tint": [
+        0.82,
+        0.86,
+        1.04
+      ],
+      "sat": 0.85,
+      "bright": 0.8,
+      "ember": 0.25,
+      "ground": [
+        0.141,
+        0.149,
+        0.188
+      ],
+      "sky": [
+        0.9,
+        0.96,
+        1.16
+      ],
+      "scorch": 0.35
+    },
+    {
+      "time_sec": 510,
+      "name": "night_burn",
+      "tint": [
+        0.88,
+        0.86,
+        0.98
+      ],
+      "sat": 0.86,
+      "bright": 0.78,
+      "ember": 0.55,
+      "ground": [
+        0.15,
+        0.145,
+        0.16
+      ],
+      "sky": [
+        0.98,
+        0.95,
+        1.04
+      ],
+      "scorch": 0.65
+    },
+    {
+      "time_sec": 540,
+      "name": "burning_night",
+      "tint": [
+        0.96,
+        0.88,
+        0.86
+      ],
+      "sat": 0.88,
+      "bright": 0.76,
+      "ember": 1.0,
+      "ground": [
+        0.157,
+        0.141,
+        0.129
+      ],
+      "sky": [
+        1.08,
+        0.94,
+        0.9
+      ],
+      "scorch": 1.0
+    },
+    {
+      "time_sec": 590,
+      "name": "burning_hold",
+      "tint": [
+        0.96,
+        0.88,
+        0.86
+      ],
+      "sat": 0.88,
+      "bright": 0.74,
+      "ember": 1.0,
+      "ground": [
+        0.157,
+        0.141,
+        0.129
+      ],
+      "sky": [
+        1.08,
+        0.94,
+        0.9
+      ],
+      "scorch": 1.0
+    },
+    {
+      "time_sec": 600,
+      "name": "boss_night",
+      "tint": [
+        0.86,
+        0.82,
+        0.94
+      ],
+      "sat": 0.85,
+      "bright": 0.76,
+      "ember": 0.45,
+      "ground": [
+        0.145,
+        0.133,
+        0.161
+      ],
+      "sky": [
+        1.02,
+        0.9,
+        1.06
+      ],
+      "scorch": 0.8
+    }
+  ],
+  "tod_keys_doc": "vfx/time_of_day.gd 키(time_sec·tint·sat·bright·ember 0..1·ground·sky·scorch 0..1). 03 §1: 해 질 녘 0:00 → 노을 3:00 → 땅거미 5:30 → 밤 7:30(불탄 땅 시작) → 불타는 밤 9:00 → 보스 밤 10:00.",
+  "box_rules": {
+    "evolve_min_sub": 2,
+    "evolve_any_after_sec": 330,
+    "doc": "M3: 상자 sub(0 정예·1 원귀·2 중간보스·3 보스)가 evolve_min_sub 보다 작고 게임 시각이 evolve_any_after_sec 전이면 그 상자에서는 진화·결합 없이 무구 강화만 준다(pickup_manager._open_box → weapon_manager.open_box allow_special). 없으면 3:00 정예 상자에서 첫 진화(봇 3:18~3:37). 03 §2 \"~5:45 첫 진화 = 강철이 상자\"."
+  },
+  "hud": {
+    "_doc": "ui/hud.gd 스테이지 1 상단 묶음(M3 J). 코드 기본값과 같다. px = 640x360 논리 픽셀.",
+    "bar_w": 260,
+    "bar_h": 6,
+    "bar_label_ko": "용이 내려오기까지",
+    "next_pulse_sec": 5,
+    "goal_intro_sec": 20,
+    "ring_goal_sec": 16,
+    "dragon_pulse_from_sec": 540,
+    "boss_phase_ticks": [
+      0.65,
+      0.3
+    ],
+    "edge_sec": 2.2,
+    "edge_wait_quiet_sec": 2.5,
+    "edge_wait_sec": 5.0,
+    "edge_cut_shown_sec": 0.8,
+    "edge_doc": "M3 반복 2 H: 가장자리 한 줄 알림 — 보이는 시간, 우선순위 0(곁말)·1(보통) 최대 대기, 0.8초 넘게 보인 줄이 밀리면 버림"
+  },
+  "xp_curve": [
+    [
+      0,
+      1.6
+    ],
+    [
+      55,
+      1.6
+    ],
+    [
+      65,
+      1.0
+    ],
+    [
+      175,
+      1.0
+    ],
+    [
+      185,
+      0.8
+    ],
+    [
+      355,
+      0.8
+    ],
+    [
+      365,
+      0.45
+    ],
+    [
+      535,
+      0.45
+    ],
+    [
+      545,
+      0.65
+    ],
+    [
+      600,
+      0.65
+    ]
+  ],
+  "xp_curve_doc": "M3 통합: 시각별 경험치 배율 [게임초, 배율](pickup_manager.spawn_orb, 사이 직선 보간, 끝 밖은 끝값). 03 §4 레벨 목표 1:00 5 · 3:00 10 · 6:00 16 · 9:00 22 · 10:00 24. 배율 1 일 때 봇(pair, 시드 1–3) 분당 경험치에서 구간 비율을 구했다(0–1:00 ×1.6, 3:00–6:00 ×0.8, 6:00–9:00 ×0.45, 9:00– ×0.65). 3:00–6:00 을 0.63 으로 하면 강철이(5:00)가 75초 제한 끝까지 버텨 시드 1 이 죽었다(반복 1 실측) → 0.8."
 }

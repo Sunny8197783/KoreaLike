@@ -146,3 +146,18 @@ signal held_strike(weapon_id: StringName, hand_pos: Vector2)
 ## 큰 무리 처치(M2-E): 0.25초 창 처치 ≥15(feedback_matrix j_levels.mass_kill)가 된 순간 1번(쿨다운). 보냄: vfx/hit_feedback.gd,
 ## 받음: audio/sfx_router.gd('쿵'). n = 창 안 처치 수, pos = 처치 무게중심(월드). 연출 신호 — 구독자는 시뮬 상태를 바꾸지 않는다.
 signal mass_kill(n: int, pos: Vector2)
+
+# ─── 재설계 M3-I(waves, docs/redesign/03 §2·§5: 10분 스테이지 1) ─────────────
+## 모두 연출 신호(보냄: waves/spawn_director.gd, 데이터 waves_stage1.omens[]·banners[]). 구독자는 시뮬 상태를 바꾸지 않는다.
+## 용의 전조. kind: &"roar_far" &"shadow_pass" &"scorch" &"fire_rain" &"flee_all" &"heartbeat" &"pre_clear" &"absorb_all" &"silence" &"boss_entrance".
+## params(공통): time_sec, 데이터 params 그대로 + 종류별:
+##   roar_far    {sfx, rumble 0..1}
+##   shadow_pass {dir: Vector2(단위), start: Vector2(월드 시작점), speed_u, width_u, length_u, dur}
+##   scorch      {fade_sec}
+##   fire_rain   {points: PackedVector2Array(월드), radius_px, telegraph_sec, volley}
+##   flee_all    {sec, fled}
+##   pre_clear   {haewon, toesong, vacuum_delay_sec}
+## 같은 사건이 Events.wave_event(&"omen", params + {kind}) 로도 나간다(소리 쪽 music_director 가 그것을 듣는다) — 둘 중 하나만 구독할 것.
+signal omen(kind: StringName, params: Dictionary)
+## 막 배너·한 줄 자막(waves_stage1.banners[]). style: &"act"(막 배너) &"caption"(한 줄 자막) &"dread"(9:30 다가옴). sec = 보일 시간(초).
+signal stage_banner(title: String, sub: String, style: StringName, sec: float)

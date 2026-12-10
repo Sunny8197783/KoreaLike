@@ -216,7 +216,87 @@
       "mode_switch": "per hit: target pullil -> white(x stat_puri), else red(crit allowed)"
     },
     "feel_note": "GAME_FEEL 3.1: windup_f/impact_hold_f/recovery_f = VFX frames @20fps (50ms). windup+hold <= 80% grid (code shrinks windup). recoil_px render-only.",
-    "start_kill_tuning": "2026-11-22 combat: sinkal L1 16 (>= han 12 dalgyal/10 gaekgwi/16 agwi at 0:00 -> 1-hit toechi; 0:20+ agwi -> giseak), kb 0.5u (user decision). gakgung/woldo start dmg raised likewise. White weapons release giseak (x puri)."
+    "start_kill_tuning": "2026-11-22 combat: sinkal L1 16 (>= han 12 dalgyal/10 gaekgwi/16 agwi at 0:00 -> 1-hit toechi; 0:20+ agwi -> giseak), kb 0.5u (user decision). gakgung/woldo start dmg raised likewise. White weapons release giseak (x puri).",
+    "cover_budget": {
+      "doc": "재설계 M3-G2 무구별 화면 장악 예산(docs/redesign/99). 무구 하나만 들고 1:00 부터 20초 창 평균 공격 덮음(vis_probe atk_by, %). 각 무구 ±2%p. 진화 ≥ Lv8 × 1.4, 무구 하나 ≤ 40%. 결합(union)은 진화 둘을 합친 자리라 ≤ union_max.",
+      "levels": [
+        "Lv1",
+        "Lv4",
+        "Lv8",
+        "evo"
+      ],
+      "families": {
+        "projectile": [
+          1,
+          4,
+          9,
+          14
+        ],
+        "beam": [
+          1,
+          4,
+          7,
+          14
+        ],
+        "orbit": [
+          2,
+          5,
+          10,
+          15
+        ],
+        "melee_arc": [
+          2,
+          5,
+          10,
+          15
+        ],
+        "melee_thrust": [
+          2,
+          5,
+          10,
+          15
+        ],
+        "pulse": [
+          2,
+          5,
+          10,
+          15
+        ],
+        "trail": [
+          2,
+          6,
+          10,
+          15
+        ],
+        "drop_zone": [
+          3,
+          8,
+          15,
+          22
+        ],
+        "aura": [
+          9,
+          13,
+          16,
+          23
+        ]
+      },
+      "union_max": 20,
+      "brush": {
+        "doc": "재설계 M3 반복 2 붓 획(game/weapons/brush_batch.gd, 렌더 전용 — 시뮬 무관). 내 공격의 넓은 자리(쓸고 간 띠)는 옅은 금 → 한지 갈필 가닥(α ≤ body_a ≤ 0.16), 붉음·흰빛은 머리의 가는 심(나이 core_s + core_s_tier×단계 초까지)에만. 길 위 한 점은 지나간 뒤 vis_s(≤ 0.35초) 안에 한지 잔상 α after_a(≤ 0.08)로 내려가고 무구의 stroke_s 에 사라진다(마지막 fade_k 비율에서 옅어짐). 베기·파동·빛줄기 여운도 vis_s 뒤엔 한지 잔상(TierFx). 측정(atk_cover)은 보이는 것만: 몸통 α ≥ vis_min_a 인 토막·잔상만 센다. gap = 가닥 끊김 비율, strand_px = 가닥 하나가 맡는 폭, seg_px = 토막 길이(획 하나 2~6토막), tail_soft = 꼬리 끝(손) 쪽을 부드럽게 지우는 길이 비. 잔상 단계(나이 > vis_s)는 가운데 가닥 셋만 그리고 그 폭(머리 폭 0.6)만 센다. 그리기는 1px·2px 선분 묶음 두 개(층마다).",
+        "body_a": 0.15,
+        "after_a": 0.07,
+        "vis_s": 0.35,
+        "vis_min_a": 0.05,
+        "fade_k": 0.35,
+        "core_s": 0.16,
+        "core_s_tier": 0.02,
+        "gap": 0.2,
+        "strand_px": 6,
+        "seg_px": 24,
+        "tail_soft": 0.2
+      }
+    }
   },
   "geori_grid": [
     {
@@ -292,6 +372,30 @@
       "pair_passive": "psv_baekjisul",
       "evolution": "evo_sinjangkal",
       "max_level": 8,
+      "cover": {
+        "family": "projectile",
+        "stroke_s": [
+          0.3,
+          1.2,
+          1.2,
+          1.2,
+          1.25
+        ],
+        "stroke_w": [
+          1.0,
+          2.3,
+          2.1,
+          1.8,
+          1.3
+        ],
+        "stroke_fade": [
+          0.1,
+          0.4,
+          0.4,
+          0.45,
+          0.45
+        ]
+      },
       "knockback_u": 0.5,
       "knockback": {
         "u": 0.5,
@@ -426,12 +530,12 @@
           "area": 7.2,
           "pierce": 6,
           "spd": 10,
-          "hitbox": 0.4,
+          "hitbox": 0.5,
           "hit_iv": 0,
           "kb": 0.5,
           "lv": 8,
-          "change": "관통 +2, 사거리 +0.4, 쿨 −0.15",
-          "plain_ko": "2마리 더 꿰뚫고 더 멀리 · 공격 속도 +15%",
+          "change": "관통 +2, 사거리 +0.4, 쿨 −0.15, 칼날 +0.1",
+          "plain_ko": "2마리 더 꿰뚫고 더 멀리 · 공격 속도 +15% · 칼날이 커진다",
           "est_dps_boss": 120.8,
           "est_dps_crowd": 304.2
         }
@@ -463,6 +567,16 @@
       "pair_passive": "psv_obangkkeun",
       "evolution": "evo_manwoldo",
       "max_level": 8,
+      "cover": {
+        "family": "melee_arc",
+        "linger": [
+          0.3,
+          0.6,
+          0.45,
+          0.15,
+          0.2
+        ]
+      },
       "limits": {
         "max_active": 1,
         "min_period": 0.8,
@@ -603,6 +717,16 @@
       "pair_passive": "psv_sinjangdae",
       "evolution": "evo_saseulchang",
       "max_level": 8,
+      "cover": {
+        "family": "melee_thrust",
+        "linger": [
+          0.4,
+          1.1,
+          1.0,
+          0.95,
+          0.8
+        ]
+      },
       "limits": {
         "max_active": 2,
         "min_period": 0.6,
@@ -722,12 +846,12 @@
           "prongs": 3,
           "thrusts": 2,
           "area": 5.5,
-          "width": 0.5,
+          "width": 0.6,
           "mark": 0.25,
           "amt": 1,
           "lv": 8,
-          "change": "피해 +6, 쿨 −0.2, 길이 +0.3",
-          "plain_ko": "피해 +30% · 공격 속도 +15% · 창이 길어진다",
+          "change": "피해 +6, 쿨 −0.2, 길이 +0.3, 폭 +0.1",
+          "plain_ko": "피해 +30% · 공격 속도 +15% · 창이 길고 굵어진다",
           "est_dps_boss": 109.4,
           "est_dps_crowd": 194.9
         }
@@ -762,6 +886,16 @@
       "pair_passive": "psv_mubok",
       "evolution": "evo_daejakdu",
       "max_level": 8,
+      "cover": {
+        "family": "pulse",
+        "linger": [
+          0.3,
+          1.0,
+          0.7,
+          0.55,
+          0.5
+        ]
+      },
       "limits": {
         "max_active": 1,
         "min_period": 2,
@@ -914,6 +1048,30 @@
       "pair_passive": "psv_santong",
       "evolution": "evo_isippalsugeom",
       "max_level": 8,
+      "cover": {
+        "family": "projectile",
+        "stroke_s": [
+          0.6,
+          0.75,
+          0.8,
+          0.85,
+          0.85
+        ],
+        "stroke_w": [
+          1.2,
+          2.0,
+          2.2,
+          1.85,
+          2.0
+        ],
+        "stroke_fade": [
+          0.15,
+          0.25,
+          0.3,
+          0.35,
+          0.4
+        ]
+      },
       "limits": {
         "max_active": 9,
         "min_period": 0.8,
@@ -928,7 +1086,7 @@
           "amt": 1,
           "area": 8,
           "width": 0.8,
-          "spd": 14,
+          "spd": 10,
           "elite": 1.5,
           "pierce": -1,
           "lv": 1,
@@ -943,7 +1101,7 @@
           "amt": 1,
           "area": 8,
           "width": 0.9,
-          "spd": 14,
+          "spd": 10,
           "elite": 1.5,
           "pierce": -1,
           "lv": 2,
@@ -958,7 +1116,7 @@
           "amt": 1,
           "area": 8,
           "width": 1,
-          "spd": 14,
+          "spd": 10,
           "elite": 1.5,
           "pierce": -1,
           "lv": 3,
@@ -973,7 +1131,7 @@
           "amt": 2,
           "area": 8,
           "width": 1,
-          "spd": 14,
+          "spd": 10,
           "elite": 1.5,
           "pierce": -1,
           "lv": 4,
@@ -988,7 +1146,7 @@
           "amt": 2,
           "area": 8,
           "width": 1.1,
-          "spd": 14,
+          "spd": 10,
           "elite": 1.5,
           "pierce": -1,
           "lv": 5,
@@ -1003,7 +1161,7 @@
           "amt": 2,
           "area": 8,
           "width": 1.15,
-          "spd": 14,
+          "spd": 10,
           "elite": 1.8,
           "pierce": -1,
           "lv": 6,
@@ -1018,7 +1176,7 @@
           "amt": 2,
           "area": 8,
           "width": 1.2,
-          "spd": 14,
+          "spd": 10,
           "elite": 1.8,
           "pierce": -1,
           "lv": 7,
@@ -1032,13 +1190,13 @@
           "cd": 1.6,
           "amt": 3,
           "area": 8,
-          "width": 1.25,
-          "spd": 14,
+          "width": 1.35,
+          "spd": 10,
           "elite": 1.8,
           "pierce": -1,
           "lv": 8,
-          "change": "검기 +1, 쿨 −0.3",
-          "plain_ko": "검기 1줄기 더 · 공격 속도 +20%",
+          "change": "검기 +1, 쿨 −0.3, 폭 +0.15",
+          "plain_ko": "검기 1줄기 더 · 공격 속도 +20% · 검기가 굵어진다",
           "est_dps_boss": 113.4,
           "est_dps_crowd": 241.9
         }
@@ -1071,6 +1229,30 @@
       "pair_passive": "psv_jusa",
       "evolution": "evo_jusahwajeon",
       "max_level": 8,
+      "cover": {
+        "family": "projectile",
+        "stroke_s": [
+          0.3,
+          0.45,
+          0.5,
+          0.7,
+          0.6
+        ],
+        "stroke_w": [
+          1.6,
+          2.2,
+          2.4,
+          2.3,
+          2.4
+        ],
+        "stroke_fade": [
+          0.1,
+          0.2,
+          0.25,
+          0.3,
+          0.3
+        ]
+      },
       "limits": {
         "max_active": 40,
         "min_period": 0.3,
@@ -1222,6 +1404,16 @@
       "pair_passive": "psv_mituri",
       "evolution": "evo_pajinchang",
       "max_level": 8,
+      "cover": {
+        "family": "melee_thrust",
+        "linger": [
+          0.4,
+          0.8,
+          0.6,
+          0.55,
+          0.4
+        ]
+      },
       "limits": {
         "max_active": 3,
         "min_period": 0.4,
@@ -1372,6 +1564,16 @@
       "pair_passive": "psv_myeongjusil",
       "evolution": "evo_byeongnyeok_pyeongon",
       "max_level": 8,
+      "cover": {
+        "family": "melee_arc",
+        "linger": [
+          0.3,
+          0.65,
+          0.45,
+          0.35,
+          0.3
+        ]
+      },
       "limits": {
         "max_active": 2,
         "min_period": 0.7,
@@ -1521,6 +1723,9 @@
       "pair_passive": "psv_jeung",
       "evolution": "evo_cheoljillyeojin",
       "max_level": 8,
+      "cover": {
+        "family": "trail"
+      },
       "limits": {
         "max_active": 60,
         "min_period": 0.5,
@@ -1678,6 +1883,16 @@
       "pair_passive": "psv_chotdae",
       "evolution": "evo_sangun_pohyodo",
       "max_level": 8,
+      "cover": {
+        "family": "pulse",
+        "linger": [
+          0.2,
+          0.6,
+          0.45,
+          0.15,
+          0.2
+        ]
+      },
       "limits": {
         "max_active": 1,
         "min_period": 1.5,
@@ -1819,6 +2034,10 @@
       "pair_passive": "psv_chohon_jeoksam",
       "evolution": "evo_cheoneum_bangul",
       "max_level": 8,
+      "cover": {
+        "family": "aura",
+        "wake_a": 0.14
+      },
       "limits": {
         "max_active": 1,
         "min_period": 0.25,
@@ -1850,77 +2069,77 @@
         {
           "dmg": 3,
           "cd": 0.6,
-          "area": 3.0,
+          "area": 2.85,
           "pull_slow": 0,
           "lv": 2,
-          "change": "반경 +0.4",
-          "plain_ko": "범위 +15%",
+          "change": "반경 +0.25",
+          "plain_ko": "범위 +10%",
           "est_dps_boss": 5.0,
           "est_dps_crowd": 36.9
         },
         {
           "dmg": 4,
           "cd": 0.6,
-          "area": 3.35,
+          "area": 2.9,
           "pull_slow": 0,
           "lv": 3,
-          "change": "피해 +1, 반경 +0.35",
-          "plain_ko": "피해 +35% · 범위 +12%",
+          "change": "피해 +1, 반경 +0.05",
+          "plain_ko": "피해 +35% · 범위 +2%",
           "est_dps_boss": 6.7,
           "est_dps_crowd": 49.3
         },
         {
           "dmg": 4,
           "cd": 0.52,
-          "area": 3.65,
+          "area": 2.95,
           "pull_slow": 0,
           "lv": 4,
-          "change": "쿨 −0.08, 반경 +0.3",
-          "plain_ko": "공격 속도 +15% · 범위 +9%",
+          "change": "쿨 −0.08, 반경 +0.05",
+          "plain_ko": "공격 속도 +15% · 범위 +2%",
           "est_dps_boss": 7.7,
           "est_dps_crowd": 56.8
         },
         {
-          "dmg": 4,
+          "dmg": 5,
           "cd": 0.52,
-          "area": 3.95,
+          "area": 2.95,
           "pull_slow": 0,
           "lv": 5,
-          "change": "반경 +0.3",
-          "plain_ko": "범위 +8%",
+          "change": "피해 +1",
+          "plain_ko": "피해 +25%",
           "est_dps_boss": 7.7,
           "est_dps_crowd": 69.7
         },
         {
           "dmg": 5,
-          "cd": 0.52,
-          "area": 4.2,
+          "cd": 0.46,
+          "area": 3.0,
           "pull_slow": 0,
           "lv": 6,
-          "change": "피해 +1, 반경 +0.25",
-          "plain_ko": "피해 +25% · 범위 +6%",
+          "change": "쿨 −0.06, 반경 +0.05",
+          "plain_ko": "공격 속도 +13% · 범위 +2%",
           "est_dps_boss": 9.6,
           "est_dps_crowd": 87.1
         },
         {
           "dmg": 5,
-          "cd": 0.52,
-          "area": 4.4,
+          "cd": 0.46,
+          "area": 3.0,
           "pull_slow": 0.2,
           "lv": 7,
-          "change": "흰 테두리 감속 20%, 반경 +0.2",
-          "plain_ko": "흰 테두리 귀신이 더 느려진다 · 범위 +5%",
+          "change": "흰 테두리 감속 20%",
+          "plain_ko": "흰 테두리 귀신이 더 느려진다",
           "est_dps_boss": 9.6,
           "est_dps_crowd": 87.1
         },
         {
           "dmg": 7,
-          "cd": 0.52,
-          "area": 4.6,
+          "cd": 0.46,
+          "area": 3.05,
           "pull_slow": 0.2,
           "lv": 8,
-          "change": "피해 +2, 반경 +0.2",
-          "plain_ko": "피해 +40% · 범위 +5%",
+          "change": "피해 +2, 반경 +0.05",
+          "plain_ko": "피해 +40% · 범위 +2%",
           "est_dps_boss": 13.5,
           "est_dps_crowd": 146.7
         }
@@ -1953,6 +2172,16 @@
       "pair_passive": "psv_obangkkeun",
       "evolution": "evo_irwolseonpung",
       "max_level": 8,
+      "cover": {
+        "family": "melee_arc",
+        "linger": [
+          0.3,
+          0.45,
+          0.3,
+          0.15,
+          0.05
+        ]
+      },
       "limits": {
         "max_active": 2,
         "min_period": 0.5,
@@ -2102,6 +2331,23 @@
       "pair_passive": "psv_wipae",
       "evolution": "evo_neokkkotbi",
       "max_level": 8,
+      "cover": {
+        "family": "orbit",
+        "stroke_s": [
+          0.45,
+          0.55,
+          0.5,
+          0.5,
+          0.5
+        ],
+        "stroke_w": [
+          2.0,
+          2.7,
+          2.6,
+          2.4,
+          2.5
+        ]
+      },
       "limits": {
         "max_active": 16,
         "min_period": 1,
@@ -2260,6 +2506,23 @@
       "pair_passive": "psv_yeopjeon",
       "evolution": "evo_nojatdon",
       "max_level": 8,
+      "cover": {
+        "family": "projectile",
+        "stroke_s": [
+          0.3,
+          0.4,
+          0.45,
+          0.5,
+          0.42
+        ],
+        "stroke_w": [
+          1.2,
+          1.4,
+          1.6,
+          1.8,
+          1.55
+        ]
+      },
       "limits": {
         "max_active": 60,
         "min_period": 0.4,
@@ -2420,6 +2683,9 @@
       "pair_passive": "psv_mituri",
       "evolution": "evo_begareugi",
       "max_level": 8,
+      "cover": {
+        "family": "drop_zone"
+      },
       "limits": {
         "max_active": 8,
         "min_period": 0.8,
@@ -2472,12 +2738,12 @@
           "cd": 2,
           "amt": 1,
           "area": 6.5,
-          "width": 1.15,
+          "width": 1.25,
           "dur": 2,
           "slow": 0,
           "tick": 0.5,
           "lv": 3,
-          "change": "피해 +2, 폭 +0.15",
+          "change": "피해 +2, 폭 +0.25",
           "plain_ko": "피해 +50% · 천이 굵어진다",
           "est_dps_boss": 6.0,
           "est_dps_crowd": 18.7
@@ -2487,13 +2753,13 @@
           "cd": 2,
           "amt": 1,
           "area": 6.5,
-          "width": 1.15,
-          "dur": 3,
+          "width": 1.45,
+          "dur": 3.5,
           "slow": 0,
           "tick": 0.5,
           "lv": 4,
-          "change": "지속 +1.0",
-          "plain_ko": "1초 더 오래 남는다",
+          "change": "지속 +1.5, 폭 +0.2",
+          "plain_ko": "1.5초 더 오래 남는다 · 천이 굵어진다",
           "est_dps_boss": 9.0,
           "est_dps_crowd": 28.1
         },
@@ -2502,8 +2768,8 @@
           "cd": 2,
           "amt": 2,
           "area": 6.5,
-          "width": 1.15,
-          "dur": 3,
+          "width": 1.45,
+          "dur": 3.5,
           "slow": 0,
           "tick": 0.5,
           "lv": 5,
@@ -2517,12 +2783,12 @@
           "cd": 2,
           "amt": 2,
           "area": 6.5,
-          "width": 1.4,
-          "dur": 3,
+          "width": 1.5,
+          "dur": 3.5,
           "slow": 0,
           "tick": 0.5,
           "lv": 6,
-          "change": "폭 +0.4",
+          "change": "폭 +0.05",
           "plain_ko": "더 굵게 닿는다",
           "est_dps_boss": 9.0,
           "est_dps_crowd": 70.2
@@ -2532,28 +2798,28 @@
           "cd": 2,
           "amt": 2,
           "area": 6.5,
-          "width": 1.5,
-          "dur": 3,
+          "width": 1.55,
+          "dur": 3.5,
           "slow": 0.25,
           "tick": 0.5,
           "lv": 7,
-          "change": "감속 25%, 폭 +0.1",
+          "change": "감속 25%, 폭 +0.05",
           "plain_ko": "천 위 귀신이 느려진다 · 천이 굵어진다",
           "est_dps_boss": 9.0,
           "est_dps_crowd": 70.2
         },
         {
-          "dmg": 9,
-          "cd": 1.6,
+          "dmg": 11,
+          "cd": 2,
           "amt": 2,
           "area": 7.2,
-          "width": 1.6,
-          "dur": 3,
+          "width": 1.65,
+          "dur": 3.5,
           "slow": 0.25,
           "tick": 0.5,
           "lv": 8,
-          "change": "피해 +3, 쿨 −0.4, 길이 +0.7, 폭 +0.1",
-          "plain_ko": "피해 +50% · 공격 속도 +25% · 더 길고 굵게",
+          "change": "피해 +5, 길이 +0.7, 폭 +0.1",
+          "plain_ko": "피해 +80% · 더 길고 굵게",
           "est_dps_boss": 16.9,
           "est_dps_crowd": 131.6
         }
@@ -2585,6 +2851,9 @@
       "pair_passive": "psv_jeonghwasu",
       "evolution": "evo_sammul_ssitgim",
       "max_level": 8,
+      "cover": {
+        "family": "drop_zone"
+      },
       "limits": {
         "max_active": 12,
         "min_period": 1.5,
@@ -2689,28 +2958,28 @@
         {
           "dmg": 6,
           "cd": 3.5,
-          "amt": 3,
+          "amt": 2,
           "area": 2.1,
           "dur": 4,
-          "slow": 0.15,
+          "slow": 0.3,
           "tick": 0.5,
           "lv": 7,
-          "change": "바가지 +1",
-          "plain_ko": "바가지 1개 더",
+          "change": "감속 +15%p",
+          "plain_ko": "물웅덩이 위 귀신이 더 느려진다",
           "est_dps_boss": 12.0,
           "est_dps_crowd": 98.0
         },
         {
-          "dmg": 6,
-          "cd": 3,
-          "amt": 3,
-          "area": 2.3,
+          "dmg": 7,
+          "cd": 3.5,
+          "amt": 2,
+          "area": 2.15,
           "dur": 4,
-          "slow": 0.15,
+          "slow": 0.3,
           "tick": 0.5,
           "lv": 8,
-          "change": "쿨 −0.5, 반경 +0.2",
-          "plain_ko": "공격 속도 +15% · 범위 +10%",
+          "change": "피해 +1, 반경 +0.05",
+          "plain_ko": "피해 +15% · 범위 +2%",
           "est_dps_boss": 12.0,
           "est_dps_crowd": 139.7
         }
@@ -2742,6 +3011,9 @@
       "pair_passive": "psv_mubok",
       "evolution": "evo_bujeong_gasim",
       "max_level": 8,
+      "cover": {
+        "family": "drop_zone"
+      },
       "limits": {
         "max_active": 3,
         "min_period": 2.5,
@@ -2867,15 +3139,15 @@
         {
           "dmg": 10,
           "cd": 3.5,
-          "area": 3.35,
+          "area": 3.1,
           "dur": 4,
           "push": 0.8,
           "purge": 1.5,
           "purge_cap": 20,
           "tick": 0.5,
           "lv": 8,
-          "change": "반경 +0.25, 쿨 −0.7",
-          "plain_ko": "범위 +8% · 공격 속도 +20%",
+          "change": "쿨 −0.7",
+          "plain_ko": "공격 속도 +20%",
           "est_dps_boss": 10.0,
           "est_dps_crowd": 70.0
         }
@@ -2909,6 +3181,16 @@
       "pair_passive": "psv_baritdae",
       "evolution": "evo_irwol_myeongdu",
       "max_level": 8,
+      "cover": {
+        "family": "beam",
+        "linger": [
+          0.15,
+          0.8,
+          0.85,
+          1.1,
+          0.9
+        ]
+      },
       "limits": {
         "max_active": 12,
         "min_period": 0.5,
@@ -2976,12 +3258,12 @@
           "cd": 1.4,
           "mirrors": 2,
           "area": 8.5,
-          "width": 0.6,
+          "width": 0.65,
           "reflect": 0,
           "dark": 0.04,
           "orbit_r": 2.5,
           "lv": 4,
-          "change": "쿨 −0.2, 폭 +0.05",
+          "change": "쿨 −0.2, 폭 +0.1",
           "plain_ko": "공격 속도 +15% · 빛줄기가 굵어진다",
           "est_dps_boss": 15.7,
           "est_dps_crowd": 44.1
@@ -2991,7 +3273,7 @@
           "cd": 1.4,
           "mirrors": 2,
           "area": 8.5,
-          "width": 0.6,
+          "width": 0.65,
           "reflect": 1,
           "dark": 0.04,
           "orbit_r": 2.5,
@@ -3006,12 +3288,12 @@
           "cd": 1.4,
           "mirrors": 2,
           "area": 8.5,
-          "width": 0.7,
+          "width": 0.75,
           "reflect": 1,
           "dark": 0.04,
           "orbit_r": 2.5,
           "lv": 6,
-          "change": "폭 +0.2",
+          "change": "폭 +0.1",
           "plain_ko": "더 굵게 닿는다",
           "est_dps_boss": 15.7,
           "est_dps_crowd": 66.2
@@ -3021,7 +3303,7 @@
           "cd": 1.4,
           "mirrors": 2,
           "area": 9.0,
-          "width": 0.7,
+          "width": 0.75,
           "reflect": 1,
           "dark": 0.04,
           "orbit_r": 2.5,
@@ -3036,13 +3318,13 @@
           "cd": 1.2,
           "mirrors": 2,
           "area": 9.5,
-          "width": 0.7,
+          "width": 0.9,
           "reflect": 1,
           "dark": 0.06,
           "orbit_r": 2.5,
           "lv": 8,
-          "change": "쿨 −0.2, 어둠 +2%p, 길이 +0.5",
-          "plain_ko": "공격 속도 +15% · 어둠 귀신에 더 세다 · 더 길게",
+          "change": "쿨 −0.2, 어둠 +2%p, 길이 +0.5, 폭 +0.15",
+          "plain_ko": "공격 속도 +15% · 어둠 귀신에 더 세다 · 더 길고 굵게",
           "est_dps_boss": 25.0,
           "est_dps_crowd": 105.4
         }
@@ -3076,6 +3358,16 @@
       "pair_passive": "psv_gungchae",
       "evolution": "evo_hapjangdan",
       "max_level": 8,
+      "cover": {
+        "family": "pulse",
+        "linger": [
+          0.2,
+          0.3,
+          0.25,
+          0.05,
+          0.2
+        ]
+      },
       "limits": {
         "max_active": 2,
         "min_period": 0.75,
@@ -3225,6 +3517,9 @@
       "pair_passive": "psv_sinjangdae",
       "evolution": "evo_obangjin",
       "max_level": 8,
+      "cover": {
+        "family": "drop_zone"
+      },
       "limits": {
         "max_active": 6,
         "min_period": 3,
@@ -3246,8 +3541,8 @@
           "dmg": 2,
           "cd": 6,
           "amt": 1,
-          "area": 2,
-          "dur": 5,
+          "area": 1.75,
+          "dur": 4,
           "buff": 1,
           "tick": 0.5,
           "lv": 1,
@@ -3260,13 +3555,13 @@
           "dmg": 2,
           "cd": 6,
           "amt": 1,
-          "area": 2.4,
-          "dur": 5,
+          "area": 2.0,
+          "dur": 4,
           "buff": 1,
           "tick": 0.5,
           "lv": 2,
-          "change": "반경 +0.4",
-          "plain_ko": "범위 +20%",
+          "change": "반경 +0.25",
+          "plain_ko": "범위 +14%",
           "est_dps_boss": 1.7,
           "est_dps_crowd": 18.1
         },
@@ -3274,13 +3569,13 @@
           "dmg": 2,
           "cd": 6,
           "amt": 1,
-          "area": 2.4,
-          "dur": 6.5,
+          "area": 2.0,
+          "dur": 5,
           "buff": 1,
           "tick": 0.5,
           "lv": 3,
-          "change": "지속 +1.5",
-          "plain_ko": "1.5초 더 오래 남는다",
+          "change": "지속 +1",
+          "plain_ko": "1초 더 오래 남는다",
           "est_dps_boss": 2.0,
           "est_dps_crowd": 23.5
         },
@@ -3288,8 +3583,8 @@
           "dmg": 2,
           "cd": 6,
           "amt": 2,
-          "area": 2.4,
-          "dur": 6.5,
+          "area": 2.0,
+          "dur": 5,
           "buff": 1,
           "tick": 0.5,
           "lv": 4,
@@ -3302,8 +3597,8 @@
           "dmg": 2,
           "cd": 6,
           "amt": 2,
-          "area": 2.6,
-          "dur": 6.5,
+          "area": 2.2,
+          "dur": 5,
           "buff": 1.25,
           "tick": 0.5,
           "lv": 5,
@@ -3316,41 +3611,41 @@
           "dmg": 3,
           "cd": 6,
           "amt": 2,
-          "area": 2.75,
-          "dur": 6.5,
+          "area": 2.25,
+          "dur": 5,
           "buff": 1.25,
           "tick": 0.5,
           "lv": 6,
-          "change": "피해 +1, 반경 +0.15",
+          "change": "피해 +1, 반경 +0.05",
           "plain_ko": "피해 +50% · 깃발 자리가 넓어진다",
           "est_dps_boss": 3.0,
           "est_dps_crowd": 49.4
         },
         {
           "dmg": 3,
-          "cd": 5,
+          "cd": 6,
           "amt": 2,
-          "area": 2.9,
-          "dur": 6.5,
-          "buff": 1.25,
+          "area": 2.35,
+          "dur": 5,
+          "buff": 1.4,
           "tick": 0.5,
           "lv": 7,
-          "change": "쿨 −1, 반경 +0.15",
-          "plain_ko": "공격 속도 +20% · 깃발 자리가 넓어진다",
+          "change": "버프 ×1.4, 반경 +0.1",
+          "plain_ko": "깃발 힘이 더 세진다 · 깃발 자리가 넓어진다",
           "est_dps_boss": 3.0,
           "est_dps_crowd": 59.3
         },
         {
-          "dmg": 3,
-          "cd": 5,
-          "amt": 3,
-          "area": 3.1,
-          "dur": 6.5,
-          "buff": 1.25,
+          "dmg": 4,
+          "cd": 6,
+          "amt": 2,
+          "area": 2.45,
+          "dur": 5,
+          "buff": 1.4,
           "tick": 0.5,
           "lv": 8,
-          "change": "깃발 +1, 반경 +0.2",
-          "plain_ko": "깃발 1개 더 · 범위 +7%",
+          "change": "피해 +1, 반경 +0.1",
+          "plain_ko": "피해 +35% · 깃발 자리가 넓어진다",
           "est_dps_boss": 3.0,
           "est_dps_crowd": 121.0
         }
@@ -3386,7 +3681,7 @@
       "stats": {
         "dmg": 28,
         "cd": 1.2,
-        "amt": 3,
+        "amt": 4,
         "area": 7.6,
         "pierce": -1,
         "spd": 12,
@@ -3500,7 +3795,7 @@
       "stats": {
         "dmg": 70,
         "cd": 3.5,
-        "area": 4.5,
+        "area": 4.6,
         "invuln": 1,
         "lowhp_k": 2,
         "wave2_mult": 0.6,
@@ -3537,14 +3832,15 @@
         "cd": 1.6,
         "amt": 3,
         "area": 10,
-        "width": 1.35,
+        "width": 1.6,
         "elite": 2,
         "bolt_dmg": 24,
         "bolt_r": 1.2,
         "bolts_per_wave": 3,
         "grand_every": 28,
         "grand_bolts": 28,
-        "grand_dmg": 60
+        "grand_dmg": 60,
+        "spd": 10
       },
       "summary": "검기 경로 3u마다 별 표식 3개 → 0.5초 뒤 28수 낙뢰(반경 1.2u). 28번째 검기마다 화면 내 적 28체에 일제 낙뢰.",
       "ritual_ref": null,
@@ -3693,14 +3989,15 @@
         "dmg": 14,
         "cd": 1.2,
         "amt": 12,
-        "dur": 10,
+        "dur": 12.5,
         "charges": 6,
         "root": 1,
         "max_act": 90,
         "formation": 12,
         "formation_r": 3,
         "salgi_ref": 30,
-        "salgi_cap": 100
+        "salgi_cap": 100,
+        "hitbox": 0.37
       },
       "summary": "피해 ×(1+살기/100, 상한 ×2). 3회 발동마다 무당 둘레 반경 3u에 마름쇠 12개 진형 자동 배치.",
       "ritual_ref": null,
@@ -3763,7 +4060,7 @@
       "stats": {
         "dmg": 9,
         "cd": 0.5,
-        "area": 4.8,
+        "area": 3.55,
         "res_dmg": 5,
         "res_r": 6,
         "res_beats": 2,
@@ -3838,7 +4135,7 @@
       "stats": {
         "dmg": 12,
         "amt": 6,
-        "area": 3.1,
+        "area": 3.6,
         "omega": 216,
         "permanent": 1,
         "petal_dmg": 10,
@@ -3914,7 +4211,7 @@
         "cd": 1.6,
         "amt": 2,
         "area": 7.6,
-        "width": 1.75,
+        "width": 1.68,
         "dur": 3,
         "slow": 0.25,
         "tick": 0.5,
@@ -3948,12 +4245,12 @@
         ]
       },
       "stats": {
-        "dmg": 8,
+        "dmg": 17,
         "cd": 3,
-        "amt": 2,
+        "amt": 1,
         "puddles": 3,
-        "area": 2.5,
-        "dur": 4,
+        "area": 2.3,
+        "dur": 2.8,
         "tick": 0.5,
         "hyang_puri": 1,
         "ssuk_slow": 0.3,
@@ -4026,7 +4323,7 @@
         "cd": 1.2,
         "mirrors": 4,
         "area": 10,
-        "width": 0.7,
+        "width": 0.95,
         "reflect": 3,
         "reflect_decay": 0.1,
         "dark": 0.08,
@@ -4091,13 +4388,13 @@
       "stats": {
         "dmg": 6,
         "cd": 5,
-        "area": 3.5,
-        "dur": 7,
+        "area": 3.15,
+        "dur": 7.4,
         "tick": 0.5,
         "stun_beats": 1,
         "buff": 1.25
       },
-      "summary": "무당 위치에 중앙황 기둥, 반경 3.5u의 동·서·남·북에 청·백·적·흑 기둥(오방 배치). 진(반경 3.5u 원) 안: 5색 버프 동시(×1.25), 적 0.5초마다 피해 6, 진 완성 순간 진 안 적 1박 경직.",
+      "summary": "무당 위치에 중앙황 기둥, 반경 3.15u의 동·서·남·북에 청·백·적·흑 기둥(오방 배치). 진(반경 3.15u 원) 안: 5색 버프 동시(×1.25), 적 0.5초마다 피해 6, 진 완성 순간 진 안 적 1박 경직.",
       "ritual_ref": 36,
       "est_dps_boss": 12.0,
       "est_dps_crowd": 194.0,
@@ -4145,6 +4442,12 @@
         "orient": "spin",
         "fps": 16,
         "fx_petal": "vfx_neokkkotbi_column"
+      },
+      "cover": {
+        "family": "union",
+        "stroke_s": 0.5,
+        "stroke_w": 0.9,
+        "stroke_fade": 0.1
       }
     },
     {
@@ -4184,6 +4487,12 @@
         "fx": "vfx_union_sogeumsal",
         "orient": "dir4",
         "fx_blast": "vfx_bujeong_gasim_blast"
+      },
+      "cover": {
+        "family": "union",
+        "stroke_s": 0.4,
+        "stroke_w": 0.9,
+        "stroke_fade": 0.1
       }
     },
     {

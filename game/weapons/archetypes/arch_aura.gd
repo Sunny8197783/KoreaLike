@@ -401,6 +401,7 @@ func draw_ground(ci: CanvasItem) -> void:
 		elif bool(params.get("jakdu", false)) and since_fire() < hold_s() + recovery_s():
 			draw_sheet(ci, fx_name("fx_prop"), o + Vector2(0, 2), since_fire() + 0.25)
 	if _is_aura():
+		_draw_wave_wake(ci, o)
 		# 상시 오라 테: 1px 점선 한지 α0.35(평시는 낮게 — 박 순간만 밝다, design/19 §5.2 C)
 		var r: float = _radius()
 		# 박 맥동 원판(2f, 한지 α0.14): 바닥 층(z−2)이라 잡귀·무당 아래에서 땅만 밝힌다 — 적 실루엣은 또렷이 남고
@@ -422,6 +423,50 @@ func draw_ground(ci: CanvasItem) -> void:
 			draw_dotted_ring(ci, o, r, Color(K.COL_HANJI, rt_num("aura_dot_alpha", 0.22)), 2 if not fx_crowd() else 4, 0.0, clampi(int(r / 3.0), 16, 64))
 			return
 		draw_dotted_ring(ci, o, r, Color(K.COL_HANJI, 0.35), 2 if not fx_crowd() else 4, 0.0, clampi(int(r / 3.0), 16, 64))
+
+
+## 방울 박 물결 — 한 박 = 한 모양(재설계 M3 반복 2): 휩쓸기 고리(본 층 _draw_sweep_tidy)와 같은 중심(발밑)·같은 반경 곡선(_wave_r)에서
+## 고리 안쪽을 따라오는 옅은 금 갈필 띠(가닥 3겹, α ≤ cover.wake_a 0.14 → 안쪽일수록 옅게). 고리가 끝 반경에 닿으면 띠도 거기 머물며
+## 고리·점선 여운과 함께 사라진다(박 뒤 ≤ 0.33초). 예전 M3-G2 종소리 물결(다른 시간 0.45초·금 1px 고리·오라 원판 금 채움)은
+## 손 → 발로 옮겨 가는 휩쓸기 고리와 중심이 어긋나 황토 초승달 두 겹으로 보여 뺐다. 바닥 층(z −2): 잡귀·무당 아래. 렌더 전용.
+func _wave_r(age: int, r_end: float) -> float:
+	var ns: int = int(rt_num("beat_strong_ticks", 6.0))
+	var g: int = mini(age, ns - 1)
+	var k: float = 1.0 - pow(1.0 - float(g) / float(maxi(1, ns - 1)), 2.0)
+	return roundf(lerpf(rt_num("sweep_r0", 24.0), r_end, k))
+
+
+func _draw_wave_wake(ci: CanvasItem, o: Vector2) -> void:
+	var bb: BrushBatch = brush(ci)
+	var fxa: float = fx_alpha()
+	if bb == null or fxa <= 0.02:
+		return
+	var nowc: int = Game.anim_tick_cur
+	var ns: int = int(rt_num("beat_strong_ticks", 6.0))
+	var nf: int = int(rt_num("beat_fade_ticks", 4.0))
+	var ec: int = int(rt_num("beat_echo_ticks", 10.0))
+	var bage: int = nowc - _big_tick
+	var big: bool = bage >= 0 and bage < ns + nf + ec
+	var at: int = bage if big else nowc - fire_anim_tick
+	if at < 0 or at >= ns + nf + ec:
+		return
+	var r_end: float = _radius() + (6.0 if big else 0.0)
+	var rr: float = _wave_r(at, r_end)
+	var fade: float = 1.0 if at < ns else 1.0 - float(at - ns) / float(maxi(1, nf + ec))
+	var wa: float = minf(0.16, cover_v("wake_a", 0.14)) * fade * fxa
+	if wa <= 0.004:
+		return
+	var evo: bool = kind != KIND_WEAPON
+	var hole: Rect2 = tidy_hole()
+	var seed0: int = brush_seed(0) + (_big_tick if big else fire_anim_tick) * 13
+	for j in 3:
+		var rj: float = rr - 3.0 - 4.0 * float(j)
+		if rj < 8.0:
+			break
+		var col: Color = (TierFx.COL_GOLD_HI if (evo and j == 0) else BrushBatch.COL_PALE_GOLD)
+		col.a = wa * (1.0 - 0.3 * float(j))
+		var ph: float = float((seed0 + j * 97) % 628) * 0.01
+		bb.arc_strand(o, rj, ph, ph + TAU, 2.0 if j == 0 else 1.5, col, seed0 + j, hole, 0.25)
 
 
 func draw(ci: CanvasItem) -> void:
@@ -537,13 +582,13 @@ func _draw_beat_pulse(ci: CanvasItem, o: Vector2, now: int) -> void:
 ## 박 휩쓸기(후반 보강, 렌더 전용): age 0~span−1(보통 박 SWEEP_SLOW=10, 큰 박 5) 에 손 앵커 hp → 발밑 o 로 중심이 옮겨 가며 반경 12 → r_end 로 ease-out.
 ## 먹 1px(바깥) · 한지 2px · 한지_dk 1px(안쪽 3px). 64px 안(무리 한가운데)을 고리가 지나가게. 무당 몸 상자 안 선분은 버린다.
 ## evo_hi(천음 큰 박): 0~1틱 바깥 겹을 황 어둠 #a97c1b, 2~3틱 황 #e8b931 1px 한 바퀴.
-func _draw_sweep(ci: CanvasItem, o: Vector2, hp: Vector2, r_end: float, age: int, evo_hi: bool, span: int = 5, real_age: int = -1) -> void:
+func _draw_sweep(ci: CanvasItem, o: Vector2, _hp: Vector2, r_end: float, age: int, evo_hi: bool, span: int = 5, real_age: int = -1) -> void:
 	var t: float = float(age) / float(span)
 	var k: float = 1.0 - (1.0 - t) * (1.0 - t)
 	if span == SWEEP_BIG and fx_big():
 		k = 1.0 - pow(1.0 - float(age) / float(span - 1), 2.0)    # 0~5틱: 5틱째 끝 반경에 닿는다
 	var rr: float = roundf(lerpf(12.0, r_end, k))
-	var c: Vector2 = K.rndv(hp.lerp(o, k))
+	var c: Vector2 = K.rndv(o)          # M3 반복 2: 중심은 발밑 하나(손 → 발로 옮기면 물결 띠와 어긋나 초승달이 됐다)
 	var hole: Rect2 = body_hole()
 	var rb: RingBatch = ring_batch(ci)
 	if rb == null:
@@ -787,15 +832,13 @@ func _draw_aura_tidy(ci: CanvasItem, o: Vector2, now: int, sf: float) -> void:
 	_draw_flowers(ci, nowc)
 
 
-## 휩쓸기 1겹(고리 정리): 0~ns−1틱 손 → 발로 중심을 옮기며 sweep_r0(24) → r_end 로 퍼짐(2px 한지 + 바깥 먹, 크게면 안쪽 띠) →
+## 휩쓸기 1겹(고리 정리): 0~ns−1틱 발밑 중심(M3 반복 2 — 예전 손 → 발)에서 sweep_r0(24) → r_end 로 퍼짐(2px 한지 + 바깥 먹, 크게면 안쪽 띠) →
 ## ns~ns+nf−1틱 끝 반경 1px 한지 α0.6 → 0.15. 칸을 못 받으면(strong=false) 퍼지는 동안만 1px α0.25.
-func _draw_sweep_tidy(rb: RingBatch, o: Vector2, hp: Vector2, r_end: float, age: int, big: bool, hole: Rect2, strong: bool) -> void:
+func _draw_sweep_tidy(rb: RingBatch, o: Vector2, _hp: Vector2, r_end: float, age: int, big: bool, hole: Rect2, strong: bool) -> void:
 	var ns: int = int(rt_num("beat_strong_ticks", 6.0))
 	var nf: int = int(rt_num("beat_fade_ticks", 4.0))
-	var ga: int = mini(age, ns - 1)
-	var k: float = 1.0 - pow(1.0 - float(ga) / float(maxi(1, ns - 1)), 2.0)
-	var rr: float = roundf(lerpf(rt_num("sweep_r0", 24.0), r_end, k))
-	var c: Vector2 = K.rndv(hp.lerp(o, k))
+	var rr: float = _wave_r(age, r_end)
+	var c: Vector2 = K.rndv(o)          # M3 반복 2: 물결 띠(_draw_wave_wake)와 같은 중심·같은 반경 = 한 모양
 	if age < ns:
 		if not strong:
 			rb.ring(c, rr, weak_col(K.COL_HANJI), 1, false, hole)
@@ -836,7 +879,7 @@ func _draw_echo_tidy(rb: RingBatch, o: Vector2, r_end: float, e: int, hole: Rect
 	if e < 0 or e >= ec or not strong:
 		return
 	var dc: Color = K.COL_HANJI if (e * 2 < ec or fx_crowd()) else K.COL_HANJI_DK
-	var rr: float = r_end + 3.0
+	var rr: float = r_end             # M3 반복 2: 휩쓸기 고리가 멈춘 그 반경에서 여운(한 모양이 이어서 사라짐)
 	var sg: int = clampi(int(rr / 3.0), 12, 72)
 	var ph: float = float(e) * 0.012
 	rb.dotted(o, rr, dc, 2, ph, sg, hole)
@@ -1068,7 +1111,7 @@ func footprint(fp: TierFx) -> void:
 		fp.circle(o, _radius(), t, col_hi(), TierFx.M_AREA)
 		return
 	var now: int = Game.anim_tick()
-	var rec: float = maxf(0.05, recovery_s())
+	var rec: float = maxf(0.05, recovery_s() + linger_s())     # M3-G2: 파동이 끝 반경에 여운(cover.linger)으로 남는다
 	for p in PULSE_CAP:
 		var age: float = float(now - p_tick[p]) / K.TICK_HZ
 		var ln: float = maxf(p_len[p], 0.1)
@@ -1076,4 +1119,5 @@ func footprint(fp: TierFx) -> void:
 			continue
 		var prog: float = clampf(age / ln, 0.0, 1.0)
 		var life: float = 1.0 if age <= ln else 1.0 - (age - ln) / rec
-		fp.circle(o, maxf(6.0, p_r[p] * prog), t, col_hi(), TierFx.M_PULSE, life)
+		# 나이는 끝 반경에 닿은 때부터(M3 반복 2): 퍼지는 동안은 획, 다 퍼진 뒤 0.35초 안에 장식이 사라지고 여운은 한지 잔상
+		fp.circle(o, maxf(6.0, p_r[p] * prog), t, col_hi(), TierFx.M_PULSE, life, maxf(0.0, age - ln))

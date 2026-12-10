@@ -11,7 +11,14 @@ extends Node
 ## 가운데 글 중재(재설계 M1, 04-art-direction §7 '화면 중앙 글 2개 이상 동시' 금지): 예고 띠·막(거리) 카드·이야기 카드를 한 줄(_cq)로 세워
 ##   한 번에 하나만 그린다. 우선순위 보스 경고(5) > 위험 예고(4: 떼몰이·에워싸기) > 막 카드(3) > 일반 예고(2) > 길잡이 힌트·공수 레인·붓(0~1, 다른 모듈).
 ##   떠 있는 동안 Juice 가운데 슬롯(owner wave_center)을 그 순위로 쥐어 낮은 글(길잡이 힌트·레인·붓·고리 글)이 비키게 한다.
+## 재설계 M3 J: 막 배너·전조 자막(CQ_ACT) — 데이터 waves_stage1.banners[] {t, title, sub, style: act|danger|omen, sec?}.
+##   위쪽 1/3 의 깨끗한 먹 띠 + 붓 제목(NanumBrush) + 작은 부제 한 줄, 기본 2.4초. 막 = 금 테, 위험 = 자홍 테, 전조 = 테 없이 느린 페이드.
+##   waves 가 신호로 보내면(Events.stage_banner/banner/act_banner, wave_event 'banner'·'omen' 등 — 이름·인자 수가 달라도 받는다) 그것을,
+##   아니면 시각이 되면 데이터에서 스스로 띄운다(같은 제목은 한 번만). banners 가 있으면 거리(막) 카드는 띄우지 않는다(막 배너가 대신).
+##   예고 띠 강조색: 위험(떼몰이·포위·불씨·강한 귀신·강철이·보스) = 자홍 K.THREAT, 좋은 것 = 금, 안내 = 한지(04 §2).
+##   띠·배너·카드는 HUD 상단 묶음(시계·진행 바·한 줄) 아래에 앉는다(hud.top_bottom()).
 
+const DRAGON_SHADOW := preload("res://vfx/dragon_shadow.gd")   # 용 그림자 전조(M3 통합)
 const F_BODY: String = "res://assets/fonts/galmuri/Galmuri11.ttf"
 const F_BOLD: String = "res://assets/fonts/galmuri/Galmuri11-Bold.ttf"
 const F_SMALL: String = "res://assets/fonts/galmuri/Galmuri9.ttf"
@@ -69,6 +76,11 @@ var _glyphs: Dictionary = {}
 #    띠 {kind 0, prio, title, hint, glyph, accent, t0, dur, fire_at, w, q} · 카드 {kind 1, prio, title, sub, line, t0, dur, min_t, q}
 const CQ_BANNER: int = 0
 const CQ_CARD: int = 1
+const CQ_ACT: int = 2          # 막 배너·전조 자막(재설계 M3 J)
+const ST_ACT: int = 0
+const ST_DANGER: int = 1
+const ST_OMEN: int = 2
+const ST_DREAD: int = 3        # 다가옴(9:30 등): 자홍 줄 + 느린 페이드
 const PRIO_EVENT: int = 2      # 일반 예고(정예·창귀·풀릴 기색 시범·흰 길 안내·상차림·작두 …)
 const PRIO_ACT: int = 3        # 막(거리) 카드·00:01 이야기 카드
 const PRIO_DANGER: int = 4     # 위험 예고(떼몰이·에워싸기) — 떠 있는 낮은 글을 바로 바꾼다
@@ -84,6 +96,14 @@ const TODO_NO_TRIALS: Dictionary = {"geori_gamang_sansin": "@subtitle"}
 const TODO_NO_HAPIL: Dictionary = {"geori_jakdu": "마지막 공세 — 끝까지 버티세요"}
 var _trials_off: bool = false
 var _hapil_off: bool = false
+# ── 막 배너·전조 자막(재설계 M3 J)
+const BN_SELF_DELAY: float = 0.3          # 데이터 배너를 스스로 띄우기 전 기다림(그 사이 waves 신호가 오면 그것을 쓴다)
+var _bn: Array[Dictionary] = []           # {t, title, sub, style, sec, done}
+var _bn_i: int = 0
+var _bn_seen: Dictionary = {}             # 제목 → 띄운 시뮬 시각(같은 제목은 8초 안에 다시 띄우지 않는다)
+var _boss_name_s1: String = ""            # waves_stage1.boss.name_ko(있으면 보스 예고 띠 제목으로)
+var _bn_self: bool = true                 # Events.stage_banner 가 없을 때만 데이터 배너를 스스로 띄운다
+var _omen_sig: bool = false               # Events.omen 이 있으면 wave_event 'omen' 은 무시(같은 사건이 두 길로 온다)
 # ── 월드 예고/표지
 var _warns: Array[Dictionary] = []        # {id, kind, t0, fire_at, geo, ang}
 var _paths: Array[Dictionary] = []        # 발동 후 떼 진로 {origin, geo, t0, dur}
@@ -91,6 +111,12 @@ var _rings: Array[Dictionary] = []        # 발동 후 에워싸기 {center, geo
 var _guide: Dictionary = {}               # 고리 가이드 {t0, dur, handle}
 var _flashes: Array[Dictionary] = []      # 대해원 등 원형 섬광 {c, r, t0, dur, col}
 var _silence: Dictionary = {}
+# ── 에워싸기 틈 문·화살(재설계 M3 반복 2, 패키지 O): 후처리(5) 위·위협 예고(7) 아래 follow_viewport 층(GATE_LAYER)에 그린다
+#    → 몹·내 공격 위로 보이고, 밤 색보정·용 그림자에 묻히지 않으며, 자홍 예고·적 탄(7·9)은 그 위에 남는다.
+const GATE_LAYER: int = 6
+var _gate: Node2D
+var _gate_drew: bool = false
+var _vac: Dictionary = {}                 # 9:45 화면 정리 흡수 연출 {t0, vd}
 var _saja_frames: Dictionary = {}         # anim -> Array[Texture2D]
 var _saja_pivot: Dictionary = {}         # anim -> Vector2
 var _qbuf: PackedInt32Array = PackedInt32Array()
@@ -114,11 +140,18 @@ func _ready() -> void:
 	_ground.z_index = -2
 	add_child(_ground)
 	_ground.draw.connect(_draw_ground)
+	# 용 그림자 전조(Events.omen shadow_pass → 후처리 층 실루엣, M3 반복 2 패키지 O). I 의 시뮬 흩어짐에 그림을 붙인다.
+	if not Game.tutorial_mode:
+		var shadow: Node = DRAGON_SHADOW.new() as Node
+		shadow.name = "DragonShadow"
+		add_child(shadow)
 	_over = Node2D.new()
 	_over.name = "WaveOver"
 	_over.z_index = 6
 	add_child(_over)
 	_over.draw.connect(_draw_over)
+	_gate = ThreatLayer.make_layer(self, GATE_LAYER, "RingGates", false)
+	_gate.draw.connect(_draw_gates)
 	_layer = CanvasLayer.new()
 	_layer.layer = 11
 	add_child(_layer)
@@ -140,6 +173,231 @@ func _ready() -> void:
 	Events.wave_event.connect(_on_event)
 	Events.geori_changed.connect(_on_geori)
 	Events.settlement_started.connect(_on_settlement)
+	_boss_name_s1 = String(Data.get_value("waves_stage1", "boss.name_ko", ""))
+	# 스테이지 1(시험 없는 판)은 보스 이름이 늘 흑룡(M4 전 자리 보스 역려의 문구도 흑룡으로 읽힌다)
+	if _boss_name_s1 == "" and not bool(Data.get_value("waves_stage1", "trials_enabled", true)):
+		_boss_name_s1 = String(Data.get_value("waves_stage1", "hud.boss_name_ko", UiCopy.BOSS_NAME))
+	if not Game.tutorial_mode:
+		_load_banners()
+		_connect_banner_signals()
+
+
+# ─── 막 배너·전조 자막(재설계 M3 J) ─────────────────────────────────────
+
+## waves_stage1.banners[] 읽기(시각순). 키 이름이 조금 달라도 받는다: t|time_sec · title|title_ko|text · sub|sub_ko|subtitle_ko · style|kind|type.
+func _load_banners() -> void:
+	_bn.clear()
+	_bn_i = 0
+	var raw: Variant = Data.get_value("waves_stage1", "banners", [])
+	if not (raw is Array):
+		return
+	for e: Variant in raw:
+		if not (e is Dictionary):
+			continue
+		var d: Dictionary = _bn_norm(e)
+		if String(d["title"]) == "" or float(d["t"]) < 0.0:
+			continue
+		var k: int = _bn.size()
+		while k > 0 and float(_bn[k - 1]["t"]) > float(d["t"]):
+			k -= 1
+		_bn.insert(k, d)
+	if Game.autotest and not _bn.is_empty():
+		print("[ui] banners n=%d first=%s@%d" % [_bn.size(), String(_bn[0]["title"]), int(_bn[0]["t"])])
+
+
+## 배너 사전 정규화 → {t, title, sub, style(ST_*), sec, done}
+func _bn_norm(e: Dictionary) -> Dictionary:
+	var t: float = -1.0
+	for k: String in ["t", "time_sec", "time", "at"]:
+		if e.has(k) and (e[k] is float or e[k] is int):
+			t = float(e[k])
+			break
+	var title: String = ""
+	for k: String in ["title", "title_ko", "text", "text_ko", "caption", "caption_ko"]:
+		if e.has(k) and String(e[k]) != "":
+			title = String(e[k])
+			break
+	var sub: String = ""
+	for k: String in ["sub", "sub_ko", "subtitle", "subtitle_ko", "hint_ko", "line_ko"]:
+		if e.has(k) and String(e[k]) != "":
+			sub = String(e[k])
+			break
+	var st: String = ""
+	for k: String in ["style", "kind", "type", "tone"]:
+		if e.has(k) and String(e[k]) != "":
+			st = String(e[k])
+			break
+	var sec: float = -1.0
+	for k: String in ["sec", "dur", "duration_sec", "hold_sec"]:
+		if e.has(k) and (e[k] is float or e[k] is int):
+			sec = float(e[k])
+			break
+	return {"t": t, "title": title, "sub": sub, "style": _bn_style(st), "sec": sec, "done": false}
+
+
+static func _bn_style(s: String) -> int:
+	var k: String = s.to_lower()
+	if k.contains("dread") or k.contains("approach"):
+		return ST_DREAD
+	if k.contains("danger") or k.contains("warn") or k.contains("threat"):
+		return ST_DANGER
+	if k.contains("omen") or k.contains("caption") or k.contains("whisper") or k.contains("story"):
+		return ST_OMEN
+	return ST_ACT
+
+
+## waves 가 보내는 배너·전조 신호(있으면). 인자 수를 읽어 맞는 받이로 잇는다.
+func _connect_banner_signals() -> void:
+	_bn_self = not Events.has_signal(&"stage_banner")
+	_omen_sig = Events.has_signal(&"omen")
+	for sn: StringName in [&"stage_banner", &"banner", &"act_banner", &"omen_banner", &"banner_requested"]:
+		if not Events.has_signal(sn):
+			continue
+		var n: int = _sig_argc(Events, sn)
+		match n:
+			1:
+				Events.connect(sn, _on_bn_sig1)
+			2:
+				Events.connect(sn, _on_bn_sig2)
+			3:
+				Events.connect(sn, _on_bn_sig3)
+			4:
+				Events.connect(sn, _on_bn_sig4)
+	# 전조 신호(Events.omen(kind, params) 등): params 에 자막(caption_ko·title_ko)이 실려 오면 전조 자막으로
+	for sn2: StringName in [&"omen", &"dragon_omen", &"stage_omen"]:
+		if Events.has_signal(sn2) and _sig_argc(Events, sn2) == 2:
+			Events.connect(sn2, _on_omen_sig)
+
+
+static func _sig_argc(obj: Object, sig: StringName) -> int:
+	for s: Dictionary in obj.get_signal_list():
+		if StringName(s.get("name", "")) == sig:
+			return (s.get("args", []) as Array).size()
+	return -1
+
+
+func _on_bn_sig1(a: Variant) -> void:
+	_on_bn_parts([a])
+
+
+func _on_bn_sig2(a: Variant, b: Variant) -> void:
+	_on_bn_parts([a, b])
+
+
+func _on_bn_sig3(a: Variant, b: Variant, c: Variant) -> void:
+	_on_bn_parts([a, b, c])
+
+
+func _on_bn_sig4(a: Variant, b: Variant, c: Variant, d: Variant) -> void:
+	_on_bn_parts([a, b, c, d])
+
+
+## 신호 인자 → 배너: 사전은 그대로 합치고, 글은 순서대로 제목·부제·모양, 숫자는 버린다.
+func _on_bn_parts(args: Array) -> void:
+	var d: Dictionary = {}
+	var strs: PackedStringArray = PackedStringArray()
+	for a: Variant in args:
+		if a is Dictionary:
+			d.merge(a as Dictionary, true)
+		elif a is String or a is StringName:
+			strs.append(String(a))
+		elif (a is float or a is int) and not d.has("sec"):
+			d["sec"] = float(a)
+	var keys: Array[String] = ["title", "sub", "style"]
+	# 사전에 제목이 이미 있으면 글 하나는 모양(style)으로 본다(예: (StringName &"act", {title_ko …}))
+	var has_title: bool = d.has("title") or d.has("title_ko") or d.has("text") or d.has("caption_ko")
+	if has_title and strs.size() == 1:
+		d["style"] = strs[0]
+	else:
+		for i in mini(strs.size(), 3):
+			if not d.has(keys[i]):
+				d[keys[i]] = strs[i]
+	_on_banner_dict(d)
+
+
+func _on_omen_sig(kind: Variant, params: Variant) -> void:
+	if not (params is Dictionary):
+		return
+	var p: Dictionary = params
+	if p.has("caption_ko") or p.has("title_ko") or p.has("title") or p.has("caption"):
+		var d: Dictionary = p.duplicate()
+		if not d.has("style"):
+			d["style"] = "omen"
+		_on_banner_dict(d)
+	elif Game.autotest:
+		print("[ui] omen %s (no caption)" % String(kind))
+
+
+## 신호로 온 배너 하나: 같은 데이터 항목(제목 같거나 시각 ±1.5초)을 '띄움'으로 표시하고 띄운다.
+func _on_banner_dict(e: Dictionary) -> void:
+	var d: Dictionary = _bn_norm(e)
+	if String(d["title"]) == "":
+		return
+	var t: float = _now()
+	for it: Dictionary in _bn:
+		if bool(it["done"]):
+			continue
+		if String(it["title"]) == String(d["title"]) or absf(float(it["t"]) - t) <= 1.5:
+			it["done"] = true
+			if String(d["sub"]) == "":
+				d["sub"] = it["sub"]
+			if float(d["sec"]) <= 0.0:
+				d["sec"] = it["sec"]
+			break
+	_push_act(String(d["title"]), String(d["sub"]), int(d["style"]), float(d["sec"]))
+
+
+## 시각이 된 데이터 배너를 스스로 띄운다(BN_SELF_DELAY 뒤 — 그 사이 신호가 왔으면 건너뜀).
+func _bn_step(t: float) -> void:
+	if not _bn_self:
+		return
+	while _bn_i < _bn.size() and t >= float(_bn[_bn_i]["t"]) + BN_SELF_DELAY:
+		var it: Dictionary = _bn[_bn_i]
+		_bn_i += 1
+		if bool(it["done"]):
+			continue
+		it["done"] = true
+		# 너무 늦게 지난 것(이어하기·빨리 감기로 5초 넘게 지남)은 버린다
+		if t - float(it["t"]) > 5.0:
+			continue
+		_push_act(String(it["title"]), String(it["sub"]), int(it["style"]), float(it["sec"]))
+
+
+## 막 배너·전조 자막을 가운데 글 줄에 넣는다. 위험 = PRIO_DANGER(떠 있는 낮은 글을 바꾼다), 막·전조 = PRIO_ACT.
+func _push_act(title: String, sub: String, style: int, sec: float) -> void:
+	var t: float = _now()
+	if _bn_seen.has(title) and t - float(_bn_seen[title]) < 8.0:
+		return
+	_bn_seen[title] = t
+	var dur: float = sec
+	if dur <= 0.0:
+		dur = _pf("omen_banner_sec", 3.4) if (style == ST_OMEN or style == ST_DREAD) else _pf("act_banner_sec", 2.4)
+	var prio: int = PRIO_DANGER if (style == ST_DANGER or style == ST_DREAD) else PRIO_ACT
+	_cq_push({"kind": CQ_ACT, "prio": prio, "title": title, "sub": sub, "style": style, "t0": -1.0, "dur": dur})
+	if Game.autotest:
+		print("[ui] banner t=%.1f style=%d '%s'" % [t, style, title])
+
+
+## 스테이지 1: 자리 보스 이름 '역려'가 든 예고 글을 흑룡으로(받침에 맞게 조사도). 연습 굿판·이름 없음이면 그대로.
+func _s1_name(s: String) -> String:
+	if _boss_name_s1 == "" or Game.tutorial_mode or not s.contains("역려"):
+		return s
+	var n: String = _boss_name_s1
+	var bat: bool = UiCopy.eul(n).ends_with("을")      # 받침 있음
+	s = s.replace("역병 귀신 역려", n)
+	s = s.replace("역려가", UiCopy.iga(n)).replace("역려를", UiCopy.eul(n))
+	s = s.replace("역려는", n + ("은" if bat else "는")).replace("역려와", n + ("과" if bat else "와"))
+	s = s.replace("역려로", n + ("으로" if bat else "로"))
+	return s.replace("역려", n)
+
+
+## HUD 상단 묶음 아래 끝(없으면 60).
+func _hud_bottom() -> float:
+	var rr: Node = Game.run_root
+	var hud: Object = rr.get("hud") if rr != null else null
+	if hud != null and hud.has_method(&"top_bottom"):
+		return float(hud.call(&"top_bottom"))
+	return 60.0
 
 
 func _font(p: String) -> Font:
@@ -176,19 +434,34 @@ func _player_px() -> Vector2:
 
 # ─── 신호 → 상태 ───────────────────────────────────────────────────────
 
+## 예고 띠 강조색(재설계 M3 J · 04 §2 'HUD 자홍은 보스·위험 경고에만'): 위험 = 자홍, 좋은 것 = 금, 안내 = 한지, 그 밖 = 주.
 func _accent(id: String) -> Color:
 	match id:
-		"evt_sangcharim", "hapil", "sm_jakdu_last_procession", "daehaewon", "saja_bow", "midboss", "boss_resolved_haewon":
+		"evt_sangcharim", "hapil", "sm_jakdu_last_procession", "daehaewon", "saja_bow", "boss_resolved_haewon":
 			return HW
-		"evt_pullil_demo", "ring_guide", "boss_form_han":
+		"evt_pullil_demo", "ring_guide", "boss_form_han", "pre_clear":
 			return HJ
+		"evt_ttemolli", "evt_ewossagi", "evt_changgwi_haengnyeol", "elite", "midboss", "boss", "boss_form_sal", "sal_lump":
+			return K.THREAT
+	if _is_danger_id(id):
+		return K.THREAT
+	if id.contains("talisman") or id.contains("chest") or id.contains("vacuum") or id.contains("box"):
+		return HW
 	return JK
+
+
+## 위험 예고 id(떼·포위·행진·불씨 — 새 이벤트 이름도 받는다)
+static func _is_danger_id(id: String) -> bool:
+	return id.contains("ttemolli") or id.contains("ewossagi") or id.contains("march") or id.contains("swarm") \
+		or id.contains("fire") or id.contains("encircle")
 
 
 ## 예고 띠를 가운데 글 줄에 넣는다. 순위는 id 로 정한다(_prio_of) — 예전 front 인자(앞에 끼우기)는 순위가 대신한다.
 func _push_banner(id: String, title: String, hint: String, dur: float, fire_at: float = -1.0, _front: bool = false) -> void:
 	if title == "":
 		return
+	title = _s1_name(title)
+	hint = _s1_name(hint)
 	# 흰 무기가 없는 판엔 '흰 무기 곁으로'가 맞지 않는다 — 고르면 풀 수 있다고 알린다(telegraph.events[id].hint_nowhite_ko)
 	var nw: String = String(((_tele.get("events", {}) as Dictionary).get(id, {}) as Dictionary).get("hint_nowhite_ko", ""))
 	if nw != "" and not _owns_white():
@@ -209,6 +482,8 @@ func _prio_of(id: String) -> int:
 			return PRIO_BOSS
 		"evt_ttemolli", "evt_ewossagi":
 			return PRIO_DANGER
+	if _is_danger_id(id):
+		return PRIO_DANGER
 	return PRIO_EVENT
 
 
@@ -302,8 +577,12 @@ func _on_warn(id: StringName, in_sec: float, p: Dictionary) -> void:
 	var t: float = _now()
 	var sid: String = String(id)
 	var title: String = String(p.get("title_ko", ""))
-	if (sid == "elite" or sid == "midboss") and String(p.get("name_ko", "")) != "":
-		title = "%s · %s" % [title, String(p.get("name_ko", ""))]
+	var nm_ko: String = String(p.get("name_ko", ""))
+	if (sid == "elite" or sid == "midboss") and nm_ko != "" and not title.contains(nm_ko):
+		title = "%s · %s" % [title, nm_ko]
+	# 스테이지 1 보스 예고: 데이터 보스 이름(흑룡)이 있으면 그것(자리 보스의 '역병 귀신 역려' 문구 대신)
+	if sid == "boss" and _boss_name_s1 != "" and not Game.tutorial_mode:
+		title = _boss_name_s1
 	var big: bool = sid == "midboss" or sid == "boss"
 	_push_banner(sid, title, String(p.get("hint_ko", "")), maxf(in_sec + 1.2, _pf("banner_hold_sec", 3.2)), t + in_sec, big)
 	_warns.append({"id": id, "kind": p.get("kind", &"point"), "t0": t, "fire_at": t + in_sec, "geo": p,
@@ -341,6 +620,8 @@ func _on_event(id: StringName, p: Dictionary) -> void:
 			var txs: Dictionary = (_tele.get("scripted", {}) as Dictionary).get(sid, {})
 			_push_banner(sid, String(p.get("title_ko", txs.get("title_ko", ""))), String(p.get("hint_ko", txs.get("hint_ko", ""))),
 				3.6, -1.0, true)
+			if sid == "pre_clear":
+				_vac = {"t0": t, "vd": maxf(0.0, Data.num("waves_stage1", "boss.pre_clear_rule.vacuum_delay_sec", 0.8))}
 			if sid == "jakdu_ganglim":
 				_play_vfx(&"vfx_jakdu_blades", _sim_player(), 2)
 		"jakdu_pulse":
@@ -372,6 +653,19 @@ func _on_event(id: StringName, p: Dictionary) -> void:
 		"midboss_exit", "sal_lump":
 			var tx3: Dictionary = (_tele.get("scripted", {}) as Dictionary).get(sid, {})
 			_push_banner(sid, String(tx3.get("title_ko", "")), String(tx3.get("hint_ko", "")), 3.2, -1.0, sid == "sal_lump")
+		"banner", "act_banner", "stage_banner", "omen_caption", "caption":
+			# 재설계 M3 J: waves 가 wave_event 로 보내는 막 배너·전조 자막
+			var bd: Dictionary = p.duplicate()
+			if sid == "omen_caption" or sid == "caption":
+				if not bd.has("style"):
+					bd["style"] = "omen"
+			_on_banner_dict(bd)
+		"omen":
+			if not _omen_sig and p.has("caption_ko") or p.has("title_ko") or p.has("title"):
+				var od: Dictionary = p.duplicate()
+				if not od.has("style"):
+					od["style"] = "omen"
+				_on_banner_dict(od)
 		"elite":
 			pass
 
@@ -388,6 +682,9 @@ func _on_geori(geori_id: StringName, _bpm: float, _j: StringName) -> void:
 	# 시련 안내판(강림·고르기·시련 중)이 화면 위쪽을 쓰는 동안·합일(HAPIL_OMEN 이후)에는 큰 거리 카드를 띄우지 않는다(겹침 방지, core 통합).
 	# 거리 이름은 음악 전환으로 전달된다. 시련이 꺼진 판(스테이지 게이트)은 해당 없음.
 	if _trial_blocks_card():
+		return
+	# 재설계 M3 J: 데이터 막 배너(banners)가 있으면 막 이름은 그것이 알린다 — 음악 전환마다 카드를 띄우지 않는다
+	if not _bn.is_empty():
 		return
 	var gl: Variant = Data.get_value("waves_stage1", "geori", [])
 	if not (gl is Array):
@@ -437,9 +734,12 @@ func _process(_delta: float) -> void:
 	var t: float = _now()
 	if not _story_done and t >= 1.0:
 		_story_done = true
-		if not Game.tutorial_mode and t < 6.0:
+		# 데이터 배너가 6초 전에 있으면(콜드 오픈 자막 등) 이야기 카드는 그것에 맡긴다
+		var early: bool = not _bn.is_empty() and float(_bn[0]["t"]) < 6.0
+		if not Game.tutorial_mode and t < 6.0 and not early:
 			_cq_push(_story_card())
-	# 가운데 글 줄(예고 띠·막 카드·이야기 카드 — 한 번에 하나)
+	_bn_step(t)
+	# 가운데 글 줄(예고 띠·막 카드·이야기 카드·막 배너 — 한 번에 하나)
 	_cq_step(t)
 	for k in range(_warns.size() - 1, -1, -1):
 		if t > float(_warns[k]["fire_at"]) + 1.0:
@@ -457,6 +757,12 @@ func _process(_delta: float) -> void:
 		_guide = {}
 	if not _silence.is_empty() and t - float(_silence["t0"]) > float(_silence["dur"]):
 		_silence = {}
+	if not _vac.is_empty() and t - float(_vac["t0"]) > float(_vac["vd"]) + _pf("vac_trail_sec", 2.6):
+		_vac = {}
+	var gate_on: bool = not _rings.is_empty() or not _vac.is_empty() or _ring_warn_on()
+	if gate_on or _gate_drew:
+		_gate.queue_redraw()
+	_gate_drew = gate_on
 	_ground.queue_redraw()
 	_over.queue_redraw()
 	_ui.queue_redraw()
@@ -486,9 +792,10 @@ func _owns_white() -> bool:
 	return false
 
 
-## 거리(막)·이야기 카드가 지금 그려지는가(HUD 공수 레인이 같은 위 구역에 겹쳐 그리지 않게).
+## 거리(막)·이야기 카드·막 배너가 지금 그려지는가(HUD 공수 레인이 같은 위 구역에 겹쳐 그리지 않게).
 func card_on() -> bool:
-	return _cq_showing() == CQ_CARD
+	var k: int = _cq_showing()
+	return k == CQ_CARD or k == CQ_ACT
 
 
 ## 위 띠(예고 띠)가 지금 떠 있는가 — HUD 공수 레인이 겹쳐 올리지 않게(읽기 전용).
@@ -585,7 +892,6 @@ func _draw_ground() -> void:
 			_draw_band(pr, g, t - float(w["t0"]), 0.35 + 0.45 * urgency, view)
 		elif kind == &"ring":
 			_draw_ring_warn(pr, float(g.get("radius_px", 288.0)), g, 0.4 + 0.5 * urgency, t, view)
-			_draw_gap_guide(pr, pr, float(g.get("radius_px", 288.0)), g, 0.55 + 0.45 * urgency, t)
 	for p: Dictionary in _paths:
 		var e: float = t - float(p["t0"])
 		_draw_band(K.rndv(p["origin"]), p["geo"], e + 3.0, 0.5 * (1.0 - e / float(p["dur"])), view)
@@ -594,8 +900,6 @@ func _draw_ground() -> void:
 		var e2: float = t - float(r["t0"])
 		var rad: float = maxf(float(g2.get("stop_px", 96.0)), float(g2.get("radius_px", 288.0)) - float(g2.get("shrink_px", 25.6)) * e2)
 		_draw_ring_warn(K.rndv(r["center"]), rad, g2, 0.9 * (1.0 - e2 / float(r["dur"])), t, view)
-		if e2 < _pf("gap_guide_after_fire_sec", 4.0):
-			_draw_gap_guide(pr, K.rndv(r["center"]), rad, g2, 0.9 * (1.0 - e2 / _pf("gap_guide_after_fire_sec", 4.0)), t)
 	# 작두 강림 범위
 	if bool(director.get("jakdu_active")):
 		var jr: float = Data.num("waves_stage1", "jakdu_ganglim.radius_u", 4.5) * K.UNIT_PX
@@ -662,50 +966,8 @@ func _draw_band(pr: Vector2, g: Dictionary, age: float, alpha: float, view: Rect
 func _draw_ring_warn(c: Vector2, rad: float, g: Dictionary, alpha: float, t: float, view: Rect2) -> void:
 	var col: Color = JK1
 	col.a = alpha
+	# 원은 바닥(z −2)에 붉은 점선만 — 틈의 금빛 문·화살은 문 층(GATE_LAYER, _draw_gates)이 몹 위에 그린다(M3 반복 2)
 	_dashed_circle(_ground, c, rad, col, 5.0, 5.0, t * 8.0, 1, view)
-	var gaps: PackedFloat32Array = g.get("gaps", PackedFloat32Array())
-	var gh: float = float(g.get("gap_half", 0.14))
-	var gold: Color = HW
-	gold.a = minf(1.0, alpha + 0.3)
-	for a: float in gaps:
-		_arc_thick(_ground, c, rad, a - gh, a - gh + 0.03, gold, 2)
-		_arc_thick(_ground, c, rad, a + gh - 0.03, a + gh, gold, 2)
-		# 틈 바깥으로 빠져나가는 화살(금빛)
-		var u: Vector2 = Vector2(cos(a), sin(a))
-		var p0: Vector2 = c + u * (rad - 10.0)
-		var p1: Vector2 = c + u * (rad + 14.0)
-		_seg(_ground, p0, p1, gold)
-		_chevron(_ground, p1, u, 7.0, gold)
-
-
-## 에워싸기 틈 안내: 플레이어 → 가장 가까운 금빛 틈까지 흐르는 금 점선 + 갈매기(원이 화면보다 커서 틈이 화면 밖일 때가 많다).
-func _draw_gap_guide(pr: Vector2, c: Vector2, rad: float, g: Dictionary, alpha: float, t: float) -> void:
-	var gaps: PackedFloat32Array = g.get("gaps", PackedFloat32Array())
-	if gaps.is_empty() or alpha <= 0.0:
-		return
-	var best: Vector2 = Vector2.ZERO
-	var bd: float = 1e18
-	for a: float in gaps:
-		var gp: Vector2 = c + Vector2(cos(a), sin(a)) * (rad + 12.0)
-		var d: float = gp.distance_squared_to(pr)
-		if d < bd:
-			bd = d
-			best = gp
-	var seg: Vector2 = best - pr
-	var ln: float = seg.length()
-	if ln < 24.0:
-		return
-	var u: Vector2 = seg / ln
-	var gold: Color = HW
-	gold.a = clampf(alpha, 0.0, 1.0) * (0.7 + 0.3 * _beat_pulse())
-	var step: float = 14.0
-	var off: float = fposmod(t * 42.0, step)
-	var k: float = 22.0 + off
-	while k < ln - 6.0:
-		var p: Vector2 = pr + u * k
-		_seg(_ground, p, p + u * 5.0, gold)
-		k += step
-	_chevron(_ground, best - u * 4.0, u, 8.0, gold)
 
 
 func _draw_ring_guide(t: float, view: Rect2) -> void:
@@ -893,7 +1155,8 @@ func _draw_ui() -> void:
 	if not _silence.is_empty():
 		var e: float = t - float(_silence["t0"])
 		var d: float = float(_silence["dur"])
-		var a: float = clampf(minf(e / 0.3, (d - e) / 0.4), 0.0, 1.0) * _pf("silence_dim_alpha", 0.45)
+		# 정적의 채도 빼기·비네트는 후처리(screen_fx, HUD 는 그대로)가 맡는다 — 여기 화면 전체 먹 덮개는 기본 끔(HUD 시계가 흐려지던 것)
+		var a: float = clampf(minf(e / 0.3, (d - e) / 0.4), 0.0, 1.0) * _pf("silence_ui_dim_alpha", 0.0)
 		var mc: Color = MK
 		mc.a = a
 		_ui.draw_rect(Rect2(Vector2.ZERO, vs), mc)
@@ -904,6 +1167,8 @@ func _draw_ui() -> void:
 		_draw_card(_cq[0], t, vs)
 	elif sk == CQ_BANNER:
 		_draw_banner(_cq[0], t, vs)
+	elif sk == CQ_ACT:
+		_draw_act(_cq[0], t, vs)
 
 
 func _draw_banner(b: Dictionary, t: float, vs: Vector2) -> void:
@@ -918,7 +1183,8 @@ func _draw_banner(b: Dictionary, t: float, vs: Vector2) -> void:
 	if w < 8:
 		return
 	var h: int = int(_pf("banner_h", 34.0))
-	var y: int = int(_pf("banner_y", 84.0))
+	# HUD 상단 묶음(시계·진행 바·한 줄·강철이 바) 아래에 앉는다(재설계 M3 J)
+	var y: int = maxi(int(_pf("banner_y", 84.0)), int(_hud_bottom()) + 6)
 	var x: int = int(vs.x * 0.5) - w / 2
 	var bg: Color = MK
 	bg.a = 0.84 * alpha
@@ -977,7 +1243,7 @@ func _draw_card(card: Dictionary, t: float, vs: Vector2) -> void:
 	if a <= 0.0 or _f_brush == null:
 		return
 	# 제목 기준선 y. 먹 띠는 y−34 ~ y+30 → 띠 아래 끝 y122(card_y 92, ≤ y122), 무당 머리 위를 덮지 않는다(design/18 §2.3).
-	var y: int = int(_pf("card_y", 92.0))
+	var y: int = maxi(int(_pf("card_y", 92.0)), int(_hud_bottom()) + 40)
 	var cx: int = int(vs.x * 0.5)
 	var title: String = card["title"]
 	var tw: int = int(_f_brush.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x)
@@ -1026,21 +1292,90 @@ func _draw_card(card: Dictionary, t: float, vs: Vector2) -> void:
 		_ui.draw_string(_f_small, Vector2(cx - lw / 2, y + 27), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, lc)
 
 
+## 막 배너·전조 자막(재설계 M3 J): 위쪽 1/3 의 깨끗한 먹 띠(양 끝 24px 은 옅어짐) + 붓 제목 32 + 작은 부제 12 한 줄.
+##  막(ST_ACT) = 금 1px 줄 + 끝 마름모 · 위험(ST_DANGER) = 자홍 줄(04 §2) · 전조 자막(ST_OMEN, 'caption') = 줄 없이 옅은 띠,
+##  느린 페이드(0.8/1.2초), 살짝 떠오름 · 다가옴(ST_DREAD, 'dread') = 자홍 줄 + 느린 페이드.
+##  HUD 상단 묶음 아래에 앉는다(hud.top_bottom + 8). 할당 없음.
+func _draw_act(it: Dictionary, t: float, vs: Vector2) -> void:
+	var e: float = t - float(it["t0"])
+	var d: float = float(it["dur"])
+	var st: int = int(it["style"])
+	var slow: bool = st == ST_OMEN or st == ST_DREAD
+	var fin: float = _pf("omen_fade_in_sec", 0.8) if slow else 0.2
+	var fout: float = _pf("omen_fade_out_sec", 1.2) if slow else 0.4
+	var a: float = clampf(minf(e / fin, (d - e) / fout), 0.0, 1.0)
+	if slow:
+		a = a * a * (3.0 - 2.0 * a)
+	if a <= 0.0 or _f_brush == null or _f_body == null:
+		return
+	var title: String = it["title"]
+	var sub: String = it["sub"]
+	var tw: int = int(_f_brush.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x)
+	var sw: int = int(_f_body.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x) if sub != "" else 0
+	var cx: int = int(vs.x * 0.5)
+	var top: int = maxi(int(_pf("act_y", 68.0)), int(_hud_bottom()) + 8)
+	var bh: int = 56 if sub != "" else 42
+	var bw: int = clampi(maxi(tw, sw) + 120, 260, int(vs.x) - 40)
+	var bx: int = cx - bw / 2
+	var core: float = (0.5 if st == ST_OMEN else 0.74) * a
+	var fade: int = 24
+	_ui.draw_rect(Rect2(bx + fade, top, bw - fade * 2, bh), Color(MK.r, MK.g, MK.b, core))
+	for i in 6:
+		var aa: float = core * float(i + 1) / 7.0
+		_ui.draw_rect(Rect2(bx + i * 4, top, 4, bh), Color(MK.r, MK.g, MK.b, aa))
+		_ui.draw_rect(Rect2(bx + bw - (i + 1) * 4, top, 4, bh), Color(MK.r, MK.g, MK.b, aa))
+	vis_rects["center:wave_act"] = [Rect2(bx, top, bw, bh), Engine.get_process_frames()]
+	if st != ST_OMEN:
+		var acc: Color = K.THREAT if (st == ST_DANGER or st == ST_DREAD) else HW
+		acc.a = a
+		var lx0: int = bx + fade + 10
+		var lx1: int = bx + bw - fade - 10
+		for ly: int in [top + 3, top + bh - 4]:
+			_ui.draw_rect(Rect2(lx0, ly, lx1 - lx0, 1), acc)
+			for lx: int in [lx0 - 4, lx1 + 3]:
+				_ui.draw_rect(Rect2(lx - 1, ly, 3, 1), acc)
+				_ui.draw_rect(Rect2(lx, ly - 1, 1, 3), acc)
+	var drift: float = -3.0 * clampf(e / maxf(d, 0.1), 0.0, 1.0) if slow else 0.0
+	var ty: float = roundf(float(top) + 29.0 + drift)
+	var sh: Color = MK
+	sh.a = a
+	var tc: Color = HJ2 if st == ST_OMEN else HJ_UI
+	tc.a = a
+	_brush_str(Vector2(cx - tw / 2 + 2, ty + 2.0), title, sh)
+	_brush_str(Vector2(cx - tw / 2, ty), title, tc)
+	if sub != "":
+		var scol: Color = HJ3 if st == ST_OMEN else HJ2
+		scol.a = a
+		var sy: float = float(top + bh - 8)
+		_ui.draw_string(_f_body, Vector2(cx - sw / 2 + 1, sy + 1.0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, sh)
+		_ui.draw_string(_f_body, Vector2(cx - sw / 2, sy), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, scol)
+
+
 ## 붓 글꼴의 가운뎃점(·)은 따옴표처럼 위로 뜬다 → 글자 높이 가운데에 먹/한지 점을 직접 찍는다(TutDraw.brush_text 와 같은 방식).
 func _brush_str(pos: Vector2, s: String, col: Color) -> void:
-	if not s.contains("·"):
+	if not s.contains("·") and not s.contains("…"):
 		_ui.draw_string(_f_brush, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, col)
 		return
 	var x: float = pos.x
 	var dw: float = _f_brush.get_string_size("·", HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
-	var parts: PackedStringArray = s.split("·")
-	for i in parts.size():
-		if parts[i] != "":
-			_ui.draw_string(_f_brush, Vector2(x, pos.y), parts[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 32, col)
-			x += _f_brush.get_string_size(parts[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
-		if i < parts.size() - 1:
+	var seg: String = ""
+	for i in s.length() + 1:
+		var c: String = s[i] if i < s.length() else ""
+		if c != "·" and c != "…" and c != "":
+			seg += c
+			continue
+		if seg != "":
+			_ui.draw_string(_f_brush, Vector2(x, pos.y), seg, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, col)
+			x += _f_brush.get_string_size(seg, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
+			seg = ""
+		if c == "·":
 			_ui.draw_rect(Rect2(roundf(x + dw * 0.5 - 1.5), roundf(pos.y - 12.0), 3, 3), col)
 			x += dw
+		elif c == "…":
+			# 말줄임: 붓 글꼴의 …은 위로 뜬다 → 바닥선에 점 셋
+			for k in 3:
+				_ui.draw_rect(Rect2(roundf(x + 3.0 + float(k) * 6.0), roundf(pos.y - 3.0), 3, 3), col)
+			x += 22.0
 
 
 ## 화면 가장자리 표지: 월드 점이 화면 밖이면 가장자리에 붉은 마름모 + 안쪽 화살. 박에 맞춰 1px 맥동.
@@ -1058,13 +1393,13 @@ func _draw_edges(t: float, vs: Vector2) -> void:
 			for s: Vector2 in starts:
 				_edge_marker(xf * (pw + s), vs, JK, bp, urgent, false)
 		elif kind == &"ring":
-			var gaps: PackedFloat32Array = g.get("gaps", PackedFloat32Array())
-			var rr: float = float(g.get("radius_px", 288.0))
-			for a: float in gaps:
-				_edge_marker(xf * (pw + Vector2(cos(a), sin(a)) * rr), vs, HW, bp, urgent, false)
+			_gap_edges(xf, pw, float(g.get("radius_px", 288.0)), g, vs, bp, t)
 		elif id == &"elite" or id == &"midboss":  # 보스는 금줄 굿청(플레이어 중심)에 들어서므로 방향 표지 없음
 			var dist: float = 13.0 * K.UNIT_PX
 			_edge_marker(xf * (pw + Vector2.from_angle(float(w["ang"])) * dist), vs, HW if id != &"elite" else JK, bp, urgent, id != &"elite")
+	for r: Dictionary in _rings:
+		var g2: Dictionary = r["geo"]
+		_gap_edges(xf, K.rndv(r["center"]), _ring_rad(r, t), g2, vs, bp, t)
 	if int(director.get("phase")) == 5 and director.get("route") == &"sal_geodum":
 		var lumps: PackedVector2Array = director.get("lumps")
 		var idx: int = int(director.get("lump_idx"))
@@ -1086,6 +1421,10 @@ func _edge_marker(sp: Vector2, vs: Vector2, col: Color, bp: float, urgent: bool,
 	var p: Vector2 = K.rndv(c + d * minf(sx, sy))
 	var u: Vector2 = d.normalized()
 	var r: int = (6 if big else 4) + (1 if bp > 0.7 else 0) + (1 if urgent else 0)
+	# 위 가운데 HUD 묶음(시계·진행 바·한 줄, 가로 ±160px) 안이면 그 아래로 내린다 — 표지가 시계 숫자를 가리지 않게
+	var hb: float = _hud_bottom() + 4.0 + float(r + 1)
+	if p.y < hb and absf(p.x - c.x) < 160.0 + float(r + 1):
+		p.y = roundf(hb)
 	# 마름모(외곽 흑 + 색)
 	for yy in range(-r - 1, r + 2):
 		var span: int = r + 1 - absi(yy)
@@ -1097,3 +1436,255 @@ func _edge_marker(sp: Vector2, vs: Vector2, col: Color, bp: float, urgent: bool,
 	# 안쪽(위협이 오는 쪽의 반대 = 화면 중심 쪽)으로 갈매기
 	var tip: Vector2 = p - u * float(r + 4)
 	_chevron(_ui, tip, -u, 6.0, col)
+
+
+# ─── 에워싸기 틈 문·화살 · 화면 정리 흡수 (재설계 M3 반복 2, 패키지 O) ────────────────────
+## GATE_LAYER(6, follow_viewport, 월드 좌표): 후처리 위라 밤·용 그림자에 묻히지 않고, 몹·내 공격 위에 보인다. 자홍 예고·적 탄(7·9)은 그 위.
+## 틈마다 양쪽 가장자리에 금빛 문기둥 + 청사초롱(박에 1px 맥동) + 기둥 사이 금 점선 문턱 + 틈 밖으로 흐르는 갈매기 셋.
+## 무당이 원 안에 있으면 무당 둘레에 가장 가까운 틈을 가리키는 금 화살 + 그 틈까지 흐르는 금 점선(원이 다 조여들 때까지 내내).
+## 틈이 화면 밖이면 UI 층 가장자리에 금 문 표지(_gap_edges, 가까운 틈이 더 크게). 원 반지름 = 시뮬과 같은 수축(R − v·t, stop 에서 멈춤).
+## 9:45 화면 정리(pre_clear): 흡수 지연(vacuum_delay_sec) 뒤 vac_trail_sec 동안 화면 안 넋 구슬마다 무당 쪽으로 청록 꼬리 + 무당으로 조여드는 고리.
+const GATE_POST_H: float = 20.0           # 문기둥 높이(px) — 데이터 telegraph.presenter.gate_post_h_px
+const GATE_MIN_HALF_PX: float = 10.0      # 원이 조여 틈이 좁아져도 기둥 사이 최소 반폭(px)
+const C_ORB: Color = Color("4fe3c1")      # 넋 구슬 소(04 §2)
+
+
+func _ring_rad(r: Dictionary, t: float) -> float:
+	var g: Dictionary = r["geo"]
+	var e: float = t - float(r["t0"])
+	return maxf(float(g.get("stop_px", 96.0)), float(g.get("radius_px", 288.0)) - float(g.get("shrink_px", 25.6)) * e)
+
+
+func _ring_warn_on() -> bool:
+	for w: Dictionary in _warns:
+		if w["kind"] == &"ring":
+			return true
+	return false
+
+
+func _draw_gates() -> void:
+	if director == null:
+		return
+	var t: float = _now()
+	var pr: Vector2 = _player_px()
+	var bp: float = _beat_pulse()
+	for w: Dictionary in _warns:
+		if w["kind"] != &"ring":
+			continue
+		var g: Dictionary = w["geo"]
+		var a_in: float = clampf((t - float(w["t0"])) / 0.4, 0.0, 1.0)
+		_gate_ring(pr, float(g.get("radius_px", 288.0)), g, a_in, t, bp, pr)
+	for r: Dictionary in _rings:
+		var e2: float = t - float(r["t0"])
+		var a_out: float = clampf((float(r["dur"]) - e2) / 0.6, 0.0, 1.0)
+		_gate_ring(K.rndv(r["center"]), _ring_rad(r, t), r["geo"], a_out, t, bp, pr)
+	if not _vac.is_empty():
+		_draw_vacuum(t, pr)
+
+
+## 원 하나의 틈 문들 + (무당이 안에 있으면) 가장 가까운 틈 화살.
+func _gate_ring(c: Vector2, rad: float, g: Dictionary, alpha: float, t: float, bp: float, pr: Vector2) -> void:
+	var gaps: PackedFloat32Array = g.get("gaps", PackedFloat32Array())
+	if gaps.is_empty() or alpha <= 0.0 or rad < 8.0:
+		return
+	var gh: float = maxf(float(g.get("gap_half", 0.14)), _pf("gate_min_half_px", GATE_MIN_HALF_PX) / rad)
+	var view: Rect2 = _view_rect().grow(32.0)
+	var best: float = 0.0
+	var bd: float = INF
+	for a: float in gaps:
+		var u: Vector2 = Vector2(cos(a), sin(a))
+		var mid: Vector2 = c + u * rad
+		var d: float = mid.distance_squared_to(pr)
+		if d < bd:
+			bd = d
+			best = a
+		if not view.has_point(mid):
+			continue
+		var p0: Vector2 = K.rndv(c + Vector2(cos(a - gh), sin(a - gh)) * rad)
+		var p1: Vector2 = K.rndv(c + Vector2(cos(a + gh), sin(a + gh)) * rad)
+		# 문턱: 두 기둥 사이 금 점선(흐름) — 여기로 나간다
+		var th: Color = HW
+		th.a = alpha * (0.55 + 0.25 * bp)
+		var across: Vector2 = p1 - p0
+		var al: float = across.length()
+		if al > 4.0:
+			var ua: Vector2 = across / al
+			var k: float = fposmod(t * 10.0, 6.0)
+			while k < al - 1.0:
+				_seg(_gate, p0 + ua * k, p0 + ua * minf(k + 3.0, al), th)
+				k += 6.0
+		# 틈 밖으로 흐르는 갈매기 셋(안 → 밖)
+		var ch: Color = HW_HI
+		for m in 3:
+			var ph: float = fposmod(t * 1.6 + float(m) / 3.0, 1.0)
+			var cc: Color = ch
+			cc.a = alpha * clampf(minf(ph / 0.2, (1.0 - ph) / 0.3), 0.0, 1.0)
+			_chevron(_gate, K.rndv(c + u * (rad - 22.0 + 44.0 * ph)), u, 9.0, cc)
+		_gate_post(p0, alpha, bp, t, a)
+		_gate_post(p1, alpha, bp, t, a + 1.7)
+	if pr.distance_to(c) < rad - 6.0:
+		_gap_arrow(pr, c + Vector2(cos(best), sin(best)) * rad, alpha, bp, t)
+
+
+## 금빛 문기둥 + 위에 청사초롱(먹 외곽 1px, 박에 맞춰 초롱 1px 더 밝게). p = 기둥 발(월드, 정수).
+func _gate_post(p: Vector2, alpha: float, bp: float, t: float, seed_: float) -> void:
+	var h: float = _pf("gate_post_h_px", GATE_POST_H)
+	var mk: Color = MK
+	mk.a = alpha
+	var gd: Color = HW
+	gd.a = alpha
+	var gl: Color = HW_HI
+	gl.a = alpha
+	var g0: Color = HW1
+	g0.a = alpha
+	var x: float = p.x
+	var y: float = p.y
+	# 받침 + 기둥(먹 테 · 금 · 왼쪽 밝은 줄)
+	_gate.draw_rect(Rect2(x - 3.0, y - 2.0, 7.0, 3.0), mk)
+	_gate.draw_rect(Rect2(x - 2.0, y - 1.0, 5.0, 1.0), g0)
+	_gate.draw_rect(Rect2(x - 2.0, y - h, 5.0, h - 1.0), mk)
+	_gate.draw_rect(Rect2(x - 1.0, y - h + 1.0, 3.0, h - 2.0), gd)
+	_gate.draw_rect(Rect2(x - 1.0, y - h + 1.0, 1.0, h - 2.0), gl)
+	# 갓(지붕 가로대)
+	_gate.draw_rect(Rect2(x - 5.0, y - h - 2.0, 11.0, 3.0), mk)
+	_gate.draw_rect(Rect2(x - 4.0, y - h - 1.0, 9.0, 1.0), gd)
+	# 초롱(갓 아래에 매달림): 먹 테 7×9, 금 몸, 한지 불빛 심(박 머리·느린 깜빡임에 밝아짐)
+	var lx: float = x + 3.0
+	var ly: float = y - h + 2.0
+	_gate.draw_rect(Rect2(lx, ly, 1.0, 2.0), mk)
+	var glow: bool = bp > 0.6 or int(t * 3.0 + seed_) % 5 == 0
+	var halo: Color = HW
+	halo.a = alpha * (0.30 if glow else 0.18)
+	_gate.draw_rect(Rect2(lx - 3.0, ly + 3.0, 9.0, 7.0), halo)
+	_gate.draw_rect(Rect2(lx - 2.0, ly + 2.0, 7.0, 9.0), mk)
+	_gate.draw_rect(Rect2(lx - 1.0, ly + 3.0, 5.0, 7.0), gl if glow else gd)
+	var core: Color = HJ_UI
+	core.a = alpha
+	_gate.draw_rect(Rect2(lx, ly + 5.0, 3.0, 3.0), core)
+	_gate.draw_rect(Rect2(lx - 1.0, ly + 3.0, 5.0, 1.0), Color(JK, alpha))     # 초롱 윗단(붉은 비단 띠)
+	_gate.draw_rect(Rect2(lx - 1.0, ly + 9.0, 5.0, 1.0), Color(JK, alpha))
+
+
+## 무당 둘레 금 화살(가장 가까운 틈 쪽, 몸 가운데에서 30px) + 화살 끝에서 틈까지 흐르는 금 점선.
+func _gap_arrow(pr: Vector2, gp: Vector2, alpha: float, bp: float, t: float) -> void:
+	var o: Vector2 = pr + Vector2(0.0, -14.0)
+	var seg: Vector2 = gp - o
+	var ln: float = seg.length()
+	if ln < 40.0:
+		return
+	var u: Vector2 = seg / ln
+	var n: Vector2 = Vector2(-u.y, u.x)
+	var s: float = 1.0 + (0.12 if bp > 0.6 else 0.0)
+	var base: Vector2 = o + u * 26.0
+	var tip: Vector2 = o + u * (26.0 + 15.0 * s)
+	var tri: PackedVector2Array = PackedVector2Array([K.rndv(tip), K.rndv(base + n * 8.0 * s), K.rndv(base + u * 4.0), K.rndv(base - n * 8.0 * s)])
+	var mk: Color = MK
+	mk.a = alpha
+	var out: PackedVector2Array = PackedVector2Array([K.rndv(tip + u * 1.5), K.rndv(base + n * 9.5 * s - u), K.rndv(base + u * 3.0), K.rndv(base - n * 9.5 * s - u)])
+	_gate.draw_colored_polygon(out, mk)
+	var gd: Color = HW
+	gd.a = alpha
+	_gate.draw_colored_polygon(tri, gd)
+	var hi: Color = HJ_UI
+	hi.a = alpha
+	_seg(_gate, base + u * 6.0, tip - u * 2.0, hi)
+	# 화살 끝 → 틈: 흐르는 금 점선
+	var gold: Color = HW
+	gold.a = alpha * (0.55 + 0.35 * bp)
+	var step: float = 12.0
+	var k: float = 44.0 + fposmod(t * 40.0, step)
+	while k < ln - 8.0:
+		var p: Vector2 = o + u * k
+		_seg(_gate, p, p + u * 5.0, gold)
+		k += step
+
+
+## 틈이 화면 밖일 때 UI 층 가장자리 금 문 표지(무당에게 가장 가까운 틈은 크게). 안쪽 화살 대신 '그쪽으로 나가라' 바깥 갈매기.
+func _gap_edges(xf: Transform2D, c: Vector2, rad: float, g: Dictionary, vs: Vector2, bp: float, t: float) -> void:
+	var gaps: PackedFloat32Array = g.get("gaps", PackedFloat32Array())
+	var pw: Vector2 = _sim_player()
+	if pw.distance_to(c) > rad + 8.0:
+		return                                   # 이미 원 밖으로 빠져나왔다
+	var best: int = -1
+	var bd: float = INF
+	for i in gaps.size():
+		var d: float = (c + Vector2(cos(gaps[i]), sin(gaps[i])) * rad).distance_squared_to(pw)
+		if d < bd:
+			bd = d
+			best = i
+	var inset: float = _pf("edge_inset_px", 14.0) + 4.0
+	var top: float = _pf("gate_edge_top_px", 72.0)          # 위쪽 HUD 띠(시계·흐름 막대·다음 줄) 아래로 — 시계를 가리지 않게
+	var inner: Rect2 = Rect2(Vector2(inset, top), vs - Vector2(inset * 2.0, top + inset))
+	for i2 in gaps.size():
+		var sp: Vector2 = xf * (c + Vector2(cos(gaps[i2]), sin(gaps[i2])) * rad)
+		if inner.has_point(sp):
+			continue
+		var cc: Vector2 = inner.get_center()
+		var d2: Vector2 = sp - cc
+		if d2.length_squared() < 1.0:
+			continue
+		var sx: float = (inner.size.x * 0.5) / maxf(0.001, absf(d2.x))
+		var sy: float = (inner.size.y * 0.5) / maxf(0.001, absf(d2.y))
+		var p: Vector2 = K.rndv(cc + d2 * minf(sx, sy))
+		var u: Vector2 = d2.normalized()
+		var big: bool = i2 == best
+		var w: float = 9.0 if big else 6.0
+		var h: float = 12.0 if big else 8.0
+		if bp > 0.7:
+			h += 1.0
+		# 문(먹 외곽 · 금 두 기둥 + 갓)
+		_ui.draw_rect(Rect2(p.x - w - 2.0, p.y - h - 2.0, w * 2.0 + 5.0, h + 4.0), HK)
+		_ui.draw_rect(Rect2(p.x - w - 1.0, p.y - h - 1.0, w * 2.0 + 3.0, 2.0), HW)
+		_ui.draw_rect(Rect2(p.x - w, p.y - h + 1.0, 2.0, h), HW)
+		_ui.draw_rect(Rect2(p.x + w - 1.0, p.y - h + 1.0, 2.0, h), HW)
+		_ui.draw_rect(Rect2(p.x - w + 2.0, p.y - h + 3.0, w * 2.0 - 3.0, 1.0), HW1)
+		# 바깥쪽(틈 쪽)으로 흐르는 갈매기
+		var ph: float = fposmod(t * 2.0, 1.0) * 4.0
+		_chevron(_ui, K.rndv(p + u * (h * 0.5 + 6.0 + ph) - Vector2(0.0, h * 0.5)), u, 7.0 if big else 5.0, HW_HI)
+
+
+## 9:45 화면 정리 흡수: 흡수 시작(t0 + vd)부터 화면 안 넋 구슬마다 무당 반대쪽으로 청록 꼬리(거리에 비례, 2단) + 첫 0.7초 조여드는 고리.
+func _draw_vacuum(t: float, pr: Vector2) -> void:
+	var e: float = t - float(_vac["t0"]) - float(_vac["vd"])
+	if e < -0.1:
+		return
+	var o: Vector2 = pr + Vector2(0.0, -14.0)
+	var view: Rect2 = _view_rect()
+	var dur: float = _pf("vac_trail_sec", 2.6)
+	var fade: float = clampf((dur - e) / 0.5, 0.0, 1.0)
+	# 조여드는 고리(화면 가장자리 → 무당), 0.7초
+	if e >= 0.0 and e < 0.7:
+		var k: float = e / 0.7
+		var rr: float = lerpf(340.0, 22.0, k * k)
+		var rc: Color = HJ_UI
+		rc.a = 0.75 * (1.0 - k * 0.5)
+		_dashed_circle(_gate, o, rr, rc, 6.0, 4.0, -t * 60.0, 1, view)
+		var rc2: Color = C_ORB
+		rc2.a = 0.55 * (1.0 - k * 0.5)
+		_dashed_circle(_gate, o, rr + 3.0, rc2, 3.0, 7.0, t * 40.0, 1, view)
+	var pk: PickupManager = Game.pickups as PickupManager
+	if pk == null or fade <= 0.0:
+		return
+	var tail_a: Color = C_ORB
+	tail_a.a = 0.95 * fade
+	var tail_b: Color = Color("2f8c86")
+	tail_b.a = 0.8 * fade
+	var drawn: int = 0
+	var n: int = mini(pk.alive.size(), pk.px.size())
+	for i in n:
+		if pk.alive[i] == 0:
+			continue
+		var p: Vector2 = Vector2(pk.px[i], pk.py[i])
+		if not view.has_point(p):
+			continue
+		var dv: Vector2 = p - o
+		var dl: float = dv.length()
+		if dl < 14.0:
+			continue
+		var u: Vector2 = dv / dl
+		var tl: float = clampf(dl * 0.12, 6.0, 30.0)
+		_seg(_gate, p + u * 2.0, p + u * (tl * 0.5), tail_a)
+		_seg(_gate, p + u * (tl * 0.5), p + u * tl, tail_b)
+		drawn += 1
+		if drawn >= 160:
+			break

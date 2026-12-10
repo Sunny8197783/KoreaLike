@@ -17,8 +17,15 @@ extends Node
 ##
 ## 적 진형 이동(떼몰이 직진·에워싸기 수축·뒷전 공물 유인)은 EnemyManager.spawn opts 로 요청만 한다
 ## (march_dir/march_speed_u/march_sec, march_target/march_stop_u, event). 지원 전에는 일반 추적 AI 로 다가온다.
+##
+## ★ 재설계 M3-I(docs/redesign/03, 2026-12-10): 스테이지 1 = 10분 + 보스. 모든 시각은 waves_stage1 데이터(아래 기본값은 대체값,
+##   duration_sec 에서 끌어낸다). 새 키: pickups_timed[](벽사 부적·초혼발) · omens[](용의 전조 → Events.omen + wave_event &"omen")
+##   · banners[](→ Events.stage_banner) · hud_marks[](HUD 가 직접 읽음) · elites[].kind "chest_ghost"(빛나는 상자 귀신 → 처치 시 상자)
+##   · midboss.han_mult · director.spawn_ring.mode "view_rect"(화면 가장자리 바로 밖에서 스폰).
+##   9:30 omen flee_all = 정기 스폰 정지 + 모든 귀신 도망(EnemyManager.flee_all), 9:45 pre_clear = 남은 귀신 → 넋 구슬 → 전부 흡수.
 
 const Formations := preload("res://waves/wave_formations.gd")
+const HzScript := preload("res://enemies/enemy_hazards.gd")
 const PresenterScript := preload("res://waves/wave_presenter.gd")
 
 enum Phase { RUN, PRE_CLEAR, SILENCE, BOSS, RESOLVED, SETTLE, DONE }
@@ -90,7 +97,7 @@ var _tele: Dictionary = {}
 var _rt: Dictionary = {}
 
 # ── 중간보스
-var _mb_time: float = 600.0
+var _mb_time: float = 300.0                  # 대체값(midboss.time_sec)
 var _mb_limit: float = 90.0
 var _mb_state: int = 0                       # 0 대기 1 예고 2 생존 3 끝
 var _mb_h: int = -1
@@ -117,9 +124,9 @@ var dw_t0: float = 0.0
 var _dw_drain_left: float = 0.0
 
 # ── 보스·정산 — 읽기 전용(WavePresenter)
-var pre_clear_t: float = 1198.0
-var _spawn_stop_t: float = 1195.0
-var boss_time: float = 1200.0
+var pre_clear_t: float = 585.0               # 대체값 — _load 가 boss.pre_clear_sec 으로 덮는다
+var _spawn_stop_t: float = 570.0
+var boss_time: float = 600.0
 var _silence_sec: float = 2.0
 var boss_h: int = -1
 var boss_species: StringName = &"boss_yeokryeo"
@@ -128,7 +135,7 @@ var boss_kind: StringName = &""
 var arena_center: Vector2 = Vector2.ZERO
 var arena_r: float = 11.0 * 32.0
 var _arena_slowed: bool = false
-var _forced_saja_t: float = 1380.0
+var _forced_saja_t: float = 810.0
 var n_at_boss: float = 0.5
 var n_final: float = 0.5
 var route: StringName = &""
@@ -174,6 +181,34 @@ var _pullil_fallback_sec: float = 240.0      # 흰 무기를 끝내 못 받아�
 var _jeomji_gate_until: float = -1.0
 var _giun_hint_t: float = -1.0               # 이 시각 이후 hint_requested(&"giun") 한 번(ui 길잡이가 중복을 거른다)
 
+# ── 재설계 M3-I: 10분 스테이지 1 시간표(waves_stage1)
+var duration_sec: float = 600.0              # 읽기 전용(HUD 진행 바 등)
+var _view_spawn: bool = false                # director.spawn_ring.mode == "view_rect": 화면 가장자리 바로 밖에서 스폰
+var _view_hx: float = 10.0 * 32.0
+var _view_hy: float = 5.625 * 32.0
+var _view_m0: float = 1.0 * 32.0
+var _view_m1: float = 2.5 * 32.0
+var _omens: Array[Dictionary] = []           # {t, kind, params, st(0 대기, 2 끝), after_mb}
+var _omen_q: Array[Dictionary] = []          # 이어지는 전조(불씨 2번째 비 등) — 처리 중 추가분
+var _pk_timed: Array[Dictionary] = []        # {t, kind, where, dist_u, st}
+var _banners: Array[Dictionary] = []         # {t, title, sub, style, sec, st}
+var _chest: Array[Dictionary] = []           # 빛나는 상자 귀신 {h, sub}
+var _mb_end_t: float = -1.0                  # 중간보스가 끝난(처치·이탈) 시각
+var _mb_han_mult: float = 1.0
+var _shadow: Dictionary = {}                 # 진행 중 용 그림자 {o, dir, spd, dur, t0, hw, body, lead, sc_sec, sc_sp}
+var _shadow_acc: float = 0.0
+var flee_t: float = -1.0                     # 읽기 전용: 9:30 모두 도망 시각(-1 = 아직)
+var _vacuum_at: float = -1.0                 # 화면 정리 뒤 구슬 전부 흡수 시각
+var _jk_on: bool = true
+var _dw_on: bool = true
+# 자동 테스트 기록(--autotest 만, 시뮬 무관): 분마다 화면 안 적 수(무당 기준 화면 직사각형)·받은 피해 출처·최저 정기
+var _at_scr_acc: float = 0.0
+var _at_scr: PackedInt32Array = PackedInt32Array()
+var _at_dmg: Dictionary = {}
+var _at_hits: int = 0
+var _at_hp_min: float = 1.0e9
+var _at_next: float = 60.0
+
 
 func _ready() -> void:
 	_buf.resize(BUF_N)
@@ -199,6 +234,7 @@ func _ready() -> void:
 		var da: String = DebugTools.arg("waves-boss-resolve-after")
 		if da != "":
 			_dbg_resolve_after = float(da)
+		Events.player_damaged.connect(_at_on_damaged)
 	presenter = PresenterScript.new()
 	presenter.name = "WavePresenter"
 	presenter.set("director", self)
@@ -216,6 +252,15 @@ func _load() -> void:
 	stage_density = Data.num(W, "multipliers.stage_density", 1.0)
 	r_min = Data.num(W, "director.spawn_ring.r_min", 12.5) * K.UNIT_PX
 	r_max = Data.num(W, "director.spawn_ring.r_max", 15.0) * K.UNIT_PX
+	_view_spawn = String(Data.get_value(W, "director.spawn_ring.mode", "ring")) == "view_rect"
+	var vh: Variant = Data.get_value(W, "director.spawn_ring.view_half_u", [10.0, 5.625])
+	if vh is Array and (vh as Array).size() >= 2:
+		_view_hx = float(vh[0]) * K.UNIT_PX
+		_view_hy = float(vh[1]) * K.UNIT_PX
+	var vm: Variant = Data.get_value(W, "director.spawn_ring.view_margin_u", [1.0, 2.5])
+	if vm is Array and (vm as Array).size() >= 2:
+		_view_m0 = float(vm[0]) * K.UNIT_PX
+		_view_m1 = maxf(float(vm[1]) * K.UNIT_PX, _view_m0)
 	front_cone = deg_to_rad(Data.num(W, "director.spawn_ring.dir_weights.front_cone_deg", 60.0))
 	w_front = Data.num(W, "director.spawn_ring.dir_weights.front", 0.5)
 	w_side = Data.num(W, "director.spawn_ring.dir_weights.side", 0.35)
@@ -303,20 +348,51 @@ func _load() -> void:
 		if l is Dictionary:
 			_lighting.append(l)
 	_lighting.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.get("start_sec", 0)) < float(b.get("start_sec", 0)))
-	# 중간보스·보스
-	_mb_time = Data.num(W, "midboss.time_sec", 600.0)
-	_mb_limit = Data.num(W, "midboss.time_limit_sec", 90.0)
+	# 중간보스·보스 — 시각은 모두 데이터. 코드 대체값은 판 길이(duration_sec)에서 끌어낸다.
+	duration_sec = Data.num(W, "duration_sec", 600.0)
+	boss_time = Data.num(W, "boss_time_sec", duration_sec)
+	_mb_time = Data.num(W, "midboss.time_sec", boss_time * 0.5)
+	_mb_limit = Data.num(W, "midboss.time_limit_sec", 75.0)
 	_mb_post_mult = Data.num(W, "midboss.post_breather_mult", 0.7)
-	boss_time = Data.num(W, "boss_time_sec", 1200.0)
-	pre_clear_t = Data.num(W, "boss.pre_clear_sec", 1198.0)
-	_spawn_stop_t = Data.num(W, "boss.spawn_stop_sec", 1195.0)
+	_mb_han_mult = Data.num(W, "midboss.han_mult", 1.0)
+	pre_clear_t = Data.num(W, "boss.pre_clear_sec", boss_time - 15.0)
+	_spawn_stop_t = Data.num(W, "boss.spawn_stop_sec", boss_time - 30.0)
 	_silence_sec = Data.num(W, "boss.silence_sec", 2.0)
 	boss_species = StringName(String(Data.get_value(W, "boss.id", "boss_yeokryeo")))
 	arena_r = Data.num(W, "boss.arena.radius", 11.0) * K.UNIT_PX
-	_forced_saja_t = Data.num(W, "forced_saja_sec", 1380.0)
-	_jk_start = Data.num(W, "jakdu_ganglim.start_sec", 1115.0)
+	_forced_saja_t = Data.num(W, "forced_saja_sec", boss_time + 210.0)
+	_jk_on = bool(Data.get_value(W, "jakdu_ganglim.enabled", true))
+	_jk_start = Data.num(W, "jakdu_ganglim.start_sec", boss_time - 85.0)
 	_jk_end = _jk_start + Data.num(W, "jakdu_ganglim.duration_sec", 40.0)
+	_dw_on = bool(Data.get_value(W, "geori_dwitjeon_rules.enabled", true))
 	dw_radius = Data.num(W, "geori_dwitjeon_rules.effect_radius", 3.0) * K.UNIT_PX
+	# M3-I 시간표: 전조·시각 픽업·배너
+	_omens.clear()
+	_omen_q.clear()
+	for ov: Variant in Data.get_value(W, "omens", []):
+		if ov is Dictionary:
+			var od: Dictionary = ov
+			var opv: Variant = od.get("params", {})
+			var ot: float = float(od.get("time_sec", od.get("t", 0)))
+			var okind: StringName = StringName(String(od.get("kind", "")))
+			_omens.append({"t": ot, "kind": okind, "params": opv if opv is Dictionary else {}, "st": 0,
+				"after_mb": float(od.get("after_midboss_sec", -1.0))})
+			if okind == &"flee_all":
+				_spawn_stop_t = minf(_spawn_stop_t, ot)    # 9:30 모두 도망 = 정기 스폰 정지
+	_omens.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["t"]) < float(b["t"]))
+	_pk_timed.clear()
+	for pv: Variant in Data.get_value(W, "pickups_timed", []):
+		if pv is Dictionary:
+			var pd: Dictionary = pv
+			_pk_timed.append({"t": float(pd.get("time_sec", pd.get("t", 0))), "kind": StringName(String(pd.get("kind", "talisman_bomb"))),
+				"where": String(pd.get("where", "near_player")), "dist_u": float(pd.get("dist_u", 3.0)), "st": 0})
+	_banners.clear()
+	for bv: Variant in Data.get_value(W, "banners", []):
+		if bv is Dictionary:
+			var bd: Dictionary = bv
+			_banners.append({"t": float(bd.get("time_sec", bd.get("t", 0))), "title": String(bd.get("title_ko", "")),
+				"sub": String(bd.get("sub_ko", "")), "style": StringName(String(bd.get("style", "act"))),
+				"sec": float(bd.get("sec", 3.0)), "st": 0})
 
 
 ## 표시 문자열 금지어 검사(디버그 빌드, 로드 1회): waves_stage1 의 *_ko 문자열에 loc_glossary banned_words.ko 가 있으면
@@ -524,8 +600,11 @@ func _on_enemy_killed(h: int, sp: StringName, _pos: Vector2, kind: StringName, _
 			boss_kind = kind
 			_resolve_boss()
 		return
+	if not _chest.is_empty():
+		_chest_killed(h, _pos, kind)
 	if h == _mb_h and _mb_h >= 0 and _mb_state == 2:
 		_mb_state = 3
+		_mb_end_t = Game.time_sec()
 		_log("midboss resolved %s kind=%s in %.1fs" % [String(sp), String(kind), Game.time_sec() - _mb_time])
 		_mb_post_until = Game.time_sec() + Data.num("waves_stage1", "midboss.post_breather_sec", 20.0)
 		_restore_geori_music()
@@ -561,6 +640,59 @@ func neok_ratio() -> float:
 	return 0.5 if s <= 0.0 else _nw_haewon / s
 
 
+# ─── 자동 테스트 기록(M3-I 밀도·생존 맞춤용, 시뮬 상태를 바꾸지 않는다) ───────────
+
+func _at_on_damaged(amount: float, src: StringName, hp: float, _hpm: float) -> void:
+	_at_dmg[src] = float(_at_dmg.get(src, 0.0)) + amount
+	_at_hits += 1
+	_at_hp_min = minf(_at_hp_min, hp)
+
+
+## 1초마다 화면 안(무당 기준 640×360) 적 수를 재고, 60초마다 한 줄: [waves] mm:ss scr avg/min/max · 월드 수 · 피해 출처 상위 · 최저 정기.
+func _at_step(t: float, dt: float, em: EnemyManager) -> void:
+	_at_scr_acc -= dt
+	if _at_scr_acc <= 0.0:
+		_at_scr_acc = 1.0
+		var pp: Vector2 = Game.player.global_position
+		var n: int = 0
+		var fl: PackedInt32Array = em.flags
+		var ex: PackedFloat32Array = em.px
+		var ey: PackedFloat32Array = em.py
+		var act: PackedInt32Array = em.active
+		for k in em.active_count:
+			var i: int = act[k]
+			if (fl[i] & (EnemyManager.F_DYING | EnemyManager.F_HIDDEN)) != 0:
+				continue
+			if absf(ex[i] - pp.x) <= _view_hx and absf(ey[i] - pp.y) <= _view_hy:
+				n += 1
+		_at_scr.append(n)
+	if t < _at_next:
+		return
+	_at_next += 60.0
+	var mn: int = 99999
+	var mx: int = 0
+	var sm: int = 0
+	for v: int in _at_scr:
+		mn = mini(mn, v)
+		mx = maxi(mx, v)
+		sm += v
+	var avg: float = float(sm) / maxf(1.0, float(_at_scr.size()))
+	var keys: Array = _at_dmg.keys()
+	keys.sort_custom(func(a: Variant, b: Variant) -> bool: return float(_at_dmg[a]) > float(_at_dmg[b]))
+	var top: PackedStringArray = PackedStringArray()
+	var tot: float = 0.0
+	for kk: Variant in keys:
+		tot += float(_at_dmg[kk])
+	for j in mini(4, keys.size()):
+		top.append("%s:%.0f" % [String(keys[j]).trim_prefix("enm_"), float(_at_dmg[keys[j]])])
+	print("[waves] %s scr avg=%.0f min=%d max=%d world=%d | dmg=%.0f hits=%d hp_min=%s top=[%s]" % [K.fmt_time(t), avg, mn if mn < 99999 else 0, mx,
+		em.active_count, tot, _at_hits, ("%.0f" % _at_hp_min) if _at_hp_min < 1e8 else "-", ",".join(top)])
+	_at_scr.clear()
+	_at_dmg.clear()
+	_at_hits = 0
+	_at_hp_min = 1.0e9
+
+
 # ─── 틱 6 ──────────────────────────────────────────────────────────────
 
 func sim_step(dt: float) -> void:
@@ -594,6 +726,12 @@ func sim_step(dt: float) -> void:
 	_update_idle(dt)
 	_run_lighting(t)
 	_run_scripted(t, em)
+	if phase != Phase.DONE and phase != Phase.SETTLE:
+		_run_omens(t, em)
+		_run_banners(t)
+		_shadow_step(t, dt, em)
+	if Game.autotest:
+		_at_step(t, dt, em)
 	_phase_t += dt
 	match phase:
 		Phase.RUN:
@@ -604,6 +742,7 @@ func sim_step(dt: float) -> void:
 			_run_events(t, em)
 			_run_elites(t, em)
 			_run_midboss(t, em)
+			_run_pickups_timed(t)
 			_run_jakdu(t, em)
 			_run_dwitjeon(t, dt, em)
 			if t >= boss_time - _warn_sec("boss") and not _boss_warned:
@@ -614,6 +753,12 @@ func sim_step(dt: float) -> void:
 				_pre_clear(em)
 		Phase.PRE_CLEAR:
 			_run_dwitjeon(t, dt, em)
+			if _vacuum_at >= 0.0 and t >= _vacuum_at:
+				_vacuum_at = -1.0
+				var pk: PickupManager = Game.pickups as PickupManager
+				if pk != null:
+					pk.pull_all()
+				_emit_omen(&"absorb_all", {"time_sec": t, "orbs": pk.count if pk != null else 0})
 			if _fallback_clear_at > 0.0 and t >= _fallback_clear_at:
 				_fallback_clear_at = -1.0
 				em.clear_all()
@@ -665,12 +810,23 @@ func _skip_past(t: float, em: EnemyManager) -> void:
 	while _scr_idx < _scripted.size() and float(_scripted[_scr_idx].get("time_sec", 0)) < t - 0.5:
 		var s: Dictionary = _scripted[_scr_idx]
 		_scr_idx += 1
-		if String(s.get("id", "")) == "jakdu_ganglim" and t < _jk_end:
+		if String(s.get("id", "")) == "jakdu_ganglim" and t < _jk_end and _jk_on:
 			_jakdu_begin()
 	if t > _mb_time + _mb_limit:
 		_mb_state = 3
-	var dws: float = Data.num("waves_stage1", "geori_dwitjeon_rules.start_sec", 1155.0)
-	if t >= dws and t < pre_clear_t:
+	for o: Dictionary in _omens:
+		if float(o["t"]) < t - 0.5:
+			o["st"] = 2
+			if StringName(o["kind"]) == &"flee_all":
+				_spawn_stop_t = minf(_spawn_stop_t, t)
+	for e2: Dictionary in _pk_timed:
+		if float(e2["t"]) < t - 0.5:
+			e2["st"] = 2
+	for b: Dictionary in _banners:
+		if float(b["t"]) < t - 0.5:
+			b["st"] = 2
+	var dws: float = Data.num("waves_stage1", "geori_dwitjeon_rules.start_sec", boss_time - 45.0)
+	if _dw_on and t >= dws and t < pre_clear_t:
 		_dwitjeon_begin(em)
 	if t >= pre_clear_t:
 		_boss_warned = true
@@ -806,8 +962,15 @@ func _spawn_pick(em: EnemyManager, ids: Array[StringName], w: PackedFloat32Array
 
 
 ## 스폰 링 위 한 점(이동 방향 앞쪽 가중, 2초 이상 정지면 균등).
+## view_rect(M3-I): 같은 방향으로 화면 직사각형(무당 기준 반폭) 가장자리까지 + 여유 view_margin_u — 들어오자마자 보인다.
 func ring_point() -> Vector2:
-	return Game.player.global_position + Vector2.from_angle(_ring_angle()) * Rng.range_s(&"spawn", r_min, r_max)
+	var a: float = _ring_angle()
+	if _view_spawn:
+		var dv: Vector2 = Vector2.from_angle(a)
+		var tx: float = _view_hx / maxf(absf(dv.x), 0.0001)
+		var ty: float = _view_hy / maxf(absf(dv.y), 0.0001)
+		return Game.player.global_position + dv * (minf(tx, ty) + Rng.range_s(&"spawn", _view_m0, _view_m1))
+	return Game.player.global_position + Vector2.from_angle(a) * Rng.range_s(&"spawn", r_min, r_max)
 
 
 func _ring_angle() -> float:
@@ -995,11 +1158,15 @@ func _fire_event(e: Dictionary, em: EnemyManager) -> void:
 func _spawn_list(em: EnemyManager, species: Array, pts: PackedVector2Array, opts: Dictionary) -> int:
 	var room: int = _event_room(em)
 	var n: int = 0
+	# 성능(M3 반복 2): 종 id 는 목록 칸마다 한 번만 푼다(예전: 스폰마다 resolve_id + StringName — 같은 결과)
+	var ns: int = species.size()
+	var ids: Array[StringName] = []
+	for q in ns:
+		ids.append(StringName(Data.resolve_id(String(species[q]))))
 	for k in pts.size():
 		if n >= room:
 			break
-		var sp: StringName = StringName(Data.resolve_id(String(species[k % species.size()])))
-		if em.spawn(sp, pts[k], opts) >= 0:
+		if em.spawn(ids[k % ns], pts[k], opts) >= 0:
 			n += 1
 	return n
 
@@ -1031,6 +1198,8 @@ func _evt_ttemolli(params: Dictionary, geo: Dictionary, pp: Vector2, em: EnemyMa
 			int(g.get("count", 20)), spacing, jit, &"event")
 		var opts: Dictionary = {"no_recycle": true, "event": true, "march_dir": d, "march_speed_u": spd_u,
 			"march_sec": cross / (spd_u * K.UNIT_PX) + _rtf("ttemolli.lifetime_pad_sec", 2.0), "han_mult": _opts_common["han_mult"]}
+		if g.has("homing"):
+			opts["march_home"] = float(g["homing"])
 		total += _spawn_list(em, g.get("species", ["enm_dalgyal_gwisin"]), pts, opts)
 	return total
 
@@ -1093,7 +1262,8 @@ func _run_elites(t: float, em: EnemyManager) -> void:
 			e["ang"] = _elite_angle(String(e.get("placement", "ring")))
 			e["st"] = 1
 			var sid: StringName = _elite_species(e)
-			_emit_warn(&"elite", maxf(0.0, at - t), {"species": sid, "ang": float(e["ang"]),
+			var wid: StringName = &"chest_ghost" if String(e.get("kind", "")) == "chest_ghost" else &"elite"
+			_emit_warn(wid, maxf(0.0, at - t), {"species": sid, "ang": float(e["ang"]),
 				"name_ko": String(Data.enemy(String(sid)).get("name", "")), "tutorial": String(e.get("tutorial_card", ""))})
 		elif st == 1 and t >= at:
 			if _elite_blocked(e):
@@ -1124,6 +1294,9 @@ func _spawn_elite(e: Dictionary, em: EnemyManager) -> void:
 	var sid: StringName = _elite_species(e)
 	if Data.enemy(String(sid)).is_empty():
 		_log("elite %s missing" % sid)
+		return
+	if String(e.get("kind", "")) == "chest_ghost":
+		_spawn_chest_ghost(e, sid, em)
 		return
 	var n: int = int(e.get("count", 1))
 	if Rng.chance(&"spawn", clampf(salgi_elite_per_point * Game.salgi, 0.0, 1.0)):
@@ -1171,7 +1344,8 @@ func _run_midboss(t: float, em: EnemyManager) -> void:
 		1:
 			if t >= _mb_time:
 				var pp: Vector2 = Game.player.global_position
-				_mb_h = em.spawn(_mb_species, pp + Vector2.from_angle(_mb_ang) * _rtf("midboss.spawn_dist_u", 9.0) * K.UNIT_PX, {"no_recycle": true})
+				_mb_h = em.spawn(_mb_species, pp + Vector2.from_angle(_mb_ang) * _rtf("midboss.spawn_dist_u", 9.0) * K.UNIT_PX,
+					{"no_recycle": true, "han_mult": _mb_han_mult})
 				_mb_state = 2 if _mb_h >= 0 else 3
 				Events.midboss_incoming.emit(_mb_species)
 				var cues: Variant = Data.get_value("waves_stage1", "midboss.bgm_cue", {})
@@ -1182,12 +1356,14 @@ func _run_midboss(t: float, em: EnemyManager) -> void:
 		2:
 			if em.slot_of(_mb_h) < 0:
 				_mb_state = 3
+				_mb_end_t = t
 				_mb_post_until = t + Data.num("waves_stage1", "midboss.post_breather_sec", 20.0)
 				_restore_geori_music()
 			elif t >= _mb_time + _mb_limit:
 				# 미해결: 화면 밖으로 퇴장(보상·살기 변화 없음). despawn 지원 전에는 남겨 두고 웨이브만 정상화.
 				_vanish(em, em.slot_of(_mb_h))
 				_mb_state = 3
+				_mb_end_t = t
 				Events.wave_event.emit(&"midboss_exit", {"species": _mb_species, "line_key": String(Data.get_value("waves_stage1", "midboss.unresolved.line_key", ""))})
 				_restore_geori_music()
 				_log("midboss unresolved exit")
@@ -1211,6 +1387,219 @@ func _restore_geori_music() -> void:
 			if String(g.get("id", "")) != "geori_myeongbu":
 				Events.music_cue.emit(StringName(String(g.get("bgm_cue", ""))))
 			return
+
+
+# ─── 빛나는 상자 귀신(M3-I, 1:00 첫 상자) ─────────────────────────────────
+## elites[] 의 kind "chest_ghost": 일반 종을 정예급 표시(elite_plus = 머리 위 체력 바·재배치 없음)로 키워 내보내고,
+## 쓰러지면(퇴치·해원 모두) 상자를 떨군다. 일반 종이라 pickups 가 정예 상자를 주지 않으므로 여기서 준다.
+func _spawn_chest_ghost(e: Dictionary, sid: StringName, em: EnemyManager) -> void:
+	var dist: float = _rtf("elite.ring_u", 13.0) * K.UNIT_PX
+	if e.has("dist_u"):
+		dist = float(e["dist_u"]) * K.UNIT_PX
+	var pp: Vector2 = Game.player.global_position
+	var opts: Dictionary = {"elite_plus": true, "no_variant": true, "no_recycle": true,
+		"han_mult": float(e.get("han_mult", 6.0)) * float(_opts_common["han_mult"])}
+	var hs: Array[int] = []
+	for k in int(e.get("count", 1)):
+		var a: float = float(e["ang"]) + float(k) * 0.35
+		var h: int = em.spawn(sid, pp + Vector2.from_angle(a) * dist, opts)
+		if h >= 0:
+			hs.append(h)
+			_chest.append({"h": h, "sub": int(e.get("box_sub", 0))})
+	Events.wave_event.emit(&"chest_ghost", {"species": sid, "count": hs.size(), "handles": hs, "ang": float(e["ang"])})
+	_log("chest_ghost %s x%d" % [sid, hs.size()])
+
+
+func _chest_killed(h: int, pos: Vector2, kind: StringName) -> void:
+	for k in _chest.size():
+		if int(_chest[k]["h"]) != h:
+			continue
+		var sub: int = int(_chest[k]["sub"])
+		_chest.remove_at(k)
+		var pk: PickupManager = Game.pickups as PickupManager
+		if pk == null:
+			return
+		if kind == K.KIND_HAEWON:
+			pk.spawn_box(&"box_neokham", pos + Vector2(0, 6), Data.num("meta_economy", "income.neok_sources.box_neokham_elite", 60.0), sub)
+		else:
+			pk.spawn_box(&"box_gilhyung", pos + Vector2(0, 6), Data.num("meta_economy", "income.yeopjeon_sources.box_gilhyung_elite", 330.0), sub)
+		Events.wave_event.emit(&"chest_ghost_drop", {"pos": pos, "kind": kind})
+		_log("chest_ghost box (%s)" % kind)
+		return
+
+
+# ─── 시각 픽업 · 배너(M3-I) ─────────────────────────────────────────────
+
+## pickups_timed[]: 벽사 부적(talisman_bomb)·초혼발(vacuum)을 정한 시각에 무당 곁(near_player) 또는 진행 방향 앞(ahead)에 놓는다.
+func _run_pickups_timed(t: float) -> void:
+	for e: Dictionary in _pk_timed:
+		if int(e["st"]) != 0 or t < float(e["t"]):
+			continue
+		e["st"] = 2
+		var pk: PickupManager = Game.pickups as PickupManager
+		if pk == null:
+			continue
+		var pp: Vector2 = Game.player.global_position
+		var dist: float = float(e["dist_u"]) * K.UNIT_PX
+		var pos: Vector2 = pp + _fwd() * dist
+		if String(e["where"]) != "ahead":
+			pos = pp + Vector2.from_angle(Rng.range_s(&"event", 0.0, TAU)) * dist
+		var idx: int = pk.spawn_special(StringName(e["kind"]), pos)
+		Events.wave_event.emit(&"pickup_drop", {"kind": e["kind"], "pos": pos, "index": idx})
+		_log("pickup %s at %.1fu (%s)" % [e["kind"], dist / K.UNIT_PX, e["where"]])
+
+
+func _run_banners(t: float) -> void:
+	for b: Dictionary in _banners:
+		if int(b["st"]) != 0 or t < float(b["t"]):
+			continue
+		b["st"] = 2
+		Events.stage_banner.emit(String(b["title"]), String(b["sub"]), StringName(b["style"]), float(b["sec"]))
+		_log("banner %s" % b["title"])
+
+
+# ─── 용의 전조(M3-I, waves_stage1.omens[]) ──────────────────────────────
+## 종류: roar_far · shadow_pass(그림자 길목 귀신 흩어짐) · scorch · fire_rain(자홍 예고 원 → 불덩이) · flee_all(정기 스폰 정지 +
+## 모두 도망) · heartbeat · pre_clear(보스 전 화면 정리를 이 시각에). after_midboss_sec ≥ 0 이면 중간보스가 끝나고 그 초 뒤
+## (정한 시각보다 먼저 끝나면 앞당김, 정한 시각에 아직 싸우는 중이면 끝날 때까지 미룸).
+func _run_omens(t: float, em: EnemyManager) -> void:
+	for o: Dictionary in _omens:
+		if int(o["st"]) != 0:
+			continue
+		var at: float = float(o["t"])
+		var amb: float = float(o["after_mb"])
+		if amb >= 0.0:
+			if _mb_end_t >= 0.0:
+				at = _mb_end_t + amb if at <= _mb_end_t else minf(at, _mb_end_t + amb)
+			elif _mb_state == 1 or _mb_state == 2:
+				continue
+		if t < at:
+			continue
+		o["st"] = 2
+		_fire_omen(StringName(o["kind"]), o["params"], t, em)
+	if not _omen_q.is_empty():
+		var keep: Array[Dictionary] = []
+		var due: Array[Dictionary] = []
+		for q: Dictionary in _omen_q:
+			if t >= float(q["t"]):
+				due.append(q)
+			else:
+				keep.append(q)
+		_omen_q = keep
+		for q2: Dictionary in due:
+			_fire_omen(StringName(q2["kind"]), q2["params"], t, em)
+
+
+func _fire_omen(kind: StringName, params: Dictionary, t: float, em: EnemyManager) -> void:
+	var p: Dictionary = params.duplicate()
+	p["time_sec"] = t
+	match kind:
+		&"shadow_pass":
+			_shadow_begin(p, t)
+		&"fire_rain":
+			_fire_rain(p, t, em)
+		&"flee_all":
+			var sec: float = float(p.get("sec", 15.0))
+			var n: int = em.flee_all(sec, float(p.get("speed_u", 5.5)) * K.UNIT_PX, float(p.get("stop_u", 16.0)) * K.UNIT_PX)
+			_spawn_stop_t = minf(_spawn_stop_t, t)
+			flee_t = t
+			p["sec"] = sec
+			p["fled"] = n
+		&"pre_clear":
+			if phase == Phase.RUN:
+				_pre_clear(em)                       # 자기 전조(pre_clear)를 직접 낸다
+			return
+	_emit_omen(kind, p)
+
+
+func _emit_omen(kind: StringName, p: Dictionary) -> void:
+	Events.omen.emit(kind, p)
+	var w: Dictionary = p.duplicate()
+	w["kind"] = kind
+	Events.wave_event.emit(&"omen", w)
+	_log("omen %s" % kind)
+
+
+## 용 그림자: 월드에 고정된 길(무당을 가로지름)을 dur 초 동안 speed 로 지나간다. 머리 근처 띠 안 일반 잡귀가 옆으로 흩어진다.
+func _shadow_begin(p: Dictionary, t: float) -> void:
+	var dir: Vector2 = Vector2.from_angle(Rng.range_s(&"event", 0.0, TAU))
+	if p.has("dir_deg"):
+		dir = Formations.dir_from_deg(float(p["dir_deg"]))
+	var spd: float = float(p.get("speed_u", 12.0)) * K.UNIT_PX
+	var dur: float = maxf(0.1, float(p.get("dur", 2.5)))
+	var length: float = spd * dur
+	var nrm: Vector2 = Vector2(-dir.y, dir.x)
+	var start: Vector2 = Game.player.global_position - dir * length * 0.5 + nrm * float(p.get("offset_u", 0.0)) * K.UNIT_PX
+	var w: float = float(p.get("width_u", 6.0)) * K.UNIT_PX
+	_shadow = {"o": start, "dir": dir, "spd": spd, "dur": dur, "t0": t, "hw": w * 0.5,
+		"body": float(p.get("body_u", p.get("width_u", 6.0))) * K.UNIT_PX, "lead": float(p.get("lead_u", 2.0)) * K.UNIT_PX,
+		"sc_sec": float(p.get("scatter_sec", 1.5)), "sc_sp": float(p.get("scatter_speed_u", 4.5)) * K.UNIT_PX, "n": 0}
+	_shadow_acc = 0.0
+	p["dir"] = dir
+	p["start"] = start
+	p["length_u"] = length / K.UNIT_PX
+	p["dur"] = dur
+
+
+func _shadow_step(t: float, dt: float, em: EnemyManager) -> void:
+	if _shadow.is_empty():
+		return
+	var e: float = t - float(_shadow["t0"])
+	if e > float(_shadow["dur"]):
+		_log("shadow end scattered=%d" % int(_shadow["n"]))
+		_shadow = {}
+		return
+	_shadow_acc -= dt
+	if _shadow_acc > 0.0:
+		return
+	_shadow_acc = _rtf("omen.shadow_scan_sec", 0.1)
+	var head: float = float(_shadow["spd"]) * e
+	var body: float = float(_shadow["body"])
+	var n: int = em.scatter_band(_shadow["o"], _shadow["dir"], head - body * 0.5, head + body * 0.5 + float(_shadow["lead"]),
+		float(_shadow["hw"]), float(_shadow["sc_sec"]), float(_shadow["sc_sp"]))
+	_shadow["n"] = int(_shadow["n"]) + n
+
+
+## 용의 불씨: 무당 둘레에 자홍 예고 원 count 개(첫 개는 무당 자리) → telegraph_sec 뒤 불덩이(판정). EnemyHazards 기존 API.
+## volleys > 1 이면 volley_gap_sec 마다 다시.
+func _fire_rain(p: Dictionary, t: float, em: EnemyManager) -> void:
+	var hz: Node = em.hazards
+	var pp: Vector2 = Game.player.global_position
+	var n: int = int(p.get("count", 6))
+	var r: float = float(p.get("radius_u", 1.3)) * K.UNIT_PX
+	var tele: float = maxf(0.8, float(p.get("telegraph_sec", 1.0)))
+	var dmg: float = float(p.get("damage", 8.0))
+	var rmin: float = float(p.get("ring_min_u", 2.0))
+	var rmax: float = float(p.get("ring_max_u", 6.0))
+	var pts: PackedVector2Array = PackedVector2Array()
+	var a0: float = Rng.range_s(&"event", 0.0, TAU)
+	for k in n:
+		var c: Vector2 = pp
+		if k > 0 or not bool(p.get("aim_first", true)):
+			var a: float = a0 + TAU * float(k) / float(maxi(1, n - 1)) + Rng.range_s(&"event", -0.35, 0.35)
+			c = pp + Vector2.from_angle(a) * Rng.range_s(&"event", rmin, rmax) * K.UNIT_PX
+		pts.append(c)
+		if hz != null:
+			hz.call("add_tg", HzScript.Shape.CIRCLE, c, Vector2.RIGHT, r, 0.0, tele, dmg, -1, HzScript.Act.HIT)
+	p["points"] = pts
+	p["radius_px"] = r
+	p["telegraph_sec"] = tele
+	# 소리(M3 통합, K 요청: 불씨는 음악·분위기 반응이 없다 → 예고·낙하 소리는 여기서). 데이터 params.sfx_tele/sfx_hit, 빈 문자열이면 끔.
+	# 낙하는 예고 끝(게임 초)에 맞춰 실시간으로 예약한다(배속이면 나눔) — 연출 전용, 시뮬 무관.
+	var st_id: StringName = StringName(String(p.get("sfx_tele", "sfx_dragon_breath_charge")))
+	var sh_id: StringName = StringName(String(p.get("sfx_hit", "sfx_dragon_breath")))
+	if st_id != &"":
+		Audio.play_sfx_at(st_id, pp, float(p.get("sfx_tele_db", -6.0)))
+	if sh_id != &"":
+		Audio.schedule(tele / maxf(1.0, float(Game.sim_speed)), Audio.def_of(sh_id), float(p.get("sfx_hit_db", -4.0)),
+			float(p.get("sfx_hit_pitch", 0.8)), pp)
+	var vol: int = int(p.get("volley", 1))
+	p["volley"] = vol
+	if vol < int(p.get("volleys", 1)):
+		var q: Dictionary = p.duplicate()
+		q.erase("points")
+		q["volley"] = vol + 1
+		_omen_q.append({"t": t + float(p.get("volley_gap_sec", 4.0)), "kind": &"fire_rain", "params": q})
 
 
 # ─── scripted · 조명 ───────────────────────────────────────────────────
@@ -1237,7 +1626,8 @@ func _run_scripted(t: float, em: EnemyManager) -> void:
 			"hapil":
 				_hapil_stop_until = t + _rtf("hapil_spawn_stop_sec", 1.2)
 			"jakdu_ganglim":
-				_jakdu_begin()
+				if _jk_on:
+					_jakdu_begin()
 			"stinger":
 				Events.music_cue.emit(StringName(String(s.get("cue", ""))))
 		var tx: Dictionary = _tele_text(id)
@@ -1393,12 +1783,14 @@ func _pre_clear(em: EnemyManager) -> void:
 	var ratio: float = Data.num("waves_stage1", "boss.pre_clear_rule.toesong_orb_ratio", 0.5)
 	var vfx_id: StringName = StringName(String(_rt.get("pre_clear", {}).get("toesong_vfx", "vfx_eodukssini_vanish")))
 	var vfx_cap: int = int(_rtf("pre_clear.toesong_vfx_cap", 40))
-	var can_despawn: bool = em.has_method("vanish") or em.has_method("despawn")
+	var has_vanish: bool = em.has_method("vanish")
+	var can_despawn: bool = has_vanish or em.has_method("despawn")
 	var vp: VfxPlayer = Game.vfx as VfxPlayer
 	var pk: PickupManager = Game.pickups as PickupManager
 	var n_h: int = 0
 	var n_t: int = 0
 	var shown: int = 0
+	var xp_of: Dictionary = {}                      # 성능(M3 반복 2): 종 id → xp (한 번에 수백 마리 — 종마다 한 번만 찾는다)
 	for k in n:
 		var s: int = _buf[k]
 		if not em.is_alive(s):
@@ -1408,20 +1800,32 @@ func _pre_clear(em: EnemyManager) -> void:
 			n_h += 1
 			continue
 		var pos: Vector2 = em.pos_of(s)
-		var xp: float = float(Data.enemy(String(em.species_id_of(s))).get("xp", 1))
+		var sid: StringName = em.species_id_of(s)
+		var xpv: Variant = xp_of.get(sid)
+		if xpv == null:
+			xpv = float(Data.enemy(String(sid)).get("xp", 1))
+			xp_of[sid] = xpv
+		var xp: float = xpv
 		if pk != null:
 			pk.spawn_orb(pos, xp * ratio)
 		if vp != null and shown < vfx_cap and absf(pos.x - pp.x) < 11.0 * K.UNIT_PX and absf(pos.y - pp.y) < 7.0 * K.UNIT_PX:
 			vp.play(vfx_id, pos)
 			shown += 1
-		if can_despawn:
+		if has_vanish:
+			em.vanish(s)
+		elif can_despawn:
 			_vanish(em, s)
 		n_t += 1
 	if not can_despawn:
 		_fallback_clear_at = Game.time_sec() + _rtf("pre_clear.fallback_clear_after_sec", 0.6)
 	if dw_active:
 		dw_active = false
+	var vd: float = Data.num("waves_stage1", "boss.pre_clear_rule.vacuum_delay_sec", 0.8)
+	if vd >= 0.0:
+		_vacuum_at = Game.time_sec() + vd           # 넋 구슬이 흩어진 뒤 전부 흡수(몰아주기 레벨업)
 	Events.wave_event.emit(&"pre_clear", {"haewon": n_h, "toesong": n_t})
+	var op: Dictionary = {"time_sec": Game.time_sec(), "haewon": n_h, "toesong": n_t, "vacuum_delay_sec": vd}
+	Events.omen.emit(&"pre_clear", op)
 	_log("pre_clear haewon=%d toesong=%d" % [n_h, n_t])
 
 
@@ -1433,6 +1837,14 @@ func _begin_silence() -> void:
 	arena_center = Game.player.global_position
 	Audio.stop_music()
 	Events.wave_event.emit(&"boss_silence", {"sec": _silence_sec, "form": boss_form, "n": n_at_boss, "arena_center": arena_center, "arena_r": arena_r})
+	# 정적 세기(연출 전용): screen_fx 가 desat·vignette 를 읽는다(데이터 boss.silence_desat · silence_vignette, 없으면 screen_fx 기본값)
+	var sp: Dictionary = {"time_sec": Game.time_sec(), "sec": _silence_sec, "arena_center": arena_center, "arena_r": arena_r}
+	var sd: Dictionary = Data.get_value("waves_stage1", "boss", {}) as Dictionary
+	if sd.has("silence_desat"):
+		sp["desat"] = float(sd["silence_desat"])
+	if sd.has("silence_vignette"):
+		sp["vignette"] = float(sd["silence_vignette"])
+	Events.omen.emit(&"silence", sp)
 	_log("silence N=%.3f form=%s" % [n_at_boss, boss_form])
 
 
@@ -1459,7 +1871,11 @@ func _spawn_boss(em: EnemyManager) -> void:
 	else:
 		Events.boss_spawned.emit(boss_h, boss_species, boss_form)
 	Events.music_cue.emit(StringName("mus_boss_yeokryeo_%s" % boss_form))
-	Events.wave_event.emit(&"boss", {"species": boss_species, "form": boss_form, "handle": boss_h, "arena_center": arena_center, "arena_r": arena_r})
+	var ent: float = Data.num("waves_stage1", "boss.entrance_sec", 3.0)
+	Events.wave_event.emit(&"boss", {"species": boss_species, "form": boss_form, "handle": boss_h, "arena_center": arena_center, "arena_r": arena_r,
+		"entrance_sec": ent})
+	Events.omen.emit(&"boss_entrance", {"time_sec": Game.time_sec(), "sec": ent, "species": boss_species, "handle": boss_h, "pos": pos,
+		"arena_center": arena_center, "arena_r": arena_r})
 	_log("boss %s form=%s h=%d" % [boss_species, boss_form, boss_h])
 	if boss_h < 0:
 		boss_kind = K.KIND_TOECHI

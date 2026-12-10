@@ -17,6 +17,11 @@ extends ColorRect
 ##     달 원반·헤일로는 후처리가 아니라 월드 층(vfx/red_moon.gd, z −8)에 그린다 — 적·적탄을 가리지 않게. 여기서는 비네트 적빛만.
 ##  6 신명 오름: 황빛 데움(가장자리 색동 테는 haewon_system 의 vfx_sinmyeong_oreum_border — 셰이더 saekdong 은 예비, 0).
 ##  7 한지 그레인: 끔(04 §3 — 더러워 보이는 주원인). 셰이더 경로는 grain > 0 일 때만 돈다.
+##  8 용 그림자(재설계 M3 반복 2, 패키지 O): vfx/dragon_shadow.gd 가 화면 px 캡슐(최대 SH_CAP)로 실루엣을 set_dragon_shadow 로 보낸다.
+##     이 층(5) 아래 전부(땅·몹·픽업·내 공격)를 먹-청으로 곱해 누르고, 무당 몸 셀 픽셀만 비운다(threat_hole 과 같은 방식).
+##     위협(7·9)·무당 테(8)·HUD(10+)는 이 뒤라 그 위에 그대로 남는다. 머리가 들어올 때 화면 전체 잠깐 어둡게(set_shadow_dim).
+##     찾기: 그룹 &"screen_fx".
+##  9 정적(10:00, Events.omen &"silence" {sec}): sec 동안 채도를 거의 빼고(SIL_DESAT) 먹 비네트를 조인다(SIL_VIG) — HUD 는 그대로.
 ## 시계: 실시간(일시정지 메뉴 위에서도 깜빡임이 돈다). 시뮬 상태를 바꾸지 않는다(시각은 Game.time_sec() 를 읽기만).
 
 const TOD = preload("res://vfx/time_of_day.gd")   # 시간대 색보정(static 공유)
@@ -72,6 +77,20 @@ var stat_light_max: int = 0
 var _geori_seen: StringName = &""
 var _boss_k: float = 0.0
 
+# 8 용 그림자(dragon_shadow.gd 가 채운다)
+const SH_CAP: int = 64
+var _sh_on: bool = false
+var _sh_dim_v: float = 0.0
+var _sh_hole_tex: Texture2D = null
+# 9 정적(10:00): 채도·비네트(코드 기본값, Events.omen silence 의 params desat/vignette 가 있으면 그것)
+const SIL_DESAT: float = 0.85
+const SIL_VIG: float = 0.45
+var _sil_t0: float = -1.0
+var _sil_sec: float = 2.0
+var _sil_desat: float = SIL_DESAT
+var _sil_vig: float = SIL_VIG
+var sil_k: float = 0.0                     # 계측: 지금 정적 강도 0..1
+
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -94,6 +113,9 @@ func _ready() -> void:
 	Events.beat.connect(func(_i: int, down: bool) -> void: _beat_pulse = maxf(_beat_pulse, 1.0 if down else 0.5))
 	Events.player_damaged.connect(func(_a: float, _s: StringName, _hp: float, _m: float) -> void: _vig_hit = 1.0)
 	_mat.set_shader_parameter("grain", 0.0)
+	add_to_group(&"screen_fx")
+	if Events.has_signal(&"omen"):
+		Events.omen.connect(_on_omen)
 	_on_run_started(&"")
 
 
@@ -116,13 +138,78 @@ func _on_run_started(_c: StringName) -> void:
 	TOD.boss_k = 0.0
 	_geori_seen = &""
 	stat_light_max = 0
+	clear_dragon_shadow()
+	_sil_t0 = -1.0
+	sil_k = 0.0
+
+
+# ─── 8 용 그림자 · 9 정적 (재설계 M3 반복 2, 패키지 O) ───────────────────
+
+## dragon_shadow.gd 가 매 프레임 부른다. seg/rad 는 화면 px 캡슐(앞 n 개만 쓴다), bbox = (x0, y0, x1, y1) 화면 px.
+## amt = 등장 포락선 0..1, tint = 코어 곱(먹-청), soft = 가장자리 px, desat = 그림자 안 채도 낮춤.
+func set_dragon_shadow(n: int, seg: PackedVector4Array, rad: PackedVector2Array, bbox: Vector4, amt: float,
+		tint: Color, soft: float, desat: float) -> void:
+	if amt <= 0.001 or n <= 0:
+		clear_dragon_shadow()
+		return
+	_sh_on = true
+	_mat.set_shader_parameter(&"sh_seg", seg)
+	_mat.set_shader_parameter(&"sh_rad", rad)
+	_sp(&"sh_n", mini(n, SH_CAP))
+	_sp(&"sh_bbox", bbox)
+	_sp(&"sh_amt", amt)
+	_sp(&"sh_tint", tint)
+	_sp(&"sh_soft", soft)
+	_sp(&"sh_desat", desat)
+
+
+func clear_dragon_shadow() -> void:
+	if _mat == null:
+		return
+	_sh_on = false
+	_sp(&"sh_amt", 0.0)
+	_sp(&"sh_n", 0)
+	_sp(&"body_cell_size", Vector2.ZERO)
+
+
+## 머리가 화면에 들어올 때 화면 전체 잠깐 어둡게(0..0.15). dragon_shadow 가 포락선을 매 프레임 보낸다.
+func set_shadow_dim(v: float) -> void:
+	_sh_dim_v = clampf(v, 0.0, 0.15)
+
+
+func _on_omen(kind: StringName, p: Dictionary) -> void:
+	if kind == &"silence":
+		_sil_t0 = Game.time_sec()
+		_sil_sec = maxf(0.5, float(p.get("sec", 2.0)))
+		_sil_desat = clampf(float(p.get("desat", SIL_DESAT)), 0.0, 1.0)
+		_sil_vig = clampf(float(p.get("vignette", SIL_VIG)), 0.0, 0.7)
+
+
+## 그림자가 켜져 있는 동안: 무당 몸 셀(화면 px)을 셰이더에 맞춘다 — 몸 픽셀은 그림자를 받지 않는다(위계 무당 > 전조).
+func _sync_shadow_hole() -> void:
+	var pn: Node2D = Game.player
+	var pl: Player = (pn as Player) if is_instance_valid(pn) else null
+	var spr: Sprite2D = pl.sprite if pl != null else null
+	if spr == null or spr.texture == null or not spr.visible or not pl.is_visible_in_tree():
+		_sp(&"body_cell_size", Vector2.ZERO)
+		return
+	if spr.texture != _sh_hole_tex:
+		_sh_hole_tex = spr.texture
+		_mat.set_shader_parameter(&"body_tex", _sh_hole_tex)
+	var xf: Transform2D = get_viewport().get_canvas_transform()
+	_sp(&"body_tl", (xf * (spr.global_position + spr.offset)).round())
+	_sp(&"body_cell_origin", spr.region_rect.position)
+	_sp(&"body_cell_size", spr.region_rect.size)
+	_sp(&"body_flip", 1.0 if spr.flip_h else 0.0)
 
 
 func _on_ambient(a: float, fade: float) -> void:
 	_ambient_from_waves = true
 	var floor_v: float = AMBIENT_FLOOR if Game.time_sec() >= 3.0 else 0.0
-	if Game.time_sec() >= 1199.5 and Game.time_sec() < 1202.0:
-		floor_v = 0.0                               # 20:00 정적(연출 1~3초만 진짜 암흑)
+	# 보스 직전 정적(연출 1~3초만 진짜 암흑): waves_stage1.boss_time_sec −0.5 ~ + boss.silence_sec (스테이지 1 = 10:00, 2초)
+	var bt: float = Data.num("waves_stage1", "boss_time_sec", 1200.0)
+	if Game.time_sec() >= bt - 0.5 and Game.time_sec() < bt + Data.num("waves_stage1", "boss.silence_sec", 2.0):
+		floor_v = 0.0
 	_ambient_target = maxf(a, floor_v)
 	_ambient_rate = absf(_ambient_target - _ambient) / maxf(fade, 0.25)
 
@@ -167,6 +254,18 @@ func _on_possession(d: StringName, active: bool) -> void:
 		_aura_end()
 
 
+## 재설계 M3 P(성능): 셰이더 유니폼은 값이 바뀐 것만 보낸다(매 프레임 20번 가까운 호출 → 바뀐 몇 개). 그림 불변.
+var _sp_last: Dictionary = {}
+
+
+func _sp(n: StringName, v: Variant) -> void:
+	var o: Variant = _sp_last.get(n)
+	if o != null and typeof(o) == typeof(v) and o == v:
+		return
+	_sp_last[n] = v
+	_mat.set_shader_parameter(n, v)
+
+
 ## 실시간 1차 추종(초당 rate 만큼)
 func _approach(v: float, target: float, rate: float, dt: float) -> float:
 	return move_toward(v, target, rate * dt)
@@ -204,33 +303,46 @@ func _process(delta: float) -> void:
 	if in_run and Game.hp_max > 0.0:
 		low_hp = clampf(1.0 - (Game.hp / Game.hp_max) / 0.3, 0.0, 1.0)     # 체력 30% 아래에서 먹빛이 조여 온다
 	var vig: float = VIGNETTE_BASE + 0.10 * s + 0.15 * low_hp + 0.08 * _vig_hit
-	_mat.set_shader_parameter("vignette", minf(vig, 0.95))
+	# 9 정적: 0.25초에 걸쳐 조여 들고, 끝 0.5초에 풀린다(게임 시간 — 멈춤을 따른다)
+	sil_k = 0.0
+	if in_run and _sil_t0 >= 0.0:
+		var se: float = Game.time_sec() - _sil_t0
+		if se >= 0.0 and se < _sil_sec + 0.5:
+			sil_k = clampf(minf(se / 0.25, (_sil_sec + 0.5 - se) / 0.5), 0.0, 1.0)
+		elif se >= _sil_sec + 0.5:
+			_sil_t0 = -1.0
+	vig += _sil_vig * sil_k
+	_sp(&"vignette", minf(vig, 0.95))
 	# 1 시간대 색보정(보스가 살아 있으면 보스 밤 쪽으로)
 	_boss_k = _approach(_boss_k, 1.0 if _boss_alive else 0.0, BOSS_NIGHT_RATE, delta)
 	TOD.boss_k = _boss_k
 	TOD.sample(Game.time_sec() if in_run else 0.0)
 	var neutral: bool = not in_run
-	_mat.set_shader_parameter("tod_tint", Color.WHITE if neutral else TOD.tint)
-	_mat.set_shader_parameter("tod_sat", 1.0 if neutral else TOD.sat)
-	_mat.set_shader_parameter("tod_bright", 1.0 if neutral else TOD.bright)
-	_mat.set_shader_parameter("tod_sky", Color.WHITE if neutral else TOD.sky)
-	_mat.set_shader_parameter("tod_ember", 0.0 if neutral else TOD.ember)
-	_mat.set_shader_parameter("desaturate", ds)
+	_sp(&"tod_tint", Color.WHITE if neutral else TOD.tint)
+	_sp(&"tod_sat", 1.0 if neutral else TOD.sat)
+	_sp(&"tod_bright", 1.0 if neutral else TOD.bright)
+	_sp(&"tod_sky", Color.WHITE if neutral else TOD.sky)
+	_sp(&"tod_ember", 0.0 if neutral else TOD.ember)
+	_sp(&"desaturate", maxf(ds, _sil_desat * sil_k))
+	# 8 용 그림자: 켜져 있으면 무당 몸 구멍을 맞추고, 머리 진입 어둡게는 늘 보낸다(꺼지면 0)
+	if _sh_on:
+		_sync_shadow_hole()
+	_sp(&"sh_dim", _sh_dim_v if in_run else 0.0)
 	# 신명 오름: 가장자리 색동 테는 haewon 의 vfx_sinmyeong_oreum_border 가 그린다 → 셰이더 색동 줄무늬는 끄고 황빛 데움만
 	var warm: Color = _tint * Color(1.0 + 0.06 * _saek, 1.0, 1.0 - 0.10 * _saek)
-	_mat.set_shader_parameter("tint", warm)
-	_mat.set_shader_parameter("aura", _aura)
-	_mat.set_shader_parameter("aura_col", _aura_col)
-	_mat.set_shader_parameter("saekdong", 0.0)
-	_mat.set_shader_parameter("red_moon", _moon)          # 비네트 적빛만(달 원반은 월드 층 RedMoon)
+	_sp(&"tint", warm)
+	_sp(&"aura", _aura)
+	_sp(&"aura_col", _aura_col)
+	_sp(&"saekdong", 0.0)
+	_sp(&"red_moon", _moon)          # 비네트 적빛만(달 원반은 월드 층 RedMoon)
 	var vp: VfxPlayer = Game.vfx as VfxPlayer
 	if vp != null and vp.moon != null:
 		vp.moon.amount = _moon
 		vp.moon.beat_pulse = floorf(_beat_pulse * 4.0) / 4.0
-	_mat.set_shader_parameter("beat_pulse", floorf(_beat_pulse * 4.0) / 4.0)   # 계단(부드러운 맥동 금지)
-	_mat.set_shader_parameter("fx_time", _t)
+	_sp(&"beat_pulse", floorf(_beat_pulse * 4.0) / 4.0)   # 계단(부드러운 맥동 금지)
+	_sp(&"fx_time", _t)
 	# 앰비언트는 '연출 암전'만: 하한 이상이면 1(추가 어둠 없음)
-	_mat.set_shader_parameter("ambient", clampf(_ambient / AMBIENT_FLOOR, 0.0, 1.0) if in_run else 1.0)
+	_sp(&"ambient", clampf(_ambient / AMBIENT_FLOOR, 0.0, 1.0) if in_run else 1.0)
 	_push_lights(in_run)
 
 
@@ -266,7 +378,7 @@ func _offer(n: int, sp: Vector2, r: float, i: float, tone: int, center: Vector2,
 func _push_lights(in_run: bool) -> void:
 	var n: int = 0
 	if not in_run:
-		_mat.set_shader_parameter("player_light", Vector4(0, 0, 0, 0))
+		_sp(&"player_light", Vector4(0, 0, 0, 0))
 	if in_run:
 		var xf: Transform2D = get_viewport().get_canvas_transform()
 		var vs: Vector2 = get_viewport().get_visible_rect().size
@@ -276,10 +388,10 @@ func _push_lights(in_run: bool) -> void:
 			# 무당 빛(04 §3): 몸 가운데(발 −23px), 반경 6u 평평한 원판 — 전용 유니폼(광원 슬롯 24개와 따로)
 			var f0: float = _flick(0)
 			var sp: Vector2 = xf * (pl.global_position + Vector2(0, -23))
-			_mat.set_shader_parameter("player_light", Vector4(floorf(sp.x + 0.5), floorf(sp.y + 0.5),
+			_sp(&"player_light", Vector4(floorf(sp.x + 0.5), floorf(sp.y + 0.5),
 				PLAYER_LIGHT_R_U * K.UNIT_PX + f0 * 2.0, PLAYER_LIGHT_I))
 		else:
-			_mat.set_shader_parameter("player_light", Vector4(0, 0, 0, 0))
+			_sp(&"player_light", Vector4(0, 0, 0, 0))
 		for li in Juice.LIGHT_CAP:
 			if Juice.lt_on[li] == 0:
 				continue
@@ -294,7 +406,7 @@ func _push_lights(in_run: bool) -> void:
 		for fi in fc:
 			n = _offer(n, xf * Vector2(Juice.fl_x[fi], Juice.fl_y[fi]), Juice.fl_r[fi], Juice.fl_i[fi], Juice.fl_tone[fi], center, vs)
 	stat_light_max = maxi(stat_light_max, n)
-	_mat.set_shader_parameter("light_count", n)
+	_sp(&"light_count", n)
 	if n > 0:
 		_mat.set_shader_parameter("lights", _lights)
 		_mat.set_shader_parameter("light_tone", _tones)
