@@ -83,6 +83,8 @@ var stat_crit: int = 0
 var stat_small_cut: int = 0
 var stat_off_cut: int = 0
 var stat_moved: int = 0
+var stat_band_frames: int = 0     # 가운데 큰 글 띠가 걸린 그리기 수(재설계 M4 반복 2 C)
+var stat_band_hidden: int = 0     # 그 띠 안이라 안 그린 숫자·표식 수(그리기마다 셈)
 # 가시성(design/18 §3)
 const OUTLINE: int = 4                                # draw_string_outline 크기 4 = 먹 2px(Galmuri11 12px)
 const OUTLINE_POP: int = 6                            # 치명 팝(글자 2배) 3px
@@ -108,6 +110,22 @@ var _rmax: float = 0.0
 var _rmax_t: int = -100000
 var _view_tick: int = -1
 var _view: Rect2 = Rect2()
+
+## 가운데 큰 글 띠(재설계 M4 반복 2 C): Juice 가운데 슬롯을 prio ≥ BAND_PRIO 주인(거리 카드·막 띠·레벨업·시련 큰 글·흑룡 이름·
+## 어머니 한 줄·"굿이 끝났다")이 쥔 동안, 화면 띠(위 가운데 묶음 아래 끝 hud.top_bottom ~ +BAND_H, 가운데 BAND_W 몫) 안의 숫자·글자 표식은
+## 그리지 않는다 — 10:05 '흑룡' 이름 띠 위에 10·12 가 떴다(m4_it1). 플레이어 숫자(받은 피해)는 남긴다. 그리기만(숫자 수명·합산은 그대로).
+## 슬롯이 비어도 위 가운데 HUD 묶음(가운데 TOP_HALF_W*2 × hud.top_bottom) 안 숫자는 그리지 않는다 — '다음' 줄 반투명 받침 위로 46 이 비쳤다(6:31).
+const BAND_PRIO: int = 2
+const BAND_H: float = 104.0
+const BAND_W: float = 0.76
+const TOP_HALF_W: float = 175.0   # 위 가운데 HUD 묶음 반폭(진행 바 260 + 이름표 ≈ 350, 논리 px)
+var _band_busy: bool = false
+
+## 흑룡 머리(재설계 M4 반복 2 심사 5): 머리 그림 원(dragon_renderer.head_cover) 안에 생기는 숫자는 원 위 끝 − HEAD_GAP 으로 옮긴다
+## (금 '112' 가 눈·입·여의주를 덮었다). 렌더러는 판마다 하나 — 노드를 한 번 찾아 둔다(없으면 프레임마다 한 번만 다시 찾음).
+const HEAD_GAP: float = 3.0
+var _dr_node: Node = null
+var _dr_look_f: int = -1
 
 const KINDS: Dictionary = {&"red": 0, &"white": 1, &"crit": 2, &"locked": 3, &"player": 4, &"heal": 5}
 const COL_TEXT: Array[Color] = [
@@ -184,6 +202,8 @@ func _on_run_started(_c: StringName) -> void:
 	stat_crit = 0
 	stat_small_cut = 0
 	stat_off_cut = 0
+	stat_band_frames = 0
+	stat_band_hidden = 0
 	stat_moved = 0
 	_rmax = 0.0
 	_rmax_t = -100000
@@ -242,6 +262,11 @@ func spawn(pos: Vector2, amount: float, kind: StringName = &"red", key: int = -1
 		var foot: Vector2 = (pl as Player).render_pos if pl is Player else pl.global_position
 		if absf(px - foot.x) <= BODY_HX and py - foot.y >= BODY_TOP and py - foot.y <= BODY_BOT:
 			py = foot.y + BODY_TOP - 2.0
+			stat_moved += 1
+	if kid != 4 and kid != 5:
+		var hc: Vector3 = _dragon_head_cover()
+		if hc.z > 0.0 and Vector2(px - hc.x, py - hc.y).length_squared() < hc.z * hc.z:
+			py = K.rnd(hc.y - hc.z - HEAD_GAP)
 			stat_moved += 1
 	# 군집 합산: 근처(같은 색)의 막 갱신된 숫자에 더한다. 플레이어·회복 숫자는 묶지 않는다.
 	if kid != 4 and kid != 5 and _alive_n > 0:
@@ -360,6 +385,20 @@ func spawn(pos: Vector2, amount: float, kind: StringName = &"red", key: int = -1
 	stat_alive_max = maxi(stat_alive_max, _alive_n)
 
 
+## 흑룡 머리 그림 원(월드 x, y, 반지름). 용이 없으면 z = 0.
+func _dragon_head_cover() -> Vector3:
+	if _dr_node == null or not is_instance_valid(_dr_node):
+		var f: int = Engine.get_process_frames()
+		if f == _dr_look_f or not is_inside_tree():
+			return Vector3.ZERO
+		_dr_look_f = f
+		_dr_node = get_tree().get_first_node_in_group(&"dragon_renderer")
+		if _dr_node == null or not _dr_node.has_method(&"head_cover"):
+			_dr_node = null
+			return Vector3.ZERO
+	return _dr_node.call(&"head_cover")
+
+
 func _merge(j: int, amount: float, now: int) -> void:
 	_v[j] += amount
 	_strs[j] = str(int(roundf(_v[j])))
@@ -403,9 +442,9 @@ func _oldest(normal_only: bool) -> int:
 
 ## 검증 로그 한 줄([juice] 줄에 붙는다).
 func stats_line() -> String:
-	return "num spawned=%d merged_key=%d merged_cluster=%d evicted=%d alive_max=%d crit=%d small_cut=%d off_cut=%d moved=%d" % [
+	return "num spawned=%d merged_key=%d merged_cluster=%d evicted=%d alive_max=%d crit=%d small_cut=%d off_cut=%d moved=%d band_frames=%d band_hidden=%d" % [
 		stat_spawned, stat_merged_key, stat_merged_cluster, stat_evicted, stat_alive_max, stat_crit, stat_small_cut,
-		stat_off_cut, stat_moved]
+		stat_off_cut, stat_moved, stat_band_frames, stat_band_hidden]
 
 
 ## 글자 표식. kind: &"haewon" | &"toechi" | &"ring". 풀이 차면 가장 오래된 것을 덮는다.
@@ -449,10 +488,31 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 
+## 지금 숫자를 그리지 않을 화면 띠(월드 좌표). 늘: 위 가운데 HUD 묶음(시계·진행 바·'다음'·바·할 일 줄 — 반투명 먹 받침 위로 숫자가 비쳐 글을 흐린다)
+## = 가운데 TOP_HALF_W*2 폭 × hud.top_bottom(). 가운데 슬롯을 prio ≥ BAND_PRIO 주인이 쥐면 가운데 BAND_W 폭 × (top_bottom + BAND_H)로 넓힌다.
+func _center_band() -> Rect2:
+	var vs: Vector2 = get_viewport_rect().size
+	var top: float = 60.0
+	var rr: Node = Game.run_root
+	var hud: Object = rr.get("hud") if rr != null else null
+	if hud != null and hud.has_method(&"top_bottom"):
+		top = float(hud.call(&"top_bottom"))
+	var sr: Rect2 = Rect2(vs.x * 0.5 - TOP_HALF_W, 0.0, TOP_HALF_W * 2.0, top + 2.0)
+	_band_busy = Juice.center_busy(BAND_PRIO)
+	if _band_busy:
+		sr = Rect2(vs.x * (1.0 - BAND_W) * 0.5, 0.0, vs.x * BAND_W, top + BAND_H)
+	var inv: Transform2D = get_canvas_transform().affine_inverse()
+	return Rect2(inv * sr.position, inv.basis_xform(sr.size)).abs()
+
+
 func _draw() -> void:
 	var now: int = Game.anim_tick_cur
 	var rise_end: int = 14
 	var hidden: bool = Juice.numbers_hidden()
+	var band: Rect2 = _center_band()
+	var banded: bool = band.size.x > 0.0
+	if _band_busy:
+		stat_band_frames += 1
 	# 두 번 그린다: 먹 외곽선 전부 → 글자 전부. 외곽선 글리프는 다른 캐시 텍스처라 숫자마다 번갈아 그리면 배치가 끊긴다.
 	for pass_i in 2:
 		for i in CAP:
@@ -479,6 +539,9 @@ func _draw() -> void:
 				var u: float = clampf(float(t - 2) / float(rise_end - 2), 0.0, 1.0)
 				rise = int(floorf(float(_rise_px) * (1.0 - (1.0 - u) * (1.0 - u))))
 			var p: Vector2 = Vector2(roundf(_x[i] - floorf(w * 0.5)), roundf(_y[i] - float(rise)))
+			if banded and k != 4 and band.has_point(Vector2(_x[i], p.y - float(fs) * 0.5)):
+				stat_band_hidden += 1
+				continue                                        # 가운데 큰 글 띠 안 — 글을 덮지 않게
 			var col: Color = COL_TEXT[k]
 			var ol: Color = COL_OUTLINE
 			if crowd_soft and (k == 0 or k == 1 or k == 3) and _imp[i] == 0:
@@ -510,6 +573,9 @@ func _draw() -> void:
 			oy = -int(floorf(float(L_RISE[lk]) * (1.0 - (1.0 - lu) * (1.0 - lu))))
 		var lfs: int = _font_size * (2 if lk == 2 else 1)
 		var lp: Vector2 = Vector2(_lx[i] - floorf(_lw[i] * 0.5) + float(ox), _ly[i] + float(oy))
+		if banded and band.has_point(Vector2(_lx[i], lp.y - float(lfs) * 0.5)):
+			stat_band_hidden += 1
+			continue
 		draw_string(_font, lp + Vector2(1, 1), _lstr[i], HORIZONTAL_ALIGNMENT_LEFT, -1, lfs, L_SHADOW[lk])
 		draw_string(_font, lp, _lstr[i], HORIZONTAL_ALIGNMENT_LEFT, -1, lfs, L_COL[lk])
 

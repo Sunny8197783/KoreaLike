@@ -470,12 +470,14 @@ func set_bot(b: PlayerBot) -> void:
 
 
 ## 프레임 입력 샘플링(시뮬레이션 틱과 분리). 히트스톱 중 입력은 버퍼링되어 해제 즉시 반영된다.
+## 봇(--autotest·연습 굿판)은 여기서 읽지 않는다 — sim_step 첫머리(틱마다)에서 읽는다(재설계 M4 반복 2 B: 같은 시드면 헤드리스·창·배속과
+## 무관하게 같은 시뮬. 프레임마다 읽으면 렌더 프레임 수에 따라 궤적이 갈렸다).
 func _process(_delta: float) -> void:
 	if dead:
 		move_input = Vector2.ZERO
 		return
 	if _bot != null:
-		move_input = _bot.input(self)
+		pass
 	else:
 		var v: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 		if TouchUi.stick != Vector2.ZERO:   # 폰: 화면 조이스틱(autoload/touch_ui.gd)
@@ -492,6 +494,8 @@ func _process(_delta: float) -> void:
 
 ## 틱 3: 이동.
 func sim_step(dt: float) -> void:
+	if _bot != null and not dead:
+		move_input = _bot.input(self)        # 봇 입력은 시뮬 틱 안에서(결정론, 위 _process 주석)
 	var crowd: float = maxf(_crowd_floor, 1.0 - _crowd_per * float(crowd_touching))
 	var mult: float = maxf(_total_floor, crowd * speed_mult_ext)
 	var domu: float = Game.stat(&"stat_domu", 1.0)

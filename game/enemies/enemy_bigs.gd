@@ -7,6 +7,7 @@ extends Node
 ## EnemyManager 타입을 참조하지 않는다(순환 참조 방지): 이동 모드·플래그 값은 아래 상수로 맞춘다.
 
 const Hz: GDScript = preload("res://enemies/enemy_hazards.gd")
+const DragonScript: GDScript = preload("res://enemies/dragon_boss.gd")   # M4 흑룡(docs/redesign/05 §7.2)
 
 const MV_SEEK: int = 0
 const MV_HOLD: int = 1
@@ -23,7 +24,7 @@ const F_NONHOSTILE: int = 65536
 const F_HIDDEN: int = 262144
 const F_NO_PULLIL: int = 2097152
 
-enum Kd { GENERIC, EOD, GEOGU, BULGA, DUEOK, YEOKGWI, DAEGWI, DOKKAEBI, GUMIHO, GANG, BOSS_YEOK, SAJA, SONNIM, HEOSANG }
+enum Kd { GENERIC, EOD, GEOGU, BULGA, DUEOK, YEOKGWI, DAEGWI, DOKKAEBI, GUMIHO, GANG, BOSS_YEOK, SAJA, SONNIM, HEOSANG, DRAGON, DRAGON_SEG }
 
 ## 슬롯별 제어 상태(데이터만, 역참조 없음)
 class Ctl:
@@ -98,6 +99,8 @@ var _yeokgwi_haewon: int = 0
 var _gongsu_once: Dictionary = {}
 var _haengcha_done: bool = false     # 손님 행차(evt_sonnim_haengcha): 런당 1회
 var _sonnim_gauge: float = 0.0       # 행차에서 받은 대접 게이지 → 보스 아레나 손님으로 이월
+var _dragon: Node = null             # M4 흑룡 시뮬(DragonBoss, 자식 노드 "Dragon") — 머리 attach 때 만들고 머리 detach 때 없앤다
+var _geogu_mouth: float = 12.0       # 거구귀 흡입 입 피해(데이터 elites[elite_geogu_gwi].patterns[geogu_inhale].mouth_dmg)
 
 
 func _ready() -> void:
@@ -111,6 +114,23 @@ func _ready() -> void:
 	Events.enemy_killed.connect(_on_any_killed)
 	Events.ring_closed.connect(_on_ring_closed)
 	Events.pickup_collected.connect(_on_pickup)
+	_geogu_mouth = _geogu_mouth_dmg()
+
+
+## 거구귀 입 피해(M4 이월: 하드코딩 15 → 데이터). elites 배열에서 elite_geogu_gwi 의 geogu_inhale 패턴을 찾는다.
+func _geogu_mouth_dmg() -> float:
+	var el: Variant = Data.get_value("enemies", "elites", [])
+	if el is Array:
+		for e: Variant in el:
+			if e is Dictionary and String((e as Dictionary).get("id", "")) == "elite_geogu_gwi":
+				var pats: Variant = (e as Dictionary).get("patterns", [])
+				if pats is Array:
+					for pt: Variant in pats:
+						if pt is Dictionary and String((pt as Dictionary).get("id", "")) == "geogu_inhale":
+							return float((pt as Dictionary).get("mouth_dmg", 12.0))
+				elif pats is Dictionary and (pats as Dictionary).get("geogu_inhale", null) is Dictionary:
+					return float(((pats as Dictionary)["geogu_inhale"] as Dictionary).get("mouth_dmg", 12.0))
+	return 12.0
 
 
 func count() -> int:
@@ -153,6 +173,10 @@ func _kd_of(sid: String) -> int:
 			return Kd.BOSS_YEOK
 		"mboss_dokkaebi__heosang":
 			return Kd.HEOSANG
+		"boss_heukryong":
+			return Kd.DRAGON
+		"boss_heukryong__seg":
+			return Kd.DRAGON_SEG
 	if sid.begins_with("chaser_jeoseung_saja"):
 		return Kd.SAJA
 	if sid == "npc_byeolsang_sonnim":
@@ -203,6 +227,29 @@ func attach(i: int, opts: Dictionary) -> void:
 			c.hp_last = em.han_max[i]
 		Kd.YEOKGWI:
 			_try_haengcha(c)
+		Kd.DRAGON:
+			# M4 흑룡: 시뮬은 자식 노드 "Dragon"(DragonBoss)이 맡는다. boss_spawned 의 form 은 &"sal" 고정(옛 형태 분기가 그대로 돈다).
+			c.form = &"sal"
+			if _dragon != null and is_instance_valid(_dragon):
+				# 두 번째 머리(리뷰 지적, M4 반복 1): 옛 용을 깨끗이 떼어 낸다 — 옛 머리 슬롯을 vanish(→ detach → on_head_detach:
+				# 마디 18 vanish · 예고·장판·적 탄 정리 · dragon_left(&"debug") · queue_free). 이름을 먼저 바꿔 새 "Dragon" 과 겹치지 않게.
+				var old: Node = _dragon
+				old.name = &"DragonOld"
+				var os: int = int(old.call("head_slot"))
+				if os >= 0 and os != i and em.is_alive(os):
+					em.vanish(os)
+				if _dragon == old:
+					old.call("on_head_detach")
+				if old.get_parent() == self:
+					remove_child(old)
+				_dragon = null
+			_dragon = DragonScript.new() as Node
+			_dragon.name = "Dragon"
+			add_child(_dragon)
+			_dragon.call("setup", em, i, c.handle)
+			return            # arrive 패턴 신호 없음(용은 dragon_pattern 만 낸다)
+		Kd.DRAGON_SEG:
+			return
 	_emit_pattern(c, &"arrive", 0.0)
 
 
@@ -253,6 +300,9 @@ func _cleanup(c: Ctl) -> void:
 		_sonnim = null
 	if _boss == c:
 		_boss = null
+	if c.kd == Kd.DRAGON and _dragon != null and is_instance_valid(_dragon) and int(_dragon.call("head_slot")) == c.slot:
+		_dragon.call("on_head_detach")
+		_dragon = null
 
 
 func form_of(i: int) -> StringName:
@@ -315,6 +365,12 @@ func think(i: int, dt: float, pp: Vector2, d: float) -> void:
 			_think_saja(c, dt, pp, d)
 		Kd.SONNIM:
 			_think_sonnim(c, dt, pp, d)
+		Kd.DRAGON:
+			if _dragon != null and int(_dragon.call("head_slot")) == c.slot:
+				_dragon.call("tick", dt, pp)
+			return
+		Kd.DRAGON_SEG:
+			return
 		_:
 			em.set_move(i, MV_SEEK, em.speed[i])
 	if c.kd != Kd.SAJA and c.kd != Kd.SONNIM and c.kd != Kd.BOSS_YEOK:
@@ -503,9 +559,9 @@ func _think_geogu(c: Ctl, dt: float, pp: Vector2, d: float) -> void:
 					break
 				em.vanish(_q[k])
 				c.swallowed += 1
-			# 입 앞 1.2u 안의 무당: 입 피해 15(흡입 한 번에 1회)
+			# 입 앞 1.2u 안의 무당: 입 피해(데이터 mouth_dmg, 흡입 한 번에 1회)
 			if c.n == 0 and pp.distance_to(mouth) <= _u(1.2) + _player_r:
-				Game.player.call("take_hit", 15.0, c.sid)
+				Game.player.call("take_hit", _geogu_mouth, c.sid)
 				c.n = 1
 			if (Game.game_tick & 7) == 0:
 				_hz().call("add_tg", Hz.Shape.CONE, p + Vector2(0, -16), c.dir, _u(7.0) * (0.4 + 0.6 * c.t / 2.5), deg_to_rad(35.0), 0.12, 0.0, c.handle, Hz.Act.NONE, true)
@@ -1630,6 +1686,8 @@ func filter_damage(i: int, dmg: float, white: bool, src: int) -> float:
 	var c: Ctl = _ctl_of(i)
 	if c == null:
 		return dmg
+	if c.kd == Kd.DRAGON or c.kd == Kd.DRAGON_SEG:   # M4 흑룡: 체력 하나(머리), 페이즈 경계·HP 0 은 dragon 이 정한다
+		return float(_dragon.call("filter_damage", i, dmg, white, src)) if _dragon != null else 0.0
 	if c.invuln_t > 0.0:
 		return 0.0
 	match c.kd:
@@ -1697,6 +1755,9 @@ func after_hit(i: int, _dmg: float, _white: bool) -> void:
 	var c: Ctl = _ctl_of(i)
 	if c == null:
 		return
+	if (c.kd == Kd.DRAGON or c.kd == Kd.DRAGON_SEG) and _dragon != null:
+		_dragon.call("after_hit", i, _dmg, _white)
+		return
 	if c.kd == Kd.BOSS_YEOK and c.form == &"han" and not c.bound and em.han[i] <= c.seg_floor + 0.5 and c.segs_left <= 1:
 		pass   # 마지막 구간: 한 0 → 마지막 피해 색으로 결말(EnemyManager)
 
@@ -1720,7 +1781,7 @@ func allow_force(i: int, cause: StringName) -> bool:
 				c.size_s -= Data.num("enemies", "elites.0.growth.ring_shrink", 0.2)
 				_apply_eod_size(c)
 				return false
-		Kd.BOSS_YEOK, Kd.SAJA, Kd.SONNIM:
+		Kd.BOSS_YEOK, Kd.SAJA, Kd.SONNIM, Kd.DRAGON, Kd.DRAGON_SEG:
 			return false
 	return c.tier != K.TIER_MBOSS or _pullil(c)
 
@@ -1768,6 +1829,9 @@ func on_kill(i: int, kind: StringName) -> void:
 			_baesong()
 		Kd.EOD:
 			pass
+		Kd.DRAGON:
+			if _dragon != null:
+				_dragon.call("on_kill", i, kind)
 	_hz().call("cancel_owner", c.handle)
 
 

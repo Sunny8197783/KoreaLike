@@ -64,6 +64,9 @@ const F_CHILD: int = 524288           # 달걀귀신(아이): 퇴치 = 먹빛 �
 const F_SCREEN: int = 1048576         # 호식 원혼 엄폐 중: 적 무구 피해 −30%
 const F_NO_PULLIL: int = 2097152      # 한 문턱으로 풀릴 기색에 들지 않음(보스 한형: 고풀이 창이 직접 제어)
 const F_VANISH: int = 4194304         # 조용히 사라지는 중(분열·삼킴·이탈): 짧은 디졸브, 상승 없음
+# M4-L dragon ▼ (docs/redesign/05 §7.1 조정①, H1)
+const F_EXT_DRAW: int = 8388608  # 1<<23 전용 렌더러가 그림(EM은 안 그림·잔상 없음) — 흑룡 머리·몸마디(vfx/dragon_renderer.gd)
+# M4-L dragon ▲
 
 # --- 아키타입(07 4.3) ---
 enum Arc { CHASE, GREED, ATTACH, RANGED, CHARGER, ZONER, SCREEN, FLOAT, LURCH, PROCESSION, SWARM, ORBIT, BIG }
@@ -318,6 +321,16 @@ var _c_dtime: float = 0.55
 var _c_rec: float = 1.2
 var _c_tw: float = 22.4
 var _c_tl: float = 160.0
+# 재설계 M4 P1(07 점수표 M3 반복 2 이월 · 04 가독성): 무당 둘레 원(lane_cap_radius_u)을 지나는 몽달귀신 돌진 예고 길은 한 번에
+# lane_cap 개까지. 넘는 것은 예고를 열지 않고 lane_defer_s[0..1]초 뒤 다시 본다(슬롯 번호로 정한 값 — 시뮬 Rng 를 쓰지 않아 결정적).
+# 데이터: enemies.archetypes.arc_charger.lane_cap · lane_cap_radius_u · lane_defer_s(없으면 아래 기본값). 0 이면 상한 없음(예전 그대로).
+var _c_lane_cap: int = 2
+var _c_lane_r: float = 64.0
+var _c_lane_d0: float = 0.4
+var _c_lane_d1: float = 0.6
+var _c_lane_end: PackedInt32Array = PackedInt32Array()   # 원을 지나는 예고 길이 끝나는 game_tick(0 = 빈칸)
+var stat_lane_deferred: int = 0       # 미룬 횟수(자동 실행 로그)
+var stat_lane_max: int = 0            # 원을 지나는 예고 길이 한 번에 가장 많았던 수
 var _z_cd: float = 6.0
 var _z_max: int = 4
 var _z_r: float = 38.4
@@ -766,6 +779,14 @@ func _load_params() -> void:
 	_c_rec = Data.num("enemies", "archetypes.arc_charger.recover_s", 1.2)
 	_c_tw = Data.num("enemies", "archetypes.arc_charger.telegraph_width_u", 0.7) * U
 	_c_tl = Data.num("enemies", "archetypes.arc_charger.telegraph_len_u", 5.0) * U
+	_c_lane_cap = int(Data.num("enemies", "archetypes.arc_charger.lane_cap", 2.0))
+	_c_lane_r = Data.num("enemies", "archetypes.arc_charger.lane_cap_radius_u", 2.0) * U
+	var ldf: Variant = Data.get_value("enemies", "archetypes.arc_charger.lane_defer_s", null)
+	if ldf is Array and (ldf as Array).size() >= 2:
+		_c_lane_d0 = float(ldf[0])
+		_c_lane_d1 = maxf(_c_lane_d0, float(ldf[1]))
+	_c_lane_end.resize(16)
+	_c_lane_end.fill(0)
 	_z_cd = Data.num("enemies", "archetypes.arc_zoner.zone_cd_s", 6.0)
 	_z_max = int(Data.num("enemies", "archetypes.arc_zoner.zone_max_per_entity", 4))
 	_z_r = Data.num("enemies", "zones.obj_mul_ungdeongi.radius_u", 1.2) * U
@@ -1366,7 +1387,7 @@ func spawn(species_id: StringName, pos: Vector2, opts: Dictionary = {}) -> int:
 	Events.enemy_spawned.emit(h, sid0, tier_out)
 	if tier_out == K.TIER_ELITE:
 		Events.elite_spawned.emit(h, sid0)
-	if sp_tier[s] == K.TIER_BOSS and bigs != null:
+	if sp_tier[s] == K.TIER_BOSS and bigs != null and not String(sid0).contains("__"):   # M4-L dragon(H2): 몸마디(__seg)는 boss_spawned 없음
 		Events.boss_spawned.emit(h, sid0, bigs.call("form_of", i))
 	return h
 
@@ -1398,6 +1419,7 @@ func _free_slot(i: int) -> void:
 func clear_all() -> void:
 	while active_count > 0:
 		_free_slot(active[active_count - 1])
+	_c_lane_end.fill(0)
 	if hazards != null:
 		hazards.call("clear_all")
 
@@ -1553,6 +1575,14 @@ func _decide(i: int, pp: Vector2, dx: float, dy: float, d: float) -> void:
 				ai_sp[i] = speed[i]
 				if ai_cd[i] <= 0.0 and d < _c_trig and is_hostile(i):
 					var dirc: Vector2 = Vector2(dx, dy) / maxf(d, 0.001)
+					# M4 P1: 무당 원을 지나는 예고 길이 이미 lane_cap 개면 열지 않고 미룬다(결정적 0.4~0.6초)
+					var cross: bool = _c_lane_cap > 0 and _lane_crosses(px[i], py[i], dirc, pp)
+					if cross and _lane_busy() >= _c_lane_cap:
+						ai_cd[i] = lerpf(_c_lane_d0, _c_lane_d1, float((i * 37 + 11) % 101) / 100.0)
+						stat_lane_deferred += 1
+						return
+					if cross:
+						_lane_add(Game.game_tick + int(ceilf(_c_wind * K.TICK_HZ)))
 					ai_vx[i] = dirc.x
 					ai_vy[i] = dirc.y
 					ai_s[i] = S_WIND
@@ -1724,6 +1754,40 @@ func _on_timer(i: int) -> void:
 		Arc.ORBIT:
 			ai_dir[i] = -ai_dir[i]
 			ai_t[i] = _o_flip
+
+
+## M4 P1 돌진 예고 길 상한: (x, y) 에서 dirc 로 _c_tl 만큼 뻗는 길(폭 _c_tw)이 무당 둘레 원(_c_lane_r)에 닿는가.
+func _lane_crosses(x: float, y: float, dirc: Vector2, pp: Vector2) -> bool:
+	var ox: float = pp.x - x
+	var oy: float = pp.y - y
+	var t: float = clampf(ox * dirc.x + oy * dirc.y, 0.0, _c_tl)
+	var ex: float = ox - dirc.x * t
+	var ey: float = oy - dirc.y * t
+	var rr: float = _c_lane_r + _c_tw * 0.5
+	return ex * ex + ey * ey <= rr * rr
+
+
+## 지금 열려 있는(무당 원을 지나는) 돌진 예고 길 수.
+func _lane_busy() -> int:
+	var gt: int = Game.game_tick
+	var n: int = 0
+	for k in _c_lane_end.size():
+		if _c_lane_end[k] > gt:
+			n += 1
+	return n
+
+
+func _lane_add(end_tick: int) -> void:
+	var gt: int = Game.game_tick
+	var slot: int = 0
+	for k in _c_lane_end.size():
+		if _c_lane_end[k] <= gt:
+			slot = k
+			break
+		if _c_lane_end[k] < _c_lane_end[slot]:
+			slot = k
+	_c_lane_end[slot] = end_tick
+	stat_lane_max = maxi(stat_lane_max, _lane_busy())
 
 
 func _reset_ai(i: int) -> void:
@@ -2466,7 +2530,8 @@ func _kill(i: int, kind: StringName, cause: StringName) -> void:
 	_species_result(i, s, kind, pos)
 	if big[i] != null:
 		bigs.call("on_kill", i, kind)
-	_kr_record(i, kind, elite_plus)
+	if (flags[i] & F_EXT_DRAW) == 0:   # M4-L dragon: 전용 렌더러 개체는 처치 잔상 없음(처치 연출이 대신)
+		_kr_record(i, kind, elite_plus)
 	Events.enemy_killed.emit(h, sid, pos, kind, cause, tier)
 
 
@@ -2784,6 +2849,8 @@ func _print_perf() -> void:
 		float(_perf_resolve_us) / nn / 1000.0, float(_perf_contact_us) / nn / 1000.0, str(pk),
 		int(hazards.get("tg_count")) if hazards != null else 0, int(hazards.get("z_count")) if hazards != null else 0,
 		int(bigs.call("count")) if bigs != null else 0, n_ratio()])
+	if _c_lane_cap > 0:
+		print("[enemies] t=%s lanes cap=%d max=%d deferred=%d" % [K.fmt_time(Game.time_sec()), _c_lane_cap, stat_lane_max, stat_lane_deferred])
 	_perf_think_us = 0
 	_perf_hash_us = 0
 	_perf_resolve_us = 0
@@ -3487,7 +3554,7 @@ func _vis_pass(alpha: float, kr: bool, cx0: float, cx1: float, cy0: float, cy1: 
 	for k in active_count:
 		var i: int = active[k]
 		var f: int = flags[i]
-		if (f & F_HIDDEN) != 0:
+		if (f & (F_HIDDEN | F_EXT_DRAW)) != 0:   # M4-L dragon: F_EXT_DRAW = 전용 렌더러(그림·그림자 없음)
 			continue
 		if kr and (f & F_DYING) != 0:
 			var g0: int = rg_of[i]

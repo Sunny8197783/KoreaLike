@@ -4,7 +4,10 @@
 #   bash tools/godot_check.sh                 # 기본: 임포트 + 메인 씬 600프레임 + 봇 60초(고정 60fps)
 #   bash tools/godot_check.sh --movie         # + non-headless --write-movie 캡처(captures/frame*.png)
 #   bash tools/godot_check.sh --full          # + 봇 완주(보스·정산·결과 화면까지, ×10 배속, 점지 정책 pair)
-#   bash tools/godot_check.sh --geodum        # + 보스 해결 뒤 정산 중 사망 → '굿판 거둠'(클리어 유지) 경로
+#   bash tools/godot_check.sh --geodum        # + 보스 해결 뒤 정산 중 사망 → '굿판 거둠'(클리어 유지) 경로(옛 보스 역려 --boss-id=boss_yeokryeo)
+#   bash tools/godot_check.sh --dragon        # + 흑룡 완주(헤드리스, 시드 2 pair ×10, 처음부터): 페이즈 1→2→3, 예고 0.8–1.2초, 동시 ≤2,
+#                                             #   등장 용 피해 0, 처치 → 연출 → stage_finished victory(10초 안) — tools/dragon_log_check.py
+#   (기본 단계에 흑룡 짧은 판 포함: 9:50 시작 → 등장 → P1 40초 → 강제 처치 → 연출 → 결과, 같은 검사기로 페이즈 1까지)
 #   bash tools/godot_check.sh --builds        # + 빌드 다양성 행렬(시드 3 × 무당 2, 병렬) — [autotest] build 한 줄 요약
 #   (기본 단계에 사망 경로 포함: --autotest-die=20 → 정산(R_DEATH) → 신당)
 #   (기본 단계에 튜토리얼 포함: 인트로 카드 6 · 굿 안내서 8쪽 · 연습 굿판 10단계 · 새 프로필 첫 실전 직행 · 첫 실행 흐름(인트로→권유→연습→타이틀, 두 번째 실행=메뉴) — design/17)
@@ -32,6 +35,7 @@ MOVIE_ARGS="${MOVIE_ARGS:-}"
 read -r BT FS < <(python -c "import json,sys;d=json.load(open(sys.argv[1],encoding='utf-8'));b=float(d.get('boss_time_sec',1200));print(int(b),int(float(d.get('forced_saja_sec',b+210))))" "$ROOT/data/waves_stage1.json" 2>/dev/null | tr -d '\r' || echo "1200 1410")
 BT="${BT:-1200}"; FS="${FS:-1410}"
 FULL_QUIT=$((FS + 90))
+PY0="$(command -v python || command -v python3 || echo python)"
 : > "$LOG"
 
 run() { echo "+ $*" | tee -a "$LOG"; "$@" 2>&1 | tee -a "$LOG" | tail -n 25; }
@@ -87,10 +91,20 @@ need "^\[tutorial\] save_same=true" 1 "practice from offer changed real-run reco
 need "^\[tutorial\] title_back" 1 "practice end did not return to title"
 runs "$GODOT" --headless --path "$PROJ" --quit-after 300 -- --profile=ftcheck$PT
 need "^\[title\] open intro_seen=true offered=true practice_done=true first_run_pending=true" 1 "second launch did not open title menu directly (or first run assist lost)"
+# 흑룡 짧은 판(재설계 M4 통합): 9:50 시작(약한 빌드) → 10:02 등장 → 싸움 40초(P1) → 강제 처치(debug_kill = 실제 처치 흐름) → 연출 → 결과.
+# 렌더러(run.gd 가 World 에 붙임)·연출·소리까지 같이 돈다. 판정은 tools/dragon_log_check.py(페이즈 1까지, 처치 필수).
+echo "== 3r) dragon short run: 9:50 -> entrance -> P1 40s -> forced kill -> sequence -> result" | tee -a "$LOG"
+DL="$OUT/godot_check_dragon_short.log"
+rm -f "$UD/save_profile_dragoncheck$PT.json" "$UD/save_profile_dragoncheck$PT.json.bak"
+echo "+ dragon short (log $DL)" | tee -a "$LOG"
+"$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 20000 -- --autotest --seed=3 --bot-pick=pair --speed=10 --start-sec=$((BT - 10)) --waves-boss-resolve=haewon --waves-boss-resolve-after=40 --quit-at=$((BT + 90)) --result-hold=1.0 --profile=dragoncheck$PT > "$DL" 2>&1
+cat "$DL" >> "$LOG"
+"$PY0" "$ROOT/tools/dragon_log_check.py" "$DL" --phases=1 2>&1 | tee -a "$LOG"
 if [ "${1:-}" = "--geodum" ]; then
   # 보스 강제 해원 → 사자 정산 단계에서 정기 0 → '굿판 거둠'(victory=true, ending=gutpan_geodum)
   echo "== 3e) settle death -> gutpan_geodum" | tee -a "$LOG"
-  run "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 20000 -- --autotest --seed=4 --start-sec=$((BT - 10)) --speed=10 --waves-boss-resolve=haewon --waves-boss-resolve-after=3 --autotest-die=settle --quit-at=$((BT + 500)) --result-hold=1.0
+  # 흑룡(M4)은 정산을 건너뛰므로(boss.dragon.skip_settlement) 정산이 있는 옛 보스 역려로 잰다
+  run "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 20000 -- --autotest --seed=4 --start-sec=$((BT - 10)) --speed=10 --boss-id=boss_yeokryeo --waves-boss-resolve=haewon --waves-boss-resolve-after=3 --autotest-die=settle --quit-at=$((BT + 500)) --result-hold=1.0
   grep -q "ending=gutpan_geodum" "$LOG" || echo "ERROR: settle death did not end as gutpan_geodum" | tee -a "$LOG"
 fi
 if [ "${1:-}" = "--builds" ]; then
@@ -105,6 +119,16 @@ if [ "${1:-}" = "--builds" ]; then
   for p in "${pids[@]}"; do wait "$p"; done
   for f in "$OUT"/build_*.log; do cat "$f" >> "$LOG"; grep -E "^\[autotest\] build " "$f"; done
 fi
+if [ "${1:-}" = "--dragon" ]; then
+  # 흑룡 완주(재설계 M4 통합): 시드 2 pair, 처음부터 ×10(헤드리스). 새 프로필(첫 판 보조 켬). 판정 = tools/dragon_log_check.py --phases=123
+  echo "== 3x) dragon full run: seed 2 pair from 0:00 -> phases 1/2/3 -> kill -> sequence -> result" | tee -a "$LOG"
+  DF="$OUT/godot_check_dragon_full.log"
+  rm -f "$UD/save_profile_dragonfull$PT.json" "$UD/save_profile_dragonfull$PT.json.bak"
+  echo "+ dragon full (log $DF)" | tee -a "$LOG"
+  "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 100000 -- --autotest --seed=2 --bot-pick=pair --speed=10 --quit-at=$FULL_QUIT --result-hold=1.0 --profile=dragonfull$PT > "$DF" 2>&1
+  cat "$DF" >> "$LOG"
+  "$PY0" "$ROOT/tools/dragon_log_check.py" "$DF" --phases=123 2>&1 | tee -a "$LOG"
+fi
 if [ "${1:-}" = "--full" ]; then
   # 보스(BT, 스테이지 1 = 10:00) → 저승사자 정산 → Events.stage_finished → 정산 화면까지(강제 사자 FS = 13:30 + 살 거둠). quit-at 은 안전망.
   echo "== 3b) autotest bot, full run to stage_finished at x10 (boss ${BT}s, forced ${FS}s, quit-at ${FULL_QUIT})" | tee -a "$LOG"
@@ -112,6 +136,8 @@ if [ "${1:-}" = "--full" ]; then
   # shellcheck disable=SC2086
   run "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 30000 -- --autotest --seed=2 --bot-pick=pair --quit-at=$FULL_QUIT --speed=10 ${CHECK_PROFILE:+--profile=$CHECK_PROFILE}
   grep -E "^\[autotest\] build " "$LOG" | tail -1
+  # 흑룡 판(M4): 처치(dragon_ascend) 또는 810초 시간 초과(timeout) 둘 다 통과
+  grep -qE "^\[autotest\] run_finished .*ending=(dragon_ascend|timeout)" "$LOG" || echo "ERROR: full run did not end as dragon_ascend or timeout" | tee -a "$LOG"
 fi
 if [ "${1:-}" = "--movie" ]; then
   echo "== 4) movie capture (non-headless)" | tee -a "$LOG"

@@ -389,22 +389,39 @@ static func compute_settlement(run: Dictionary) -> Dictionary:
 	if result == R_CLEAR_BOW:
 		var bow: float = num("income.settlement.saja_bow_gongdeok_mult", 1.5)
 		g *= bow
-		lines.append("역려를 풀어 보냄 ×%.1f" % bow)
+		lines.append("%s 풀어 보냄 ×%.1f" % [_boss_eul(), bow])
 	elif result == R_CLEAR_SAL:
 		var p: float = clampf(float(run.get("geodum_p", 1.0)), 0.0, 1.0)
 		var m2: float = 1.0 + num("income.settlement.sal_geodum_bokjeon_mult_max", 0.5) * p
 		b *= m2
-		lines.append("역려를 쓰러뜨림 ×%.2f" % m2)
+		lines.append("%s 쓰러뜨림 ×%.2f" % [_boss_eul(), m2])
 	elif result == R_TIMEOUT_SAJA:
 		# 사자가 판을 거두었다: 읍(×1.5)·의뢰 없음. 보스까지 버틴 몫 — 푼 매듭 하나당 공덕 +5%.
 		var kn: int = timeout_knots(run)
 		var mt: float = timeout_gongdeok_mult(kn)
 		g *= mt
-		lines.insert(0, "사자가 판을 거둠 · 푼 매듭 %d/%d ×%.2f" % [kn, int(num("income.settlement.timeout_knots_max", 7.0)), mt])
+		if _dragon_run():
+			lines.insert(0, "사자가 판을 거둠 ×%.2f" % mt)   # 흑룡엔 매듭이 없다(배수는 같다 — 깎은 체력 7구간, m4b_requests_C R-3)
+		else:
+			lines.insert(0, "사자가 판을 거둠 · 푼 매듭 %d/%d ×%.2f" % [kn, int(num("income.settlement.timeout_knots_max", 7.0)), mt])
 	var cap_w: float = 99999999.0
 	return {"N": n_ratio, "neok_w": int(neok_w), "yeop_w": int(yeop_w),
 		"G": int(clampf(floorf(g), 0.0, cap_w)), "B": int(clampf(floorf(b), 0.0, cap_w)),
 		"lines": lines, "uiroe_done": uiroe_done}
+
+
+## 이번 판 보스가 흑룡인가(재설계 M4 반복 2 통합): --boss-id 디버그 인자 → waves_stage1.boss.id. 정산 줄 문구에만 쓴다(값은 그대로).
+static func _dragon_run() -> bool:
+	var bid: String = DebugTools.arg("boss-id")
+	if bid == "":
+		bid = String(Data.get_value("waves_stage1", "boss.id", ""))
+	return bid.begins_with("boss_heukryong")
+
+
+## 정산 줄의 보스 이름 + 을/를(흑룡 판이면 흑룡, 아니면 역려).
+static func _boss_eul() -> String:
+	var bn: String = String(Data.get_value("boss_heukryong", "name_ko", "흑룡")) if _dragon_run() else "역려"
+	return bn + josa(bn, "을", "를")
 
 
 ## 시간 초과 정산의 보스 진행 매듭 수(0..timeout_knots_max). run.boss_knots: Save 가 보스 한 감소분으로 센다.

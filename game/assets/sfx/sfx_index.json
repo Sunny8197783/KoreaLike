@@ -4091,5 +4091,135 @@
    }
   },
   "samples": []
+ },
+ "sfx_dragon_scales": {
+  "class": "L1",
+  "note": "흑룡 비늘 스침 0.95s: 금속 비늘 낟알 '촤르르'(빗살 공명) + 가죽 쓸림 + 몸통 저역. 2테이크 — 합성(tools/synth_sfx.py)",
+  "files": {
+   "sfx_dragon_scales": {
+    "path": "assets/sfx/sfx_dragon_scales.ogg",
+    "dur_s": 0.95,
+    "lufs_s": -19.5,
+    "peak_db": -3.2,
+    "stereo": true,
+    "loop": false
+   },
+   "sfx_dragon_scales__v2": {
+    "path": "assets/sfx/sfx_dragon_scales__v2.ogg",
+    "dur_s": 0.95,
+    "lufs_s": -19.0,
+    "peak_db": -3.0,
+    "stereo": true,
+    "loop": false
+   }
+  },
+  "samples": []
+ },
+ "sfx_dragon_thud": {
+  "class": "STG",
+  "note": "흑룡 HP 0 깊은 쿵 1.4s: 하강 서브(30Hz 끝) + 막힌 몸통 타격 + 땅 울림 + 긴 저역 잔향 — 합성(tools/synth_sfx.py)",
+  "files": {
+   "sfx_dragon_thud": {
+    "path": "assets/sfx/sfx_dragon_thud.ogg",
+    "dur_s": 1.4,
+    "lufs_s": -15.5,
+    "peak_db": -3.2,
+    "stereo": true,
+    "loop": false
+   }
+  },
+  "samples": []
+ },
+ "sfx_dragon_seg_pop": {
+  "class": "L1",
+  "note": "흑룡 마디 터짐 0.5s: 비늘 껍질 '팍' + 몸통 펑 + 비늘 조각 짤랑 + 금박 방울. 3테이크(연출이 꼬리→머리로 음을 올린다) — 합성(tools/synth_sfx.py)",
+  "files": {
+   "sfx_dragon_seg_pop": {
+    "path": "assets/sfx/sfx_dragon_seg_pop.ogg",
+    "dur_s": 0.5,
+    "lufs_s": -17.0,
+    "peak_db": -5.2,
+    "stereo": true,
+    "loop": false
+   },
+   "sfx_dragon_seg_pop__v2": {
+    "path": "assets/sfx/sfx_dragon_seg_pop__v2.ogg",
+    "dur_s": 0.5,
+    "lufs_s": -17.0,
+    "peak_db": -4.2,
+    "stereo": true,
+    "loop": false
+   },
+   "sfx_dragon_seg_pop__v3": {
+    "path": "assets/sfx/sfx_dragon_seg_pop__v3.ogg",
+    "dur_s": 0.5,
+    "lufs_s": -17.0,
+    "peak_db": -4.9,
+    "stereo": true,
+    "loop": false
+   }
+  },
+  "samples": []
+ },
+ "sfx_dragon_dash": {
+  "class": "L1",
+  "note": "흑룡 돌진·급강하 0.9s: 다가왔다 멀어지는 바람 쓸림(500→2.6k→700Hz, 좌우 이동) + 몸통 굉음 + 비늘 낟알. 2테이크 — 합성(tools/synth_sfx.py)",
+  "files": {
+   "sfx_dragon_dash": {
+    "path": "assets/sfx/sfx_dragon_dash.ogg",
+    "dur_s": 0.9,
+    "lufs_s": -17.0,
+    "peak_db": -5.0,
+    "stereo": true,
+    "loop": false
+   },
+   "sfx_dragon_dash__v2": {
+    "path": "assets/sfx/sfx_dragon_dash__v2.ogg",
+    "dur_s": 0.9,
+    "lufs_s": -17.0,
+    "peak_db": -3.4,
+    "stereo": true,
+    "loop": false
+   }
+  },
+  "samples": []
+ },
+ "sfx_dragon_orb": {
+  "class": "L1",
+  "note": "여의주 맥동 0.8s: 낮은 '우웅' 부풂(FM 저음 D2→D3) + 맑은 유리 배음 반짝 + 짧은 바람 — 탄막 고리를 낼 때 — 합성(tools/synth_sfx.py)",
+  "files": {
+   "sfx_dragon_orb": {
+    "path": "assets/sfx/sfx_dragon_orb.ogg",
+    "dur_s": 0.8,
+    "lufs_s": -18.0,
+    "peak_db": -8.7,
+    "stereo": true,
+    "loop": false
+   }
+  },
+  "samples": []
+ },
+ "sfx_dragon_slam": {
+  "class": "L1",
+  "note": "흑룡 꼬리 내려찍기 0.9s: 무거운 타격 + 땅 갈라짐 '쩍' + 흙 부스러기. 2테이크 — 합성(tools/synth_sfx.py)",
+  "files": {
+   "sfx_dragon_slam": {
+    "path": "assets/sfx/sfx_dragon_slam.ogg",
+    "dur_s": 0.9,
+    "lufs_s": -16.0,
+    "peak_db": -4.8,
+    "stereo": true,
+    "loop": false
+   },
+   "sfx_dragon_slam__v2": {
+    "path": "assets/sfx/sfx_dragon_slam__v2.ogg",
+    "dur_s": 0.9,
+    "lufs_s": -16.0,
+    "peak_db": -4.5,
+    "stereo": true,
+    "loop": false
+   }
+  },
+  "samples": []
  }
 }

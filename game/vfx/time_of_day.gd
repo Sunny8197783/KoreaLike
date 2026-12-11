@@ -41,6 +41,16 @@ const DEFAULT_KEYS: Array = [
 ## 보스가 살아 있는 동안의 목표(시각과 무관). 10:00 키와 같다.
 const BOSS_KEY: Dictionary = {"t": 0.0, "tint": [0.86, 0.82, 0.94], "sat": 0.85, "bright": 0.76, "ember": 0.45,
 	"ground": [0.145, 0.133, 0.161], "sky": [1.02, 0.90, 1.06], "scorch": 0.8}
+## 재설계 M4(흑룡, 05 §2·§5 — N 연출): 보스 밤 위에 차례로 섞는 하늘 셋. 값은 vfx/dragon_cinematics.gd 가 dr_* 로 넣는다.
+##  먹구름(P2 하늘): 화면 위쪽 하늘빛을 먹-청으로 눌러 '먹구름', 번개는 dr_flash(위쪽부터 밝힘). HUD·위협 층은 후처리 뒤라 색이 그대로다.
+##  불타는 용(P3): 잉걸 테 최대 + 붉은 주황 하늘(장식 불 #ff8a3a 계열 — 자홍 아님).
+##  새벽(처치 뒤 승천): 따뜻한 분홍·금 하늘, 밝기 해 질 녘 수준, 잉걸 꺼짐.
+const STORM_KEY: Dictionary = {"t": 0.0, "tint": [0.78, 0.84, 1.0], "sat": 0.66, "bright": 0.68, "ember": 0.1,
+	"ground": [0.118, 0.125, 0.157], "sky": [0.46, 0.52, 0.70], "scorch": 0.6}
+const FIRE_KEY: Dictionary = {"t": 0.0, "tint": [1.00, 0.86, 0.82], "sat": 0.90, "bright": 0.74, "ember": 1.0,
+	"ground": [0.165, 0.137, 0.129], "sky": [1.22, 0.88, 0.80], "scorch": 1.0}
+const DAWN_KEY: Dictionary = {"t": 0.0, "tint": [1.06, 0.98, 0.93], "sat": 0.96, "bright": 1.00, "ember": 0.0,
+	"ground": [0.239, 0.220, 0.208], "sky": [1.26, 1.06, 0.94], "scorch": 0.35}
 
 # ─── 결과(sample 뒤에 읽는다) ───
 static var tint: Color = Color.WHITE
@@ -52,14 +62,24 @@ static var sky: Color = Color.WHITE
 static var scorch: float = 0.0
 ## 보스 밤 섞기 0..1 (screen_fx 가 보스 생존 여부로 천천히 올리고 내린다)
 static var boss_k: float = 0.0
+## 흑룡 하늘(M4, dragon_cinematics 가 매 프레임 넣는다 — 0 이면 아무 일 없음). 보스 밤 위에 먹구름 → 불 → 새벽 순으로 섞는다.
+static var dr_storm: float = 0.0
+static var dr_fire: float = 0.0
+static var dr_dawn: float = 0.0
+## 번개 번쩍 0..1(그 프레임 값, 계단 감쇠는 연출이 한다): 밝기 +, 하늘빛을 흰 청으로.
+static var dr_flash: float = 0.0
 ## 디버그·캡처: ≥ 0 이면 이 시각으로 고정(명령줄 --tod=<초>)
 static var force_t: float = -1.0
 
 static var _keys: Array = []          # 정규화된 키(Dictionary: t, tint Color, sat, bright, ember, ground Color, sky Color, scorch)
 static var _boss: Dictionary = {}
+static var _storm: Dictionary = {}
+static var _fire: Dictionary = {}
+static var _dawn: Dictionary = {}
 static var _src_ref: Variant = null    # 키를 만든 원본 배열(Data) — 데이터가 다시 읽히면(다른 배열) 다시 만든다
 static var _last_t: float = -1.0e9
 static var _last_boss: float = -1.0
+static var _last_dr: Vector4 = Vector4(-1.0, -1.0, -1.0, -1.0)
 static var _args_read: bool = false
 
 
@@ -68,10 +88,12 @@ static func sample(t: float) -> void:
 	_ensure_keys()
 	if force_t >= 0.0:
 		t = force_t
-	if t == _last_t and boss_k == _last_boss:
+	var dr: Vector4 = Vector4(dr_storm, dr_fire, dr_dawn, dr_flash)
+	if t == _last_t and boss_k == _last_boss and dr == _last_dr:
 		return
 	_last_t = t
 	_last_boss = boss_k
+	_last_dr = dr
 	var n: int = _keys.size()
 	var a: Dictionary = _keys[0]
 	var b: Dictionary = a
@@ -105,6 +127,38 @@ static func sample(t: float) -> void:
 		ground = ground.lerp(q["ground"], boss_k)
 		sky = sky.lerp(q["sky"], boss_k)
 		scorch = lerpf(scorch, float(q["scorch"]), boss_k)
+	if dr_storm > 0.0:
+		_mix(_storm, clampf(dr_storm, 0.0, 1.0))
+	if dr_fire > 0.0:
+		_mix(_fire, clampf(dr_fire, 0.0, 1.0))
+	if dr_dawn > 0.0:
+		_mix(_dawn, clampf(dr_dawn, 0.0, 1.0))
+	if dr_flash > 0.0:
+		# 번개: 화면 위쪽(하늘빛 띠)부터 희게 밝히고 전체 밝기를 조금 올린다(먹구름 속 번쩍).
+		var f: float = clampf(dr_flash, 0.0, 1.0)
+		sky = sky.lerp(Color(1.7, 1.75, 1.9), f)
+		tint = tint.lerp(Color(0.92, 0.96, 1.08), f)
+		bright = bright + 0.5 * f
+		sat = lerpf(sat, 0.45, 0.6 * f)
+
+
+## 흑룡 하늘 키 하나를 k 만큼 섞는다(sample 안에서만, 할당 없음).
+static func _mix(q: Dictionary, k: float) -> void:
+	tint = tint.lerp(q["tint"], k)
+	sat = lerpf(sat, float(q["sat"]), k)
+	bright = lerpf(bright, float(q["bright"]), k)
+	ember = lerpf(ember, float(q["ember"]), k)
+	ground = ground.lerp(q["ground"], k)
+	sky = sky.lerp(q["sky"], k)
+	scorch = lerpf(scorch, float(q["scorch"]), k)
+
+
+## 흑룡 하늘을 모두 끈다(판 시작·용이 사라짐).
+static func reset_dragon() -> void:
+	dr_storm = 0.0
+	dr_fire = 0.0
+	dr_dawn = 0.0
+	dr_flash = 0.0
 
 
 ## 밤 정도 0..1 (해 질 녘 바닥 → 밤 바닥 사이 어디쯤인지; 소품 광원·불티 양 등에 쓴다)
@@ -136,6 +190,9 @@ static func _ensure_keys() -> void:
 			_keys.append(_norm(v2))
 	_keys.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["t"]) < float(y["t"]))
 	_boss = _norm(BOSS_KEY)
+	_storm = _norm(STORM_KEY)
+	_fire = _norm(FIRE_KEY)
+	_dawn = _norm(DAWN_KEY)
 	_last_t = -1.0e9
 
 

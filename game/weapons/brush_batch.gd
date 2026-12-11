@@ -47,6 +47,8 @@ var _l2: PackedVector2Array = PackedVector2Array()
 var _c2: PackedColorArray = PackedColorArray()
 var _n2: int = 0
 var stat_seg: int = 0                       # 지난 flush 선분 수(디버그)
+var stat_emit: int = 0                      # 누적 획 수(_emit) · 누적 갈필 고리·곧은 가닥 수 — --perf-log 측정(렌더 전용)
+var stat_arc: int = 0
 ## 화면(월드 좌표, 여유 포함): 이 밖의 획은 건너뛴다. WeaponManager 가 프레임마다 넣는다(빈 사각형 = 거르지 않음).
 var view: Rect2 = Rect2()
 
@@ -58,6 +60,55 @@ var _rn: PackedVector2Array = PackedVector2Array()
 var _rc: PackedColorArray = PackedColorArray()
 var _rw: PackedVector2Array = PackedVector2Array()
 var _acc: PackedFloat32Array = PackedFloat32Array()
+
+# ─── 모양 캐시(재설계 M4-P2, 렌더 전용 — 9:00 무구 층 그리기 예산) ─────────────────────────────
+## 매 프레임 같은 모양인 획은 지역 좌표로 한 번만 만들고(같은 _straight/_emit 코드 — 가닥·끊김·색이 그대로), 다음 프레임부터는
+## 변환 하나(Transform2D × 배열, 엔진 안 한 번)로 옮겨 통째로 붙인다:
+##   · 날리는 탄의 획(stroke_straight): 머리 나이 0 이고 길이가 다 자란 뒤(속도 × stroke_s) — 지역 모양은 길이·속도·폭·씨앗만으로 정해진다.
+##   · 공전체 꼬리(stroke_arc): 반경·호 길이·폭이 그대로면 매 프레임 같은 모양을 머리 각만큼 돌린 것.
+##   · 갈필 고리·호(arc_strand): 단위 원 위 끊김 무늬(씨앗·마디 수·끊김 비율)를 반경·시작 각으로 늘리고 돌린 것.
+## 무당 몸 상자(hole)에 닿을 수 있는 획은 옮긴 선분마다 _emit 과 같은 가운데 점 검사로 걸러 낸다 — 상자 안 0px 규칙 그대로.
+## 모양은 같은 값이 두 프레임 이어질 때만 만든다(길이가 자라는 탄 획은 예전 길). 화면 밖은 건너뛴다(view).
+## 붙인 선분은 flush 에서 같은 굵기 묶음 뒤에 이어 그린다(그리기 호출 수 그대로). 옅은 가닥끼리 겹치는 순서만 바뀔 수 있다(α ≤ 0.16).
+var _b1: PackedVector2Array = PackedVector2Array()
+var _bc1: PackedColorArray = PackedColorArray()
+var _b2: PackedVector2Array = PackedVector2Array()
+var _bc2: PackedColorArray = PackedColorArray()
+var _fill: PackedColorArray = PackedColorArray()
+var _sc: Dictionary = {}                     # 씨앗 → _SE(획)
+var _ac: Dictionary = {}                     # 씨앗 → _AE(갈필 고리 단위 무늬)
+var _frame: int = 0
+var stat_hit: int = 0                        # 누적 캐시로 붙인 획·가닥 수 — --perf-log 측정
+var stat_miss: int = 0                       # 누적 캐시 모양을 새로 만든 수
+
+
+class _SE:
+	extends RefCounted
+	var kind: int = 0
+	var a: float = 0.0
+	var b: float = 0.0
+	var c: float = 0.0
+	var d: float = 0.0
+	var e: float = 0.0
+	var f: float = 0.0
+	var g: float = 0.0
+	var h: float = 0.0
+	var fl: int = 0
+	var used: int = 0
+	var ok: bool = false                     # 모양을 만들어 두었는가(같은 값이 두 번 연속일 때만 만든다 — 길이가 자라는 동안은 예전 길)
+	var l1: PackedVector2Array = PackedVector2Array()
+	var c1: PackedColorArray = PackedColorArray()
+	var l2: PackedVector2Array = PackedVector2Array()
+	var c2: PackedColorArray = PackedColorArray()
+
+
+class _AE:
+	extends RefCounted
+	var span: float = 0.0
+	var nseg: int = 0
+	var gn: int = 0
+	var used: int = 0
+	var u: PackedVector2Array = PackedVector2Array()
 
 
 static func _load() -> void:
@@ -127,19 +178,157 @@ static func _h(x: int) -> int:
 func begin() -> void:
 	_n1 = 0
 	_n2 = 0
+	_b1.resize(0)
+	_bc1.resize(0)
+	_b2.resize(0)
+	_bc2.resize(0)
+	_frame += 1
+	if (_frame & 63) == 0:
+		_purge()
+
+
+## 32프레임 넘게 안 쓴 캐시 칸을 버린다(64프레임마다).
+func _purge() -> void:
+	var old: int = _frame - 32
+	for k: int in _sc.keys():
+		if (_sc[k] as _SE).used < old:
+			_sc.erase(k)
+	for k2: int in _ac.keys():
+		if (_ac[k2] as _AE).used < old:
+			_ac.erase(k2)
 
 
 func flush(ci: CanvasItem) -> void:
-	stat_seg = _n1 + _n2
-	if _n1 + _n2 <= 0:
+	var nb1: int = _bc1.size()
+	var nb2: int = _bc2.size()
+	stat_seg = _n1 + _n2 + nb1 + nb2
+	if stat_seg <= 0:
 		return
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)   # 앞선 그리기(시트 회전 등)가 남긴 변환에 끌려가지 않게
-	if _n2 > 0:
-		ci.draw_multiline_colors(_l2.slice(0, _n2 * 2), _c2.slice(0, _n2), 2.0)
-	if _n1 > 0:
-		ci.draw_multiline_colors(_l1.slice(0, _n1 * 2), _c1.slice(0, _n1), 1.0)
+	if _n2 + nb2 > 0:
+		if _n2 == 0:
+			ci.draw_multiline_colors(_b2, _bc2, 2.0)
+		else:
+			var l2: PackedVector2Array = _l2.slice(0, _n2 * 2)
+			var c2: PackedColorArray = _c2.slice(0, _n2)
+			if nb2 > 0:
+				l2.append_array(_b2)
+				c2.append_array(_bc2)
+			ci.draw_multiline_colors(l2, c2, 2.0)
+	if _n1 + nb1 > 0:
+		if _n1 == 0:
+			ci.draw_multiline_colors(_b1, _bc1, 1.0)
+		else:
+			var l1: PackedVector2Array = _l1.slice(0, _n1 * 2)
+			var c1: PackedColorArray = _c1.slice(0, _n1)
+			if nb1 > 0:
+				l1.append_array(_b1)
+				c1.append_array(_bc1)
+			ci.draw_multiline_colors(l1, c1, 1.0)
 	_n1 = 0
 	_n2 = 0
+	_b1.resize(0)
+	_bc1.resize(0)
+	_b2.resize(0)
+	_bc2.resize(0)
+
+
+## 캐시 경로 상한: 예전 길과 같은 CAP_SEG(1px 묶음 기준) 안에서만.
+func _room() -> bool:
+	return _n1 + _bc1.size() <= CAP_SEG - 200
+
+
+## 지역 좌표 획(e)을 xf 로 옮겨 붙인다.
+func _bulk(e: _SE, xf: Transform2D) -> void:
+	stat_hit += 1
+	if not e.c1.is_empty():
+		_b1.append_array(xf * e.l1)
+		_bc1.append_array(e.c1)
+	if not e.c2.is_empty():
+		_b2.append_array(xf * e.l2)
+		_bc2.append_array(e.c2)
+
+
+## 구멍(무당 몸 상자)에 닿을 수 있는 획: 캐시 모양을 옮긴 뒤 선분마다 가운데 점이 hg(구멍 +1px) 안이면 버린다 —
+## _emit 이 선분마다 하던 검사(가운데 점 하나)와 같아 결과가 같다. 다시 만드는 것보다 싸다(해시·색 계산 없음).
+func _bulk_hole(e: _SE, xf: Transform2D, hg: Rect2) -> void:
+	stat_hit += 1
+	var n1: int = e.c1.size()
+	if n1 > 0:
+		var l1: PackedVector2Array = xf * e.l1
+		for i in n1:
+			var a: Vector2 = l1[i * 2]
+			var b: Vector2 = l1[i * 2 + 1]
+			if hg.has_point((a + b) * 0.5):
+				continue
+			_b1.append(a)
+			_b1.append(b)
+			_bc1.append(e.c1[i])
+	var n2: int = e.c2.size()
+	if n2 > 0:
+		var l2: PackedVector2Array = xf * e.l2
+		for i2 in n2:
+			var a2: Vector2 = l2[i2 * 2]
+			var b2: Vector2 = l2[i2 * 2 + 1]
+			if hg.has_point((a2 + b2) * 0.5):
+				continue
+			_b2.append(a2)
+			_b2.append(b2)
+			_bc2.append(e.c2[i2])
+
+
+## 방금 _emit 이 n1b·n2b 뒤에 쓴 선분을 e 로 떼어 내고 버퍼를 되돌린다(지역 좌표 획 만들기).
+func _take(e: _SE, n1b: int, n2b: int) -> void:
+	e.l1 = _l1.slice(n1b * 2, _n1 * 2)
+	e.c1 = _c1.slice(n1b, _n1)
+	e.l2 = _l2.slice(n2b * 2, _n2 * 2)
+	e.c2 = _c2.slice(n2b, _n2)
+	_n1 = n1b
+	_n2 = n2b
+
+
+## 곧은 획(p 에서 d 방향 ln, 옆으로 hw 안)이 구멍(+1px)과 안 겹치는가: 화면 축 상자 또는 획 축 상자 어느 한쪽으로 갈리면 true(분리축).
+static func _straight_clear(hole: Rect2, bbx: Rect2, p: Vector2, d: Vector2, ln: float, hw: float) -> bool:
+	if not hole.has_area():
+		return true
+	var hg: Rect2 = hole.grow(1.0)
+	if not bbx.grow(hw).intersects(hg):
+		return true
+	var nr: Vector2 = Vector2(-d.y, d.x)
+	var dl: float = d.length()
+	if dl < 0.0001:
+		return false
+	var x0: float = INF
+	var x1: float = -INF
+	var y0: float = INF
+	var y1: float = -INF
+	for q: Vector2 in [hg.position, hg.end, Vector2(hg.position.x, hg.end.y), Vector2(hg.end.x, hg.position.y)]:
+		var v: Vector2 = q - p
+		var lx: float = v.dot(d) / dl
+		var ly: float = v.dot(nr) / dl
+		x0 = minf(x0, lx)
+		x1 = maxf(x1, lx)
+		y0 = minf(y0, ly)
+		y1 = maxf(y1, ly)
+	var hs: float = hw * maxf(1.0, dl)
+	return x1 < -hs or x0 > ln * dl + hs or y1 < -hs or y0 > hs
+
+
+## 구멍(hole, 무당 몸 상자)이 c 둘레 반경 r_in..r_out 띠의 선분(마디 각 dth) 가운데 점을 하나도 품을 수 없는가:
+## 띠 바깥 상자와 안 겹치거나, 구멍(+1px) 네 모서리가 모두 안쪽 원(r_in·cos(dth/2) − 1) 안이면 true.
+static func _ring_clear(hole: Rect2, c: Vector2, r_in: float, r_out: float, dth: float) -> bool:
+	if not hole.has_area():
+		return true
+	var ro: float = r_out + 2.0
+	if not hole.intersects(Rect2(c - Vector2(ro, ro), Vector2(ro, ro) * 2.0)):
+		return true
+	var lim: float = r_in * cos(minf(dth, PI) * 0.5) - 1.0
+	if lim <= 0.0:
+		return false
+	var hg: Rect2 = hole.grow(1.0)
+	var l2: float = lim * lim
+	return (hg.position - c).length_squared() < l2 and (hg.end - c).length_squared() < l2 \
+		and (Vector2(hg.position.x, hg.end.y) - c).length_squared() < l2 and (Vector2(hg.end.x, hg.position.y) - c).length_squared() < l2
 
 
 ## 선분 하나(굵기 1px / 2px 묶음). 자리가 모자라면 늘린다.
@@ -233,9 +422,52 @@ func stroke_arc(c: Vector2, r: float, a_head: float, span: float, t0: float, om:
 	var tot: float = r * span
 	if tot < 2.0 or fxa <= 0.01 or _n1 > CAP_SEG - 200:
 		return
+	var ro: float = r + w0
+	if view.has_area() and not view.intersects(Rect2(c - Vector2(ro, ro), Vector2(ro, ro) * 2.0)):
+		return
 	if not _ld:
 		_load()
 	var m: int = _seg_n(tot)
+	# 캐시(M4-P2): 같은 반경·호·폭이면 지역 모양(머리 각 0, 가운데 0)을 머리 각만큼 돌려 붙인다. 구멍에 닿을 수 있으면 선분마다 거른다.
+	if t0 == 0.0 and _room():
+		var fl: int = (1 if red else 0) | (tier << 1) | (m << 8)
+		var e: _SE = _sc.get(seed, null)
+		if e == null or e.kind != 2 or e.a != r or e.b != span or e.c != om or e.d != tau_end or e.e != w0 or e.f != k_tail \
+				or e.g != fxa or e.h != core_k or e.fl != fl:
+			if e == null or e.kind != 2:
+				e = _SE.new()
+				_sc[seed] = e
+			e.kind = 2
+			e.a = r
+			e.b = span
+			e.c = om
+			e.d = tau_end
+			e.e = w0
+			e.f = k_tail
+			e.g = fxa
+			e.h = core_k
+			e.fl = fl
+			e.ok = false
+		elif not e.ok:
+			stat_miss += 1
+			var n1b: int = _n1
+			var n2b: int = _n2
+			_arc_pts(Vector2.ZERO, r, 0.0, span, 0.0, om, m)
+			_emit(m, tau_end, w0, k_tail, red, tier, _h(seed), Rect2(), fxa, core_k)
+			_take(e, n1b, n2b)
+			e.ok = true
+		e.used = _frame
+		if e.ok:
+			if _ring_clear(hole, c, r - w0 * 0.47, r + w0 * 0.47, span / float(m)):
+				_bulk(e, Transform2D(a_head, c))
+			else:
+				_bulk_hole(e, Transform2D(a_head, c), hole.grow(1.0))
+			return
+	_arc_pts(c, r, a_head, span, t0, om, m)
+	_emit(m, tau_end, w0, k_tail, red, tier, _h(seed), hole, fxa, core_k)
+
+
+func _arc_pts(c: Vector2, r: float, a_head: float, span: float, t0: float, om: float, m: int) -> void:
 	_rp.resize(m + 1)
 	_rt.resize(m + 1)
 	_rs.resize(m + 1)
@@ -248,7 +480,6 @@ func stroke_arc(c: Vector2, r: float, a_head: float, span: float, t0: float, om:
 		_rt[q] = t0 + dt * s
 		_rs[q] = s
 		_rn[q] = u
-	_emit(m, tau_end, w0, k_tail, red, tier, _h(seed), hole, fxa, core_k)
 
 
 ## 호 획 측정(stroke_arc 와 같은 곡선): 4토막 현(chord)으로, 보이는 토막만.
@@ -297,18 +528,57 @@ func stroke_straight(p: Vector2, d: Vector2, ln: float, t0: float, sp: float, ta
 		tier: int, seed: int, hole: Rect2, fxa: float, bow: float = 0.0, core_k: float = 1.0) -> void:
 	if ln < 2.0 or fxa <= 0.01 or _n1 > CAP_SEG - 200 or t0 >= tau_end:
 		return
-	if view.has_area() and not Rect2(p, Vector2.ZERO).expand(p + d * ln).grow(w0).intersects(view):
+	var bbx: Rect2 = Rect2(p, Vector2.ZERO).expand(p + d * ln)
+	if view.has_area() and not bbx.grow(w0).intersects(view):
 		return
 	if not _ld:
 		_load()
 	var m: int = _seg_n(ln)
 	var hs: int = _h(seed)
-	_straight(p, d, ln, t0, sp, m, bow if (hs & 1) == 0 else -bow)
+	var bw: float = bow if (hs & 1) == 0 else -bow
+	# 캐시(M4-P2): 머리 나이 0(살아 있는 탄)이면 지역 모양(머리 0, 뒤 방향 +x)은 길이·속도·폭·씨앗만으로 정해진다 — 다 자란 획은
+	# 프레임마다 같은 모양이라 변환 하나로 옮겨 붙인다. 구멍(무당 몸 상자)에 닿을 수 있는 획은 선분마다 거른다(_bulk_hole).
+	if t0 == 0.0 and _room():
+		var fl: int = (1 if red else 0) | (tier << 1) | (m << 8)
+		var e: _SE = _sc.get(seed, null)
+		if e == null or e.kind != 1 or e.a != ln or e.b != sp or e.d != tau_end or e.e != w0 or e.f != k_tail \
+				or e.g != fxa or e.h != core_k or e.c != bw or e.fl != fl:
+			if e == null or e.kind != 1:
+				e = _SE.new()
+				_sc[seed] = e
+			e.kind = 1
+			e.a = ln
+			e.b = sp
+			e.c = bw
+			e.d = tau_end
+			e.e = w0
+			e.f = k_tail
+			e.g = fxa
+			e.h = core_k
+			e.fl = fl
+			e.ok = false
+		elif not e.ok:
+			stat_miss += 1
+			var n1b: int = _n1
+			var n2b: int = _n2
+			_straight(Vector2.ZERO, Vector2.RIGHT, ln, 0.0, sp, m, bw)
+			_emit(m, tau_end, w0, k_tail, red, tier, hs, Rect2(), fxa, core_k)
+			_take(e, n1b, n2b)
+			e.ok = true
+		e.used = _frame
+		if e.ok:
+			if _straight_clear(hole, bbx, p, d, ln, w0 + absf(bw) * ln + 2.0):
+				_bulk(e, Transform2D(d, Vector2(-d.y, d.x), p))
+			else:
+				_bulk_hole(e, Transform2D(d, Vector2(-d.y, d.x), p), hole.grow(1.0))
+			return
+	_straight(p, d, ln, t0, sp, m, bw)
 	_emit(m, tau_end, w0, k_tail, red, tier, hs, hole, fxa, core_k)
 
 
 ## _rp/_rt/_rs/_rn(m 토막)을 가닥·심 선분으로 낸다.
 func _emit(m: int, tau_end: float, w0: float, k_tail: float, red: bool, tier: int, hs: int, hole: Rect2, fxa: float, core_k: float) -> void:
+	stat_emit += 1
 	# 점마다 몸통 색(옅은 금 → 한지)·알파(가닥마다 다시 계산하지 않는다)
 	_rc.resize(m + 1)
 	var any: bool = false
@@ -463,6 +733,9 @@ static func measure_straight(fp: TierFx, p: Vector2, d: Vector2, ln: float, t0: 
 func arc_strand(c: Vector2, r: float, a0: float, a1: float, w: float, col: Color, seed: int, hole: Rect2, gap: float = -1.0) -> void:
 	if r < 2.0 or col.a < 0.004 or _n1 > CAP_SEG - 200:
 		return
+	stat_arc += 1
+	if view.has_area() and not view.intersects(Rect2(c - Vector2(r + 2.0, r + 2.0), Vector2(r + 2.0, r + 2.0) * 2.0)):
+		return
 	var span: float = a1 - a0
 	var nseg: int = clampi(int(absf(span) * r / 10.0), 4, 40)
 	if not _ld:
@@ -470,6 +743,59 @@ func arc_strand(c: Vector2, r: float, a0: float, a1: float, w: float, col: Color
 	var gn: int = int((gap if gap >= 0.0 else c_gap) * 1000.0)
 	var hh: bool = hole.has_area()
 	var thick: bool = w >= 1.5
+	# 캐시(M4-P2): 끊김 무늬는 씨앗·마디 수·끊김 비율·호 각만으로 정해진다 — 단위 원 위 남는 마디를 한 번 만들어 두고
+	# 반경·시작 각·가운데로 변환해 붙인다(퍼지는 고리도 마디 수가 같으면 그대로). 구멍에 닿을 수 있으면 선분마다 거른다.
+	if _room():
+		var ae: _AE = _ac.get(seed, null)
+		if ae == null or ae.span != span or ae.nseg != nseg or ae.gn != gn:
+			if ae == null:
+				ae = _AE.new()
+				_ac[seed] = ae
+			stat_miss += 1
+			ae.span = span
+			ae.nseg = nseg
+			ae.gn = gn
+			ae.u = PackedVector2Array()
+			var up: Vector2 = Vector2.RIGHT
+			for k0 in nseg:
+				var u1: Vector2 = Vector2.from_angle(span * float(k0 + 1) / float(nseg))
+				var u0: Vector2 = up
+				up = u1
+				if _h(seed * 313 + k0 * 7919) % 1000 < gn:
+					continue
+				ae.u.append(u0)
+				ae.u.append(u1)
+		ae.used = _frame
+		var cnt: int = ae.u.size() / 2
+		if cnt <= 0:
+			return
+		stat_hit += 1
+		var wl: PackedVector2Array = Transform2D(a0, Vector2(r, r), 0.0, c) * ae.u
+		if hh and not _ring_clear(hole, c, r, r, absf(span) / float(nseg)):
+			# 구멍에 닿을 수 있으면 예전처럼 선분 가운데 점이 hole 안인 것만 버린다(같은 검사)
+			for i in cnt:
+				var pa: Vector2 = wl[i * 2]
+				var pb: Vector2 = wl[i * 2 + 1]
+				if hole.has_point((pa + pb) * 0.5):
+					continue
+				if thick:
+					_b2.append(pa)
+					_b2.append(pb)
+					_bc2.append(col)
+				else:
+					_b1.append(pa)
+					_b1.append(pb)
+					_bc1.append(col)
+			return
+		_fill.resize(cnt)
+		_fill.fill(col)
+		if thick:
+			_b2.append_array(wl)
+			_bc2.append_array(_fill)
+		else:
+			_b1.append_array(wl)
+			_bc1.append_array(_fill)
+		return
 	var prev: Vector2 = c + Vector2.from_angle(a0) * r
 	for k in nseg:
 		var p1: Vector2 = c + Vector2.from_angle(a0 + span * float(k + 1) / float(nseg)) * r
@@ -490,6 +816,7 @@ func seg_strand(a: Vector2, b: Vector2, w: float, col: Color, col_b: Color, seed
 	var ln: float = a.distance_to(b)
 	if ln < 2.0 or (col.a < 0.004 and col_b.a < 0.004) or _n1 > CAP_SEG - 200:
 		return
+	stat_arc += 1
 	var nseg: int = clampi(int(ln / 14.0), 2, 16)
 	if not _ld:
 		_load()

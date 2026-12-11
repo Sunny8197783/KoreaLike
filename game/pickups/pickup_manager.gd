@@ -147,6 +147,11 @@ var _p_myeong_m: float = 0.1
 var _myeong_max: int = 1
 var _box_coins: int = 7
 var _fallback_coin: float = 20.0
+# 재설계 M4 P1(07 점수표 M3 반복 2 이월): 스테이지 1 은 boss.pre_clear_sec(9:45)부터 결과 화면까지 땅에 새 상자를 놓지 않는다
+# (용 등장·싸움 중 상자 화면이 끼어들지 않게). 정예·중간보스 상자의 확정 부가 재화(넋·엽전)는 그 자리에서 바로 준다.
+# 흑룡 처치(cause &"dragon", 05 §7.6)는 구슬·상자를 아무것도 내지 않는다 — 처치 연출(N)이 그림으로만 분출한다.
+var _no_box_after: float = -1.0
+var stat_box_suppressed: int = 0
 # M2-E 벽사 부적·구슬 분수(combat_core pickups.pick_byeoksa_bujeok · xp.orb_pop_*)
 var _p_byeoksa_e: float = 0.4
 var _byeoksa_max: int = 2
@@ -387,6 +392,10 @@ func _reset_state() -> void:
 	_blast_hit_n = 0
 	_dbg_tal_i = 0
 	_dbg_vac_i = 0
+	_oq_x.clear()
+	_oq_y.clear()
+	_oq_v.clear()
+	_oq_head = 0
 
 
 var _xpc_t: PackedFloat32Array = PackedFloat32Array()   # 경험치 배율 곡선(waves_stage1.xp_curve) 시각
@@ -434,6 +443,8 @@ func _load_params() -> void:
 	_myeong_max = int(Data.num("combat_core", "pickups.pick_myeongjul_sil.max_per_run", 1))
 	_box_coins = int(Data.num("combat_core", "chest.box_gilhyung.coins", 7))
 	_fallback_coin = Data.num("meta_economy", "income.yeopjeon_sources.box_fallback_per_slot", 20.0)
+	_no_box_after = -1.0 if Game.tutorial_mode else Data.num("waves_stage1", "boss.pre_clear_sec", -1.0)
+	_oq_per_tick = maxi(1, int(Data.num("waves_stage1", "boss.pre_clear_rule.orb_spawn_per_tick", 40)))
 	_p_byeoksa_e = Data.num("combat_core", "pickups.pick_byeoksa_bujeok.elite_drop", 0.4)
 	_byeoksa_max = int(Data.num("combat_core", "pickups.pick_byeoksa_bujeok.max_on_screen", 2))
 	_blast_dur = maxf(0.05, Data.num("combat_core", "pickups.pick_byeoksa_bujeok.expand_s", 0.5))
@@ -536,6 +547,8 @@ func clear_all() -> void:
 # ─── 드롭(Events.enemy_killed) ─────────────────────────────────────────
 
 func _on_enemy_killed(_h: int, sp: StringName, pos: Vector2, k: StringName, _cause: StringName, tier: StringName) -> void:
+	if _cause == &"dragon":
+		return                                      # 흑룡 마침 처치(05 §7.6): 구슬·상자 없음(처치 연출이 그림으로만)
 	var haewon: bool = k == K.KIND_HAEWON
 	if not _xp_cache.has(sp):
 		var def: Dictionary = Data.enemy(String(sp))
@@ -668,11 +681,31 @@ func _grid_nearest(x: float, y: float, r: float) -> int:
 	return best
 
 
+## 살아 있는 구슬 중 pos 에 가장 가까운 칸(반지름 제한 없음, 같은 거리면 앞 칸). 없으면 −1. 흑룡 비늘 구슬이 풀이 꽉 찼을 때만(드묾).
+func _nearest_any(pos: Vector2) -> int:
+	var best: int = -1
+	var bd: float = INF
+	for q in count:
+		var j: int = _act[q]
+		var dx: float = px[j] - pos.x
+		var dy: float = py[j] - pos.y
+		var d2: float = dx * dx + dy * dy
+		if d2 < bd:
+			bd = d2
+			best = j
+	return best
+
+
 func spawn_orb(pos: Vector2, value: float) -> void:
 	if value <= 0.0:
 		return
 	if not _xpc_t.is_empty():
 		value *= _xp_mult(Game.time_sec())
+	_spawn_orb_raw(pos, value)
+
+
+## spawn_orb 의 본체(경험치 곡선 배율은 부른 쪽이 이미 곱함).
+func _spawn_orb_raw(pos: Vector2, value: float) -> void:
 	# M2-E 분수: 흩어짐 ±orb_scatter_px(Rng pickup 호출 수·순서 그대로 — 범위만 넓힘)
 	var x: float = pos.x + Rng.range_s(&"pickup", -_orb_scatter.x, _orb_scatter.x)
 	var y: float = pos.y + Rng.range_s(&"pickup", -_orb_scatter.y, _orb_scatter.y)
@@ -720,6 +753,84 @@ func spawn_orb(pos: Vector2, value: float) -> void:
 	_grid_add(i)
 	if _pull_t > 0.0:
 		_magnetize(i)
+
+
+## 흑룡 페이즈 전환 비늘 구슬(재설계 M4 반복 2 B): 정한 자리(pos)에 난수·경험치 곡선 배율 없이 놓는다. origin = 튀어 나오는 자리(머리).
+## 상한(merge)에 걸리면 spawn_orb 처럼 가까운 구슬에 합친다. 반환 = 구슬 칸(합쳤으면 그 칸, 없으면 -1).
+func spawn_orb_exact(pos: Vector2, origin: Vector2, value: float) -> int:
+	if value <= 0.0:
+		return -1
+	var gt: int = Game.game_tick
+	if count >= _merge_n or _free_n <= 0:
+		var j: int = _grid_nearest(pos.x, pos.y, _merge_r)
+		# M4 반복 2 리뷰 수정: 가까운 구슬이 없을 때 _act[0](맵 어디든)에 합치면 전환 보상이 끌림 밖에 남았다.
+		# 빈 칸이 있으면 합치기 상한(merge)을 넘겨서라도 이 자리에 새로 놓고(한 전환 24개뿐), 풀이 꽉 찼을 때만 가장 가까운 구슬에 합친다.
+		if j < 0 and _free_n <= 0 and count > 0:
+			j = _nearest_any(pos)
+		if j >= 0:
+			val[j] += value
+			_flash[j] = gt
+			return j
+		if _free_n <= 0:
+			return -1
+	_free_n -= 1
+	var i: int = _free[_free_n]
+	_act[count] = i
+	_act_pos[i] = count
+	count += 1
+	px[i] = pos.x
+	py[i] = pos.y
+	_ppx[i] = pos.x
+	_ppy[i] = pos.y
+	_ox[i] = origin.x
+	_oy[i] = origin.y
+	val[i] = value
+	spd[i] = 0.0
+	_mag[i] = 0
+	_born[i] = gt
+	_flash[i] = -100000
+	alive[i] = 1
+	_grid_add(i)
+	if _pull_t > 0.0:
+		_magnetize(i)
+	return i
+
+
+## 9:45 화면 정리(spawn_director._pre_clear) 구슬: 한 틱에 수백 개를 만들던 것(P2 요청 6)을 줄에 넣고 sim_step 이 틱마다
+## orb_queue_per_tick 개씩 넣은 순서대로 spawn_orb 한다(Rng &"pickup" 호출 순서 = 넣은 순서 → 결정론). 값은 넣을 때의 배율을 곱해 둔다.
+var _oq_x: PackedFloat32Array = PackedFloat32Array()
+var _oq_y: PackedFloat32Array = PackedFloat32Array()
+var _oq_v: PackedFloat32Array = PackedFloat32Array()
+var _oq_head: int = 0
+var _oq_per_tick: int = 40
+
+
+func queue_orb(pos: Vector2, value: float) -> void:
+	if value <= 0.0:
+		return
+	if not _xpc_t.is_empty():
+		value *= _xp_mult(Game.time_sec())
+	_oq_x.append(pos.x)
+	_oq_y.append(pos.y)
+	_oq_v.append(value)
+
+
+## 줄에 남은 구슬 수.
+func queued_orbs() -> int:
+	return _oq_x.size() - _oq_head
+
+
+func _drain_orb_queue() -> void:
+	var n: int = mini(_oq_per_tick, _oq_x.size() - _oq_head)
+	for k in n:
+		var q: int = _oq_head + k
+		_spawn_orb_raw(Vector2(_oq_x[q], _oq_y[q]), _oq_v[q])
+	_oq_head += n
+	if _oq_head >= _oq_x.size():
+		_oq_x.clear()
+		_oq_y.clear()
+		_oq_v.clear()
+		_oq_head = 0
 
 
 ## 무당에게서 가장 먼 정지 구슬(회전 창 24개만 본다 — O(1) 상각).
@@ -888,6 +999,18 @@ func spawn_box(kind: StringName, pos: Vector2, bonus: float, sub: int = 0) -> in
 	var k: int = _kind_index(kind)
 	if k != Pk.BOX_GIL and k != Pk.BOX_NEOK:
 		return -1
+	# 재설계 M4 P1: 9:45(boss.pre_clear_sec) 뒤 ~ 결과 화면 — 정예·원귀·중간보스 상자(sub 0..2: 처치 드롭 · 상자 귀신 · 무기 판결 등)는
+	# 땅에 놓지 않고 확정 부가 재화만 그 자리에서 준다(상자 화면 없음). 보스 상자(sub 3)는 그대로. 부르는 쪽 굴림(Rng)은 이미 끝난 뒤라 순서 그대로.
+	if sub < 3 and _no_box_after >= 0.0 and Game.run_active and Game.time_sec() >= _no_box_after:
+		if bonus > 0.0:
+			if k == Pk.BOX_NEOK:
+				_gain_neok(bonus, pos)
+			else:
+				_gain_yeopjeon(bonus, pos)
+		stat_box_suppressed += 1
+		if Game.autotest:
+			print("[pickup] %s box suppressed (after pre_clear) kind=%s sub=%d bonus=%.0f" % [K.fmt_time(Game.time_sec()), kind, sub, bonus])
+		return -1
 	return _sp_add(k, pos, pos, bonus, 0.0, sub, -1)
 
 
@@ -918,6 +1041,8 @@ func sim_step(dt: float) -> void:
 		vmax = _max_spd * 2.0
 	if _dbg_tal_i < _dbg_tal.size() or _dbg_vac_i < _dbg_vac.size():
 		_dbg_place(pp)
+	if _oq_head < _oq_x.size():
+		_drain_orb_queue()                         # 9:45 정리 구슬(줄) — 틱마다 orb_queue_per_tick 개
 	var gt: int = Game.game_tick
 	var k: int = 0
 	while k < count:

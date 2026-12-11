@@ -25,6 +25,11 @@ const THREAT_KIND: Array[int] = [0, 1, 1, 1, 1, 0, 0, 1, 1, 0]
 ## 종류 이름(UiCopy.MARK_LABEL 키)
 const KIND_NAME: Array[String] = ["chest", "swarm", "elite", "ring", "midboss", "talisman", "vacuum", "dragon", "fire", "omen"]
 
+## 이번 판 흑룡 싸움 요약(재설계 M4 반복 2 C — 결과 화면 진행 막대·요약 줄용, 메모리에만 두고 세이브에 쓰지 않는다).
+## hud.gd 가 판 시작에 비우고 싸움 중에 채운다: {start: 싸움 시작 게임 초, end: 처치·끝 게임 초, killed: bool, hp: 마지막 체력 비율 0..1}.
+## result.gd 가 읽는다. 시뮬은 읽지 않는다(렌더·UI 전용).
+static var fight: Dictionary = {}
+
 var boss_time: float = 600.0
 var _t: PackedFloat32Array = PackedFloat32Array()
 var _k: PackedInt32Array = PackedInt32Array()
@@ -34,8 +39,8 @@ var _show_w: float = -1.0
 var _end_dragon: bool = true                       # 끝(boss_time)에 용 머리 — 표지 목록의 dragon 은 바 끝에 따로 그린다
 
 
-## 표지 읽기(열 때 한 번). bt = 보스 시각(초).
-func load_marks(bt: float) -> void:
+## 표지 읽기(열 때 한 번). bt = 보스 시각(초). quiet = 자동 시험 로그 줄을 찍지 않는다(결과 화면).
+func load_marks(bt: float, quiet: bool = false) -> void:
 	boss_time = maxf(bt, 1.0)
 	_t.clear()
 	_k.clear()
@@ -61,7 +66,7 @@ func load_marks(bt: float) -> void:
 		_add(boss_time, K_DRAGON, "")
 	_sort()
 	_show_w = -1.0
-	if Game.autotest:
+	if Game.autotest and not quiet:
 		var parts: PackedStringArray = PackedStringArray()
 		for i in _t.size():
 			parts.append("%s@%d" % [label_of(i), int(_t[i])])
@@ -322,6 +327,32 @@ func draw_anim(ci: CanvasItem, r: Rect2, t: float, now: float, _pulse_sec: float
 	draw_icon(ci, K_DRAGON, dc, 0.0, dragon_hot)
 
 
+## 결과 화면(재설계 M4 반복 2 C): 바 r 위에 사건 표지만 그린다(바 채움·지금 자리·끝 용 머리는 결과 화면이 그린다).
+## reached_t 까지 간 표지는 또렷이, 못 간 표지는 dim_k 로 흐리게(HUD 와 반대 — '어디까지 갔나'). 겹침 정리는 HUD 와 같다.
+func draw_marks(ci: CanvasItem, r: Rect2, reached_t: float, dim_k: float) -> void:
+	if not is_equal_approx(_show_w, r.size.x):
+		_layout(r.size.x)
+	var cy: float = roundf(r.position.y + r.size.y * 0.5)
+	for i in _t.size():
+		if _show[i] == 0:
+			continue
+		var mx: float = roundf(r.position.x + r.size.x * clampf(_t[i] / boss_time, 0.0, 1.0))
+		draw_icon(ci, _k[i], Vector2(mx, cy), 0.0 if _t[i] <= reached_t else dim_k, false)
+
+
+## 첫 kd 표지 번호(없으면 -1).
+func first_of(kd: int) -> int:
+	for i in _k.size():
+		if _k[i] == kd:
+			return i
+	return -1
+
+
+## 풀려 흰 용이 된 머리(결과 화면 승리 끝 표지): 같은 옆얼굴을 흰·금으로. 먹 외곽은 그대로(한지 위에서도 모양이 남게).
+func draw_dragon_white(ci: CanvasItem, c: Vector2) -> void:
+	_draw_dragon(ci, c.floor(), 0.0, false, true)
+
+
 ## 표지 그림(코드 픽셀, 가운데 c). dim 0..1 = 지난 표지 흐림, hot = 임박(밝게).
 func draw_icon(ci: CanvasItem, kd: int, c: Vector2, dim: float, hot: bool) -> void:
 	var o: Vector2 = c.floor()
@@ -411,13 +442,20 @@ func draw_icon(ci: CanvasItem, kd: int, c: Vector2, dim: float, hot: bool) -> vo
 
 
 ## 용 머리(오른쪽을 보는 옆얼굴, 약 15×12): 사슴뿔(한지) · 먹 머리 · 자홍 갈기와 눈(보스 = 위협). hot 이면 눈·갈기가 밝다.
-func _draw_dragon(ci: CanvasItem, o: Vector2, dim: float, hot: bool) -> void:
+## white = 풀려 흰 용이 된 머리(결과 화면): 머리 흰빛 · 뿔·갈기 금 · 눈 먹(자홍 없음 — 더는 위협이 아니다).
+func _draw_dragon(ci: CanvasItem, o: Vector2, dim: float, hot: bool, white: bool = false) -> void:
 	var ink: Color = _dim(UiKit.MEOK, dim)
 	var head: Color = _dim(UiKit.MEOK_3, dim)
 	var head_hi: Color = _dim(UiKit.MEOK_5, dim)
 	var horn: Color = _dim(UiKit.HANJI_2, dim)
 	var mane: Color = _dim(K.THREAT if hot else K.THREAT_MID, dim)
 	var eye: Color = _dim(K.THREAT_CORE if hot else K.THREAT, dim)
+	if white:
+		head = UiKit.HANJI_2
+		head_hi = UiKit.BAEK
+		horn = UiKit.HWANG_HI
+		mane = UiKit.HWANG
+		eye = UiKit.MEOK
 	# 외곽(먹)
 	_r(ci, o, -6, -3, 12, 7, ink)       # 머리·주둥이
 	_r(ci, o, 5, -1, 3, 5, ink)         # 코끝

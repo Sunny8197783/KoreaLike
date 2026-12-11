@@ -1205,8 +1205,9 @@ func settlement_view() -> Dictionary:
 # ═══ 메타 루프 표시(design/19 §7) — 결과 화면·신당·HUD(목표 줄) 공용 ═══════════════
 const JINOGI_FLAG: String = "jinogi_done"
 const JINOGI_TITLE: String = "어머니(은실)를 보내는 진오기굿"
-## 다음 목표 사다리 시각(초). 시험 3:00·6:30, 큰 귀신 10:00, 신령 모두 내림 18:00, 역려 20:00.
-const LADDER_T: Dictionary = {"trial1": 180, "trial2": 390, "mboss": 600, "hapil": 1080, "boss": 1200}
+## 다음 목표 사다리 시각(초). 스테이지 1 흑룡 판(재설계 M3·M4): 중간보스 강철이 5:00, 흑룡 10:00.
+## 시험 3:00·6:30·신령 모두 내림 18:00 은 옛 20분 판 칸(스테이지 1 에서는 꺼져 건너뜀). 글에 쓰는 시각은 판 데이터(waves_stage1)가 정본.
+const LADDER_T: Dictionary = {"trial1": 180, "trial2": 390, "mboss": 300, "hapil": 1080, "boss": 600}
 
 
 ## 지난 판 중 가장 오래 버틴 시각(초). 기록이 없으면 0.
@@ -1267,19 +1268,27 @@ func next_goal() -> Dictionary:
 	if not bool(d["trial2"]):
 		return {"id": "trial2", "short": "06:30 두 번째 시험 넘기기", "tiny": "06:30 둘째 시험", "long": "06:30 두 번째 신령의 시험을 넘기기"}
 	# 시각·보스 이름은 판 데이터에서(재설계 M3: 10:00 판, 스테이지 1 보스 = boss.name_ko '흑룡'). 키가 없으면 옛 20:00 판 문구.
-	var mb_s: String = K.fmt_time(Data.num("waves_stage1", "midboss.time_sec", 600.0))
-	var bt_s: String = K.fmt_time(Data.num("waves_stage1", "boss_time_sec", 1200.0))
+	var mb_s: String = K.fmt_time(Data.num("waves_stage1", "midboss.time_sec", float(LADDER_T["mboss"])))
+	var bt_s: String = K.fmt_time(Data.num("waves_stage1", "boss_time_sec", float(LADDER_T["boss"])))
+	# 중간보스 이름 = 판 데이터 midboss.pool 첫 종(강철이). 없으면 옛 말 '큰 귀신'(m4b_requests_C R-2)
+	var mb_pool: Variant = Data.get_value("waves_stage1", "midboss.pool", [])
+	var mbn: String = UiKit.enemy_name(String((mb_pool as Array)[0])) if mb_pool is Array and not (mb_pool as Array).is_empty() else "큰 귀신"
+	var mbn_eul: String = mbn + MetaRules.josa(mbn, "을", "를")
 	var bn: String = String(Data.get_value("waves_stage1", "boss.name_ko", "역려"))
 	var bn_eul: String = bn + MetaRules.josa(bn, "을", "를")
-	if not bool(d["mboss"]):
-		return {"id": "mboss", "short": "%s 큰 귀신 이기기" % mb_s, "tiny": "%s 큰 귀신" % mb_s, "long": "%s 큰 귀신을 쓰러뜨리거나 풀어 주기" % mb_s}
+	# 흑룡을 이미 보냈으면 중간보스는 뒤로 미룬다(재설계 M4 반복 2 심사 4: 흑룡 승리 결과 화면의 다음 목표가 강철이로 되돌아갔다)
+	var mb_goal: Dictionary = {"id": "mboss", "short": "%s %s 이기기" % [mb_s, mbn], "tiny": "%s %s" % [mb_s, mbn], "long": "%s %s 쓰러뜨리거나 풀어 주기" % [mb_s, mbn_eul]}
+	if not bool(d["mboss"]) and not bool(d["boss"]):
+		return mb_goal
 	if not bool(d["hapil"]):
 		return {"id": "hapil", "short": "18:00 신령 모두 내림까지", "tiny": "18:00 신령 내림", "long": "18:00까지 버텨 모신 신령을 모두 내려오게 하기"}
 	if not bool(d["boss"]):
 		return {"id": "boss", "short": "%s %s 보내기" % [bt_s, bn_eul], "tiny": "%s %s 보내기" % [bt_s, bn], "long": "%s 마지막에 오는 %s 보내기" % [bt_s, bn_eul]}
-	if not bool(d["bow"]):
+	# 흑룡에게는 한·살 얼굴 형태가 없다(재설계 M4 반복 2) — 얼굴 목표 두 칸을 건너뛴다
+	var dragon: bool = String(DebugTools.arg("boss-id") if DebugTools.arg("boss-id") != "" else Data.get_value("waves_stage1", "boss.id", "")).begins_with("boss_heukryong")
+	if not bool(d["bow"]) and not dragon:
 		return {"id": "bow", "short": "%s 풀어 보내기" % bn_eul, "tiny": "%s 풀어 보내기" % bn, "long": "많이 풀어 주어(절반 넘게) %s 한의 얼굴로 불러 풀어 보내기" % bn_eul}
-	if not bool(d["sal"]):
+	if not bool(d["sal"]) and not dragon:
 		return {"id": "sal", "short": "%s 베어 쓰러뜨리기" % bn_eul, "tiny": "%s 베어 보내기" % bn, "long": "많이 처치해(절반 넘게) %s 살의 얼굴로 불러 쓰러뜨리기" % bn_eul}
 	# 무당 인연(가장 가까운 것)
 	var best_cid: String = ""
@@ -1298,6 +1307,8 @@ func next_goal() -> Dictionary:
 		var nm: String = String(MetaRules.char_def(best_cid).get("name_ko", best_cid))
 		return {"id": "char", "short": "새 무당: %s (%d/%d)" % [nm, pr2.x, pr2.y],
 			"long": "새 무당 %s%s 인연 맺기 — %s (%d/%d)" % [nm, MetaRules.josa(nm, "과", "와"), _cond_text(best_cid), pr2.x, pr2.y]}
+	if not bool(d["mboss"]):
+		return mb_goal
 	var np: Dictionary = nearest_purchase(true)
 	if not np.is_empty():
 		return {"id": "shop", "short": "%s 갖추기" % String(np["name"]), "long": "%s 갖추기 — %s %s 남음" % [String(np["name"]), String(np["cur_ko"]), _comma(int(np["need"]))]}

@@ -151,7 +151,25 @@ var _was_speed1: bool = true
 var _bridge_for: int = -1
 var _boss_t: float = -1.0
 var _result_t: float = -1.0
+# 흑룡(M4 N): 보스 장단은 등장 포효(dragon_entrance 3)에 맞춰 선다 — 정적 → 그림자 → 내려옴 동안은 음악 없이.
+#  처치(dragon_phase_changed 9)부터는 음악을 거둬 처치 연출(6.6초)이 조용히 울리게 하고, 결과 화면이 길군악을 튼다.
+var _dr_run: bool = false             # 이번 판 보스가 흑룡
+var _dr_roared: bool = false          # 등장 포효를 지났다(보스 장단 시작 허락)
+var _dr_dead: bool = false            # 처치됨 — 보스 장단을 다시 세우지 않는다
+# 흑룡 자체 큐(M4 반복 2 D): 페이즈마다 장단·층이 올라가고(1 지상 = 북 무게, 2 하늘 = 징·꽹과리·제금, 3 불 = 휘모리 전원),
+#  처치 순간 짧게 끊어 정적을 붙잡고, 승천(새벽) 박에 진양조가 한지 빛처럼 풀린다 → 결과 화면이 길군악.
+var _dr_bt0: int = -1                 # 처치 박 틱(Game.beat_tick — 배속·히트스톱과 같은 박 시계, 렌더 전용 읽기)
+var _dawn_on: bool = false            # 새벽 풀림 장단이 섰다
+var _dr_pre_t: float = -1.0           # 정적 중 보스 장단을 소리 없이 미리 틀 실시각(재생 시작 비용 ~16ms 를 포효 프레임에서 뺀다)
+var _dr_held: bool = false            # 보스 장단이 소리 없이(−79dB) 돌고 있다 — 포효에 음량만 올린다
+const HELD_DB: float = MUTE + 1.0     # 미리 튼 슬롯 음량(_fade_slots 가 끄지 않는 가장 낮은 값, 들리지 않음)
+var _amb_q: Array = []                  # 다음 프레임에 넘길 ambience.on_omen [kind, cfg, params]
+var _preq: PackedStringArray = PackedStringArray()    # 스템 미리 읽기 요청 줄(프레임마다 하나)
+var _dr_expect: bool = false          # 판 데이터의 보스가 흑룡(waves_stage1.boss.id) — 정적 때 미리 틀기(보스 생성 신호는 정적 뒤에 온다)
+var _log_q: PackedStringArray = PackedStringArray()   # 검사 로그 줄(신호 처리 중엔 쌓기만 — 콘솔 쓰기·flush 가 처리기 시간에 안 들게)
+var _dawn_at: float = 2.65            # 처치 → 새벽 박초(boss_heukryong death.dawn_at, stage_flow.boss_music.dragon_dawn.at_beats 가 있으면 그것)
 var _state_seen: int = -1
+var _cost_log: bool = false           # 검사용(--sig-prof): 장단 시작 비용(스템 읽기·재생 시작) 줄
 
 # 통계
 var st_err_sum: float = 0.0
@@ -247,6 +265,11 @@ func _ready() -> void:
 	Events.boss_spawned.connect(_on_boss_spawned)
 	Events.settlement_started.connect(_on_settlement)
 	Events.wave_event.connect(_on_wave_event)
+	Events.boss_incoming.connect(func(sp: StringName) -> void: _dr_run = String(sp).contains("heukryong"))
+	if Events.has_signal(&"dragon_entrance"):
+		Events.dragon_entrance.connect(_on_dragon_entrance)
+		Events.dragon_phase_changed.connect(_on_dragon_phase)
+		Events.dragon_left.connect(func(_r: StringName) -> void: _dr_dead = true)
 	if Events.has_signal(&"stage_banner"):
 		Events.connect(&"stage_banner", _on_stage_banner)
 
@@ -309,7 +332,14 @@ func _fn(path: String, default: float) -> float:
 
 func _flog(msg: String) -> void:
 	if Game.autotest or Audio.log_enabled:
-		print("[music] %s %s" % [K.fmt_time(Game.time_sec()), msg])
+		_log_q.append("[music] %s %s" % [K.fmt_time(Game.time_sec()), msg])
+
+
+func _log_flush() -> void:
+	if _log_q.is_empty():
+		return
+	print("\n".join(_log_q))
+	_log_q.clear()
 
 
 # ─── 스트림 구성 ─────────────────────────────────────────────────────────
@@ -357,17 +387,37 @@ func _stem_path(key: String, i: int) -> String:
 	return ""
 
 
-## 다음에 쓸 tier 스템을 백그라운드로 읽기 시작(전환 프레임 히치 방지).
+## 다음에 쓸 tier 스템을 백그라운드로 읽기 시작(전환 프레임 히치 방지). 요청은 줄에 넣고 update 가 프레임마다 하나씩 건다
+## (M4 반복 2 D: 스템 7개 요청을 한 번에 걸면 1~4ms — 용 처치·전조 신호 처리기 안에서 났다).
 func preload_tier(key: String) -> void:
 	if not tiers.has(key):
 		return
 	for i in NS:
 		var p: String = _stem_path(key, i)
-		if p == "" or _ogg.has(p) or _requested.has(p):
+		if p == "" or _ogg.has(p) or _requested.has(p) or _preq.has(p):
 			continue
-		if ResourceLoader.exists(p):
-			if ResourceLoader.load_threaded_request(p, "AudioStreamOggVorbis") == OK:
-				_requested[p] = true
+		_preq.append(p)
+
+
+func _amb_flush() -> void:
+	var q: Array = _amb_q
+	_amb_q = []
+	if Audio.ambience == null:
+		return
+	for e: Variant in q:
+		var a: Array = e
+		Audio.ambience.on_omen(String(a[0]), a[1] as Dictionary, a[2] as Dictionary)
+
+
+func _pump_preload() -> void:
+	while not _preq.is_empty():
+		var p: String = _preq[0]
+		_preq.remove_at(0)
+		if _ogg.has(p) or _requested.has(p):
+			continue
+		if ResourceLoader.exists(p) and ResourceLoader.load_threaded_request(p, "AudioStreamOggVorbis") == OK:
+			_requested[p] = true
+		return
 
 
 func _get_ogg(p: String) -> AudioStreamOggVorbis:
@@ -415,7 +465,9 @@ func _start(tier_id: String, synced: bool, fade_in: float, xfade: float) -> void
 	if _cur >= 0:
 		_gain_tgt[_cur] = MUTE
 		_gain_rate[_cur] = 70.0 / maxf(xfade, 0.05)
+	var pu0: int = Time.get_ticks_usec()
 	var s: AudioStreamSynchronized = _build(key)
+	var pu1: int = Time.get_ticks_usec()
 	_stream[n] = s
 	_key[n] = key
 	_sync[n] = 1 if synced else 0
@@ -448,11 +500,19 @@ func _start(tier_id: String, synced: bool, fade_in: float, xfade: float) -> void
 	if synced:
 		from = fposmod(_expected_beats() * _spb[n], _loop_len[n]) + _lead() * _pbase[n]
 	p.pitch_scale = _pbase[n] * (Beat.heung_mult if _hfollow[n] == 1 else 1.0)
+	var pu2: int = Time.get_ticks_usec()
 	if not Audio.silent:
 		var u0: int = Time.get_ticks_usec() if DebugTools.perf_on else 0
 		p.play(from)
 		if DebugTools.perf_on:
 			DebugTools.perf_add(&"m_start", Time.get_ticks_usec() - u0)
+	if synced and Game.sim_speed == 1:
+		# 박 자리에서 막 틀었다 — 배속이 1 로 돌아온 직후라도 _sync_check 가 같은 프레임에 또 seek(~11ms)하지 않게
+		# (시작 12ms + seek 11ms 가 한 프레임에 겹쳐 등장 창 32.8ms 였다 — 통합 M4 반복 2, 배속 바뀌는 시험 판에서만)
+		_was_speed1 = true
+	if _cost_log:
+		var pu3: int = Time.get_ticks_usec()
+		print("[music] start cost %s build=%.2fms play=%.2fms from=%.2fs" % [key, float(pu1 - pu0) / 1000.0, float(pu3 - pu2) / 1000.0, from])
 	_cur = n
 	_err_ema = 0.0
 	_resync_pending = false
@@ -508,7 +568,7 @@ func on_cue(cue: StringName) -> void:
 			boss_form = &"han"
 		elif c.ends_with("_sal"):
 			boss_form = &"sal"
-		if mode != Mode.BOSS:
+		if mode != Mode.BOSS and not _dr_hold():
 			_start_boss()
 	elif c.begins_with("mus_"):
 		if mboss:
@@ -540,6 +600,7 @@ func _expected_beats() -> float:
 # ─── 이벤트 ─────────────────────────────────────────────────────────────
 
 func _on_run_started(_c: StringName) -> void:
+	_cost_log = Game.autotest and DebugTools.arg("sig-prof") != ""   # DebugTools 는 Audio 뒤에 준비된다
 	mode = Mode.RUN
 	dead = false
 	boss_form = &""
@@ -548,6 +609,13 @@ func _on_run_started(_c: StringName) -> void:
 	trial_active = false
 	_preview_stem = -1
 	_boss_t = -1.0
+	_dr_run = false
+	_dr_roared = false
+	_dr_dead = false
+	_dr_bt0 = -1
+	_dawn_on = false
+	_dr_held = false
+	_dr_pre_t = -1.0
 	_bridge_for = -1
 	_beat_off = 0.0
 	_last_bp = 0.0
@@ -698,9 +766,87 @@ func _on_weapon_added(weapon_id: StringName, _slot: int) -> void:
 	build_db[s] = minf(-10.0 + 2.0 * float(_build_n[s] - 1), -4.0)
 
 
-func _on_boss_spawned(_h: int, _sp: StringName, form: StringName) -> void:
+func _on_boss_spawned(_h: int, sp: StringName, form: StringName) -> void:
 	if form != &"":
 		boss_form = form
+	if String(sp).contains("heukryong"):
+		_dr_run = true
+
+
+## 흑룡이 아직 포효하지 않았거나 이미 쓰러졌다 → 보스 장단을 세우지 않는다(큐·정적 대체 시각 모두).
+func _dr_hold() -> bool:
+	return _dr_run and (_dr_dead or not _dr_roared)
+
+
+func _on_dragon_entrance(stage: int, _p: Dictionary) -> void:
+	_dr_run = true
+	if stage == 1:
+		# 정적이 끝났다: 용 그림자가 온다 — 적·앰비언스를 누르던 정적 덕킹을 푼다(음악은 포효까지 기다린다)
+		Audio.buses.cancel(Buses.Duck.BOSS_SILENCE)
+		if mode == Mode.BOSS_SILENCE:
+			_boss_t = Audio.now() + _fn("boss_music.dragon_hold_cap_sec", 6.0)
+	if stage == 2 and _dr_pre_t > 0.0:
+		# 미리 틀기가 아직이면(실시각 0.6초 — 빨리감기·고정 fps 캡처에서는 포효 뒤로 밀렸다) 다음 update 에서 바로.
+		# 2단계(내려옴)에서: 1단계 틱은 용 소환(~10ms)과 같은 프레임이라 피한다. 포효(3단계)까지 게임 약 1.2초가 남아
+		# 미리 튼 장단이 포효 틱에서 스템 짓기(~12ms)를 하지 않는다(통합 M4 반복 2)
+		_dr_pre_t = Audio.now()
+	elif stage >= 3 and not _dr_roared:
+		_dr_roared = true
+		if mode != Mode.BOSS and not _dr_dead and Game.run_active:
+			_flog("dragon roar -> boss music")
+			if _dr_held:
+				_start_boss()                 # 미리 튼 장단: 음량만(싸다)
+			else:
+				_start_boss.call_deferred()   # 미리 틀기를 못 했으면 시작 비용(~12ms)을 시뮬 틱(신호 처리기) 밖으로
+
+
+func _on_dragon_phase(ph: int, _r: float) -> void:
+	_dr_run = true
+	if ph >= 1 and ph <= 3:
+		if not _dr_roared:
+			_dr_roared = true
+			if mode != Mode.BOSS and not _dr_dead and Game.run_active:
+				_start_boss()
+		boss_phase(ph)
+	elif ph == 9 and not _dr_dead:
+		_dr_dead = true
+		_boss_t = -1.0
+		_dr_bt0 = Game.beat_tick
+		_dawn_on = false
+		_dr_held = false
+		_dr_pre_t = -1.0
+		var at: float = _fn("boss_music.dragon_dawn.at_beats", -1.0)
+		_dawn_at = at if at >= 0.0 else Data.num("boss_heukryong", "death.dawn_at", 2.65)
+		stop_all(_fn("boss_music.dragon_death_fade_sec", 0.8))
+		mode = Mode.BOSS_SILENCE
+		_flog("dragon down -> music out (hold silence, dawn at %.2f beats)" % _dawn_at)
+
+
+## 흑룡 페이즈 장단(stage_flow.boss_music.dragon_phase_tiers). 없으면 보통 보스 장단.
+func _dr_tier(ph: int) -> String:
+	var tv: Variant = _fv("boss_music.dragon_phase_tiers", null)
+	if tv is Dictionary:
+		for p in range(clampi(ph, 1, 3), 0, -1):
+			var t: String = String((tv as Dictionary).get(str(p), ""))
+			if t != "" and tiers.has(t):
+				return t
+	return ""
+
+
+## 처치 뒤 새벽 박이 되면 풀림 장단(진양조, 박 맞춤 없음)을 천천히 연다. 결과 화면이 오면 RESULT 가 거둔다.
+func _dawn_logic() -> void:
+	if not _dr_dead or _dawn_on or _dr_bt0 < 0 or mode != Mode.BOSS_SILENCE or not Game.run_active:
+		return
+	if float(Game.beat_tick - _dr_bt0) / float(K.TICK_HZ) < _dawn_at:
+		return
+	_dawn_on = true
+	var t: String = String(_fv("boss_music.dragon_dawn.tier", "jd_jinyang"))
+	if not tiers.has(t):
+		return
+	_start(t, false, _fn("boss_music.dragon_dawn.fade_in_sec", 2.0), 0.2)
+	# 결과 화면 장단(굿거리)을 새벽 동안 한 스템씩 읽어 둔다 — 안 읽어 두면 결과 화면 첫 프레임에 스템 짓기 27~36ms(M4 반복 2 D 측정)
+	preload_tier("jd_gutgeori")
+	_flog("dragon dawn -> %s" % t)
 
 
 ## 보스 예고: 보스 장단을 미리 읽어 둔다(보스 등장 프레임 히치 방지).
@@ -708,6 +854,13 @@ func _preload_boss() -> void:
 	var t: String = _boss_tier()
 	if t != "":
 		preload_tier(t)
+	if _dr_run or _dr_expect:
+		# 흑룡 큐: 페이즈 장단 + 새벽 풀림 장단(프레임마다 한 스템씩 요청)
+		for ph in range(1, 4):
+			var dt: String = _dr_tier(ph)
+			if dt != "":
+				preload_tier(dt)
+		preload_tier(String(_fv("boss_music.dragon_dawn.tier", "jd_jinyang")))
 	else:
 		preload_tier("jd_salpuri")
 		preload_tier("jd_eotmori")
@@ -732,6 +885,12 @@ func enter_silence() -> void:
 	Audio.buses.duck(Buses.Duck.BOSS_SILENCE)
 	Audio.play_sfx(&"stg_boss_silence")
 	_boss_t = Audio.now() + _fn("boss_music.silence_timeout_sec", 3.5)
+	if _dr_run:
+		# 흑룡: 정적(2초) → 그림자·내려옴(2.2초) → 포효에 장단. 대체 시각은 포효가 안 올 때만(상한).
+		_boss_t = Audio.now() + _fn("boss_music.dragon_silence_cap_sec", 7.5)
+	if _dr_run or _dr_expect:
+		# 거리 음악이 다 꺼진 뒤(0.4초 페이드) 보스 장단을 소리 없이 미리 튼다 — 포효 프레임엔 음량만 올린다
+		_dr_pre_t = Audio.now() + 0.6
 	# 긴장 풀기: 심장박 멈춤, 저역 통과는 빨리 연다(정적 스팅어는 Music 버스를 지나므로 걸러지면 안 된다)
 	if _tension > 0 and _tension < 3:
 		_tension = 3
@@ -746,7 +905,45 @@ func _boss_silence() -> void:
 	enter_silence()
 
 
+## 흑룡 정적 중: 1페이즈 장단을 −79dB 로 미리 튼다(스템 7개 디코더·박 맞춤 seek 비용이 정적 첫 초에 — 화면이 비어 있을 때).
+func _dr_prestart() -> void:
+	if not (_dr_run or _dr_expect) or _dr_roared or _dr_dead or mode != Mode.BOSS_SILENCE or not Game.run_active:
+		return
+	var t: String = _dr_tier(maxi(boss_phase_n, 1))
+	if t == "":
+		t = _boss_tier()
+	if t == "" or not tiers.has(t):
+		return
+	_start(t, _can_sync(t), 0.6, 0.05)
+	if _cur >= 0:
+		_gain[_cur] = HELD_DB
+		_gain_tgt[_cur] = HELD_DB
+		_dr_held = true
+		_flog("dragon boss music prestart (held) tier=%s" % t)
+
+
 func _start_boss() -> void:
+	_dr_pre_t = -1.0
+	var held: bool = _dr_held and _cur >= 0 and _key[_cur] != ""
+	_dr_held = false
+	if held:
+		# 미리 튼 장단: 다시 시작하지 않고 음량만(재생 시작 비용 없음)
+		mode = Mode.BOSS
+		_boss_t = -1.0
+		mboss = false
+		Audio.buses.cancel(Buses.Duck.BOSS_SILENCE)
+		_tension = 3 if _tension > 0 else 0
+		_tension_db = 0.0
+		_tension_db_tgt = 0.0
+		_lpf_sweep(LPF_OPEN_HZ, 0.05)
+		if boss_phase_n <= 0:
+			boss_phase_n = 1
+		_act_step = -1
+		_gain_tgt[_cur] = 0.0
+		_gain_rate[_cur] = 70.0 / maxf(_fn("boss_music.fade_in_sec", 0.6), 0.05)
+		var hn: String = _play_list(_fv("boss_music.stinger", [{"id": "stg_geori_land", "db": 0.0}]))
+		_flog("boss music tier=%s phase=%d stinger=[%s] (from held)" % [_tier_id, boss_phase_n, hn])
+		return
 	mode = Mode.BOSS
 	_boss_t = -1.0
 	mboss = false
@@ -767,6 +964,10 @@ func _start_boss() -> void:
 		t = String(_fv("boss_music.legacy_form_tiers." + ("han" if han else "sal"), "jd_salpuri" if han else "jd_eotmori"))
 	if boss_phase_n <= 0:
 		boss_phase_n = 1
+	if _dr_run:
+		var dt: String = _dr_tier(boss_phase_n)
+		if dt != "":
+			t = dt
 	_act_step = -1
 	_start(t, _can_sync(t), _fn("boss_music.fade_in_sec", 0.6), _fn("boss_music.fade_out_sec", 0.3))
 	var names: String = _play_list(_fv("boss_music.stinger", [{"id": "stg_geori_land", "db": 0.0}]))
@@ -785,6 +986,14 @@ func boss_phase(p: int) -> void:
 	var names: String = ""
 	if up and mode == Mode.BOSS and n > 1:
 		names = _play_list(_fv("boss_music.phase_stinger", []))
+	if _dr_run and mode == Mode.BOSS and n <= 3:
+		var dt: String = _dr_tier(n)
+		if dt != "" and dt != _tier_id:
+			_start(dt, _can_sync(dt), _fn("boss_music.dragon_phase_fade_sec", 0.5), _fn("boss_music.dragon_phase_fade_sec", 0.5))
+			names += (" tier->%s" % dt)
+		var nx: String = _dr_tier(n + 1)
+		if nx != "":
+			preload_tier(nx)
 	_flog("boss_phase %d stinger=[%s]" % [n, names])
 
 
@@ -847,8 +1056,30 @@ func _flow_reset() -> void:
 			if emitter or not (_fv("omens.kinds." + kind, null) is Dictionary):
 				continue
 			_omen_fb.append({"t": float(ts), "kind": kind, "grace": float(ed.get("grace_sec", grace_def)), "done": false})
+	_dr_expect = not Game.tutorial_mode and String(Data.get_value("waves_stage1", "boss.id", "")).contains("heukryong")
+	_prewarm_flow()
 	_flog("flow reset boss_t=%.0f tension_fb=%.0f omen_fb=%d(%s)" % [_boss_time, _tension_fb_t, _omen_fb.size(),
 		("waves-events" if emitter else "waves") if from_waves else "audio_jangdan"])
+
+
+## 전조·보스 소리를 판 시작에 미리 PCM 으로(Audio.prewarm — 배경 변환). 전조 처리기에서 첫 OGG 디코더 생성(0.4~0.6ms × 소리 수)을 뺀다.
+func _prewarm_flow() -> void:
+	var ids: Array = ["stg_boss_silence"]
+	var kinds: Variant = _fv("omens.kinds", {})
+	if kinds is Dictionary:
+		for k: Variant in (kinds as Dictionary).keys():
+			var c: Variant = kinds[k]
+			if c is Dictionary and (c as Dictionary).get("sfx", null) is Array:
+				for e: Variant in (c as Dictionary)["sfx"]:
+					if e is Dictionary:
+						ids.append(String((e as Dictionary).get("id", "")))
+	for path: String in ["boss_music.stinger", "boss_music.phase_stinger"]:
+		var l: Variant = _fv(path, [])
+		if l is Array:
+			for e: Variant in l:
+				if e is Dictionary:
+					ids.append(String((e as Dictionary).get("id", "")))
+	Audio.prewarm(ids)
 
 
 func _canon_kind(s: String) -> String:
@@ -939,7 +1170,9 @@ func _act_layers_step() -> void:
 	var n_steps: int = 0
 	var fr: float = 0.0
 	if mode == Mode.BOSS:
-		var pl: Variant = _fv("boss_music.phase_layers", {})
+		var pl: Variant = _fv("boss_music.dragon_phase_layers", null) if _dr_run else null
+		if not (pl is Dictionary):
+			pl = _fv("boss_music.phase_layers", {})
 		if pl is Dictionary:
 			for p in range(maxi(boss_phase_n, 1), 0, -1):
 				if (pl as Dictionary).has(str(p)):
@@ -1082,7 +1315,9 @@ func _omen_fire(kind: String, src: String, params: Dictionary = {}) -> void:
 				if d >= 0 and Audio.now() - Audio._ext_t[d] < 1.0:
 					continue
 				lst.append(e)
+	var cu0: int = Time.get_ticks_usec()
 	var names: String = _play_list(lst)
+	var cu1: int = Time.get_ticks_usec()
 	var dd: float = float(cfg.get("music_duck_db", 0.0))
 	if dd < 0.0:
 		_duck_db = dd
@@ -1090,8 +1325,12 @@ func _omen_fire(kind: String, src: String, params: Dictionary = {}) -> void:
 		_duck_h = float(cfg.get("duck_hold_sec", 1.5))
 		_duck_r = float(cfg.get("duck_release_sec", 0.8))
 		_duck_t0 = Audio.now()
+	# 바람·불 층(ambience.on_omen)은 다음 프레임 update 에서 — 그 안의 --autotest 기록 print 가 신호 처리기(시뮬 틱) 안에서
+	# 0.5~1.7ms 였다(M4 반복 2 D 측정, scorch·shadow_pass). 한 프레임(16ms) 늦은 돌풍·불 시작은 들리지 않는다.
 	if Audio.ambience != null:
-		Audio.ambience.on_omen(kind, cfg, params)
+		_amb_q.append([kind, cfg, params])
+	if _cost_log:
+		_flog("omen cost %s play=%.3fms" % [kind, float(cu1 - cu0) / 1000.0])
 	_flog("omen %s src=%s sfx=[%s] duck=%.0fdB/%.1fs" % [kind, src, names, dd, _duck_h if dd < 0.0 else 0.0])
 
 
@@ -1119,6 +1358,8 @@ func _begin_tension(src: String) -> void:
 	_tension_stage = -1
 	_hb_next = Audio.now() + 0.3
 	_tension_to_stage(0, src)
+	if _dr_expect:
+		_preload_boss()   # 9:30: 용 큐 스템을 30초 앞서(프레임마다 하나씩) 읽어 둔다 — 10:00 미리 틀기·페이즈·새벽이 디스크를 안 기다리게
 
 
 func _tension_to_stage(k: int, src: String) -> void:
@@ -1276,13 +1517,24 @@ func _play_list(lst: Variant) -> String:
 # ─── 매 프레임 ───────────────────────────────────────────────────────────
 
 func update(now: float, dt: float) -> void:
+	_log_flush()
+	if not _amb_q.is_empty():
+		_amb_flush()
+	if not _preq.is_empty():
+		_pump_preload()
 	_poll_state()
+	if _dr_pre_t > 0.0 and now >= _dr_pre_t:
+		_dr_pre_t = -1.0
+		_dr_prestart()
 	if _result_t > 0.0 and now >= _result_t:
 		_result_t = -1.0
 		_start("jd_gutgeori", false, 3.0, 0.5)
 	if _boss_t > 0.0 and now >= _boss_t:
 		_boss_t = -1.0
-		_start_boss()
+		if not (_dr_run and _dr_dead):
+			_start_boss()
+	if _dr_dead and not _dawn_on:
+		_dawn_logic()
 	if Game.run_active and (mode == Mode.RUN or mode == Mode.BOSS):
 		_track_segments()
 		_pause_logic()
@@ -1435,6 +1687,13 @@ func _intensity_step(dt: float) -> void:
 func _compute_targets() -> void:
 	for i in NS:
 		_tgt[i] = MUTE
+	if _dawn_on and mode == Mode.BOSS_SILENCE:
+		var dl: Variant = _fv("boss_music.dragon_dawn.layers", {})
+		if dl is Dictionary:
+			for i in NS:
+				if (dl as Dictionary).has(STEMS[i]):
+					_tgt[i] = float(dl[STEMS[i]]) + trims[i]
+		return
 	match mode:
 		Mode.TITLE:
 			_tgt[S_BED] = -1.0

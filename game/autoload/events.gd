@@ -161,3 +161,26 @@ signal mass_kill(n: int, pos: Vector2)
 signal omen(kind: StringName, params: Dictionary)
 ## 막 배너·한 줄 자막(waves_stage1.banners[]). style: &"act"(막 배너) &"caption"(한 줄 자막) &"dread"(9:30 다가옴). sec = 보일 시간(초).
 signal stage_banner(title: String, sub: String, style: StringName, sec: float)
+
+# ─── 재설계 M4(흑룡 보스, docs/redesign/05 §7 구현 계약) ─────────────────────
+## 보냄: enemies/dragon_boss.gd(L, 시뮬 틱 안) — 다른 곳이 보내면 줄에 적었다. pos = 월드 px. "초" = 박 시계 초(Game.beat_tick/60).
+## 연출 신호다. 구독자는 시뮬 상태를 바꾸지 않는다(예외: waves/spawn_director.gd 가 dragon_died·dragon_sequence_done 으로 국면만 바꾼다).
+## 등장 단계(10:02~10:05). stage 1 그림자 · 2 내려옴 · 3 포효+이름 · 4 싸움 시작(굿청 생김, dragon_phase_changed(1) 과 같은 틱).
+## params: {pos: Vector2(머리), dir: Vector2(머리 방향), sec: float(이 단계 길이, 4 는 0), name_ko: String(3 만), arena_center: Vector2, arena_r: float(px)}
+signal dragon_entrance(stage: int, params: Dictionary)
+## 페이즈. 1 = 싸움 시작 · 2·3 = 전환 시작(무적 transition_invuln_sec 시작) · 9 = 처치(HP 0, dragon_died 바로 앞). hp_ratio = 그 순간 머리 체력 비율.
+## 받음: audio/music_director.gd(boss_phase) · vfx/dragon_cinematics.gd · vfx/dragon_renderer.gd.
+signal dragon_phase_changed(phase: int, hp_ratio: float)
+## 패턴 예고 시작 틱. pattern = &"dr_*"(05 §7.3). telegraph_s = 실제 예고 길이(압박 반영 뒤).
+## params: {pos: Vector2(시작점·중심), dir: Vector2, aim: Vector2(겨눈 자리), count: int, phase: int}. 판정 기하는 hazards 가 그린다 — 이 신호는 소리·몸짓용.
+signal dragon_pattern(pattern: StringName, telegraph_s: float, params: Dictionary)
+## 맞음(소리·작은 반짝임용). 0.25초에 최대 1번으로 솎는다. seg = -1 머리 · 0..17 몸마디. damage = 그 사이 머리 체력에 들어간 합.
+signal dragon_hurt(pos: Vector2, damage: float, seg: int)
+## HP 0 순간 1번(히트스톱·슬로모션 요청과 같은 틱). 처치 연출의 0초. pos = 머리 자리.
+signal dragon_died(pos: Vector2)
+## 처치 연출 박자(L 이 박 시계로 낸다). step &"seg": index 17→0 차례(꼬리→머리 마디가 터짐) · &"head": index -1(머리 대폭발 — 충격파·구슬 분수·흔들림 1번).
+signal dragon_death_step(step: StringName, index: int, pos: Vector2)
+## 처치 연출 끝. 보냄: vfx/dragon_cinematics.gd(N) — "굿이 끝났다" 배너가 다 보인 뒤 1번. 받음: waves/spawn_director.gd → 결과 화면.
+signal dragon_sequence_done()
+## 싸움이 끝나지 않고 용이 사라짐(처치 아님). reason: &"timeout"(강제 정산 시각) · &"debug". 받음: 렌더러·연출·음악(정리만).
+signal dragon_left(reason: StringName)

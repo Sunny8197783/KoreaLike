@@ -72,6 +72,10 @@ var alive_count: int = 0
 var player_alive: int = 0
 var _free: PackedInt32Array
 var _free_n: int = 0
+# 재설계 M4 반복 2 B(성능, P2 요청 4): 살아 있는 탄의 가장 높은 칸 + 1(상한). 빈 칸 스택이 LIFO·낮은 칸부터라 탄이 앞쪽에 모인다 →
+# 모든 훑기를 CAPACITY(4096) 대신 여기서 끊는다. 늘리기 = _alloc, 줄이기 = sim_step 끝에서 위에서부터 죽은 칸을 걷어낸다(게으르게).
+# 같은 칸을 같은 순서로 도니 시뮬은 그대로(sim_step 은 도중에 생긴 더 높은 칸도 예전처럼 같은 틱에 돈다).
+var _hi: int = 0
 var _q: PackedInt32Array = PackedInt32Array()
 var _cull_px: float = 40.0 * 32.0
 var _vis_cache: Dictionary = {}       # wslot*16+tag -> {fx dict + 표시 옵션}
@@ -146,6 +150,8 @@ func _alloc() -> int:
 	_free_n -= 1
 	var i: int = _free[_free_n]
 	alive_count += 1
+	if i >= _hi:
+		_hi = i + 1
 	hit_head[i] = 0
 	for k in HIT_MEM:
 		hit_mem[i * HIT_MEM + k] = -1
@@ -213,13 +219,24 @@ func spawn_enemy(pos: Vector2, vel: Vector2, life_s: float, radius_px: float, da
 
 
 func clear_all() -> void:
-	for i in CAPACITY:
+	for i in _hi:
 		_release(i)
+	_hi = 0
+
+
+## M4-L dragon(docs/redesign/05 §7.1 조정②): 적 탄(F_ENEMY)만 모두 없앤다 — 흑룡 처치 순간(내 탄은 그대로). 반환 = 지운 수.
+func clear_enemy() -> int:
+	var n: int = 0
+	for i in _hi:
+		if (flags[i] & (F_ALIVE | F_ENEMY)) == (F_ALIVE | F_ENEMY):
+			_release(i)
+			n += 1
+	return n
 
 
 ## 해당 무구 슬롯의 플레이어 탄 전부 제거(진화·결합 교체 시).
 func clear_slot(weapon_slot: int) -> void:
-	for i in CAPACITY:
+	for i in _hi:
 		if (flags[i] & F_ALIVE) != 0 and (flags[i] & F_ENEMY) == 0 and wslot[i] == weapon_slot:
 			_release(i)
 	_vis_cache.clear()
@@ -227,7 +244,7 @@ func clear_slot(weapon_slot: int) -> void:
 
 ## 결합으로 슬롯 번호가 당겨질 때.
 func remap_slot(old_slot: int, new_slot: int) -> void:
-	for i in CAPACITY:
+	for i in _hi:
 		if (flags[i] & F_ALIVE) != 0 and (flags[i] & F_ENEMY) == 0 and wslot[i] == old_slot:
 			wslot[i] = new_slot
 	_vis_cache.clear()
@@ -238,7 +255,12 @@ func sim_step(dt: float) -> void:
 	var wm: WeaponManager = Game.weapons as WeaponManager
 	var pp: Vector2 = Game.player.global_position if Game.player != null else Vector2.ZERO
 	var player_r: float = Data.num("enemies", "global_rules.player_hitbox_u", 0.3) * K.UNIT_PX
-	for i in CAPACITY:
+	# 칸 0.._hi-1 를 오름차순으로. _hi 는 매 칸 다시 읽는다 — 도중에 _alloc 이 더 높은 칸을 쓰면 예전 for CAPACITY 처럼 같은 틱에 돈다.
+	var i: int = -1
+	while true:
+		i += 1
+		if i >= _hi:
+			break
 		var f: int = flags[i]
 		if (f & F_ALIVE) == 0:
 			continue
@@ -310,6 +332,8 @@ func sim_step(dt: float) -> void:
 						wm.on_projectile_end(wslot[i], ptag[i], Vector2(px[i], py[i]), Vector2(vx[i], vy[i]), END_PIERCE)
 						_release(i)
 					break
+	while _hi > 0 and (flags[_hi - 1] & F_ALIVE) == 0:
+		_hi -= 1
 
 
 func _begin_return(i: int) -> void:
@@ -339,7 +363,7 @@ func _remember(i: int, h: int) -> void:
 
 ## 히트스톱·일시정지 프레임: prev = cur 동결(run.gd).
 func freeze_prev() -> void:
-	for i in CAPACITY:
+	for i in _hi:
 		if (flags[i] & F_ALIVE) != 0:
 			ppx[i] = px[i]
 			ppy[i] = py[i]
@@ -437,13 +461,21 @@ func _draw() -> void:
 	_glow_a.resize(0)
 	var fxa: float = WeaponBase.fx_alpha()   # 설정 '내 무기 효과' — 잔상(궤적)에만 곱한다
 	var big: bool = WeaponBase.fx_big()       # 크게(2회차): 진화·결합 탄은 잔상 3장(60개 넘으면 위 ghosts_ok 가 끈다 — 그대로)
-	for i in CAPACITY:
+	# 재설계 M4 반복 2 B(성능, 렌더 전용): 화면 밖 내 탄은 건너뛴다(그림 최대 VIS_MAX_PX + 잔상 6장·들림 여유). 살아 있는 칸 상한(_hi)에서 끊는다.
+	var view: Rect2 = _view_rect(VIS_MAX_PX + 64.0)
+	var left: int = player_alive
+	for i in _hi:
+		if left <= 0:
+			break
 		var f: int = flags[i]
 		if (f & F_ALIVE) == 0:
 			continue
 		if (f & F_ENEMY) != 0:
 			continue                              # 적 탄은 EnemyShots(z8)에서
+		left -= 1
 		var p: Vector2 = K.rndv(Vector2(lerpf(ppx[i], px[i], al), lerpf(ppy[i], py[i], al)))
+		if not view.has_point(p):
+			continue
 		var vis: Dictionary = _visual(wslot[i], ptag[i], wm)
 		var lift: float = float(vis.get("lift_px", _lift_player))
 		var pp: Vector2 = p - Vector2(0, lift)
@@ -542,7 +574,7 @@ static func _make_glow_tex(sz: int) -> Texture2D:
 ## out_c (x, y, r) · out_s (ax, ay, bx, by, w) 에 붙인다(TierFx.measure 의 추가 모양). 렌더 전용 읽기.
 func footprint(view: Rect2, out_c: PackedVector3Array, out_s: PackedFloat32Array) -> void:
 	var wm: WeaponManager = Game.weapons as WeaponManager
-	for i in CAPACITY:
+	for i in _hi:
 		var f: int = flags[i]
 		if (f & F_ALIVE) == 0 or (f & F_ENEMY) != 0:
 			continue
@@ -577,7 +609,7 @@ func _draw_enemy_shots() -> void:
 	_es_tail_col.clear()
 	var tail_col: Color = Color(K.THREAT_MID, 0.9)
 	var tail_col2: Color = Color(K.THREAT_DARK, 0.7)
-	for i in CAPACITY:
+	for i in _hi:
 		var f: int = flags[i]
 		if (f & F_ALIVE) == 0 or (f & F_ENEMY) == 0:
 			continue

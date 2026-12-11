@@ -496,6 +496,8 @@ func _on_hit(h: int, _sp: StringName, pos: Vector2, dmg: float, color: int, crit
 
 
 func _on_killed(_h: int, _sp: StringName, pos: Vector2, kind: StringName, cause: StringName, tier: StringName) -> void:
+	if cause == &"dragon":
+		return   # 흑룡 머리 마침 처치(05 §7.6·§7.11, 재설계 M4 통합): 처치 연출(dragon_cinematics)이 이미 다 보여 줬다 — 파편·글자·boss_result 없음
 	var elite: bool = tier != K.TIER_COMMON and tier != K.TIER_MINION
 	if cause != &"debug":
 		Juice.note_kill(kind == K.KIND_HAEWON)

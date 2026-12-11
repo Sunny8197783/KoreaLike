@@ -186,6 +186,8 @@ func _set_bed(id: StringName, db: float, from_db: float = MUTE, rate: float = 0.
 
 
 func update(now: float, dt: float) -> void:
+	if not _alog_q.is_empty():
+		_alog_flush()
 	var st: int = int(Game.state)
 	var level: float = 0.0
 	match Game.state:
@@ -246,8 +248,17 @@ func _av(path: String, default: Variant = null) -> Variant:
 
 
 func _alog(msg: String) -> void:
-	if Game.autotest or Audio.log_enabled:
-		print("[amb] %s %s" % [K.fmt_time(Game.time_sec()), msg])
+	if Game.autotest or Audio.log_enabled:   # 줄에 두고 update 에서 찍는다(전조 신호 처리기 안 print 0.5–1.7ms, m4b_requests_D R-4)
+		_alog_q.append("[amb] %s %s" % [K.fmt_time(Game.time_sec()), msg])
+
+
+var _alog_q: PackedStringArray = PackedStringArray()
+
+
+func _alog_flush() -> void:
+	for ln: String in _alog_q:
+		print(ln)
+	_alog_q.clear()
 
 
 ## beds[] 시작 시각: tod 이름이 waves_stage1.tod_keys 에 있으면 그 시각(화면 시간대와 함께), 없으면 from_sec.

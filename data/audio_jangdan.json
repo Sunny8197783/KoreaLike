@@ -645,6 +645,24 @@
       "fade_in_sec": 0.6,
       "fade_out_sec": 0.3,
       "silence_timeout_sec": 6.0,
+      "dragon_doc": "흑룡 판(재설계 M4 N): 10:00 정적은 용 포효(등장 3단계)에 보스 장단을 연다 — dragon_hold_cap_sec 은 등장 1단계에서 정적을 붙잡는 안전 상한, dragon_silence_cap_sec 은 용 판의 정적 상한(정적 2초 + 등장 3초 + 여유). dragon_death_fade_sec = HP 0 에 음악을 거두는 페이드(처치 연출은 효과음·새벽만).",
+      "dragon_hold_cap_sec": 6.0,
+      "dragon_silence_cap_sec": 7.5,
+      "dragon_death_fade_sec": 0.12,
+      "dragon_cue_doc": "흑룡 자체 큐(재설계 M4 반복 2 D): 페이즈 1 지상 = 엇모리 + 북 무게(징 낮게), 2 하늘 = 엇모리 + 징·제금·꽹과리(북 가볍게), 3 불 = 휘모리 전원(전환 2 포효에 0.5초 크로스페이드). 처치 = 0.12초에 끊고 정적을 붙잡음(쿵·마디 터짐·머리 폭발만), 새벽(death.dawn_at 박, at_beats ≥ 0 이면 그것) = 진양조 베드·선율·징이 2초에 풀림 → 결과 화면이 길군악. 음량: 장단 스템은 같은 목표 음량으로 섞였다 — 층 값은 막 층(act_layers)과 같은 범위(0 ~ −12dB), 새벽은 싸움보다 4~6dB 낮게.",
+      "dragon_phase_tiers": {"1": "jd_eotmori", "2": "jd_eotmori", "3": "jd_hwimori"},
+      "dragon_phase_fade_sec": 0.5,
+      "dragon_phase_layers": {
+        "1": {"buk": -2.0, "jing": -10.0, "melody": -2.0},
+        "2": {"buk": -7.0, "jing": -3.0, "jegeum": -5.0, "kkwaenggwari": -8.0, "melody": -2.0},
+        "3": {"buk": 0.0, "jing": -2.0, "jegeum": -3.0, "kkwaenggwari": -4.0, "melody": 0.0}
+      },
+      "dragon_dawn": {
+        "tier": "jd_jinyang",
+        "at_beats": -1.0,
+        "fade_in_sec": 2.0,
+        "layers": {"bed": -4.0, "melody": -5.0, "jing": -12.0}
+      },
       "stinger": [{"id": "stg_geori_land", "db": 0.0}],
       "phase_stinger": [{"id": "stg_geori_land", "db": -2.0}],
       "phase_layers": {
@@ -712,6 +730,7 @@
     "v2 (12-audio v0.9.2): quantize.mode carry -> phase_carry(05 3.2.2a 단일 규칙), CR1 결정값·동기화 표 추가, mode_muhan 4분 루프 -> 08 §14.3 5분 4구간 순환",
     "v1.2 canon sync (2026-11-21, 12-audio v0.9.3): C-31 뒷전 경계 1140->1155(자진모리 855->866.25), C-23 jd_jinobangjin.name_ko '단모리(최고조)', D-02 jd_hwimori.geori -> geori_myeongbu_sal_geodum·gate_enter 큐 mus_myeongbu_sal_geodum, D-18 grid_status 승인, D-21 quantize.canon_term, D-31 jajinmori note, C-34 14-tech-production",
     "v1.2 canon sync 2 (2026-11-21): D-21 quantize.ceil_to_next_grid 미결 문구 '정정 요청' -> '(02·combat_core.json v1.2 D-21 정정 완료)'",
-    "캐논 v1.2 / 16 C·D 반영 (2026-11-22): C-23 jd_jinobangjin.name_ko '단모리(최고조)' → '당악' + name_ko_by_stage(남도·동해안 '자진모리'), 최고조 표기 문구 2곳(16 A-3)"
+    "캐논 v1.2 / 16 C·D 반영 (2026-11-22): C-23 jd_jinobangjin.name_ko '단모리(최고조)' → '당악' + name_ko_by_stage(남도·동해안 '자진모리'), 최고조 표기 문구 2곳(16 A-3)",
+    "재설계 M4 반복 2 D (2026-12-11): stage_flow.boss_music 흑룡 자체 큐 — dragon_phase_tiers(3 = 휘모리)·dragon_phase_layers·dragon_phase_fade_sec·dragon_dawn(새벽 진양조 풀림), dragon_death_fade_sec 0.8 → 0.12(처치 정적을 붙잡음)"
   ]
 }

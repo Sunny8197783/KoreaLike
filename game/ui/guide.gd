@@ -160,7 +160,10 @@ func _ready() -> void:
 	Events.box_opened.connect(func(_b: StringName, _g: int, _r: Array, _bn: float, _p: Vector2) -> void: _hint("box_first", UiCopy.HINT["box_first"], 4.5, 2))
 	Events.weapon_evolved.connect(func(_f: StringName, _t: StringName) -> void: _mark_seen("evo_ready"))
 	Events.wave_warn.connect(_on_wave_warn)
-	Events.boss_spawned.connect(func(h: int, _s: StringName, _f: StringName) -> void: _track_off(h, true))
+	# 흑룡(재설계 M4 · 05 §7.1 조정④)은 화면 밖 추적을 하지 않는다 — 머리 표지는 dragon_renderer 가 자홍으로 그린다(CanvasLayer 6)
+	Events.boss_spawned.connect(func(h: int, s: StringName, _f: StringName) -> void:
+		if s != &"boss_heukryong":
+			_track_off(h, true))
 	var yt: Node = _yeongga()
 	if yt != null and yt.has_method("capacity"):
 		_yg_cap = maxi(1, int(yt.call("capacity")))
@@ -444,6 +447,10 @@ func _on_wave_warn(id: StringName, _in_sec: float, _p: Dictionary) -> void:
 	if id != &"boss" or _boss_said:
 		return
 	_boss_said = true
+	# 흑룡(재설계 M4)은 한·살 얼굴이 없다 — 옛 보스(역려)의 얼굴 예고 줄을 띄우지 않는다
+	var bid: String = DebugTools.arg("boss-id")
+	if (bid if bid != "" else String(Data.get_value("waves_stage1", "boss.id", ""))).begins_with("boss_heukryong"):
+		return
 	var em: EnemyManager = Game.enemies as EnemyManager
 	var n: float = em.n_ratio() if em != null else 0.5
 	var hi: float = Data.num("enemies", "boss_common.form_rule.han_if_N_gte", 0.55)
@@ -878,7 +885,12 @@ func _draw_offscreen() -> void:
 		return
 	var w: float = size.x
 	var h: float = size.y
-	var inner: Rect2 = Rect2(12, 12, w - 24, h - 24)
+	# 위 가장자리 표지는 위 가운데 묶음(시계·진행 바·'다음'·바·할 일 줄 = hud.top_bottom) 아래로 — 표지가 글을 덮지 않게(재설계 M4 반복 2 C)
+	var top: float = 12.0
+	var hud: Node = get_parent()
+	if hud != null and hud.has_method(&"top_bottom"):
+		top = maxf(top, float(hud.call(&"top_bottom")) + 10.0)
+	var inner: Rect2 = Rect2(12, top, w - 24, h - top - 12)
 	var ctr: Vector2 = Vector2(w * 0.5, h * 0.5)
 	for i in MAX_OFF:
 		var hd: int = _off_h[i]
@@ -892,8 +904,9 @@ func _draw_offscreen() -> void:
 		if Rect2(0, 0, w, h).has_point(sp):
 			continue
 		var d: Vector2 = sp - ctr
-		var tx: float = (inner.size.x * 0.5) / maxf(absf(d.x), 0.001)
-		var ty: float = (inner.size.y * 0.5) / maxf(absf(d.y), 0.001)
+		# 가운데(ctr)에서 안쪽 사각형 변까지(위 변이 내려와 위·아래 거리가 다르다)
+		var tx: float = ((inner.end.x - ctr.x) if d.x > 0.0 else (ctr.x - inner.position.x)) / maxf(absf(d.x), 0.001)
+		var ty: float = ((inner.end.y - ctr.y) if d.y > 0.0 else (ctr.y - inner.position.y)) / maxf(absf(d.y), 0.001)
 		var q: Vector2 = (ctr + d * minf(tx, ty)).round()
 		var col: Color = UiKit.JEOK_HI if _off_boss[i] == 1 else UiKit.HWANG
 		UiKit.draw_diamond(self, q, 5.0, UiKit.MEOK)

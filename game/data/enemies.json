@@ -447,7 +447,10 @@
       "dash_mass": 3.0,
       "recover_s": 1.2,
       "telegraph_width_u": 0.7,
-      "telegraph_len_u": 5
+      "telegraph_len_u": 5,
+      "lane_cap": 2,
+      "lane_cap_radius_u": 2.0,
+      "lane_defer_s": [0.4, 0.6]
     },
     "arc_zoner": {
       "zone_cd_s": 8.0,
@@ -1987,7 +1990,7 @@
             "yeongga": 6.0,
             "common": 3.0
           },
-          "mouth_dmg": 9,
+          "mouth_dmg": 12,
           "swallow_cap": 8,
           "gulp_stun_s": 1.2,
           "gulp_damage_taken_mult": 1.5,
@@ -3539,6 +3542,42 @@
       "no_ip": [
         "박일도"
       ]
+    },
+    {
+      "id": "boss_heukryong",
+      "name": "흑룡 (黑龍)",
+      "scope": "v1",
+      "stage": "stage_guksadang",
+      "tier": "boss",
+      "source_tag": "각색(이무기 승천 실패 전승 각색)",
+      "lore_confidence": "C",
+      "doc": "docs/redesign/05-dragon-boss.md. 머리 = 이 슬롯(체력·처치 판정·boss_spawned). 몸마디 18 = boss_heukryong__seg 슬롯. 패턴·체력·연출 수치는 data/boss_heukryong.json. 그림은 vfx/dragon_renderer.gd 가 코드로 그린다(EM 스프라이트 없음, F_EXT_DRAW).",
+      "canvas_px": 96,
+      "hit_radius_u": 1.3,
+      "speed_u": 2.6,
+      "contact_dmg": 10,
+      "mass": "inf",
+      "segments": {
+        "count": 18,
+        "id": "boss_heukryong__seg",
+        "spacing_u": 0.9,
+        "follow": "breadcrumb of head"
+      },
+      "patterns_ref": "data/boss_heukryong.json"
+    },
+    {
+      "id": "boss_heukryong__seg",
+      "name": "흑룡 몸마디",
+      "tier": "boss",
+      "new": true,
+      "parent": "boss_heukryong",
+      "doc": "tier 를 'boss' 로 박아 둔다: 'boss_part'·빈 tier 는 EM._species 가 minion(돌진형)으로 바꿔 bigs 에 붙지 않는다. 체력은 머리와 나눔(마디 han 은 큰 값, 받은 피해는 머리로 넘김 — enemy_bigs.after_hit). 판정 반지름은 L 이 마디 번호대로 다시 정한다(boss_heukryong.body.seg_diam_px).",
+      "canvas_px": 64,
+      "hit_radius_u": 0.8,
+      "speed_u": 0.0,
+      "contact_dmg": 10,
+      "mass": "inf",
+      "han": "shared (head)"
     }
   ],
   "chasers": [

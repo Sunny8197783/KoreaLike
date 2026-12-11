@@ -22,6 +22,14 @@ extends Node
 ##   --vis-cover=1              (재설계 M3-G2) 창(target ~ target+dur) 안 매 프레임 공격 덮음을 재서 평균·최대를 낸다:
 ##                              [vis] cover 한 줄 + <out>/vis_cover.jsonl. 무구별 값은 그 무구의 탄(ProjectilePool, 칸 wslot)까지 합친 것.
 ##                              --wpn=clear,<id>:<lv> --wpn-lock(weapon_manager) 과 같이 쓰면 무구 하나·레벨 하나의 덮음 예산을 잰다.
+##   --vis-on=<사건>[@<첫 인자>]:<초>[+<초>...][,...]   (재설계 M4 통합) 사건 캡처 — 시각이 판마다 달라지는 순간(용 등장·전환·처치)을
+##                              잡는다. 사건 신호가 오면 그 자리에서 1배속으로 낮추고 신호 시각 + 각 초(게임 초)에 한 장씩, 마지막 장 뒤 배속을 되돌린다.
+##                              <사건> = Events 신호 이름, 줄임말 dragon_phase = dragon_phase_changed. @<첫 인자> 를 주면 첫 인자(str)가 같을 때만
+##                              (예: dragon_entrance@1, dragon_phase@3, dragon_pattern@dr_coil). 장은 <out>/<사건>_<n>/shot_NN.png —
+##                              n = 첫 인자가 정수면 그 값(단계·페이즈), 아니면 몇 번째인지. 판이 끝난 뒤(결과 화면, 게임 시계 멈춤)에는 처리 시계 초로 센다
+##                              (예: run_ended:0.8+2.5 와 --result-hold=4). 사건 창(첫 신호 ~ 예약 장 모두 찍힘)도 [vis] window 줄을 낸다(at=<사건>_<n>).
+##   --vis-stress-on=<사건>[@<첫 인자>]  --vis-stress=N 을 정한 시각 대신 그 사건 + --vis-stress-delay(기본 0.3초)에 건다(한 번).
+## 흑룡(재설계 M4 통합): 장마다 dragon=페이즈/체력%/패턴 · dr_sim_us(지난 틱 시뮬) · dr_render_ms · dr_cine_us, 창 줄에 dr_sim/dr_render/dr_cine 평균·최대.
 ## 성능 수치(모든 캡처): 앞 장 이후 프레임(캡처 프레임·그 다음 프레임 제외)의 frame_ms_avg/p95/max·fps_clean·proc_ms_avg.
 ##   창이 끝나면 [vis] window 한 줄 + <out>/vis_window.jsonl 한 줄: 창 전체(target 부터) 프레임 시간 avg/p95/p99/max, 장별 fps_clean
 ##   최소, draw call·화면 안 적·이펙트·입자 방출기·피해 숫자 최댓값(--vis-stress 면 stress=N, 실제 소환 수).
@@ -82,6 +90,25 @@ var _cv_uni: float = 0.0
 var _cv_uni_max: float = 0.0
 var _cv_by: Dictionary = {}          # name -> [합, 최대]
 var _cv_en: int = 0
+# 사건 캡처(--vis-on, 재설계 M4 통합)
+var _ev_specs: Array[Dictionary] = []   # {ev, sig, filt, offs, n}
+var _ev_q: Array[Dictionary] = []       # 예약 장 {t 게임 초, rt 실시간 초, tag, off, n}
+var _log_q: PackedStringArray = PackedStringArray()   # 처리기 안 로그 줄 → _process 에서 찍음
+var _ev_win: String = ""                # 지금 재는 사건 창(첫 사건 tag) — 예약 장이 다 찍히면 [vis] window
+var _ev_used: Dictionary = {}           # tag -> 쓴 횟수(같은 tag 되풀이 → _2, _3)
+var _ev_sigs: Dictionary = {}           # 이어 둔 신호
+var _stress_on: String = ""             # --vis-stress-on 사건 spec(<사건>[@인자])
+var _stress_delay: float = 0.3
+var _stress_ev_t: float = -1.0          # 사건 스트레스 소환 게임 시각(-1 = 없음)
+var _proc_t: float = 0.0                # 처리 시계(_process delta 합 — --fixed-fps 면 프레임 × 1/60, 결과 화면 타이머와 같은 시계)
+# 흑룡 창 통계(지난 틱 시뮬 µs · 렌더 ms · 연출 µs)
+var _w_dr_n: int = 0
+var _w_dr_sim: float = 0.0
+var _w_dr_sim_max: float = 0.0
+var _w_dr_ren: float = 0.0
+var _w_dr_ren_max: float = 0.0
+var _w_dr_cine: float = 0.0
+var _w_dr_cine_max: float = 0.0
 
 
 func _ready() -> void:
@@ -102,6 +129,11 @@ func _ready() -> void:
 	_noshot = DebugTools.arg("vis-noshot", "0") != "0"
 	_cov_on = DebugTools.arg("vis-cover", "0") != "0"
 	DirAccess.make_dir_recursive_absolute(_out)
+	_parse_events(DebugTools.arg("vis-on", ""))
+	_stress_on = DebugTools.arg("vis-stress-on", "")
+	_stress_delay = maxf(0.0, float(DebugTools.arg("vis-stress-delay", "0.3")))
+	if _stress_on != "":
+		_connect_sig(_sig_of(_stress_on.get_slice("@", 0)))
 	# 렌더 시간 측정(뷰포트 CPU·GPU ms) — 창 요약의 GPU/CPU 나눔용
 	_vp_rid = get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(_vp_rid, true)
@@ -110,6 +142,14 @@ func _ready() -> void:
 	if DebugTools.arg("vis-ontop", "0") != "0" and DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_ALWAYS_ON_TOP, true)
 		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
+	# --vis-win=1920x1080(재설계 M4 반복 2 최악 FPS): 화면 밖 자동 창(BgWindow)일 때만 창 크기를 바꾼다. 위치는 그대로(화면 밖 왼쪽 위
+	# 기준이라 커져도 화면 밖), 크기 바꿈은 MoveWindow 라 활성화·포커스 없음. 엔진 --resolution 은 시작 창이 화면 구석에 1/3 보여 쓰지 않는다.
+	var vw: PackedStringArray = DebugTools.arg("vis-win", "").split("x", false)
+	if vw.size() == 2 and DisplayServer.get_name() != "headless" and BgWindow.is_auto():
+		var wpos: Vector2i = DisplayServer.window_get_position()
+		DisplayServer.window_set_size(Vector2i(int(vw[0]), int(vw[1])))
+		DisplayServer.window_set_position(wpos)
+		print("[vis] window size=%s pos=%s" % [str(DisplayServer.window_get_size()), str(DisplayServer.window_get_position())])
 	print("[vis] probe on at=%s dur=%.2f step=%.2f lead=%.2f scale=%d fast=%d stress=%d zone=%s out=%s" % [
 		str(_at), _dur, _step, _lead, _scale, _fast, _stress_n, str(_zone_test), _out])
 
@@ -147,17 +187,23 @@ var _w_wdp: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])   # �
 var _vp_rid: RID = RID()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_proc_t += delta
+	if not _log_q.is_empty():          # 신호 처리기가 쌓은 줄(처리기 안 print 는 0.8ms — 시뮬 틱 계측을 흐린다)
+		for ln: String in _log_q:
+			print(ln)
+		_log_q.clear()
 	var now_us: int = Time.get_ticks_usec()
-	if _in_win and not _busy and _pf_last > 0:
+	if (_in_win or _ev_win != "") and not _busy and _pf_last > 0:
 		var dt_us: int = now_us - _pf_last
 		_pf_n += 1
 		_pf_us += dt_us
 		_pf_max = maxi(_pf_max, dt_us)
 		_pf_proc += Performance.get_monitor(Performance.TIME_PROCESS)
 		_pf_list.append(dt_us)
-		if _idx < _at.size() and Game.time_sec() >= _at[_idx]:
+		if _ev_win != "" or (_idx < _at.size() and Game.time_sec() >= _at[_idx]):
 			_w_list.append(dt_us)
+			_dragon_sample()
 			var er: float = float(_g(Game.enemies, "stat_render_us", 0)) / 1000.0
 			var orr: float = float(_g(Game.pickups, "stat_render_us", 0)) / 1000.0
 			_w_er += er
@@ -177,7 +223,20 @@ func _process(_delta: float) -> void:
 				_w_gpu += g
 				_w_gpu_max = maxf(_w_gpu_max, g)
 	_pf_last = now_us
-	if _busy or _idx >= _at.size() or not Game.run_active:
+	if _busy:
+		return
+	if _stress_ev_t >= 0.0 and Game.run_active:
+		var ts: float = Game.time_sec()
+		if _stress_ph == 0 and ts >= _stress_ev_t:
+			_stress_spawn()
+		elif _stress_ph == 1 and ts >= _stress_ev_t + _stress_fx_at:
+			_stress_fx()
+			_stress_ev_t = -1.0
+	if _ev_step():
+		return
+	if _ev_win != "" and _ev_q.is_empty():
+		_ev_close()
+	if _idx >= _at.size() or not Game.run_active:
 		return
 	var t: float = Game.time_sec()
 	var target: float = _at[_idx]
@@ -188,7 +247,8 @@ func _process(_delta: float) -> void:
 			_next_shot = maxf(target, t)
 			_shot_n = 0
 			_nodes.clear()
-			_win_reset()
+			if _ev_win == "":
+				_win_reset()
 			if _zone_test:
 				_place_test_zones()
 		return
@@ -200,9 +260,10 @@ func _process(_delta: float) -> void:
 			_cover_report(target)
 		_in_win = false
 		_idx += 1
-		Game.set_sim_speed(_fast)
+		if _ev_q.is_empty():
+			Game.set_sim_speed(_fast)
 		return
-	if _stress_n > 0:
+	if _stress_n > 0 and _stress_on == "":
 		if _stress_ph == 0 and t >= target:
 			_stress_spawn()
 		elif _stress_ph == 1 and t >= target + _stress_fx_at:
@@ -210,7 +271,7 @@ func _process(_delta: float) -> void:
 	if t >= _next_shot:
 		_next_shot += _step
 		_busy = true
-		_capture(target, t)
+		_capture(_mmss(target), t, _shot_n, false)
 
 
 ## --vis-zone: 무당 발밑 위험 장판(흉살 r 3u, 해칭) + 원 예고(r 2u, 피해 0, 창 끝까지 차오름) + 왼쪽 아래 맑은 물(r 1.6u).
@@ -298,6 +359,13 @@ func _win_reset() -> void:
 	_cv_uni_max = 0.0
 	_cv_by.clear()
 	_cv_en = 0
+	_w_dr_n = 0
+	_w_dr_sim = 0.0
+	_w_dr_sim_max = 0.0
+	_w_dr_ren = 0.0
+	_w_dr_ren_max = 0.0
+	_w_dr_cine = 0.0
+	_w_dr_cine_max = 0.0
 
 
 ## --vis-cover: 이번 프레임 화면 덮음(합·합집합·무구별)을 누적한다. 렌더 전용 읽기.
@@ -375,7 +443,14 @@ func _pct(sorted_us: PackedInt32Array, q: float) -> float:
 
 ## 창 끝: 창 전체(target 부터) 프레임 시간 분포와 장별 최댓값 요약.
 func _win_report(target: float) -> void:
-	var tag: String = "%02d%02d" % [int(target) / 60, int(target) % 60]
+	_win_report_tag(_mmss(target))
+
+
+func _mmss(target: float) -> String:
+	return "%02d%02d" % [int(target) / 60, int(target) % 60]
+
+
+func _win_report_tag(tag: String) -> void:
 	var srt: PackedInt32Array = _w_list.duplicate()
 	srt.sort()
 	var sum: int = 0
@@ -397,6 +472,15 @@ func _win_report(target: float) -> void:
 			snappedf(_w_wdp[2] / float(maxi(1, nfr)), 0.001), snappedf(_w_wdp[3] / float(maxi(1, nfr)), 0.001)],
 		"render_cpu_ms_avg": snappedf(_w_rcpu / float(maxi(1, nfr)), 0.01),
 		"gpu_ms_avg": snappedf(_w_gpu / float(maxi(1, nfr)), 0.01), "gpu_ms_max": snappedf(_w_gpu_max, 0.01)}
+	if _w_dr_n > 0:
+		var dn: float = float(_w_dr_n)
+		d["dr_frames"] = _w_dr_n
+		d["dr_sim_ms_avg"] = snappedf(_w_dr_sim / dn, 0.001)
+		d["dr_sim_ms_max"] = snappedf(_w_dr_sim_max, 0.001)
+		d["dr_render_ms_avg"] = snappedf(_w_dr_ren / dn, 0.001)
+		d["dr_render_ms_max"] = snappedf(_w_dr_ren_max, 0.001)
+		d["dr_cine_ms_avg"] = snappedf(_w_dr_cine / dn, 0.001)
+		d["dr_cine_ms_max"] = snappedf(_w_dr_cine_max, 0.001)
 	var path: String = _out.path_join("vis_window.jsonl")
 	var f: FileAccess = FileAccess.open(path, FileAccess.READ_WRITE if FileAccess.file_exists(path) else FileAccess.WRITE)
 	if f != null:
@@ -410,6 +494,10 @@ func _win_report(target: float) -> void:
 	print("[vis] window_split at=%s en_render_ms avg=%.3f max=%.3f orb_render_ms avg=%.3f max=%.3f wm_draw_ms avg=%.3f max=%.3f split=%s render_cpu_ms avg=%.2f gpu_ms avg=%.2f max=%.2f" % [
 		tag, float(d.en_render_ms_avg), float(d.en_render_ms_max), float(d.orb_render_ms_avg), float(d.orb_render_ms_max),
 		float(d.wm_draw_ms_avg), float(d.wm_draw_ms_max), str(d.wm_draw_split_ms), float(d.render_cpu_ms_avg), float(d.gpu_ms_avg), float(d.gpu_ms_max)])
+	if _w_dr_n > 0:
+		print("[vis] window_dragon at=%s frames=%d dr_sim_ms avg=%.3f max=%.3f dr_render_ms avg=%.3f max=%.3f dr_cine_ms avg=%.3f max=%.3f" % [
+			tag, _w_dr_n, float(d.dr_sim_ms_avg), float(d.dr_sim_ms_max), float(d.dr_render_ms_avg), float(d.dr_render_ms_max),
+			float(d.dr_cine_ms_avg), float(d.dr_cine_ms_max)])
 
 
 var _post_drawn: bool = false
@@ -419,11 +507,11 @@ func _on_post_draw() -> void:
 	_post_drawn = true
 
 
-func _capture(target: float, t_req: float) -> void:
+func _capture(tag: String, t_req: float, n: int, ev: bool) -> void:
 	# 창이 가려지거나 최소화되면 frame_post_draw 가 오지 않아 캡처가 영원히 멈춘다(12-10 before_redesign).
 	# 그려진 프레임을 최대 30 프레임까지 기다리고, 그래도 없으면 마지막 화면으로 찍고 넘어간다.
 	if _noshot:
-		_capture_stats_only(target, t_req)
+		_capture_stats_only(tag, t_req, n, ev)
 		return
 	_post_drawn = false
 	if not RenderingServer.frame_post_draw.is_connected(_on_post_draw):
@@ -434,18 +522,18 @@ func _capture(target: float, t_req: float) -> void:
 		waited += 1
 	if not _post_drawn:
 		print("[vis] warn: no frame drawn in 30 frames (window hidden?) at t=%s" % K.fmt_time(Game.time_sec()))
-	var tag: String = "%02d%02d" % [int(target) / 60, int(target) % 60]
 	var dir: String = _out.path_join(tag)
 	DirAccess.make_dir_recursive_absolute(dir)
 	var img: Image = get_viewport().get_texture().get_image()
 	var raw: Vector2i = img.get_size()
 	if _scale > 1:
 		img.resize(raw.x * _scale, raw.y * _scale, Image.INTERPOLATE_NEAREST)
-	var fname: String = "shot_%02d.png" % _shot_n
+	var fname: String = "shot_%02d.png" % n
 	img.save_png(dir.path_join(fname))
 	var st: Dictionary = _stats()
 	st["at"] = tag
-	st["n"] = _shot_n
+	st["n"] = n
+	st["ev"] = ev
 	st["file"] = tag + "/" + fname
 	st["t"] = snappedf(Game.time_sec(), 0.01)
 	st["t_req"] = snappedf(t_req, 0.01)
@@ -455,11 +543,11 @@ func _capture(target: float, t_req: float) -> void:
 
 
 ## --vis-noshot: PNG 없이 같은 수치 줄만(헤드리스 측정).
-func _capture_stats_only(target: float, t_req: float) -> void:
-	var tag: String = "%02d%02d" % [int(target) / 60, int(target) % 60]
+func _capture_stats_only(tag: String, t_req: float, n: int, ev: bool) -> void:
 	var st: Dictionary = _stats()
 	st["at"] = tag
-	st["n"] = _shot_n
+	st["n"] = n
+	st["ev"] = ev
 	st["file"] = ""
 	st["t"] = snappedf(Game.time_sec(), 0.01)
 	st["t_req"] = snappedf(t_req, 0.01)
@@ -482,13 +570,14 @@ func _record_shot(tag: String, st: Dictionary) -> void:
 	_w_dn_max = maxi(_w_dn_max, int(st.dmgnum))
 	_w_dying_max = maxi(_w_dying_max, int(st.dying))
 	_w_eproj_max = maxi(_w_eproj_max, int(st.eproj))
-	print("[vis] at=%s n=%02d t=%s frame_ms=%s/%s/%s fps_clean=%s kt=[%s] atk_cover=%.3f atk_union=%.3f atk_by=%s en_screen=%d near32=%d near64=%d wongwi=%d pullil=%d dying=%d eproj=%d pproj=%d vfx=%d particles=%d dmgnum=%d dmglabel=%d yeongga=%d texts=%d center=%d safe=%d fps=%d dc=%d owner=%s [%s]" % [
-		tag, _shot_n, K.fmt_time(Game.time_sec()), str(st.get("frame_ms_avg", "-")), str(st.get("frame_ms_p95", "-")), str(st.get("frame_ms_max", "-")),
+	print("[vis] at=%s n=%02d t=%s%s frame_ms=%s/%s/%s fps_clean=%s kt=[%s] atk_cover=%.3f atk_union=%.3f atk_by=%s en_screen=%d near32=%d near64=%d wongwi=%d pullil=%d dying=%d eproj=%d pproj=%d vfx=%d particles=%d dmgnum=%d dmglabel=%d yeongga=%d texts=%d center=%d safe=%d fps=%d dc=%d owner=%s [%s]" % [
+		tag, int(st.n), K.fmt_time(Game.time_sec()), (" dragon=%s" % str(st.get("dragon", ""))) if st.has("dragon") else "", str(st.get("frame_ms_avg", "-")), str(st.get("frame_ms_p95", "-")), str(st.get("frame_ms_max", "-")),
 		str(st.get("fps_clean", "-")), str(st.get("kt", "")), st.atk_cover, st.atk_union, st.atk_by, st.en_screen, st.near32, st.near64, st.wongwi, st.pullil, st.dying,
 		st.eproj, st.pproj, st.vfx, st.particles, st.dmgnum, st.dmglabel, st.yeongga, st.texts_n, st.center_n,
 		st.safe_n, int(st.fps), int(st.draw_calls), st.center_owner,
 		" / ".join(PackedStringArray(st.texts))])
-	_shot_n += 1
+	if not bool(st.get("ev", false)):
+		_shot_n += 1
 	_busy = false
 	_pf_last = 0                 # 다음 프레임 시간에 캡처 정지를 넣지 않는다
 
@@ -614,7 +703,7 @@ func _count_particles(n: Node) -> int:
 
 
 func _g(n: Node, prop: String, def: Variant) -> Variant:
-	if n == null:
+	if n == null or not is_instance_valid(n):
 		return def
 	var v: Variant = n.get(prop)
 	return def if v == null else v
@@ -707,7 +796,10 @@ func _stats() -> Dictionary:
 	d["particles"] = _count_particles(get_tree().root)
 	d["crowd_dim"] = snappedf(float(Juice.get("crowd_dim")) if Juice.get("crowd_dim") != null else -1.0, 0.01)
 	d["number_crowd"] = bool(Juice.get("number_crowd")) if Juice.get("number_crowd") != null else false
-	var dn: Node = Juice.damage_numbers
+	var dn: Node = null
+	var dnv: Variant = Juice.get(&"damage_numbers")
+	if dnv is Node and is_instance_valid(dnv):
+		dn = dnv as Node
 	d["dmgnum"] = int(_g(dn, "_alive_n", 0))
 	d["dmglabel"] = int(_g(dn, "_lalive_n", 0))
 	var run: Node = _find("res://run/run.gd")
@@ -740,6 +832,8 @@ func _stats() -> Dictionary:
 			if nm == "goal":
 				cls = "top"
 				goal_on = true
+			elif nm == "next":
+				cls = "cluster"   # '다음 · …' 줄 = 시계·진행 바 묶음의 일부(위 글 하나 규칙의 글이 아님, 재설계 M4 P1 → 통합)
 			if cls == "pos":
 				var c2: Vector2 = r.get_center()
 				if ctr_box.has_point(c2):
@@ -828,7 +922,181 @@ func _stats() -> Dictionary:
 	var rt: Object = Audio.get(&"router") as Object
 	if rt != null and rt.has_method(&"kt_log_line"):
 		d["kt"] = String(rt.call(&"kt_log_line", 12))
+	_dragon_stats(d)
 	d["texts"] = Array(texts)
 	d["texts_n"] = texts.size()
 	d["center_n"] = center
 	return d
+
+
+# ─── 사건 캡처(--vis-on, 재설계 M4 통합) ─────────────────────────────────
+
+func _sig_of(ev: String) -> StringName:
+	if ev == "dragon_phase":
+		return &"dragon_phase_changed"
+	return StringName(ev)
+
+
+func _parse_events(spec: String) -> void:
+	for part: String in spec.split(",", false):
+		var c: int = part.find(":")
+		if c <= 0:
+			print("[vis] warn: bad --vis-on part '%s'" % part)
+			continue
+		var head: String = part.substr(0, c)
+		var ev: String = head.get_slice("@", 0)
+		var filt: String = head.get_slice("@", 1) if head.contains("@") else ""
+		var sig: StringName = _sig_of(ev)
+		if not Events.has_signal(sig):
+			print("[vis] warn: no Events signal '%s'" % sig)
+			continue
+		var offs: PackedFloat32Array = PackedFloat32Array()
+		for o: String in part.substr(c + 1).split("+", false):
+			offs.append(maxf(0.0, float(o)))
+		offs.sort()
+		_ev_specs.append({"ev": ev, "sig": sig, "filt": filt, "offs": offs, "n": 0})
+		_connect_sig(sig)
+	if not _ev_specs.is_empty():
+		print("[vis] events %s" % str(_ev_specs))
+
+
+func _connect_sig(sig: StringName) -> void:
+	if _ev_sigs.has(sig) or not Events.has_signal(sig):
+		return
+	var argc: int = -1
+	for sd: Dictionary in Events.get_signal_list():
+		if StringName(sd.get("name", "")) == sig:
+			argc = (sd.get("args", []) as Array).size()
+			break
+	if argc < 0 or argc > 4:
+		print("[vis] warn: signal '%s' args=%d not supported" % [sig, argc])
+		return
+	_ev_sigs[sig] = true
+	Events.connect(sig, Callable(self, "_on_ev%d" % argc).bind(sig))
+
+
+func _on_ev0(sig: StringName) -> void:
+	_ev_fire(sig, null)
+
+
+func _on_ev1(a: Variant, sig: StringName) -> void:
+	_ev_fire(sig, a)
+
+
+func _on_ev2(a: Variant, _b: Variant, sig: StringName) -> void:
+	_ev_fire(sig, a)
+
+
+func _on_ev3(a: Variant, _b: Variant, _c: Variant, sig: StringName) -> void:
+	_ev_fire(sig, a)
+
+
+func _on_ev4(a: Variant, _b: Variant, _c: Variant, _d: Variant, sig: StringName) -> void:
+	_ev_fire(sig, a)
+
+
+func _filt_ok(filt: String, a0: Variant) -> bool:
+	return filt == "" or (a0 != null and str(a0) == filt)
+
+
+## 사건 신호(시뮬 틱 안일 수 있음 — 상태만 적고 그리기·저장은 _process 에서).
+func _ev_fire(sig: StringName, a0: Variant) -> void:
+	var tg: float = Game.time_sec()
+	var rt: float = _proc_t
+	if _stress_on != "" and _sig_of(_stress_on.get_slice("@", 0)) == sig and _stress_n > 0 and _stress_ev_t < 0.0 \
+			and _filt_ok(_stress_on.get_slice("@", 1) if _stress_on.contains("@") else "", a0):
+		_stress_on = "-"           # 한 번만
+		_stress_ev_t = tg + _stress_delay
+		if _ev_win == "" and not _in_win:
+			_win_reset()
+		_stress_ph = 0
+		_log_q.append("[vis] stress armed by %s(%s) at t=%s +%.2fs" % [sig, str(a0), K.fmt_time(tg), _stress_delay])
+	for sp: Dictionary in _ev_specs:
+		if StringName(sp.sig) != sig or not _filt_ok(String(sp.filt), a0):
+			continue
+		sp.n = int(sp.n) + 1
+		var nn: String = str(a0) if (a0 is int) else str(int(sp.n))
+		var tag: String = "%s_%s" % [String(sp.ev), nn]
+		var used: int = int(_ev_used.get(tag, 0)) + 1
+		_ev_used[tag] = used
+		if used > 1:
+			tag += "_%d" % used
+		var offs: PackedFloat32Array = sp.offs
+		for i in offs.size():
+			_ev_q.append({"t": tg + offs[i], "rt": rt + offs[i], "tag": tag, "off": offs[i], "n": i})
+		_ev_q.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x.t) < float(y.t))
+		if _ev_win == "":
+			if not _in_win:
+				_win_reset()
+			_ev_win = tag
+		_slow_now.call_deferred()   # 처리기 밖에서(시뮬 틱 안 처리기 시간에 잡히지 않게 — m4b_requests_D R-1). 이 프레임의 틱 루프는 이미 정해졌다
+		_log_q.append("[vis] event %s arg=%s t=%s -> %s offs=%s" % [String(sp.ev), str(a0), K.fmt_time(tg), tag, str(offs)])
+
+
+## _ev_fire 가 미룬 1배속 전환(처리기 밖).
+func _slow_now() -> void:
+	Game.set_sim_speed(1)
+
+
+## 예약된 사건 장이 때가 되면 한 장(프레임당 한 장). 찍었으면 true.
+func _ev_step() -> bool:
+	if _ev_q.is_empty():
+		return false
+	var e: Dictionary = _ev_q[0]
+	var due: bool
+	if Game.run_active:
+		due = Game.time_sec() >= float(e.t) - 0.0001
+	else:
+		due = _proc_t >= float(e.rt)
+	if not due:
+		return false
+	_ev_q.pop_front()
+	_busy = true
+	_capture(String(e.tag), float(e.t), int(e.n), true)
+	return true
+
+
+## 예약 장이 다 찍혔다(마지막 장 저장이 끝난 다음 프레임): 사건 창 요약 + (정한 시각 창 밖이면) 배속 되돌림.
+func _ev_close() -> void:
+	if _ev_win != "":
+		_win_report_tag(_ev_win)
+		_ev_win = ""
+	if not _in_win and Game.run_active:
+		Game.set_sim_speed(_fast)
+
+
+func _dragon() -> Node:
+	var em: Node = Game.enemies
+	if em == null or not is_instance_valid(em):
+		return null
+	return em.get_node_or_null(^"Bigs/Dragon")
+
+
+## 창 안 프레임마다: 흑룡 시뮬(지난 틱 µs)·렌더(지난 프레임 ms)·연출(지난 프레임 µs). 용이 없으면 세지 않는다.
+func _dragon_sample() -> void:
+	var dr: Node = _dragon()
+	if dr == null:
+		return
+	var rn: Node = get_tree().get_first_node_in_group(&"dragon_renderer")
+	var cn: Node = _find("res://vfx/dragon_cinematics.gd")
+	var sim: float = float(_g(dr, "stat_last_us", 0)) / 1000.0
+	var ren: float = float(_g(rn, "stat_last_ms", 0.0))
+	var cin: float = float(_g(cn, "stat_last_us", 0)) / 1000.0
+	_w_dr_n += 1
+	_w_dr_sim += sim
+	_w_dr_sim_max = maxf(_w_dr_sim_max, sim)
+	_w_dr_ren += ren
+	_w_dr_ren_max = maxf(_w_dr_ren_max, ren)
+	_w_dr_cine += cin
+	_w_dr_cine_max = maxf(_w_dr_cine_max, cin)
+
+
+func _dragon_stats(d: Dictionary) -> void:
+	var dr: Node = _dragon()
+	if dr == null:
+		return
+	d["dragon"] = "p%d/%d%%/%s+%s" % [int(dr.call(&"phase")), int(roundf(100.0 * float(dr.call(&"hp_ratio")))),
+		String(dr.call(&"pattern", 0)), String(dr.call(&"pattern", 1))]
+	d["dr_sim_us"] = int(_g(dr, "stat_last_us", 0))
+	var rn: Node = get_tree().get_first_node_in_group(&"dragon_renderer")
+	d["dr_render_ms"] = snappedf(float(_g(rn, "stat_last_ms", 0.0)), 0.001)

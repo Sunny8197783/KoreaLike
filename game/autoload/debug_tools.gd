@@ -12,6 +12,7 @@ extends Node
 ##   --speed=<n>           시뮬레이션 배속
 ##   --quit-at=<sec>       런 시각 sec 에 종료(봇 테스트용, 게임 시각 기준)
 ##   --perf-log            (릴리스 포함) 2초마다 [perf] 한 줄: fps·프레임 CPU·시뮬/렌더 단계별 ms(웹 성능 비교용)
+##   --perf-spike-ms=<ms>  (--perf-log 와) 1배속에서 이보다 긴 프레임은 [spike] 줄(늘어난 구간 6개, 기본 45)
 ##   --speed-until=<sec>   --speed 배속을 런 시각 sec 까지만(그 뒤 1배속 — 성능 측정 장면까지 빨리 감기)
 ##   --autotest-die=<sec>|settle  그 시각(또는 보스 해결 뒤 정산 단계)에 봇 부활을 끄고 정기 0 → 사망/굿판 거둠 경로 시험
 ##   --bot-pick=greedy|random|pair  봇 점지 정책(pair: 짝 패시브 > 빈 칸 새 무구 > 진화 짝 패시브 > 강화)
@@ -31,6 +32,7 @@ var _perf_pre: int = 0
 var _perf_post: int = 0
 var _perf_ph: int = 0
 var _perf_last_us: int = 0
+var _perf_spike_us: int = 45000      # --perf-spike-ms (기본 45ms)
 var _perf_fmax_us: int = 0         # 창(2초) 안 가장 긴 프레임 간격 — 끊김(히치) 확인
 
 
@@ -48,12 +50,14 @@ func _ready() -> void:
 			args[s] = "true"
 	Game.autotest = args.has("autotest")
 	perf_on = args.has("perf-log")
+	_perf_spike_us = int(float(args.get("perf-spike-ms", "45")) * 1000.0)   # [spike] 줄 문턱(재설계 M4 반복 2: 포효 프레임 찾기에 15ms 로 낮춤)
 	if perf_on:
 		process_priority = -1000     # 프레임의 _process 중 가장 먼저 → 그리기 직전까지 = 처리+그리기 준비
 		RenderingServer.frame_pre_draw.connect(func() -> void:
 			_perf_pre = Time.get_ticks_usec()
 			perf_mark(&"")
 			_perf_draw_tick(&"")
+			_dr_open = false
 			if _perf_fstart > 0:
 				perf_add(&"f_process", _perf_pre - _perf_fstart))
 		RenderingServer.frame_post_draw.connect(func() -> void:
@@ -88,7 +92,7 @@ func _process(_delta: float) -> void:
 	if _perf_last_us > 0:
 		var fint: int = _perf_fstart - _perf_last_us
 		_perf_fmax_us = maxi(_perf_fmax_us, fint)
-		if fint > 45000 and Game.sim_speed == 1:
+		if fint > _perf_spike_us and Game.sim_speed == 1:
 			_perf_spike(fint)
 	_perf_last_us = _perf_fstart
 	_perf_snap = _perf.duplicate()
@@ -180,7 +184,8 @@ func perf_install_marks(root: Node) -> void:
 		g.add_child(tail)
 	# 맨 끝(뒤에 붙는 런타임 노드 다음): 이후 ~ 그리기 직전 = 지연 호출·_draw
 	# _draw 별: 각 CanvasItem 의 draw 신호(= 그 _draw 직전) 사이 시간을 앞 항목 스크립트에 돌린다
-	for n: Node in root.find_children("*", "CanvasItem", true, false):
+	# (재설계 M4 통합, m4_requests_P2.txt 1c) 실행 루트만이 아니라 트리 전체(autoload·CanvasLayer HUD 포함)
+	for n: Node in get_tree().root.find_children("*", "CanvasItem", true, false):
 		_perf_hook_draw(n)
 	get_tree().node_added.connect(_perf_hook_draw)
 	var endm: _PerfMark = _PerfMark.new()
@@ -191,19 +196,50 @@ func perf_install_marks(root: Node) -> void:
 
 var _dr_last: int = 0
 var _dr_key: StringName = &""
+var _dr_open: bool = false     # 지연 그리기 창(zz_deferred_draw 표시 → frame_pre_draw) 안일 때만 d_<키> 에 붙인다(M4 통합, P2 요청 1b)
 
 
 func _perf_hook_draw(n: Node) -> void:
 	if not (n is CanvasItem) or n.has_meta(&"_perf_dr"):
 		return
 	n.set_meta(&"_perf_dr", true)
+	# (M4 통합, P2 요청 1) 키: 스크립트 이름, 스크립트 없는 노드는 '가장 가까운 스크립트 조상(4단계)/노드 이름'. c<키> = 프레임당 그리기 수(×1000).
 	var sc: Script = n.get_script() as Script
-	var key: StringName = StringName("d_" + (sc.resource_path.get_file().get_basename() if sc != null else n.get_class()))
-	(n as CanvasItem).draw.connect(func() -> void: _perf_draw_tick(key))
+	var key: StringName
+	if sc != null:
+		key = StringName("d_" + sc.resource_path.get_file().get_basename())
+	else:
+		var par: Node = n.get_parent()
+		var hop: int = 0
+		while par != null and par.get_script() == null and hop < 4:
+			par = par.get_parent()
+			hop += 1
+		var ps: Script = (par.get_script() as Script) if par != null else null
+		var pn: String = ps.resource_path.get_file().get_basename() if ps != null else "?"
+		var nm: String = String(n.name)
+		if nm.begins_with("@"):
+			nm = n.get_class()
+		key = StringName("d_" + pn + "/" + nm)
+	var ck: StringName = StringName("c" + String(key))
+	# 훅이 맨 앞: 이미 draw 에 걸린 처리기(예: WeaponManager 가 하위 노드에 건 draw.connect)를 떼었다가 훅 뒤에 다시 건다(1a)
+	var conns: Array = n.get_signal_connection_list(&"draw")
+	for c: Dictionary in conns:
+		n.disconnect(&"draw", c["callable"])
+	(n as CanvasItem).draw.connect(func() -> void:
+		_perf_draw_tick(key)
+		if _dr_open:
+			_perf[ck] = int(_perf.get(ck, 0)) + 1000)
+	for c2: Dictionary in conns:
+		n.connect(&"draw", c2["callable"], c2["flags"])
 
 
 func _perf_draw_tick(key: StringName) -> void:
 	var now: int = Time.get_ticks_usec()
+	if not _dr_open:
+		# 지연 그리기 창 밖(물리 단계 뒤 flush 등)의 그리기는 붙이지 않는다 — _process 시간 전체가 한 키로 새던 문제(1b)
+		_dr_key = &""
+		_dr_last = 0
+		return
 	if _dr_key != &"" and _dr_last > 0:
 		perf_add(_dr_key, now - _dr_last)
 	_dr_key = key
@@ -216,6 +252,10 @@ class _PerfMark extends Node:
 		process_mode = Node.PROCESS_MODE_ALWAYS
 	func _process(_d: float) -> void:
 		DebugTools.perf_mark(label)
+		if label == &"zz_deferred_draw":
+			DebugTools._dr_open = true
+			DebugTools._dr_key = &""
+			DebugTools._dr_last = Time.get_ticks_usec()
 
 
 func _physics_process(_d: float) -> void:

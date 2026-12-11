@@ -55,6 +55,7 @@ const JEOMJI_LATE_FROM: float = 840.0
 const JEOMJI_MID_FROM: float = 600.0
 const JEOMJI_HOLD_MAX_SEC: float = 90.0
 const BOSS_INTRO_SEC: float = 6.0
+const DRAGON_RENDERER := preload("res://vfx/dragon_renderer.gd")   # 재설계 M4 흑룡 그리기(통합)
 var _lv_hold: int = 0
 var _lv_hold_since: float = -1.0
 var _jeomji_last_open: float = -1000.0
@@ -124,6 +125,11 @@ func _ready() -> void:
 		_speed_until = float(DebugTools.arg("speed-until", "-1"))
 	if DebugTools.perf_on:
 		DebugTools.perf_install_marks.call_deferred(self)
+	# 재설계 M4(통합, m4_requests_M.txt 1번): 흑룡 전용 렌더러 — EM 은 흑룡 부위를 F_EXT_DRAW 로 그리지 않는다.
+	# World 의 마지막 자식(몸 z 2 · 흰 용 z 3). 용이 없으면 아무것도 그리지 않는다(Game.enemies → "Bigs/Dragon" 을 찾기만).
+	var dragon_r: Node2D = DRAGON_RENDERER.new() as Node2D
+	dragon_r.name = "DragonRenderer"
+	world.add_child(dragon_r)
 
 
 func setup(p_char_id: StringName) -> void:
@@ -193,6 +199,8 @@ func _physics_process(_delta: float) -> void:
 	var tick0: int = Game.game_tick
 	var advanced: bool = false
 	for i in Game.sim_speed:
+		if _levelup_ready():
+			break           # 점지 카드가 이번 프레임에 열린다(levelup._process) — 이 틱에서 멈춘다(배속·프레임 수와 무관하게 같은 틱, 재설계 M4 반복 2 B)
 		if Game.advance_tick():
 			# 보간 기준점(GAME_FEEL 1.2): 시뮬이 진행된 틱의 시작에서 prev = cur. 적·투사체는 각자 sim 루프 시작에서 복사.
 			player.store_prev()
@@ -201,6 +209,11 @@ func _physics_process(_delta: float) -> void:
 			else:
 				_sim_step(K.TICK_DT)
 			advanced = true
+			# 점지 보류 풀기·레벨업 사건(밀어내기·슬로모션)은 틱마다(예전엔 물리 프레임마다 = 배속 10 이면 10틱마다라 배속에 따라 갈렸다)
+			if not _ended and not _dying:
+				_jeomji_flush()
+				if Game.autotest:
+					_autotest_die_check()
 	# 슬로모션(재설계 M2-F): 시뮬이 몇 프레임에 한 번만 돈다. 진행 안 된 프레임에도 prev/cur(마지막 틱 직전·직후)를 동결하지 않고
 	# 붙잡아 둔다 — Game.update_anim_clock 이 누산기를 보간 비율로 써서 화면이 매끄럽게 느려진다.
 	var slow: bool = Game.is_slowmo()
@@ -225,10 +238,6 @@ func _physics_process(_delta: float) -> void:
 		tick_ms_avg = _tick_ms_acc / _tick_ms_n
 		_tick_ms_acc = 0.0
 		_tick_ms_n = 0
-	if not _ended and not _dying:
-		_jeomji_flush()
-		if Game.autotest:
-			_autotest_die_check()
 	if Game.autotest and Game.game_tick >= _next_report_tick:
 		var step: int = 120 * K.TICK_HZ              # 봇: 게임 2분마다 상태 한 줄
 		if _next_report_tick > 0:
@@ -423,8 +432,26 @@ func _jeomji_busy() -> bool:
 	if sp == SpawnDirector.Phase.BOSS:
 		if _boss_seen_t < 0.0:
 			_boss_seen_t = Game.time_sec()
+		# 흑룡 페이즈 전환(1.5초 무적·포효·솟구침): 비늘 구슬로 오른 레벨의 카드는 싸움이 다시 시작될 때까지 미룬다(재설계 M4 반복 2 B)
+		var dr: DragonBoss = DragonBoss.active()
+		if dr != null and (dr.in_transition() or dr.phase() == 0):
+			return true
 		return Game.time_sec() - _boss_seen_t < BOSS_INTRO_SEC
 	return false
+
+
+## 점지 카드가 지금 프레임의 levelup._process 에서 열릴 참인가(levelup.gd 의 여는 조건과 같은 식 — 렌더 쪽 파일이라 값을 읽기만 한다).
+## 참이면 틱 루프가 멈춘다 → 카드가 열리는(Game.push_pause) 틱이 배속·렌더 프레임 수와 무관하다(결정론).
+func _levelup_ready() -> bool:
+	if levelup == null or levelup.visible:
+		return false
+	if levelup.has_method("ready_to_open"):
+		return bool(levelup.call("ready_to_open"))      # levelup.gd 가 같은 식을 내보이면 그쪽(이름이 바뀌어도 안 깨지게, m4b_requests_B)
+	var dt_v: Variant = levelup.get("_defer_tick")
+	if not (dt_v is int) or int(dt_v) < 0:
+		return false
+	var can_open: bool = Game.game_tick >= int(dt_v) or bool(levelup.get("_defer_slow"))
+	return can_open and not Game.is_hitstop() and not Game.is_slowmo() and not Game.is_sim_paused()
 
 
 func _jeomji_flush() -> void:

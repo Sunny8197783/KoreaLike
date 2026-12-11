@@ -54,6 +54,7 @@ var _xf_t: float = 0.0
 
 # 해원 사다리
 var _hw_c: int = -1
+var _dr_down: bool = false             # 이번 판 흑룡이 쓰러졌다(M4 — 보스 해결 소리를 연출에 맡긴다)
 var _hw_last: float = -10.0
 var _hw_play_last: float = -10.0
 var _hw_n: int = 0
@@ -166,7 +167,9 @@ func _ready() -> void:
 	Events.pullil_entered.connect(_on_pullil)
 	Events.maetim_returned.connect(func(_h: int, _s: StringName, p: Vector2) -> void: _play_at(&"sfx_sys_maetim", p, -3.0))
 	Events.elite_spawned.connect(_on_elite_spawned)
-	Events.boss_spawned.connect(func(_h: int, sp: StringName, _f: StringName) -> void: _snap_play(StringName("sfx_" + _species_root(sp)), 0.0))
+	Events.boss_spawned.connect(_on_boss_spawned)
+	if Events.has_signal(&"dragon_died"):
+		Events.dragon_died.connect(func(_p: Vector2) -> void: _dr_down = true)
 	Events.xp_collected.connect(_on_xp)
 	Events.level_up.connect(_on_level_up)
 	if Events.has_signal(&"mass_kill"):
@@ -241,6 +244,7 @@ func _exact(id: StringName) -> int:
 
 func _on_run_started(_c: StringName) -> void:
 	_resolve_m2()
+	_dr_down = false
 	_kt_n = 0
 	_kt_step = -1
 	_kt_lap = 0
@@ -302,6 +306,14 @@ func _snap_play(id: StringName, vol: float, beat: bool = false) -> void:
 	var delay: float = snap_delay(beat)
 	if Audio.router_claim(d, delay):
 		Audio.schedule(delay, d, vol, 1.0, Audio.NO_POS, Audio._variant_stream(id, d))
+
+
+## 보스 등장 소리. 흑룡(M4 조정③)은 등장 단계에 맞춰 vfx/dragon_cinematics.gd 가 울린다(먼 포효 → 내려옴 → 포효) — 여기서는 건너뛴다.
+func _on_boss_spawned(_h: int, sp: StringName, _f: StringName) -> void:
+	var root: String = _species_root(sp)
+	if root.contains("heukryong"):
+		return
+	_snap_play(StringName("sfx_" + root), 0.0)
 
 
 func _species_root(sp: StringName) -> String:
@@ -430,6 +442,8 @@ func _on_enemy_hit(_h: int, _sp: StringName, pos: Vector2, _dmg: float, color: i
 # ─── 처치 ────────────────────────────────────────────────────────────────
 
 func _on_enemy_killed(_h: int, _sp: StringName, pos: Vector2, kind: StringName, cause: StringName, tier: StringName) -> void:
+	if cause == &"dragon":
+		return   # 흑룡 머리 처치(M4 §7.6): 처치 연출(깊은 쿵·마디 터짐·대폭발·승천)이 소리를 낸다
 	var big: bool = tier == K.TIER_ELITE or tier == K.TIER_MBOSS or tier == K.TIER_BOSS
 	if kind == K.KIND_HAEWON:
 		if big:
@@ -694,6 +708,8 @@ func _on_daehaewon(_bound: int, _mult: float, c: Vector2, count: int) -> void:
 
 
 func _on_boss_resolved(_h: int, kind: StringName, _n: float) -> void:
+	if _dr_down:
+		return   # 흑룡: 처치 연출이 끝난 뒤 바로 결과 화면 — 매듭 풀림 소리를 겹치지 않는다
 	if kind == K.KIND_HAEWON:
 		_play(&"sfx_boss_knot_untie")
 		Audio.schedule(0.4, _d_haewon_elite, 2.0)

@@ -718,6 +718,143 @@ def ascend():
     return {"": fit(x, dur, 0.6)}
 
 
+# ---------------------------------------------------------------- M4 묶음 N: 흑룡 연출 소리(비늘·쿵·마디 터짐·돌진·여의주·내려찍기)
+def _scales(take: int) -> np.ndarray:
+    """비늘 스침: 겹친 금속 비늘이 미끄러지는 '촤르르'(빗살 공명 낟알) + 몸통 미끄러짐 저역 + 가죽 쓸림."""
+    dur = 0.95
+    n = n_of(dur)
+    t = t_axis(n)
+    sd = 4800 + 10 * take
+    sw = env_pts(n, [(0, 0), (0.12, 0.7), (0.38 + 0.05 * take, 1.0), (0.7, 0.45), (dur, 0)], 1.2)
+
+    def chain(rr):
+        dens = sw * (0.6 + 0.4 * np.clip(1.0 + smooth_noise(n, 11, rr), 0, None))
+        g = crackle(n, rr, 900, (2200, 9000), dens, 0.0012)
+        ring = comb_fb(g, 0.00031 + 0.00004 * take, 0.72)       # 얇은 판 공명(금속 비늘)
+        ring2 = comb_fb(g, 0.00047, 0.6)
+        return peak1(g * 0.6 + peak1(ring) * 0.55 + peak1(ring2) * 0.35) * sw
+    ch = stereo_pair(chain, (sd, sd + 1))
+    r = rng(sd + 5)
+    hide = stft_filter(r.standard_normal(n), lambda f, tt: band_mag(f, float(np.interp(tt, [0, 0.4, dur], [700, 1500, 900])), 1.4))
+    hide = peak1(hide) * sw * np.clip(1.0 + 0.5 * smooth_noise(n, 22, r), 0, None)
+    body = d.lowpass(brown(n, r), 180, 2) * sw
+    x = d.mix((ch, 0, 0), (d.to_stereo(peak1(hide)), 0, -9), (d.to_stereo(peak1(body)), 0, -16))
+    x = d.reverb(x, -15, 0.8, 6000, seed=48 + take)
+    return fit(x, dur, 0.15)
+
+
+@sfx("sfx_dragon_scales", "L1", -19.0, "흑룡 비늘 스침 0.95s: 금속 비늘 낟알 '촤르르'(빗살 공명) + 가죽 쓸림 + 몸통 저역. 2테이크")
+def dragon_scales():
+    return {"": _scales(0), "__v2": _scales(1)}
+
+
+@sfx("sfx_dragon_thud", "STG", -15.0, "흑룡 HP 0 깊은 쿵 1.4s: 하강 서브(30Hz 끝) + 막힌 몸통 타격 + 땅 울림 + 긴 저역 잔향")
+def dragon_thud():
+    r = rng(4900)
+    dur = 1.4
+    n = n_of(dur)
+    sub = peak1(sub_drop(dur, 30, 3.0, 0.045, 0.55, 0.002))
+    knock = d.lowpass(r.standard_normal(n), 240, 2) * d.env_exp(n, 0.09, 0.0015)
+    body = d.bandpass(r.standard_normal(n), 90, 700, 2) * d.env_exp(n, 0.05, 0.001)
+    ground = d.lowpass(brown(n, r), 120, 2) * env_pts(n, [(0, 0), (0.03, 1.0), (0.5, 0.45), (dur, 0)], 1.5)
+    x = peak1(sub) * 1.0 + peak1(knock) * 0.7 + peak1(body) * 0.35 + peak1(ground) * 0.55
+    x = d.saturate(peak1(x) * 0.95, 6.0)
+    x = d.lowpass(x, 2200, 2)
+    x = d.reverb(d.to_stereo(x), -12, 1.8, 1500, seed=49)
+    return {"": fit(x, dur, 0.3)}
+
+
+def _seg_pop(take: int) -> np.ndarray:
+    """마디 하나가 터짐: 비늘 껍질 '팍'(짧은 크랙) + 작은 몸통 펑 + 흩어지는 비늘 조각 짤랑 + 금박 방울 한 점."""
+    r = rng(5000 + take)
+    dur = 0.5
+    n = n_of(dur)
+    crack = d.highpass(r.standard_normal(n), 1800, 2) * d.env_exp(n, 0.005, 0.0002)
+    pop = d.lowpass(r.standard_normal(n), 700, 2) * d.env_exp(n, 0.04, 0.001)
+    sub = sub_drop(dur, 62 + 6 * take, 2.4, 0.02, 0.09)
+    shards = crackle(n, r, 260, (3000, 9500), np.exp(-t_axis(n) / 0.12), 0.0009)
+    shards = peak1(shards + 0.5 * peak1(comb_fb(shards, 0.00029, 0.65)))
+    gold = bell(mf((93, 95, 98)[take]), 0.45, 0.14, r, bright=0.6, click=0.05)
+    x = d.mix((d.to_stereo(peak1(crack)), 0, -2), (d.to_stereo(peak1(pop)), 0, 0), (d.to_stereo(peak1(sub)), 0, -3),
+              (np.stack([shards, np.roll(shards, 97)], axis=1), 0.008, -8), (d.to_stereo(peak1(gold), (-0.3, 0.0, 0.3)[take]), 0.03, -13))
+    x = d.saturate(peak1(x) * 0.95, 4.0)
+    x = d.reverb(x, -14, 0.9, 6000, seed=50 + take)
+    return fit(x, dur, 0.12)
+
+
+@sfx("sfx_dragon_seg_pop", "L1", -17.0, "흑룡 마디 터짐 0.5s: 비늘 껍질 '팍' + 몸통 펑 + 비늘 조각 짤랑 + 금박 방울. 3테이크(연출이 꼬리→머리로 음을 올린다)")
+def dragon_seg_pop():
+    return {"": _seg_pop(0), "__v2": _seg_pop(1), "__v3": _seg_pop(2)}
+
+
+def _dash(take: int) -> np.ndarray:
+    """용 돌진·급강하 바람: 다가왔다 멀어지는 띠 잡음 쓸림(도플러) + 몸통 저역 굉음 + 비늘 낟알."""
+    dur = 0.9
+    n = n_of(dur)
+    t = t_axis(n)
+    tc = 0.34 + 0.05 * take
+    fc = lambda tt: float(np.interp(tt, [0, tc, dur], [500, 2600, 700]))  # noqa: E731
+    env = env_pts(n, [(0, 0), (tc * 0.8, 0.8), (tc, 1.0), (tc + 0.18, 0.5), (dur, 0)], 1.4)
+
+    def wind(rr):
+        x = stft_filter(rr.standard_normal(n), lambda f, tt: band_mag(f, fc(tt), 1.0))
+        return peak1(x) * env * np.clip(1.0 + 0.3 * smooth_noise(n, 18, rr), 0, None)
+    w = stereo_pair(wind, (5100 + 10 * take, 5101 + 10 * take))
+    pan = np.clip((t - tc) / 0.3, -1, 1)
+    w[:, 0] *= 1.0 - 0.45 * np.clip(pan, 0, 1)
+    w[:, 1] *= 1.0 - 0.45 * np.clip(-pan, 0, 1)
+    r = rng(5105 + take)
+    rum = d.lowpass(brown(n, r), 150, 2) * env
+    gr = crackle(n, r, 300, (2500, 8000), env, 0.001)
+    x = d.mix((w, 0, 0), (d.to_stereo(peak1(rum)), 0, -6), (d.to_stereo(peak1(gr)), 0, -16))
+    x = d.reverb(x, -16, 0.9, 5000, seed=52 + take)
+    return fit(x, dur, 0.15)
+
+
+@sfx("sfx_dragon_dash", "L1", -17.0, "흑룡 돌진·급강하 0.9s: 다가왔다 멀어지는 바람 쓸림(500→2.6k→700Hz, 좌우 이동) + 몸통 굉음 + 비늘 낟알. 2테이크")
+def dragon_dash():
+    return {"": _dash(0), "__v2": _dash(1)}
+
+
+@sfx("sfx_dragon_orb", "L1", -18.0, "여의주 맥동 0.8s: 낮은 '우웅' 부풂(FM 저음 D2→D3) + 맑은 유리 배음 반짝 + 짧은 바람 — 탄막 고리를 낼 때")
+def dragon_orb():
+    r = rng(5200)
+    dur = 0.8
+    n = n_of(dur)
+    t = t_axis(n)
+    f = np.interp(t, [0, 0.25, dur], [mf(38), mf(50), mf(47)])
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    mod = np.sin(2 * np.pi * np.cumsum(f * 1.5) / SR) * env_pts(n, [(0, 0.2), (0.2, 2.2), (dur, 0.4)])
+    woom = np.sin(ph + mod) * env_pts(n, [(0, 0), (0.18, 1.0), (0.45, 0.6), (dur, 0)], 1.3)
+    glass = d.mix((peak1(bell(mf(86), 0.7, 0.3, r, 0.5, 0.0)), 0.16, 0), (peak1(bell(mf(93), 0.6, 0.25, r, 0.5, 0.0)), 0.19, -3))
+    air = stft_filter(r.standard_normal(n), lambda fr, tt: band_mag(fr, 1200 * (5000 / 1200) ** min(tt / 0.3, 1.0), 1.2))
+    air = peak1(air) * env_pts(n, [(0, 0), (0.17, 1.0), (0.35, 0), (dur, 0)])
+    x = d.mix((d.to_stereo(peak1(woom)), 0, 0), (d.to_stereo(peak1(glass)), 0, -11),
+              (d.to_stereo(air), 0, -14))
+    x = d.reverb(x, -12, 1.2, 6500, seed=54)
+    return {"": fit(x, dur, 0.15)}
+
+
+def _slam(take: int) -> np.ndarray:
+    """꼬리 내려찍기: 무거운 타격(작은 폭발) + 땅 갈라짐 크랙 + 흙 부스러기."""
+    r = rng(5300 + take)
+    dur = 0.9
+    n = n_of(dur)
+    hit = explosion(dur, 0.45 + 0.1 * take, r)
+    crack = d.bandpass(r.standard_normal(n), 600, 4000, 2) * d.env_exp(n, 0.02, 0.0005)
+    crack = crack * np.clip(1.0 + 1.2 * smooth_noise(n, 300, r), 0, None)
+    dirt = crackle(n, r, 120, (1500, 6000), np.exp(-t_axis(n) / 0.25), 0.0015)
+    x = d.mix((d.to_stereo(peak1(hit)), 0, 0), (d.to_stereo(peak1(crack)), 0.004, -6), (d.to_stereo(peak1(dirt), 0.2 - 0.4 * take), 0.02, -14))
+    x = d.lowpass(x, 9000, 2)
+    x = d.reverb(x, -14, 1.0, 4000, seed=56 + take)
+    return fit(x, dur, 0.2)
+
+
+@sfx("sfx_dragon_slam", "L1", -16.0, "흑룡 꼬리 내려찍기 0.9s: 무거운 타격 + 땅 갈라짐 '쩍' + 흙 부스러기. 2테이크")
+def dragon_slam():
+    return {"": _slam(0), "__v2": _slam(1)}
+
+
 # ================================================================ data/audio_sfx.json 등록 정의
 def _def(sid, cat, name_ko, desc, variants, voice_cap, bus, pitch_rand_st=0.0, vol_rand_db=0.0, canon_ref="redesign_m2"):
     return {"id": sid, "cat": cat, "name_ko": name_ko, "desc": desc + " — " + TAG, "priority": "P1", "variants": variants,
@@ -755,6 +892,18 @@ DEFS = [
          "용 처치 3.0s: 큰 폭발 + 몸마디 연쇄 폭발 + 하강하는 마지막 포효", 1, 1, "bus_sfx_ritual", 0, 0, "redesign_m4_dragon"),
     _def("sfx_ascend", "system", "흰 용 승천",
          "승천 3.0s: 올라가는 반짝임 + 합창 같은 솔장조 '아' 패드", 1, 1, "bus_sfx_ritual", 0, 0, "redesign_m4_dragon"),
+    _def("sfx_dragon_scales", "enemy", "흑룡 비늘 스침",
+         "용이 내려올 때·돌진 예고·똬리: 금속 비늘 '촤르르' 0.95s", 2, 2, "bus_sfx_enemy", 0.4, 1.0, "redesign_m4_dragon"),
+    _def("sfx_dragon_thud", "enemy", "흑룡 쓰러짐 쿵",
+         "HP 0 순간(흰 섬광과 같이) 깊은 쿵 1.4s", 1, 1, "bus_sfx_ritual", 0, 0, "redesign_m4_dragon"),
+    _def("sfx_dragon_seg_pop", "enemy", "흑룡 마디 터짐",
+         "처치 연출: 마디가 꼬리→머리로 차례로 터짐 0.5s(연출이 음높이를 올린다 — 피치 랜덤 0)", 3, 3, "bus_sfx_ritual", 0, 0.5, "redesign_m4_dragon"),
+    _def("sfx_dragon_dash", "enemy", "흑룡 돌진 바람",
+         "돌진·급강하·등장 내려옴 0.9s: 다가왔다 멀어지는 바람 쓸림", 2, 2, "bus_sfx_enemy", 0.3, 1.0, "redesign_m4_dragon"),
+    _def("sfx_dragon_orb", "enemy", "여의주 맥동",
+         "여의주 탄막 고리 0.8s: 낮은 '우웅' + 유리 반짝", 1, 2, "bus_sfx_enemy", 0.2, 0.5, "redesign_m4_dragon"),
+    _def("sfx_dragon_slam", "enemy", "꼬리 내려찍기",
+         "꼬리 내려찍기·급강하 착지 0.9s: 무거운 타격 + 땅 갈라짐", 2, 3, "bus_sfx_enemy", 0.4, 1.0, "redesign_m4_dragon"),
 ]
 
 

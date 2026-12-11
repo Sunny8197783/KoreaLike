@@ -482,7 +482,27 @@ func _draw_seg(a: Vector2, b: Vector2, w: float, t: int, life: float, col: Color
 func _draw_sparks(at: float, hole: Rect2) -> void:
 	_sp_lines.resize(0)
 	_sp_cols.resize(0)
-	for i in SP_CAP:
+	# 살아 있는 불티만(M4-P2): 고리 버퍼는 _sp_head 앞에서부터 거꾸로 갈수록 오래된 것(시작 시각이 줄어든다) — 수명 넘은 첫 칸에서 멈춘다.
+	# 그린 순서는 예전처럼 칸 번호 오름차순(0..head-1, 그다음 감긴 끝 칸들). 연출 시계는 틱 경계에서 1틱 안쪽으로 되돌 수 있어 여유 0.05초.
+	var live: int = 0
+	while live < SP_CAP:
+		var j: int = (_sp_head - 1 - live + SP_CAP) % SP_CAP
+		if at - sp_t0[j] > SP_LIFE + 0.05:
+			break
+		live += 1
+	if live <= 0:
+		return
+	if live <= _sp_head:
+		_sparks_range(_sp_head - live, _sp_head, at, hole)
+	else:
+		_sparks_range(0, _sp_head, at, hole)
+		_sparks_range(SP_CAP - (live - _sp_head), SP_CAP, at, hole)
+	if not _sp_lines.is_empty():
+		draw_multiline_colors(_sp_lines, _sp_cols, 1.0)
+
+
+func _sparks_range(i0: int, i1: int, at: float, hole: Rect2) -> void:
+	for i in range(i0, i1):
 		var age: float = at - sp_t0[i]
 		if age < 0.0 or age > SP_LIFE:
 			continue
@@ -495,8 +515,6 @@ func _draw_sparks(at: float, hole: Rect2) -> void:
 		_sp_lines.append(K.rndv(q - tl))
 		_sp_lines.append(K.rndv(q))
 		_sp_cols.append(Color(sp_col[i], 1.0 - u * u))
-	if not _sp_lines.is_empty():
-		draw_multiline_colors(_sp_lines, _sp_cols, 1.0)
 
 
 # ─── 덮음 측정(vis_probe) ─────────────────────────────────────────────

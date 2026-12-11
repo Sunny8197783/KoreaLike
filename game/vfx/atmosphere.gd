@@ -115,6 +115,17 @@ var _gt: float = 0.0
 
 # 계측
 var stat_max_motes: int = 0
+var stat_mote_draw_us: int = 0         # 검사용: 티끌 그리기(_draw_motes 의 티끌 부분) 누적 µs · 프레임 수 · 최대
+var stat_mote_draw_n: int = 0
+var stat_mote_step_us: int = 0         # 검사용: 티끌 옮기기 + 그리기 묶음 만들기 누적 µs · 프레임 수 · 최대
+var stat_mote_step_n: int = 0
+var stat_mote_step_max: int = 0
+var stat_mote_drawn: int = 0           # 검사용: 이번 프레임 그린 티끌 수(화면 안)
+var stat_mote_drawn_max: int = 0
+var _mote_ci: Node2D = null              # 티끌 점 캔버스 항목(_step_motes 가 RenderingServer 로 채움)
+var _mote_rid: RID = RID()
+var stat_mote_draw_max: int = 0
+var _mote_legacy: bool = false         # 검사용(--autotest --mote-legacy=1): 반복 1 그대로(화면 밖도 그림) — 같은 세션 전·후 비교
 var stat_lights_max: int = 0
 
 
@@ -134,6 +145,12 @@ func _ready() -> void:
 	_motes_node.z_index = 6                     # 행위자 위, 데미지 숫자(20) 아래
 	add_child(_motes_node)
 	_motes_node.draw.connect(_draw_motes)
+	# 티끌 점 전용 캔버스 항목(자식 = 부모의 바람·불씨 자국 위에 그려진다 — 예전 그리기 순서와 같다). _draw 없이 RenderingServer 로
+	# _step_motes 가 옮기는 같은 루프에서 사각형을 채운다 — 티끌이 움직이지 않는 프레임(멈춤·히트스톱)엔 다시 채우지 않는다.
+	_mote_ci = Node2D.new()
+	_mote_ci.name = "MoteDots"
+	_motes_node.add_child(_mote_ci)
+	_mote_rid = _mote_ci.get_canvas_item()
 	_candle = _sheet("prop_chotdae_pair_sheet")
 	_seok = _sheet("prop_seokdeung_sheet")
 	_lantern_tex = SpriteLib.tex(PROP_ROOT + "prop_yeondeung.png")
@@ -152,6 +169,7 @@ func _ready() -> void:
 	_pph.resize(PROP_CAP)
 	_pw.resize(PROP_CAP)
 	_mk.resize(MOTE_CAP)
+	_mote_legacy = Game.autotest and DebugTools.arg("mote-legacy") != ""
 	_mx.resize(MOTE_CAP)
 	_my.resize(MOTE_CAP)
 	_mvx.resize(MOTE_CAP)
@@ -211,6 +229,8 @@ func _reset() -> void:
 	_ignite_t = -1.0
 	_mon.fill(0)
 	mote_count = 0
+	if _mote_rid.is_valid():
+		RenderingServer.canvas_item_clear(_mote_rid)
 	_dim_target = 0.0
 	_dim_sent = -1.0
 	Juice.crowd_dim = 0.0
@@ -328,7 +348,13 @@ func _process(delta: float) -> void:
 	_emit_prop_lights(view)
 	if dt > 0.0:
 		_spawn_ambient(view, dt)
+		var su0: int = Time.get_ticks_usec()
 		_step_motes(dt)
+		if mote_count > 0:
+			var sdu: int = Time.get_ticks_usec() - su0
+			stat_mote_step_us += sdu
+			stat_mote_step_n += 1
+			stat_mote_step_max = maxi(stat_mote_step_max, sdu)
 	_omen_step(view, dt)
 	_update_crowd_dim(delta)
 	_props_node.queue_redraw()
@@ -482,6 +508,19 @@ func _spawn_ambient(view: Rect2, dt: float) -> void:
 
 
 func _step_motes(dt: float) -> void:
+	var emit: bool = not _mote_legacy and _mote_rid.is_valid()
+	var x0: float = 0.0
+	var y0: float = 0.0
+	var x1: float = 0.0
+	var y1: float = 0.0
+	if emit:
+		RenderingServer.canvas_item_clear(_mote_rid)
+		var vr: Rect2 = _view_rect().grow(24.0)   # 멈춘 프레임에 카메라가 조금 움직여도 가장자리 티끌이 비지 않게 넉넉히
+		x0 = vr.position.x
+		y0 = vr.position.y
+		x1 = vr.end.x
+		y1 = vr.end.y
+	var nd: int = 0
 	for j in MOTE_CAP:
 		if _mon[j] == 0:
 			continue
@@ -506,6 +545,47 @@ func _step_motes(dt: float) -> void:
 				sway = sin(_mage[j] * 2.3 + _mph[j]) * 9.0                       # 불타는 밤 불티: 흔들리며 떠오름
 		_mx[j] += (_mvx[j] + sway) * dt
 		_my[j] += _mvy[j] * dt
+		if not emit:
+			continue
+		var x: float = floorf(_mx[j] + 0.5)
+		var y: float = floorf(_my[j] + 0.5)
+		if x < x0 or x > x1 or y < y0 or y > y1:
+			continue
+		var u: float = _mage[j] / _mlife[j]
+		nd += 1
+		match k:
+			M.ASH:
+				if u > 0.85 and int(_mage[j] * 15.0) % 2 == 0:
+					continue                                # 소멸: 점멸(반투명 없음)
+				var flip: bool = int(_mage[j] * 4.0 + _mph[j]) % 2 == 0   # 한지 조각이 뒤집히며 날린다(2×1 ↔ 1×1)
+				RenderingServer.canvas_item_add_rect(_mote_rid, Rect2(x, y, 2.0 if flip and (j % 2) == 0 else 1.0, 1.0),
+					C_ASH if (j % 3) != 0 else C_HANJI_DK)
+				if (j % 11) == 0 and u < 0.6:
+					RenderingServer.canvas_item_add_rect(_mote_rid, Rect2(x + 1.0, y, 1.0, 1.0), C_EMBER)   # 타다 남은 가장자리
+			M.SMOKE:
+				if u > 0.6 and ((int(x) + int(y) + int(_mage[j] * 12.0)) % 3) == 0:
+					continue                                # 흩어짐: 픽셀 탈락
+				if u > 0.85 and int(_mage[j] * 15.0) % 2 == 0:
+					continue
+				var sz: float = 1.0 if u < 0.35 else 2.0
+				RenderingServer.canvas_item_add_rect(_mote_rid, Rect2(x, y, sz, sz), C_ASH if u < 0.5 else C_ASH_DK)
+			M.EMBER:
+				if u > 0.7 and int(_mage[j] * 20.0) % 2 == 0:
+					continue
+				RenderingServer.canvas_item_add_rect(_mote_rid, Rect2(x, y, 1.0, 1.0), C_EMBER_HW if u < 0.4 else C_EMBER)
+			M.PAPER:
+				if u > 0.8 and int(_mage[j] * 15.0) % 2 == 0:
+					continue
+				var wide: bool = int(_mage[j] * 6.0 + _mph[j]) % 2 == 0
+				RenderingServer.canvas_item_add_rect(_mote_rid, Rect2(x, y, 2.0 if wide else 1.0, 1.0 if wide else 2.0), C_HANJI)
+			M.SPARK:
+				if u > 0.75 and int(_mage[j] * 12.0) % 2 == 0:
+					continue                                # 꺼져 감: 점멸
+				RenderingServer.canvas_item_add_rect(_mote_rid, Rect2(x, y, 1.0, 1.0),
+					C_EMBER_HW if (u < 0.3 and (j % 3) == 0) else C_SPARK)
+	if emit:
+		stat_mote_drawn = nd
+		stat_mote_drawn_max = maxi(stat_mote_drawn_max, nd)
 
 
 # ─── 밀도 감광 ───────────────────────────────────────────────────────
@@ -717,6 +797,29 @@ func _draw_lantern_line(i: int, p: Vector2) -> void:
 func _draw_motes() -> void:
 	_draw_pullil_marks()
 	_draw_wind()
+	var mu0: int = Time.get_ticks_usec()
+	_draw_mote_dots()
+	var mdu: int = Time.get_ticks_usec() - mu0
+	if mote_count > 0:
+		stat_mote_draw_us += mdu
+		stat_mote_draw_n += 1
+		stat_mote_draw_max = maxi(stat_mote_draw_max, mdu)
+
+
+## 티끌 그리기(M4 반복 2 D): 기본 길은 여기서 그리지 않는다 — _step_motes 가 옮기는 루프에서 화면(+24px) 안 티끌만 MoteDots
+## 캔버스 항목에 RenderingServer 사각형으로 채운다(멈춘 프레임엔 그대로 남는다). 같은 판·같은 시각 창 실행 측정(--sig-prof):
+##   반복 1(티끌마다 _draw 에서 draw_rect, 옮기기와 그리기 루프 둘)         draw 0.107~0.108 + step 0.071~0.073 ms
+##   한 번의 draw_multiline_colors 묶음(묶음 배열 쓰기가 GDScript 라 비쌈) draw 0.020 + step 0.286 ms — 더 나빠서 버림
+##   화면 밖 거르기만 더한 draw_rect                                         draw 0.108~0.120 + step 0.071~0.075 ms — 이득 없음
+## 그래서 호출 수가 아니라 GDScript 루프 수(그리기 루프 하나)와 멈춘 프레임 다시 그리기를 없앴다.
+func _draw_mote_dots() -> void:
+	if _mote_legacy:
+		_draw_mote_dots_legacy()
+
+
+## 검사용: 반복 1 의 티끌 그리기(티끌마다 draw_rect, 화면 밖도) 그대로 — --mote-legacy 로 같은 세션 전·후 비용을 잰다.
+func _draw_mote_dots_legacy() -> void:
+	stat_mote_drawn = mote_count
 	for j in MOTE_CAP:
 		if _mon[j] == 0:
 			continue
@@ -727,19 +830,19 @@ func _draw_motes() -> void:
 		match k:
 			M.ASH:
 				if u > 0.85 and int(_mage[j] * 15.0) % 2 == 0:
-					continue                                # 소멸: 점멸(반투명 없음)
+					continue
 				var col: Color = C_ASH if (j % 3) != 0 else C_HANJI_DK
-				var flip: bool = int(_mage[j] * 4.0 + _mph[j]) % 2 == 0   # 한지 조각이 뒤집히며 날린다(2×1 ↔ 1×1)
+				var flip: bool = int(_mage[j] * 4.0 + _mph[j]) % 2 == 0
 				_motes_node.draw_rect(Rect2(x, y, 2.0 if flip and (j % 2) == 0 else 1.0, 1.0), col)
 				if (j % 11) == 0 and u < 0.6:
-					_motes_node.draw_rect(Rect2(x + 1.0, y, 1.0, 1.0), C_EMBER)   # 타다 남은 가장자리
+					_motes_node.draw_rect(Rect2(x + 1.0, y, 1.0, 1.0), C_EMBER)
 			M.SMOKE:
-				var s: float = 1.0 if u < 0.35 else 2.0
+				var sz: float = 1.0 if u < 0.35 else 2.0
 				if u > 0.6 and ((int(x) + int(y) + int(_mage[j] * 12.0)) % 3) == 0:
-					continue                                # 흩어짐: 픽셀 탈락
+					continue
 				if u > 0.85 and int(_mage[j] * 15.0) % 2 == 0:
 					continue
-				_motes_node.draw_rect(Rect2(x, y, s, s), C_ASH if u < 0.5 else C_ASH_DK)
+				_motes_node.draw_rect(Rect2(x, y, sz, sz), C_ASH if u < 0.5 else C_ASH_DK)
 			M.EMBER:
 				if u > 0.7 and int(_mage[j] * 20.0) % 2 == 0:
 					continue
@@ -751,7 +854,7 @@ func _draw_motes() -> void:
 				_motes_node.draw_rect(Rect2(x, y, 2.0 if wide else 1.0, 1.0 if wide else 2.0), C_HANJI)
 			M.SPARK:
 				if u > 0.75 and int(_mage[j] * 12.0) % 2 == 0:
-					continue                                # 꺼져 감: 점멸
+					continue
 				_motes_node.draw_rect(Rect2(x, y, 1.0, 1.0), C_EMBER_HW if (u < 0.3 and (j % 3) == 0) else C_SPARK)
 
 
@@ -773,7 +876,8 @@ const SC_MARK_CAP: int = 24
 const SC_MARK_LIFE: float = 6.0
 const C_CHAR: Color = Color(0.067, 0.055, 0.051)          # #110e0d 숯 속
 const C_CHAR2: Color = Color(0.110, 0.090, 0.078)         # #1c1714 그을음
-const C_SC_RIM: Color = Color(0.255, 0.149, 0.090)        # #412617 탄 가장자리(어두운 주황 갈색)
+const C_SC_RIM: Color = Color(0.255, 0.149, 0.090)        # #412617 탄 가장자리(어두운 주황 갈색) — 불씨 자국(잠깐)에만
+const C_SC_EDGE: Color = Color(0.118, 0.102, 0.094)       # #1e1a18 그을린 땅 가장자리(바닥보다 조금 어두운 무채 — 테·광채 없음, 재설계 M4 N)
 
 var _wx: PackedFloat32Array = PackedFloat32Array()
 var _wy: PackedFloat32Array = PackedFloat32Array()
@@ -1018,40 +1122,28 @@ func _blob(ci: Node2D, c: Vector2, rx: float, h: int, col: Color, k: float) -> v
 		ci.draw_rect(Rect2(floorf(c.x - hw + off), c.y + float(yy), floorf(hw * 2.0), 1.0), col)
 
 
+## 그을린 땅(7:30 전조): 위험 장판이 아니라 바닥 장식 — 테 없이 번지는 낮은 대비 얼룩(재설계 M4 N, P1 요청 3).
 func _draw_scorch() -> void:
 	for i in _sc_n:
 		var c: Vector2 = Vector2(_sc_x[i], _sc_y[i])
-		_blob(_sc_node, c, _sc_r[i] + 2.0, _sc_h[i], C_SC_RIM, 1.0)
-		_blob(_sc_node, c, _sc_r[i], _sc_h[i] + 1, C_CHAR2, 1.0)
-		_blob(_sc_node, c, _sc_r[i], _sc_h[i] + 2, C_CHAR, 0.6)
+		_blob(_sc_node, c, _sc_r[i] + 2.0, _sc_h[i], C_SC_EDGE, 1.0)
+		_blob(_sc_node, c, _sc_r[i], _sc_h[i] + 1, Color(C_CHAR2, 0.8), 1.0)
+		_blob(_sc_node, c, _sc_r[i], _sc_h[i] + 2, Color(C_CHAR, 0.45), 0.6)
 
 
-## 잉걸불 점 + 금 간 불 줄(6Hz 계단, 반투명 없음) + 불씨 자국.
+## 잉걸불 점(얼룩당 둘, 어둠 주황만, 3Hz 계단) + 불씨 자국. 금 간 불 줄·밝은 잉걸불은 뺐다(장판과 헷갈림).
 func _draw_scorch_fx() -> void:
 	var st: int = maxi(_sc_step, 0)
 	for i in _sc_n:
 		var c: Vector2 = Vector2(_sc_x[i], _sc_y[i])
 		var r: float = _sc_r[i]
 		var h: int = _sc_h[i]
-		# 금 간 불 줄 둘(숯 속을 가로지르는 주황 실금)
-		for l in 2:
-			var hl: int = _hash2(h, 40 + l)
-			var a: Vector2 = c + Vector2(float(hl % 9) - 4.0 - r * 0.35, float((hl >> 4) % 5) - 2.0)
-			var ln: int = 3 + (hl >> 8) % 5
-			var on: bool = (_hash2(st + l * 3, h) % 5) != 0
-			if on:
-				_sc_fx.draw_rect(Rect2(floorf(a.x), floorf(a.y), float(ln), 1.0), C_EMBER)
-				_sc_fx.draw_rect(Rect2(floorf(a.x) + float(ln), floorf(a.y) + 1.0, 2.0, 1.0), C_EMBER)
-		# 잉걸불 점 다섯(밝음 #ffc27a · 주황 #ff8a3a · 어둠 #d96b2e · 꺼짐 — 계단 깜빡임)
-		for e in 5:
+		for e in 2:
 			var he: int = _hash2(h + e * 29, 7)
 			var p: Vector2 = c + Vector2(float(he % int(r * 1.4 + 1.0)) - r * 0.7, float((he >> 6) % int(r * 0.7 + 1.0)) - r * 0.35)
-			var lvl: int = _hash2(st, he) % 6
-			if lvl == 0:
+			if _hash2(st >> 1, he) % 3 == 0:
 				continue
-			var col: Color = C_EMBER_HW if lvl == 5 else (C_SPARK if lvl >= 3 else C_EMBER)
-			var big: bool = lvl == 5 and (e % 2) == 0
-			_sc_fx.draw_rect(Rect2(floorf(p.x), floorf(p.y), 2.0 if big else 1.0, 1.0), col)
+			_sc_fx.draw_rect(Rect2(floorf(p.x), floorf(p.y), 1.0, 1.0), C_EMBER)
 	# 불씨 자국: 처음 1초는 숯 + 밝은 잉걸불, 뒤로 갈수록 잉걸불이 줄고 마지막 1.5초는 픽셀이 빠지며 사라진다
 	for j in SC_MARK_CAP:
 		var tl: float = _mk_t[j]

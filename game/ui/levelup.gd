@@ -29,7 +29,8 @@ var _box_seen: bool = false           # 이번 판 첫 상자를 열었나(쉬�
 # 처치 연출(퇴치 번쩍·파열)이 끝난 뒤 연다: 경험치 획득 후 최소 15틱 + 타격 멈춤 끝(실시간 1.5초 안전망)
 const DEFER_TICKS: int = 15
 var _defer_tick: int = -1
-var _defer_real: float = 0.0
+var _defer_bt: int = 0                   # 재설계 M4 반복 2: 안전망을 실시간 1.5초 → 박 틱 90(배속·창과 무관, run.gd 가 같은 틱에 멈춘다)
+const DEFER_SAFE_BT: int = 90
 var _defer_slow: bool = false            # 재설계 M2-F: 레벨업 사건 슬로모션 중에 미뤘다 → 슬로모션이 끝나면 곧바로 연다
 
 var _stagger: float = 0.06
@@ -69,8 +70,25 @@ func open() -> void:
 		_pending += 1
 		return
 	_defer_tick = Game.game_tick + DEFER_TICKS
-	_defer_real = 0.0
+	_defer_bt = Game.beat_tick
 	_defer_slow = Game.is_slowmo()
+
+
+## 이번 프레임에 카드를 열 참인가(run.gd 가 같은 식으로 틱 루프를 멈춘다 — m4b_requests_B R-4).
+## 안전망: 미룬 뒤 박 틱 90(1배속 실시간 1.5초와 같음, 멈춤 동안은 박 시계도 멈춤)이면 슬로모션·히트스톱 중이어도 연다.
+func ready_to_open() -> bool:
+	if visible or _defer_tick < 0:
+		return false
+	# 흑룡 처치 연출(페이즈 9, 박 시계 7.4초 → 판 마침) 동안은 안전망·슬로모션 끝 어느 길로도 열지 않는다(M4 반복 2 리뷰 수정):
+	# 처치 직전에 미룬 카드가 박 틱 90 뒤 마디가 터지는 한가운데 열려 연출을 멈춰 세웠다. 판은 연출 끝에 닫히므로 이 카드는 열리지 않는다.
+	# 시뮬 상태(용 페이즈)만 읽는다 → run.gd 틱 루프 멈춤과 같은 식(결정론).
+	var dr: DragonBoss = DragonBoss.active()
+	if dr != null and dr.is_dying():
+		return false
+	if Game.beat_tick - _defer_bt >= DEFER_SAFE_BT:
+		return true
+	var can_open: bool = Game.game_tick >= _defer_tick or _defer_slow   # 사건 슬로모션이 처치 연출 기다림을 대신한다(느림 → 정상 → 멈춤 끊김 없이)
+	return can_open and not Game.is_hitstop() and not Game.is_slowmo() and not Game.is_sim_paused()
 
 
 func _open_now() -> void:
@@ -434,11 +452,8 @@ func _finish_close() -> void:
 
 func _process(delta: float) -> void:
 	if _defer_tick >= 0 and not visible:
-		if not Game.is_sim_paused():
-			_defer_real += delta
-		# 재설계 M2-F: 레벨업 사건(슬로모션 + 금빛 충격파)이 끝난 뒤 연다. 안전망 1.5초는 슬로모션(최대 1초)보다 길다.
-		var can_open: bool = Game.game_tick >= _defer_tick or _defer_slow   # 사건 슬로모션이 처치 연출 기다림을 대신한다(느림 → 정상 → 멈춤 끊김 없이)
-		if (can_open and not Game.is_hitstop() and not Game.is_slowmo() and not Game.is_sim_paused()) or _defer_real >= 1.5:
+		# 재설계 M2-F: 레벨업 사건(슬로모션 + 금빛 충격파)이 끝난 뒤 연다. 안전망(박 틱 90 = 1.5초)은 슬로모션(최대 1초)보다 길다.
+		if ready_to_open():
 			_open_now()
 		return
 	if not visible:

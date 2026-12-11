@@ -207,6 +207,8 @@ func _process(delta: float) -> void:
 	_last_now = t
 	if _bg_task >= 0 or not _bg_queue.is_empty():
 		_pump_conv()
+	if not _warm_q.is_empty():
+		_warm_step()
 	if DebugTools.perf_on:
 		_process_timed(t, delta)
 	else:
@@ -503,6 +505,29 @@ func play_def(d: int, volume_db: float = 0.0, pitch: float = 1.0, pos: Vector2 =
 	return slot
 
 
+## 곧 처음 울릴 정의들(용 등장·전조처럼 판 후반에 처음 듣는 소리)의 테이크를 미리 PCM 으로(재설계 M4 반복 2 D).
+## 첫 재생이 OGG 면 play() 가 보비스 디코더를 만든다(0.4~0.6ms) — 그것이 신호 처리기(전조·용 패턴) 안에서 몰렸다.
+## 프레임마다 테이크 하나씩 _fast_stream 에 넘긴다: 데스크톱 = 배경 변환 줄에 넣기만(메인 스레드 0), 웹 = 그 프레임에 하나 변환.
+func prewarm(ids: Array) -> void:
+	if silent or _shut:
+		return
+	for id: Variant in ids:
+		var d: int = def_of(StringName(str(id)))
+		if d < 0:
+			continue
+		for st: Variant in (bank.takes[d] as Array):
+			if st is AudioStreamOggVorbis and not _wav_cache.has(st) and not _warm_q.has(st):
+				_warm_q.append(st)
+
+
+func _warm_step() -> void:
+	var st: AudioStream = _warm_q.pop_front()
+	if st != null and not _wav_cache.has(st):
+		_fast_stream(st)
+		if _web and not _wav_cache.has(st):
+			_warm_q.push_front(st)   # 웹: 이 프레임 변환 몫을 이미 썼다 → 다음 프레임에
+
+
 ## 짧은 OGG 테이크를 처음 울릴 때 한 번 PCM(AudioStreamWAV)으로 풀어 둔다.
 ## OGG 는 play() 마다 보비스 디코더를 새로 만든다(코드북 해석, 네이티브 0.4~0.6ms·웹 1ms+) — 처치가 몰리면 프레임마다 쌓인다.
 ## WAV 는 1µs 대. 보이스 장부(_v_stream·합침 판정)는 원래 OGG 를 그대로 쓰고, 플레이어에 넣는 것만 바꾼다.
@@ -512,6 +537,7 @@ func play_def(d: int, volume_db: float = 0.0, pitch: float = 1.0, pos: Vector2 =
 const FAST_MAX_SEC: float = 4.0
 var _web: bool = OS.has_feature("web")
 var _wav_cache: Dictionary = {}       # AudioStreamOggVorbis -> AudioStream(WAV, 변환 실패면 원본)
+var _warm_q: Array[AudioStream] = []  # prewarm 대기 테이크(프레임마다 하나)
 var _conv_frame: int = -1
 # 데스크톱 배경 변환(메인 스레드만 읽고 쓴다 — 일꾼은 _bg_src → _bg_out 하나만 다룬다)
 var _bg_want: Dictionary = {}         # 대기·진행 중인 OGG(중복 방지)
@@ -760,6 +786,7 @@ func _exit_tree() -> void:
 func _release() -> void:
 	_bg_stop()
 	_wav_cache.clear()
+	_warm_q.clear()
 	for p in _pool:
 		p.stop()
 		p.stream = null

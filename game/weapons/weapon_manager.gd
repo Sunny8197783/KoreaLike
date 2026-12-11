@@ -93,6 +93,7 @@ const EVO_PUSH_U: float = 2.5
 
 
 func _ready() -> void:
+	_pf = DebugTools.perf_on
 	z_index = 4                          # 내 무구 VFX 는 앞줄 잡귀(z3) 위(design/19 §5.1 그리기 순서)
 	_mark_h.resize(EnemyManager.CAPACITY)
 	_mark_h.fill(-1)
@@ -319,9 +320,16 @@ func _variant_def(vid: String) -> Dictionary:
 	return {}
 
 
+## 흑룡 처치 연출(페이즈 9 → 박 7.4초 뒤 판 마침) 동안 무구가 새로 쏘지 않는다(재설계 M4 반복 2 심사 7: 승천·어머니 한 줄 동안
+## 화살이 빈 데로 날았다). 시뮬 상태(용 페이즈)로 틱마다 정한다 → 결정론. 지속 효과(공전·오라)와 이미 나간 투사체는 그대로.
+var fire_hold: bool = false
+
+
 ## 틱 10 + 12: 발사(박 양자화)와 지속 효과.
 func sim_step(dt: float) -> void:
 	var t: float = Game.time_sec()
+	var dr: DragonBoss = DragonBoss.active()
+	fire_hold = dr != null and dr.is_dying()
 	for k in range(_schedule.size() - 1, -1, -1):
 		if t >= float(_schedule[k]["at_s"]):
 			add_or_level(StringName(_schedule[k]["wpn"]))
@@ -1324,21 +1332,82 @@ func _draw() -> void:
 	# 화면 밖 획은 건너뛴다(그리기 예산) — 지금 보이는 월드 사각형 + 여유 48px
 	var vp: Viewport = get_viewport()
 	brush_main.view = (vp.get_canvas_transform().affine_inverse() * vp.get_visible_rect()).grow(48.0) if vp != null else Rect2()
-	for w0 in slots:
-		w0.brush_all(brush_main)
-	brush_main.flush(self)
+	# 바닥 층(_draw_ground)·TierFx 잔상 가닥도 같은 사각형으로 화면 밖을 건너뛴다(M4-P2) — 그리기 순서에 따라 한 프레임 늦을 수 있으나 여유 48px 안.
+	brush_ground.view = brush_main.view
+	if tier_fx != null and tier_fx.brush_b != null:
+		tier_fx.brush_b.view = brush_main.view
+	if _pf:
+		_draw_prof()
+	else:
+		for w0 in slots:
+			w0.brush_all(brush_main)
+		brush_main.flush(self)
 	var t1: int = Time.get_ticks_usec()
+	if not _pf:
+		for w in slots:
+			w.draw_all(self)
+			if tier_fx != null:
+				w.footprint(tier_fx)
+				for sw in w.subs:
+					sw.footprint(tier_fx)
+	rb_main.flush(self)
+	var t2: int = Time.get_ticks_usec()
+	if _pf:
+		DebugTools.perf_add(&"w_rb_flush", t2 - _pf_t)
+	_draw_part[0] += t1 - t0
+	_draw_part[1] += t2 - t1
+	_draw_acc_us += t2 - t0
+
+
+## --perf-log 전용(렌더 측정, M4-P2): 본 층 붓 획·무구 그림·발자국을 무구마다 잰다 — [perf] 줄의 wb_/wd_/wf_<무구> 키(ms/프레임).
+## 그리는 순서·내용은 위 경로와 같다(재는 것만 다름). 끄면(기본) 이 함수는 불리지 않는다.
+var _pf: bool = false
+var _pf_t: int = 0
+var _pf_keys: Dictionary = {}
+
+
+func _pf_key(pre: String, w: WeaponBase) -> StringName:
+	var k: String = pre + String(w.id)
+	var v: Variant = _pf_keys.get(k, null)
+	if v == null:
+		v = StringName(k)
+		_pf_keys[k] = v
+	return v
+
+
+func _draw_prof() -> void:
+	var e0: int = brush_main.stat_emit
+	var h0: int = brush_main.stat_hit
+	var m0: int = brush_main.stat_miss
+	var a0: int = brush_main.stat_arc
+	for w0 in slots:
+		var u0: int = Time.get_ticks_usec()
+		w0.brush_pass(brush_main)
+		var ua: int = Time.get_ticks_usec()
+		DebugTools.perf_add(_pf_key("wb_", w0), ua - u0)
+		if not w0.subs.is_empty():
+			for sw in w0.subs:
+				sw.brush_pass(brush_main)
+			DebugTools.perf_add(_pf_key("wbs_", w0), Time.get_ticks_usec() - ua)
+	DebugTools.perf_add(&"wn_strokes", (brush_main.stat_emit - e0) * 1000)
+	DebugTools.perf_add(&"wn_hits", (brush_main.stat_hit - h0) * 1000)
+	DebugTools.perf_add(&"wn_miss", (brush_main.stat_miss - m0) * 1000)
+	DebugTools.perf_add(&"wn_arcs", (brush_main.stat_arc - a0) * 1000)
+	var u1: int = Time.get_ticks_usec()
+	brush_main.flush(self)
+	DebugTools.perf_add(&"w_brush_flush", Time.get_ticks_usec() - u1)
+	DebugTools.perf_add(&"wn_segs", brush_main.stat_seg * 1000)
 	for w in slots:
+		var u2: int = Time.get_ticks_usec()
 		w.draw_all(self)
+		var u3: int = Time.get_ticks_usec()
+		DebugTools.perf_add(_pf_key("wd_", w), u3 - u2)
 		if tier_fx != null:
 			w.footprint(tier_fx)
 			for sw in w.subs:
 				sw.footprint(tier_fx)
-	rb_main.flush(self)
-	var t2: int = Time.get_ticks_usec()
-	_draw_part[0] += t1 - t0
-	_draw_part[1] += t2 - t1
-	_draw_acc_us += t2 - t0
+			DebugTools.perf_add(_pf_key("wf_", w), Time.get_ticks_usec() - u3)
+	_pf_t = Time.get_ticks_usec()
 
 
 ## 진한 고리 칸(고리 정리 4회차, 렌더 전용): 이번 프레임 무당 중심 고리를 진하게 그릴 무구를 우선순위(strong_want)대로
@@ -1384,6 +1453,8 @@ func _draw_add() -> void:
 		_add_ci.draw_texture_rect_region(c[0], c[1], c[2], c[4])
 	_add_ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 	note_draw_us(Time.get_ticks_usec() - t0)
+	if _pf:
+		DebugTools.perf_add(&"w_add", Time.get_ticks_usec() - t0)
 
 
 func _draw_ground() -> void:
@@ -1396,3 +1467,5 @@ func _draw_ground() -> void:
 	var dt: int = Time.get_ticks_usec() - t0
 	_draw_part[2] += dt
 	_draw_acc_us += dt
+	if _pf:
+		DebugTools.perf_add(&"w_ground", dt)

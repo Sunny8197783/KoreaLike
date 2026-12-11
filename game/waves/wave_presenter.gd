@@ -19,6 +19,7 @@ extends Node
 ##   띠·배너·카드는 HUD 상단 묶음(시계·진행 바·한 줄) 아래에 앉는다(hud.top_bottom()).
 
 const DRAGON_SHADOW := preload("res://vfx/dragon_shadow.gd")   # 용 그림자 전조(M3 통합)
+const DRAGON_CINE := preload("res://vfx/dragon_cinematics.gd")  # 흑룡 등장·전환·처치 연출·소리(재설계 M4 N)
 const F_BODY: String = "res://assets/fonts/galmuri/Galmuri11.ttf"
 const F_BOLD: String = "res://assets/fonts/galmuri/Galmuri11-Bold.ttf"
 const F_SMALL: String = "res://assets/fonts/galmuri/Galmuri9.ttf"
@@ -71,6 +72,8 @@ var _f_brush: Font
 var _tele: Dictionary = {}
 var _pres: Dictionary = {}
 var _glyphs: Dictionary = {}
+var _dr_phase_pending: int = 0        # 흑룡 전환 띠(2 하늘 · 3 불)를 다음 프레임에 올린다(재설계 M4 반복 2 심사 9)
+var _dr_fight_pending: bool = false   # 흑룡 등장 4단계 '금줄 안에서 맞서세요' 띠를 다음 프레임에 올린다
 
 # ── 가운데 글 줄(예고 띠 + 막 카드 + 이야기 카드). [0] 이 t0 ≥ 0 이면 지금 떠 있는 글, 나머지는 우선순위 순 대기.
 #    띠 {kind 0, prio, title, hint, glyph, accent, t0, dur, fire_at, w, q} · 카드 {kind 1, prio, title, sub, line, t0, dur, min_t, q}
@@ -101,6 +104,7 @@ const BN_SELF_DELAY: float = 0.3          # 데이터 배너를 스스로 띄우
 var _bn: Array[Dictionary] = []           # {t, title, sub, style, sec, done}
 var _bn_i: int = 0
 var _bn_seen: Dictionary = {}             # 제목 → 띄운 시뮬 시각(같은 제목은 8초 안에 다시 띄우지 않는다)
+var _log_q: PackedStringArray = PackedStringArray()   # 검사 로그 줄(autotest) — _process 에서 한 번에
 var _boss_name_s1: String = ""            # waves_stage1.boss.name_ko(있으면 보스 예고 띠 제목으로)
 var _bn_self: bool = true                 # Events.stage_banner 가 없을 때만 데이터 배너를 스스로 띄운다
 var _omen_sig: bool = false               # Events.omen 이 있으면 wave_event 'omen' 은 무시(같은 사건이 두 길로 온다)
@@ -145,6 +149,15 @@ func _ready() -> void:
 		var shadow: Node = DRAGON_SHADOW.new() as Node
 		shadow.name = "DragonShadow"
 		add_child(shadow)
+		# 흑룡 연출(M4 N): 등장 3초·금줄·전환 하늘·처치 6초·보스 바. 용이 없는 판(--boss-id=boss_yeokryeo 등)에서는 신호가 없어 쉰다.
+		var cine: Node = DRAGON_CINE.new() as Node
+		cine.name = "DragonCinematics"
+		add_child(cine)
+		if Events.has_signal(&"dragon_entrance"):
+			Events.dragon_entrance.connect(_on_dragon_entrance)
+		if Events.has_signal(&"dragon_phase_changed"):
+			Events.dragon_phase_changed.connect(_on_dragon_phase)
+		_dr_prewarm_text()
 	_over = Node2D.new()
 	_over.name = "WaveOver"
 	_over.z_index = 6
@@ -325,7 +338,7 @@ func _on_omen_sig(kind: Variant, params: Variant) -> void:
 			d["style"] = "omen"
 		_on_banner_dict(d)
 	elif Game.autotest:
-		print("[ui] omen %s (no caption)" % String(kind))
+		_log_q.append("[ui] omen %s (no caption)" % String(kind))
 
 
 ## 신호로 온 배너 하나: 같은 데이터 항목(제목 같거나 시각 ±1.5초)을 '띄움'으로 표시하고 띄운다.
@@ -375,7 +388,7 @@ func _push_act(title: String, sub: String, style: int, sec: float) -> void:
 	var prio: int = PRIO_DANGER if (style == ST_DANGER or style == ST_DREAD) else PRIO_ACT
 	_cq_push({"kind": CQ_ACT, "prio": prio, "title": title, "sub": sub, "style": style, "t0": -1.0, "dur": dur})
 	if Game.autotest:
-		print("[ui] banner t=%.1f style=%d '%s'" % [t, style, title])
+		_log_q.append("[ui] banner t=%.1f style=%d '%s'" % [t, style, title])
 
 
 ## 스테이지 1: 자리 보스 이름 '역려'가 든 예고 글을 흑룡으로(받침에 맞게 조사도). 연습 굿판·이름 없음이면 그대로.
@@ -389,6 +402,73 @@ func _s1_name(s: String) -> String:
 	s = s.replace("역려는", n + ("은" if bat else "는")).replace("역려와", n + ("과" if bat else "와"))
 	s = s.replace("역려로", n + ("으로" if bat else "로"))
 	return s.replace("역려", n)
+
+
+## 이번 판 보스가 흑룡인가(M4). species 를 주면 그것으로, 아니면 디렉터의 boss_species·용 노드로.
+func _is_dragon(species: Variant = null) -> bool:
+	if Game.tutorial_mode:
+		return false
+	var sp: String = String(species) if species != null and String(species) != "" else ""
+	if sp == "" and director != null:
+		sp = String(director.get("boss_species"))
+	if sp.contains("heukryong"):
+		return true
+	var em: Node = Game.enemies
+	return em != null and em.get_node_or_null(^"Bigs/Dragon") != null
+
+
+## 흑룡 문구(boss_heukryong.json, 없으면 기본값).
+func _dr_copy(path: String, def: String) -> String:
+	var v: Variant = Data.get_value("boss_heukryong", path, def)
+	return String(v) if v is String and String(v) != "" else def
+
+
+## 흑룡 판 띠 글자를 판 시작에 한 번 재 둔다(M4 반복 2 D): 글꼴은 처음 재는 (글, 크기)마다 글자 모양 짓기·글리프 굽기를 한다 —
+## 등장 4단계 처리기(시뮬 틱 안)의 _push_banner 에서 0.47ms 가 났다. 같은 (글꼴, 글, 크기)를 미리 재면 그리기·재기가 캐시를 쓴다.
+func _dr_prewarm_text() -> void:
+	if not String(Data.get_value("waves_stage1", "boss.id", "")).contains("heukryong"):
+		return
+	if _f_big != null:
+		_f_big.get_string_size(_dr_copy("cine.fight_title_ko", "금줄 안에서 맞서세요"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15)
+		if _boss_name_s1 != "":
+			_f_big.get_string_size(_boss_name_s1, HORIZONTAL_ALIGNMENT_LEFT, -1, 15)
+	if _f_body != null:
+		_f_body.get_string_size(_dr_copy("cine.fight_hint_ko", "자홍빛이 번지면 비켜서세요"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
+		_f_body.get_string_size(_dr_copy("cine.warn_hint_ko", "용이 내려와요"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
+		_f_body.get_string_size(_dr_copy("cine.p2_hint_ko", "그림자 띠를 피해 탄 고리 틈으로 빠지세요"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
+		_f_body.get_string_size(_dr_copy("cine.p3_hint_ko", "몸이 조여 오면 금빛 틈으로 빠지세요"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
+	if _f_big != null:
+		_f_big.get_string_size(_dr_copy("cine.p2_title_ko", "흑룡이 하늘로 올랐다"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15)
+		_f_big.get_string_size(_dr_copy("cine.p3_title_ko", "흑룡이 불타오른다"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15)
+	if _f_bold != null:
+		_f_bold.get_string_size(String(_glyphs.get("dragon", "룡")), HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
+
+
+## 흑룡 등장 4단계(싸움 시작): 이름 글이 걷힌 뒤 한 번 — 어디서 싸우고 무엇을 피하는지(보스 띠 자리, 옛 '살이 낀 흑룡' 띠 대신).
+func _on_dragon_entrance(stage: int, _p: Dictionary) -> void:
+	if stage == 4:
+		_dr_fight_pending = true   # 띠 짓기(글 재기·무기 조회)는 다음 _process 에서 — 시뮬 틱 안 처리기에서 0.2~0.47ms 였다(M4 반복 2 D)
+
+
+## 흑룡 전환(페이즈 2·3 시작, 시뮬 틱 안 신호): 짧은 띠 한 줄 — 무엇이 바뀌었고 무엇을 보는지(재설계 M4 반복 2 심사 9:
+## P1 과 P2 가 같은 몸이라 전환이 비늘 구슬 말고는 화면에 안 남았다). 띠 짓기는 다음 _process 에서(처리기 시간).
+func _on_dragon_phase(ph: int, _r: float) -> void:
+	if ph == 2 or ph == 3:
+		_dr_phase_pending = ph
+
+
+func _push_dragon_phase(ph: int) -> void:
+	_dr_phase_pending = 0
+	if ph == 2:
+		_push_banner("dragon_p2", _dr_copy("cine.p2_title_ko", "흑룡이 하늘로 올랐다"), _dr_copy("cine.p2_hint_ko", "그림자 띠를 피해 탄 고리 틈으로 빠지세요"), 2.6, -1.0, true)
+	elif ph == 3:
+		_push_banner("dragon_p3", _dr_copy("cine.p3_title_ko", "흑룡이 불타오른다"), _dr_copy("cine.p3_hint_ko", "몸이 조여 오면 금빛 틈으로 빠지세요"), 2.6, -1.0, true)
+
+
+func _push_dragon_fight() -> void:
+	_dr_fight_pending = false
+	_push_banner("dragon_fight", _dr_copy("cine.fight_title_ko", "금줄 안에서 맞서세요"), _dr_copy("cine.fight_hint_ko", "자홍빛이 번지면 비켜서세요"),
+		3.2, -1.0, true)
 
 
 ## HUD 상단 묶음 아래 끝(없으면 60).
@@ -441,7 +521,8 @@ func _accent(id: String) -> Color:
 			return HW
 		"evt_pullil_demo", "ring_guide", "boss_form_han", "pre_clear":
 			return HJ
-		"evt_ttemolli", "evt_ewossagi", "evt_changgwi_haengnyeol", "elite", "midboss", "boss", "boss_form_sal", "sal_lump":
+		"evt_ttemolli", "evt_ewossagi", "evt_changgwi_haengnyeol", "elite", "midboss", "boss", "boss_form_sal", "sal_lump", "dragon_fight", \
+				"dragon_p2", "dragon_p3":
 			return K.THREAT
 	if _is_danger_id(id):
 		return K.THREAT
@@ -469,7 +550,10 @@ func _push_banner(id: String, title: String, hint: String, dur: float, fire_at: 
 	var tw: float = _f_big.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x if _f_big != null else 120.0
 	var hw: float = _f_body.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x if _f_body != null and hint != "" else 0.0
 	var w: float = clampf(maxf(tw + 28.0, hw) + 40.0, 160.0, _pf("banner_max_w", 560.0))
-	var b: Dictionary = {"kind": CQ_BANNER, "prio": _prio_of(id), "id": id, "title": title, "hint": hint, "glyph": String(_glyphs.get(id, "")),
+	var gl: String = String(_glyphs.get(id, ""))
+	if (id == "boss" or id == "dragon_fight" or id == "dragon_p2" or id == "dragon_p3") and _is_dragon():
+		gl = String(_glyphs.get("dragon", "룡"))   # 흑룡 판: 자리 보스(역려)의 '역' 대신
+	var b: Dictionary = {"kind": CQ_BANNER, "prio": _prio_of(id), "id": id, "title": title, "hint": hint, "glyph": gl,
 		"accent": _accent(id), "t0": -1.0, "dur": dur, "fire_at": fire_at, "w": int(w)}
 	_cq_push(b)
 
@@ -478,7 +562,7 @@ func _push_banner(id: String, title: String, hint: String, dur: float, fire_at: 
 func _prio_of(id: String) -> int:
 	match id:
 		"boss", "midboss", "boss_form_han", "boss_form_sal", "pre_clear", "boss_resolved_haewon", "boss_resolved_toechi", \
-				"saja_bow", "sal_geodum", "timeout", "sal_lump":
+				"saja_bow", "sal_geodum", "timeout", "sal_lump", "dragon_fight", "dragon_p2", "dragon_p3":
 			return PRIO_BOSS
 		"evt_ttemolli", "evt_ewossagi":
 			return PRIO_DANGER
@@ -584,7 +668,13 @@ func _on_warn(id: StringName, in_sec: float, p: Dictionary) -> void:
 	if sid == "boss" and _boss_name_s1 != "" and not Game.tutorial_mode:
 		title = _boss_name_s1
 	var big: bool = sid == "midboss" or sid == "boss"
-	_push_banner(sid, title, String(p.get("hint_ko", "")), maxf(in_sec + 1.2, _pf("banner_hold_sec", 3.2)), t + in_sec, big)
+	var hint: String = String(p.get("hint_ko", ""))
+	var dur: float = maxf(in_sec + 1.2, _pf("banner_hold_sec", 3.2))
+	if sid == "boss" and _is_dragon():
+		# 흑룡(M4): 정적 전에 짧게 — 등장(그림자·이름) 3초와 겹치지 않게 일찍 걷는다. 금줄은 금빛이라 '흰 줄' 대신 용 문구.
+		hint = _dr_copy("cine.warn_hint_ko", "용이 내려와요")
+		dur = in_sec + 0.8
+	_push_banner(sid, title, hint, dur, t + in_sec, big)
 	_warns.append({"id": id, "kind": p.get("kind", &"point"), "t0": t, "fire_at": t + in_sec, "geo": p,
 		"ang": float(p.get("ang", 0.0))})
 
@@ -642,10 +732,14 @@ func _on_event(id: StringName, p: Dictionary) -> void:
 		"boss_silence":
 			_silence = {"t0": t, "dur": float(p.get("sec", 2.0)) + 0.4}
 		"boss_resolved":
+			if _is_dragon():
+				return  # 흑룡: 처치 연출(DragonCinematics)이 "굿이 끝났다"를 띄운다
 			var key: String = "boss_resolved_haewon" if p.get("kind", &"") == K.KIND_HAEWON else "boss_resolved_toechi"
 			var tx2: Dictionary = (_tele.get("scripted", {}) as Dictionary).get(key, {})
 			_push_banner(key, String(tx2.get("title_ko", "")), String(tx2.get("hint_ko", "")), 3.0, -1.0, true)
 		"boss":
+			if _is_dragon(p.get("species", &"")):
+				return  # 흑룡: 등장 이름 글(DragonCinematics) 뒤 싸움 시작 띠는 _on_dragon_entrance(4)가 띄운다
 			# 기운의 결과: 굿판의 기운(넋 비율·살기)이 이 손님의 얼굴을 정했다 — 선택이 보스를 바꾼다는 것을 보스 등장 때 말한다
 			var fk: String = "boss_form_%s" % String(p.get("form", &"han"))
 			var txf: Dictionary = (_tele.get("scripted", {}) as Dictionary).get(fk, {})
@@ -729,6 +823,14 @@ func _play_vfx(id: StringName, pos: Vector2, scl: int) -> void:
 # ─── 매 프레임 ─────────────────────────────────────────────────────────
 
 func _process(_delta: float) -> void:
+	if _dr_fight_pending:
+		_push_dragon_fight()
+	if _dr_phase_pending != 0:
+		_push_dragon_phase(_dr_phase_pending)
+	if not _log_q.is_empty():
+		# 검사 로그는 신호 처리(시뮬 틱 안) 밖에서 — 콘솔 쓰기·flush(디버그 빌드는 줄마다)가 전조 처리기 시간에 들었다(M4 반복 2 D)
+		print("\n".join(_log_q))
+		_log_q.clear()
 	if director == null or Game.player == null:
 		return
 	var t: float = _now()
@@ -914,8 +1016,8 @@ func _draw_ground() -> void:
 		_draw_dwitjeon(t, pr, view, bp)
 	# 금줄 굿청
 	var ph: int = int(director.get("phase"))
-	if ph == 2 or ph == 3:
-		_draw_geumjul(K.rndv(director.get("arena_center")), float(director.get("arena_r")), view, t)
+	if (ph == 2 or ph == 3) and not _is_dragon():
+		_draw_geumjul(K.rndv(director.get("arena_center")), float(director.get("arena_r")), view, t)   # 흑룡은 DragonCinematics 의 금줄
 	# 살 덩어리
 	if ph == 5 and director.get("route") == &"sal_geodum":
 		_draw_lumps(t, bp)
@@ -1200,8 +1302,15 @@ func _draw_banner(b: Dictionary, t: float, vs: Vector2) -> void:
 	# 양 끝 매듭(먹 띠를 묶는 실)
 	_ui.draw_rect(Rect2(x - 2, y + h / 2 - 2, 2, 4), acc)
 	_ui.draw_rect(Rect2(x + w, y + h / 2 - 2, 2, 4), acc)
-	if k_open < 1.0:
+	# 글은 띠가 거의 열렸을 때부터 함께 번진다(M4 반복 2 심사 6: 다 열려야 글을 그리던 것이 10:06 에 빈 띠로 찍혔다 —
+	# 띠 시계는 시뮬 초라 포효 흔들림·느림 중엔 빈 띠가 더 오래 남는다). 자리는 다 열린 띠 기준(글이 미끄러지지 않게).
+	var ta: float = smoothstep(0.45, 1.0, k_open)
+	if ta <= 0.0:
 		return
+	alpha *= ta
+	acc.a = alpha
+	x = int(vs.x * 0.5) - int(b["w"]) / 2
+	w = int(b["w"])
 	# 낙관 인장
 	var sx: int = x + 8
 	var sy: int = y + 8
@@ -1613,7 +1722,9 @@ func _gap_edges(xf: Transform2D, c: Vector2, rad: float, g: Dictionary, vs: Vect
 			bd = d
 			best = i
 	var inset: float = _pf("edge_inset_px", 14.0) + 4.0
-	var top: float = _pf("gate_edge_top_px", 72.0)          # 위쪽 HUD 띠(시계·흐름 막대·다음 줄) 아래로 — 시계를 가리지 않게
+	# 위쪽 HUD 묶음(시계·흐름 막대·다음 줄·할 일 줄) 아래 끝 + 문 그림 높이(문 12 + 테 2 + 갈매기 ~12)보다 아래로 — 글을 덮지 않게
+	# (C 요청 R-1, M4 반복 2: 9:03 '금빛 틈으로 나가세요' 할 일 줄 위에 겹쳤다). 데이터 값(72)은 하한.
+	var top: float = maxf(_pf("gate_edge_top_px", 72.0), _hud_bottom() + 26.0)
 	var inner: Rect2 = Rect2(Vector2(inset, top), vs - Vector2(inset * 2.0, top + inset))
 	for i2 in gaps.size():
 		var sp: Vector2 = xf * (c + Vector2(cos(gaps[i2]), sin(gaps[i2])) * rad)

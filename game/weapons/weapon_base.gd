@@ -931,6 +931,9 @@ func sim_step(dt: float) -> void:
 		sw.sim_step(dt)
 	if not uses_fire():
 		return
+	if mgr != null and (mgr as WeaponManager).fire_hold:
+		wu_target = -1.0                     # 흑룡 처치 연출 중: 새로 쏘지 않는다(이미 나간 것·지속 효과는 그대로, 재설계 M4 반복 2 심사 7)
+		return
 	var ws: float = windup_s()
 	if ws > 0.0 and wu_target < 0.0:
 		var tf: float = Beat.request_fire(beat_key, cooldown(), downbeat)

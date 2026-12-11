@@ -165,6 +165,8 @@ var presenter: Node = null
 var _dbg_n: float = -1.0                     # --waves-n=<0..1>: 넋 비율 강제(정산 경로 검증)
 var _dbg_resolve: StringName = &""           # --waves-boss-resolve=haewon|toechi: 보스 등장 뒤 강제 해결
 var _dbg_resolve_after: float = 6.0          # --waves-boss-resolve-after=<초>
+var _dbg_respawn_after: float = -1.0         # --dragon-respawn-after=<초>(--autotest): 용 싸움 중 머리를 한 번 더 스폰(두 번째 머리 떼어 내기 검사, 재설계 M4 반복 2 B)
+var _dbg_respawn_chk: float = -1.0           # 다시 스폰한 뒤 이 _phase_t 에 부위 수·노드 이름 검사 줄
 
 # ── 첫 굿판 보조(waves_stage1.first_run_assist, onboarding first_gutpan_assist 의 값싼 부분)
 var assist: bool = false                     # 읽기 전용: 이번 런에 보조가 켜졌나
@@ -203,6 +205,18 @@ var _jk_on: bool = true
 var _dw_on: bool = true
 # 자동 테스트 기록(--autotest 만, 시뮬 무관): 분마다 화면 안 적 수(무당 기준 화면 직사각형)·받은 피해 출처·최저 정기
 var _at_scr_acc: float = 0.0
+# M4 흑룡(L, docs/redesign/05 §7.6): 처치 → 연출 → 마침. boss.dragon 이 있으면 정산을 건너뛴다.
+var _dragon_id: StringName = &"boss_heukryong"
+var _dragon_skip_settle: bool = true
+var _dragon_route: StringName = &"dragon_ascend"
+var _dragon_end: bool = false                 # 용 HP 0(dragon_died) → RESOLVED 에서 연출 끝을 기다림
+var _dragon_seq_done: bool = false            # Events.dragon_sequence_done 받음(로그 전용 — 마침은 박 시계 _dragon_total 로만)
+var _dragon_seq_bt: float = -1.0              # 그 신호를 받은 박 초(로그 전용)
+var _dragon_total: float = 7.4                # 박 시계 초(boss_heukryong.death.total_beats): 처치 → 판 마침(결정론, 재설계 M4 반복 2 B)
+var _dragon_safety: float = 10.0              # 박 시계 초(boss_heukryong.death.safety_timeout)
+var _dragon_pull: float = 0.8 * 32.0          # 굿청 밖 안쪽 당김 px/s
+var _dragon_out_mult: float = 0.5
+var _boss_music_cue: String = ""
 var _at_scr: PackedInt32Array = PackedInt32Array()
 var _at_dmg: Dictionary = {}
 var _at_hits: int = 0
@@ -226,6 +240,8 @@ func _ready() -> void:
 	Events.ring_closed.connect(_on_ring_closed)
 	Events.beat.connect(_on_beat)
 	Events.settlement_progress.connect(_on_settlement_progress)
+	Events.dragon_died.connect(_on_dragon_died)
+	Events.dragon_sequence_done.connect(_on_dragon_seq_done)
 	if Game.autotest:
 		var dn: String = DebugTools.arg("waves-n")
 		if dn != "":
@@ -234,6 +250,9 @@ func _ready() -> void:
 		var da: String = DebugTools.arg("waves-boss-resolve-after")
 		if da != "":
 			_dbg_resolve_after = float(da)
+		var dra: String = DebugTools.arg("dragon-respawn-after")
+		if dra != "":
+			_dbg_respawn_after = float(dra)
 		Events.player_damaged.connect(_at_on_damaged)
 	presenter = PresenterScript.new()
 	presenter.name = "WavePresenter"
@@ -359,7 +378,18 @@ func _load() -> void:
 	_spawn_stop_t = Data.num(W, "boss.spawn_stop_sec", boss_time - 30.0)
 	_silence_sec = Data.num(W, "boss.silence_sec", 2.0)
 	boss_species = StringName(String(Data.get_value(W, "boss.id", "boss_yeokryeo")))
+	var bid: String = DebugTools.arg("boss-id")       # M4: --boss-id=<id> 로 옛 보스(boss_yeokryeo)를 고른다(디버그·정산 검사)
+	if bid != "":
+		boss_species = StringName(bid)
 	arena_r = Data.num(W, "boss.arena.radius", 11.0) * K.UNIT_PX
+	_dragon_id = StringName(String(Data.get_value("boss_heukryong", "id", "boss_heukryong")))
+	_dragon_skip_settle = bool(Data.get_value(W, "boss.dragon.skip_settlement", true))
+	_dragon_route = StringName(String(Data.get_value(W, "boss.dragon.route", "dragon_ascend")))
+	_dragon_safety = Data.num("boss_heukryong", "death.safety_timeout", 10.0)
+	_dragon_total = minf(Data.num("boss_heukryong", "death.total_beats", Data.num("boss_heukryong", "death.total", 7.4)), _dragon_safety)
+	_dragon_pull = Data.num("boss_heukryong", "arena.pull_speed_u", 0.8) * K.UNIT_PX
+	_dragon_out_mult = Data.num("boss_heukryong", "arena.outside_speed_mult", 0.5)
+	_boss_music_cue = String(Data.get_value(W, "boss.music_cue", ""))
 	_forced_saja_t = Data.num(W, "forced_saja_sec", boss_time + 210.0)
 	_jk_on = bool(Data.get_value(W, "jakdu_ganglim.enabled", true))
 	_jk_start = Data.num(W, "jakdu_ganglim.start_sec", boss_time - 85.0)
@@ -753,7 +783,8 @@ func sim_step(dt: float) -> void:
 				_pre_clear(em)
 		Phase.PRE_CLEAR:
 			_run_dwitjeon(t, dt, em)
-			if _vacuum_at >= 0.0 and t >= _vacuum_at:
+			var pkq: PickupManager = Game.pickups as PickupManager
+			if _vacuum_at >= 0.0 and t >= _vacuum_at and (pkq == null or pkq.queued_orbs() <= 0):   # 정리 구슬 줄이 다 놓인 뒤
 				_vacuum_at = -1.0
 				var pk: PickupManager = Game.pickups as PickupManager
 				if pk != null:
@@ -768,10 +799,28 @@ func sim_step(dt: float) -> void:
 			if t >= boss_time + _silence_sec:
 				_spawn_boss(em)
 		Phase.BOSS:
-			_supply(dt, em, 1.0, _boss_adds.get("ids", _cur_ids), _boss_adds.get("w", _cur_w), _boss_adds.get("gate", _cur_gate),
-				int(_boss_adds.get("min_alive", 40)), float(_boss_adds.get("interval", 1.0)), int(_boss_adds.get("batch", 3)), t)
-			_arena_step()
-			if _dbg_resolve != &"" and _phase_t >= _dbg_resolve_after and boss_h >= 0 and em.slot_of(boss_h) >= 0:
+			var dr: DragonBoss = DragonBoss.active() if boss_species == _dragon_id else null
+			if dr != null:
+				# 흑룡: 굿청 반지름·가운데는 용이 정한다(싸움 전 0). 소환은 페이즈별 최소 수(등장·전환·P2 는 0).
+				arena_r = dr.arena_radius()
+				arena_center = dr.arena_center()
+				_dragon_supply(dt, em, dr, t)
+			else:
+				_supply(dt, em, 1.0, _boss_adds.get("ids", _cur_ids), _boss_adds.get("w", _cur_w), _boss_adds.get("gate", _cur_gate),
+					int(_boss_adds.get("min_alive", 40)), float(_boss_adds.get("interval", 1.0)), int(_boss_adds.get("batch", 3)), t)
+			_arena_step(dt, dr != null)
+			if dr != null and _dbg_respawn_after >= 0.0 and _phase_t >= _dbg_respawn_after:
+				_dbg_respawn_after = -1.0
+				_dbg_respawn_chk = 6.0
+				_log("debug dragon respawn (second head) old_h=%d" % boss_h)
+				_spawn_boss(em)                         # 두 번째 머리: enemy_bigs.attach 가 옛 용을 떼어 낸다
+			elif _dbg_respawn_chk >= 0.0 and _phase_t >= _dbg_respawn_chk:
+				_dbg_respawn_chk = -1.0
+				_dbg_twice_check(em)
+			if dr != null and _dbg_resolve != &"" and _phase_t >= _dbg_resolve_after:
+				_dbg_resolve_after = 1e9
+				dr.debug_kill()                         # 용은 늘 해원: 머리 HP 0 → 처치 연출 전체
+			elif _dbg_resolve != &"" and _phase_t >= _dbg_resolve_after and boss_h >= 0 and em.slot_of(boss_h) >= 0:
 				var bs: int = em.slot_of(boss_h)
 				_dbg_resolve_after = 1e9
 				if _dbg_resolve == K.KIND_HAEWON:
@@ -786,7 +835,9 @@ func sim_step(dt: float) -> void:
 			elif t >= _forced_saja_t:
 				_begin_settlement(&"timeout")
 		Phase.RESOLVED:
-			if _phase_t >= _rtf("settlement.sonnim_baesong_sec", 2.0):
+			if _dragon_end:
+				_dragon_wait()
+			elif _phase_t >= _rtf("settlement.sonnim_baesong_sec", 2.0):
 				_begin_settlement(&"saja_bow" if n_final >= 0.5 else &"sal_geodum")
 		Phase.SETTLE:
 			_settle_step(dt, t, em)
@@ -1505,6 +1556,11 @@ func _fire_omen(kind: StringName, params: Dictionary, t: float, em: EnemyManager
 			flee_t = t
 			p["sec"] = sec
 			p["fled"] = n
+			# 모두 도망칠 때 남은 예고·장판도 거둔다(재설계 M4 반복 2 심사 10: 주인이 떠난 자홍 장판이 '무언가 다가온다…' 정적 내내
+			# 무당 곁에 남았다). 이로운 표지는 그대로(cancel_all_threats). 시뮬 틱 안 · 정한 시각 → 결정론.
+			var hz_f: Node = em.hazards
+			if hz_f != null and hz_f.has_method(&"cancel_all_threats"):
+				p["threats_cleared"] = int(hz_f.call(&"cancel_all_threats"))
 		&"pre_clear":
 			if phase == Phase.RUN:
 				_pre_clear(em)                       # 자기 전조(pre_clear)를 직접 낸다
@@ -1807,7 +1863,7 @@ func _pre_clear(em: EnemyManager) -> void:
 			xp_of[sid] = xpv
 		var xp: float = xpv
 		if pk != null:
-			pk.spawn_orb(pos, xp * ratio)
+			pk.queue_orb(pos, xp * ratio)          # 한 틱에 수백 개 대신 줄 → 틱마다 나눠 놓는다(P2 요청 6, 재설계 M4 반복 2 B)
 		if vp != null and shown < vfx_cap and absf(pos.x - pp.x) < 11.0 * K.UNIT_PX and absf(pos.y - pp.y) < 7.0 * K.UNIT_PX:
 			vp.play(vfx_id, pos)
 			shown += 1
@@ -1870,10 +1926,13 @@ func _spawn_boss(em: EnemyManager) -> void:
 			boss_form = f
 	else:
 		Events.boss_spawned.emit(boss_h, boss_species, boss_form)
-	Events.music_cue.emit(StringName("mus_boss_yeokryeo_%s" % boss_form))
+	if _boss_music_cue != "" and boss_species == _dragon_id:
+		Events.music_cue.emit(StringName(_boss_music_cue))      # M4: boss.music_cue(용 전용 곡이 생기면 데이터로)
+	else:
+		Events.music_cue.emit(StringName("mus_boss_yeokryeo_%s" % boss_form))
 	var ent: float = Data.num("waves_stage1", "boss.entrance_sec", 3.0)
 	Events.wave_event.emit(&"boss", {"species": boss_species, "form": boss_form, "handle": boss_h, "arena_center": arena_center, "arena_r": arena_r,
-		"entrance_sec": ent})
+		"entrance_sec": ent, "dragon": boss_species == _dragon_id})
 	Events.omen.emit(&"boss_entrance", {"time_sec": Game.time_sec(), "sec": ent, "species": boss_species, "handle": boss_h, "pos": pos,
 		"arena_center": arena_center, "arena_r": arena_r})
 	_log("boss %s form=%s h=%d" % [boss_species, boss_form, boss_h])
@@ -1882,14 +1941,22 @@ func _spawn_boss(em: EnemyManager) -> void:
 		_resolve_boss()
 
 
-func _arena_step() -> void:
+func _arena_step(dt: float = K.TICK_DT, dragon: bool = false) -> void:
 	var p: Player = Game.player as Player
 	if p == null:
 		return
-	var outside: bool = p.global_position.distance_to(arena_center) > arena_r
+	if arena_r <= 0.0:                  # 흑룡 등장 중(굿청 아직 없음)
+		_release_arena()
+		return
+	var rel: Vector2 = p.global_position - arena_center
+	var outside: bool = rel.length() > arena_r
 	if outside != _arena_slowed:
 		_arena_slowed = outside
-		p.speed_mult_ext = Data.num("waves_stage1", "boss.arena.outside_speed_mult", 0.5) if outside else 1.0
+		var om: float = _dragon_out_mult if dragon else Data.num("waves_stage1", "boss.arena.outside_speed_mult", 0.5)
+		p.speed_mult_ext = om if outside else 1.0
+	if outside and dragon and _dragon_pull > 0.0:
+		# 흑룡 굿청(05 §2): 밖이면 감속 + 부드럽게 안으로 당김(피해 없음)
+		p.global_position -= rel.normalized() * minf(_dragon_pull * dt, rel.length() - arena_r + 0.5)
 
 
 func _release_arena() -> void:
@@ -1898,6 +1965,100 @@ func _release_arena() -> void:
 		var p: Player = Game.player as Player
 		if p != null:
 			p.speed_mult_ext = 1.0
+
+
+# ─── 흑룡(M4 L, docs/redesign/05 §7.6) ───────────────────────────────
+
+## 흑룡 소환: boss.adds 공급 규칙(풀·간격·묶음) + 최소 수는 용 페이즈별(summons.min_alive_by_phase), 최대 summons.max_alive.
+## 화면 가장자리(ring_point)에서. 용 부위(19 슬롯)는 셈에서 뺀다.
+func _dragon_supply(dt: float, em: EnemyManager, dr: DragonBoss, t: float) -> void:
+	var base: int = dr.summon_target()
+	if base <= 0:
+		_interval_left = 0.0
+		return
+	var ids: Array[StringName] = _boss_adds.get("ids", _cur_ids)
+	if ids.is_empty():
+		return
+	var w: PackedFloat32Array = _boss_adds.get("w", _cur_w)
+	var gate: PackedFloat32Array = _boss_adds.get("gate", _cur_gate)
+	var salgi: float = Game.salgi
+	_opts_common["han_mult"] = 1.0 + salgi_han_per_point * salgi
+	var target: int = mini(int(float(base) * stage_density * (1.0 + salgi_spawn_per_point * salgi)), dr.summon_max())
+	var alive: int = em.active_count - dr.parts_alive()
+	var floor_n: int = int(float(target) * floor_ratio)
+	if alive < floor_n:
+		for k in mini(floor_n - alive, refill_per_tick):
+			_spawn_pick(em, ids, w, gate, t)
+		alive = em.active_count - dr.parts_alive()
+	_interval_left -= dt
+	if _interval_left <= 0.0:
+		_interval_left = maxf(0.05, float(_boss_adds.get("interval", 1.2)))
+		var room: int = mini(int(_boss_adds.get("batch", 3)), target - alive)
+		for b in room:
+			_spawn_pick(em, ids, w, gate, t)
+
+
+## 디버그(--dragon-respawn-after): 두 번째 머리를 붙인 뒤 Bigs 아래 용 노드 이름과 EM 에 남은 용 부위(F_EXT_DRAW) 수를 찍는다.
+## 기대: 노드 "Dragon" 하나, 부위 19(머리 1 + 마디 18) — 옛 마디 슬롯이 남지 않고 이름이 겹치지 않음(리뷰 지적, M4 반복 1).
+func _dbg_twice_check(em: EnemyManager) -> void:
+	var names: PackedStringArray = PackedStringArray()
+	var bigs: Node = em.get_node_or_null(^"Bigs")
+	if bigs != null:
+		for c: Node in bigs.get_children():
+			if String(c.name).begins_with("Dragon"):
+				names.append("%s%s" % [c.name, "(freeing)" if c.is_queued_for_deletion() else ""])
+	var parts: int = 0
+	for q in em.active_count:
+		var j: int = em.active[q]
+		if (em.flags[j] & EnemyManager.F_EXT_DRAW) != 0 and em.is_alive(j):
+			parts += 1
+	var dr: DragonBoss = DragonBoss.active()
+	_log("debug dragon twice check nodes=[%s] ext_draw_parts=%d dragon_parts=%d head_h=%d boss_h=%d" % [",".join(names), parts,
+		dr.parts_alive() if dr != null else -1, dr.head_handle() if dr != null else -1, boss_h])
+
+
+## 용 HP 0(dragon_died, 시뮬 틱 안): 국면 RESOLVED(레벨업 카드 보류) + 굿청 풀기 + 공급 정지. boss_resolved 는 연출이 끝난 뒤.
+func _on_dragon_died(_pos: Vector2) -> void:
+	if phase != Phase.BOSS:
+		return
+	phase = Phase.RESOLVED
+	_phase_t = 0.0
+	_dragon_end = true
+	_dragon_seq_done = false
+	_dragon_seq_bt = -1.0
+	_release_arena()
+	_log("dragon died -> finish at bt=%.2f (beat clock)" % _dragon_total)
+
+
+## 연출(N/D, 렌더 _process)이 끝을 알림 — 로그만. 마침 시각은 이 신호가 아니라 박 시계(_dragon_total)로 정한다(재설계 M4 반복 2 B:
+## 렌더 프레임에 묶인 신호로 판을 끝내면 배속·창/헤드리스에 따라 마침 틱이 갈렸다).
+func _on_dragon_seq_done() -> void:
+	if _dragon_seq_done:
+		return
+	_dragon_seq_done = true
+	var dr: DragonBoss = DragonBoss.active()
+	_dragon_seq_bt = dr.death_t() if dr != null else -1.0
+	if Game.autotest:
+		print("[dragon] %s sequence done bt=%.2f by=cine" % [K.fmt_time(Game.time_sec()), _dragon_seq_bt])
+
+
+## RESOLVED 에서 매 틱: 박 시계가 death.total_beats 에 닿으면(연출 신호와 무관, 결정론) → 머리 해원 처치 → 해결 → (정산 건너뜀) 마침.
+func _dragon_wait() -> void:
+	var dr: DragonBoss = DragonBoss.active()
+	var bt: float = dr.death_t() if dr != null else _dragon_total
+	if bt < _dragon_total - 0.0001:
+		return
+	_dragon_end = false
+	if Game.autotest:
+		print("[dragon] %s finish bt=%.2f by=beats cine=%s" % [K.fmt_time(Game.time_sec()), bt,
+			("%.2f" % _dragon_seq_bt) if _dragon_seq_done else "-"])
+	boss_kind = K.KIND_HAEWON
+	if dr != null:
+		dr.finish_kill()
+	_resolve_boss()
+	if _dragon_skip_settle:
+		route = _dragon_route
+		_finish(true)
 
 
 func _resolve_boss() -> void:
@@ -1930,6 +2091,9 @@ func _begin_settlement(r: StringName) -> void:
 	saja_h = -1
 	var em: EnemyManager = Game.enemies as EnemyManager
 	if r == &"timeout" and em != null and boss_h >= 0 and em.slot_of(boss_h) >= 0:
+		var drl: DragonBoss = DragonBoss.active()
+		if drl != null:
+			drl.leave(&"timeout")         # 흑룡: 몸마디·예고·장판을 먼저 지우고 dragon_left(&"timeout")
 		_vanish(em, em.slot_of(boss_h))  # 굿판이 닫힌다: 역려는 보상·결말 없이 물러난다(사자가 오는 동안 맞지 않게)
 	if em != null and em.has_method("boss_form_of"):
 		var ro: StringName = &"bow" if r == &"saja_bow" else (&"forced" if r == &"timeout" else &"sal_geodum")

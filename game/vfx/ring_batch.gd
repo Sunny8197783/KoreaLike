@@ -101,11 +101,28 @@ static func _near_hole(hole: Rect2, c: Vector2, rr: float) -> bool:
 	return hole.has_area() and hole.intersects(Rect2(c - Vector2(rr, rr), Vector2(rr, rr) * 2.0).grow(2.0))
 
 
-func _put(pts: PackedVector2Array, col: Color, w: float, hole: Rect2, c: Vector2, rr: float) -> void:
+## 구멍(+pad)이 통째로 고리 안쪽(반경 rr 의 마디 dth 현이 닿는 원 rr·cos(dth/2) 안)에 들어가는가(M4-P2, 렌더 전용).
+## 그러면 _clip 이 버릴 선분이 하나도 없다(_clip 이 보는 점은 모두 현 위 = 그 원 밖) — 무당 발밑 큰 고리마다 선분을 하나씩
+## 검사하던 일을 건너뛴다. 결과는 _clip 을 거친 것과 같다.
+static func _hole_inside(hole: Rect2, c: Vector2, rr: float, dth: float, pad: float) -> bool:
+	if dth >= PI:
+		return false
+	var lim: float = rr * cos(dth * 0.5) - 0.5
+	if lim <= 0.0:
+		return false
+	var h: Rect2 = hole.grow(pad)
+	var l2: float = lim * lim
+	return (h.position - c).length_squared() < l2 and (h.end - c).length_squared() < l2 \
+		and (Vector2(h.position.x, h.end.y) - c).length_squared() < l2 and (Vector2(h.end.x, h.position.y) - c).length_squared() < l2
+
+
+func _put(pts: PackedVector2Array, col: Color, w: float, hole: Rect2, c: Vector2, rr: float, dth: float = PI) -> void:
 	if _near_hole(hole, c, rr + w):
-		pts = _clip(pts, hole, w * 0.5 + 1.0 if w > 2.0 else 1.0)   # 굵은 띠만 넓혀 자른다(1·2px 고리는 1회차 그대로)
-		if pts.is_empty():
-			return
+		var pad: float = w * 0.5 + 1.0 if w > 2.0 else 1.0
+		if not _hole_inside(hole, c, rr, dth, pad):
+			pts = _clip(pts, hole, pad)   # 굵은 띠만 넓혀 자른다(1·2px 고리는 1회차 그대로)
+			if pts.is_empty():
+				return
 	var bi: int = _buf(col, w)
 	if bi < 0:
 		stat_fallback += 1
@@ -115,8 +132,8 @@ func _put(pts: PackedVector2Array, col: Color, w: float, hole: Rect2, c: Vector2
 	_app(bi, pts)
 
 
-func _put_ink(pts: PackedVector2Array, hole: Rect2, c: Vector2, rr: float) -> void:
-	if _near_hole(hole, c, rr):
+func _put_ink(pts: PackedVector2Array, hole: Rect2, c: Vector2, rr: float, dth: float = PI) -> void:
+	if _near_hole(hole, c, rr) and not _hole_inside(hole, c, rr, dth, 1.0):
 		pts = _clip(pts, hole)
 	_ink.append_array(pts)
 
@@ -134,10 +151,11 @@ func ring(c: Vector2, r: float, col: Color, w: int = 1, ink: bool = false, hole:
 	var sg: int = seg if seg > 0 else seg_for(rr)
 	var u: PackedVector2Array = _unit_ring(sg)
 	var cc: Vector2 = K.rndv(c)
+	var dth: float = TAU / float(sg)
 	if ink:
 		var ri: float = rr + (float(w) + 1.0) * 0.5
-		_put_ink(Transform2D(0.0, Vector2(ri, ri), 0.0, cc) * u, hole, cc, ri)
-	_put(Transform2D(0.0, Vector2(rr, rr), 0.0, cc) * u, col, float(w), hole, cc, rr)
+		_put_ink(Transform2D(0.0, Vector2(ri, ri), 0.0, cc) * u, hole, cc, ri, dth)
+	_put(Transform2D(0.0, Vector2(rr, rr), 0.0, cc) * u, col, float(w), hole, cc, rr, dth)
 
 
 ## 점선 고리(every 조각마다 하나, 굵기 1). seg ≤0 이면 반경으로 정한다(clampi(r/3, 12, 72)).
@@ -149,7 +167,7 @@ func dotted(c: Vector2, r: float, col: Color, every: int = 2, phase: float = 0.0
 	var sg: int = seg if seg > 0 else clampi(int(r / 3.0), 12, 72)
 	var u: PackedVector2Array = _unit_dotted(sg, maxi(1, every))
 	var cc: Vector2 = K.rndv(c)
-	_put(Transform2D(phase, Vector2(rr, rr), 0.0, cc) * u, col, 1.0, hole, cc, rr)
+	_put(Transform2D(phase, Vector2(rr, rr), 0.0, cc) * u, col, 1.0, hole, cc, rr, TAU / float(sg))
 
 
 ## 호의 선분 쌍(월드 좌표, 정수 중심).
@@ -170,14 +188,15 @@ func arc(c: Vector2, r: float, a0: float, a1: float, seg: int, col: Color, ink: 
 		return
 	stat_rings += 1
 	var cc: Vector2 = K.rndv(c)
+	var dth: float = absf(a1 - a0) / float(seg)
 	if ink:
 		var ri: float = rr + (w + 1.0) * 0.5
-		_put_ink(arc_pts(cc, ri, a0, a1, seg), hole, cc, ri)
+		_put_ink(arc_pts(cc, ri, a0, a1, seg), hole, cc, ri, dth)
 	var u: PackedVector2Array = arc_pts(cc, rr, a0, a1, seg)
 	if to_ink:
-		_put_ink(u, hole, cc, rr)
+		_put_ink(u, hole, cc, rr, dth)
 	else:
-		_put(u, col, w, hole, cc, rr)
+		_put(u, col, w, hole, cc, rr, dth)
 
 
 ## 선분 쌍(월드 좌표) 그대로 넣기 — 갈라짐·검광 등. 굵기 w(기본 1). hole 이 있으면 그 안(굵기/2+1 넓힘)에 닿는 선분은 버린다.
@@ -260,7 +279,7 @@ func band(c: Vector2, r: float, col: Color, w: int, hole: Rect2 = Rect2(), seg: 
 	stat_rings += 1
 	var sg: int = seg if seg > 0 else clampi(int(rr * 0.6), 16, 72)
 	var cc: Vector2 = K.rndv(c)
-	_put(Transform2D(0.0, Vector2(rr, rr), 0.0, cc) * _unit_ring(sg), col, float(w), hole, cc, rr)
+	_put(Transform2D(0.0, Vector2(rr, rr), 0.0, cc) * _unit_ring(sg), col, float(w), hole, cc, rr, TAU / float(sg))
 
 
 ## 꽉 찬 원판(반경 r) — 가로 1px 줄(반 정수 y, 정수 x 끝)로 쌓아 색 칸 하나에 넣는다. hole 안 구간은 잘라 낸다.

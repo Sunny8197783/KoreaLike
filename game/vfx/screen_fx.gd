@@ -22,6 +22,9 @@ extends ColorRect
 ##     위협(7·9)·무당 테(8)·HUD(10+)는 이 뒤라 그 위에 그대로 남는다. 머리가 들어올 때 화면 전체 잠깐 어둡게(set_shadow_dim).
 ##     찾기: 그룹 &"screen_fx".
 ##  9 정적(10:00, Events.omen &"silence" {sec}): sec 동안 채도를 거의 빼고(SIL_DESAT) 먹 비네트를 조인다(SIL_VIG) — HUD 는 그대로.
+## 10 흑룡 하늘(재설계 M4 N): vfx/dragon_cinematics.gd 가 TimeOfDay.dr_storm·dr_fire·dr_dawn·dr_flash 를 넣으면 1 의 시간대 보정이
+##    먹구름(P2)·불타는 용(P3)·새벽(처치 뒤)으로 섞이고 번개가 하늘빛 띠를 밝힌다. 등장 1단계 그림자는 8 의 set_dragon_shadow 를 쓴다.
+##    모두 이 층(5) 안이라 위협(7·9)·HUD(10+) 색은 그대로다. 먹구름·새벽에는 붉은 달이 가려지거나 진다.
 ## 시계: 실시간(일시정지 메뉴 위에서도 깜빡임이 돈다). 시뮬 상태를 바꾸지 않는다(시각은 Game.time_sec() 를 읽기만).
 
 const TOD = preload("res://vfx/time_of_day.gd")   # 시간대 색보정(static 공유)
@@ -136,6 +139,7 @@ func _on_run_started(_c: StringName) -> void:
 	_boss_alive = false
 	_boss_k = 0.0
 	TOD.boss_k = 0.0
+	TOD.reset_dragon()
 	_geori_seen = &""
 	stat_light_max = 0
 	clear_dragon_shadow()
@@ -293,7 +297,10 @@ func _process(delta: float) -> void:
 		_aura_col = OBANG[posmod(Beat.beat_index, OBANG.size())]
 	_saek = _approach(_saek, 1.0 if Game.sinmyeong_oreum else 0.0, 3.3, delta)
 	var mt: float = 1.0 if _boss_alive else _moon_target
-	_moon = _approach(_moon, mt, 0.5, delta)
+	# 흑룡(M4): 먹구름(P2)이 달을 가리고, 처치 뒤 새벽이 오면 달이 진다(TOD.dr_* 는 dragon_cinematics 가 넣는다)
+	mt *= 1.0 - maxf(TOD.dr_storm * 0.85, TOD.dr_dawn)
+	# 새벽(처치 2.65초~)엔 달이 새벽빛(2초)과 함께 진다 — 평소 0.5/초로는 연출이 끝나도 달이 반쯤 남는다
+	_moon = _approach(_moon, mt, 1.6 if TOD.dr_dawn > 0.001 else 0.5, delta)
 	_beat_pulse = maxf(0.0, _beat_pulse - delta * 4.0)
 	_vig_hit = maxf(0.0, _vig_hit - delta * 3.0)
 	# 1 저채도 + 4 비네트

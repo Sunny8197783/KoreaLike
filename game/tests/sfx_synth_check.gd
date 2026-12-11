@@ -22,6 +22,13 @@ const EXPECT: Dictionary = {
 	&"sfx_dragon_thunder": [1.4, 1.6, 2],
 	&"sfx_dragon_death": [2.9, 3.1, 1],
 	&"sfx_ascend": [2.9, 3.1, 1],
+	# 재설계 M4 N(흑룡 연출, canon redesign_m4_dragon): 비늘 스침·깊은 쿵·마디 팡·돌진·여의주·꼬리 내려침
+	&"sfx_dragon_scales": [0.9, 1.0, 2],
+	&"sfx_dragon_thud": [1.35, 1.45, 1],
+	&"sfx_dragon_seg_pop": [0.45, 0.55, 3],
+	&"sfx_dragon_dash": [0.85, 0.95, 2],
+	&"sfx_dragon_orb": [0.75, 0.85, 1],
+	&"sfx_dragon_slam": [0.85, 0.95, 2],
 }
 
 var _fails: int = 0

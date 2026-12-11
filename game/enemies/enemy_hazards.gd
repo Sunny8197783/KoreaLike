@@ -24,8 +24,8 @@ const TG_CAP: int = 160
 const Z_CAP: int = 96
 const OBJ_CAP: int = 24
 
-enum Shape { CIRCLE, CONE, LINE, RAYS, MARK, RING }
-enum Act { NONE, HIT, BULLETS, ZONE, HIT_ZONE, WAVE, CALLBACK }
+enum Shape { CIRCLE, CONE, LINE, RAYS, MARK, RING, BAND }   # BAND: M4 흑룡 똬리(고리 띠 a = 반지름, b = 띠 폭, 틈 tg_g0/tg_gw)
+enum Act { NONE, HIT, BULLETS, ZONE, HIT_ZONE, WAVE, CALLBACK, CONE_SUSTAIN, RING_BULLETS }   # M4: 지속 부채꼴 · 틈 고리 탄(덧붙임)
 enum ZKind { MUL, MUL_BLACK, MUL_CLEAR, HYUNGSAL, YEOKBYEONG, PLAGUE, GAMUM, DANBI, WAVE }
 enum OKind { KNOT, LUMP, GAUGE }
 
@@ -77,6 +77,28 @@ var tg_cb: PackedInt32Array = PackedInt32Array()          # CALLBACK 키(EnemyBi
 var tg_ally: PackedByteArray = PackedByteArray()        # 1 = 이로운 표지(들어갈 곳 등) — 렌더 전용, 자홍 대신 금 점선(set_ally)
 var tg_count: int = 0
 var _tg_n: int = 0               # 사용 중 상한 인덱스(+1)
+# M4 흑룡(덧붙임, docs/redesign/05 §7.3): 피해 출처 이름(빈 값 = 예전 &"enemy_attack") · 틈(중심 각·반각 rad) · 고리 탄 반지름 px
+var tg_src: Array[StringName] = []
+var tg_g0: PackedFloat32Array = PackedFloat32Array()
+var tg_gw: PackedFloat32Array = PackedFloat32Array()
+var tg_br: PackedFloat32Array = PackedFloat32Array()
+# M4 지속 부채꼴(Act.CONE_SUSTAIN 판정 뒤 dur 동안 ticks 번 피해) SoA
+const SU_CAP: int = 8
+var su_alive: PackedByteArray = PackedByteArray()
+var su_x: PackedFloat32Array = PackedFloat32Array()
+var su_y: PackedFloat32Array = PackedFloat32Array()
+var su_dx: PackedFloat32Array = PackedFloat32Array()
+var su_dy: PackedFloat32Array = PackedFloat32Array()
+var su_a: PackedFloat32Array = PackedFloat32Array()       # 반지름 px
+var su_b: PackedFloat32Array = PackedFloat32Array()       # 반각 rad
+var su_t: PackedFloat32Array = PackedFloat32Array()       # 지난 초
+var su_dur: PackedFloat32Array = PackedFloat32Array()
+var su_dmg: PackedFloat32Array = PackedFloat32Array()     # 틱 피해
+var su_ticks: PackedInt32Array = PackedInt32Array()
+var su_done: PackedInt32Array = PackedInt32Array()        # 지난 틱 수
+var su_owner: PackedInt32Array = PackedInt32Array()
+var su_src: Array[StringName] = []
+var su_count: int = 0
 
 # --- 장판·파동 SoA ---
 var z_alive: PackedByteArray = PackedByteArray()
@@ -125,6 +147,7 @@ var gop_f: float = -1.0
 var _font: Font = null
 var _knot_label_k: int = -1        # 이 번호 이하 매듭은 처음 6초 '매듭' 이름표(첫 2개)
 var _bubble_t0: int = -1           # 손님 '공물을 바쳐 대접' 말풍선 시작(연출 틱), 런당 1회
+var _bubble_cut: float = -1.0      # 이 판 시각(초) 뒤엔 말풍선을 새로 띄우지 않음(boss.pre_clear_sec, 처음 그릴 때 읽음)
 var _bubble_done: bool = false
 var _edge: Node2D = null           # 예고 테두리 위험 층(z8) — LEGACY_WORLD_TG 일 때만 만든다
 const EDGE_Z: int = 8
@@ -180,6 +203,22 @@ func _ready() -> void:
 	tg_act.resize(TG_CAP)
 	tg_follow.resize(TG_CAP)
 	tg_ally.resize(TG_CAP)
+	# M4 흑룡(덧붙임)
+	tg_src.resize(TG_CAP)
+	tg_src.fill(&"")
+	tg_g0.resize(TG_CAP)
+	tg_gw.resize(TG_CAP)
+	tg_br.resize(TG_CAP)
+	for a6: String in ["su_x", "su_y", "su_dx", "su_dy", "su_a", "su_b", "su_t", "su_dur", "su_dmg"]:
+		var sf: PackedFloat32Array = PackedFloat32Array()
+		sf.resize(SU_CAP)
+		set(a6, sf)
+	su_alive.resize(SU_CAP)
+	su_ticks.resize(SU_CAP)
+	su_done.resize(SU_CAP)
+	su_owner.resize(SU_CAP)
+	su_src.resize(SU_CAP)
+	su_src.fill(&"")
 	for a3: String in ["z_x", "z_y", "z_r", "z_r1", "z_w", "z_t", "z_dur", "z_dps", "z_slow", "z_gap"]:
 		var g: PackedFloat32Array = PackedFloat32Array()
 		g.resize(Z_CAP)
@@ -234,6 +273,8 @@ func clear_all() -> void:
 	fl_tick.fill(-100000)
 	_fr.clear()
 	_restore_slow()
+	su_alive.fill(0)       # M4 지속 부채꼴
+	su_count = 0
 
 
 # ─── 텔레그래프 ─────────────────────────────────────────────────────────
@@ -270,6 +311,10 @@ func add_tg(shape: int, pos: Vector2, dir: Vector2, a: float, b: float, dur: flo
 	tg_cancel_t[i] = 0.0
 	tg_cb[i] = -1
 	tg_ally[i] = 0
+	tg_src[i] = &""         # M4(덧붙임): 출처·틈 초기화
+	tg_g0[i] = 0.0
+	tg_gw[i] = 0.0
+	tg_br[i] = 0.0
 	tg_count += 1
 	_tg_n = maxi(_tg_n, i + 1)
 	return i
@@ -316,6 +361,233 @@ func set_callback(i: int, key: int) -> void:
 		tg_cb[i] = key
 
 
+# ─── M4 흑룡(덧붙임만 — docs/redesign/05 §7.3. 기존 함수의 서명·동작은 그대로) ─────────────────
+
+## 피해 출처 이름(무당 take_hit source · Events.player_damaged). 빈 값이면 예전 &"enemy_attack". 지속 부채꼴도 이 이름을 쓴다.
+func set_src(i: int, src: StringName) -> void:
+	if i >= 0 and i < TG_CAP:
+		tg_src[i] = src
+
+
+## 틈(렌더·판정): 중심 각 g0(rad), 반각 gw(rad). BAND 는 틈을 비워 그리고, RAYS 는 틈 안 줄을 그리지 않는다(렌더 전용).
+func set_gap(i: int, g0: float, gw: float) -> void:
+	if i >= 0 and i < TG_CAP:
+		tg_g0[i] = g0
+		tg_gw[i] = gw
+
+
+## 지속 부채꼴(Act.CONE_SUSTAIN): 예고(CONE)가 끝나면 그 부채꼴이 dur_s 동안 남아 ticks 번(같은 간격) 피해 tick_dmg.
+## 첫 틱은 판정 순간이 아니라 dur_s/ticks 뒤(예고 끝 = 불길 시작). 소유자가 죽으면 끝난다.
+func set_act_sustain(i: int, dur_s: float, ticks: int, tick_dmg: float) -> void:
+	if i < 0:
+		return
+	tg_p0[i] = dur_s
+	tg_p1[i] = float(maxi(1, ticks))
+	tg_p2[i] = tick_dmg
+
+
+## 틈 있는 고리 탄(Act.RING_BULLETS): n 발(틈 안 방향은 쏘지 않음), 속도 px/s, 시작 각 ang0, 수명 s, 틈 중심 g0·반각 gw(rad), 탄 반지름 px.
+## 탄 피해 = add_tg 의 dmg. 예고는 RAYS 모양(틈 안 줄은 그리지 않음).
+func set_act_ring(i: int, n: int, speed_px: float, ang0: float, life_s: float, g0: float, gw: float, r_px: float) -> void:
+	if i < 0:
+		return
+	tg_p0[i] = float(n)
+	tg_p1[i] = speed_px
+	tg_p2[i] = ang0
+	tg_p3[i] = life_s
+	tg_g0[i] = g0
+	tg_gw[i] = gw
+	tg_br[i] = r_px
+
+
+## 틈 있는 고리 탄을 바로 쏜다(예고 없이 — 이어지는 고리용). 반환 = 쏜 수.
+func spawn_ring_bullets(c: Vector2, n: int, spd: float, ang0: float, life: float, g0: float, gw: float, r_px: float, dmg: float) -> int:
+	var pool: Variant = Game.projectiles
+	if not (pool is Object) or n <= 0:
+		return 0
+	var po: Object = pool as Object
+	var m: int = 0
+	for k in n:
+		var a: float = ang0 + TAU * float(k) / float(n)
+		if gw > 0.0 and absf(wrapf(a - g0, -PI, PI)) <= gw:
+			continue
+		var u: Vector2 = Vector2(cos(a), sin(a))
+		po.call("spawn_enemy", c + u * 8.0, u * spd, life, r_px, dmg, &"prj_pox")
+		m += 1
+	return m
+
+
+## 이 소유자의 장판·파동·지속 부채꼴을 바로 지운다(cancel_owner 는 예고만 지운다). 반환 = 지운 수.
+func clear_owner_zones(handle: int) -> int:
+	if handle < 0:
+		return 0
+	var n: int = 0
+	for k in _z_n:
+		if z_alive[k] == 1 and z_owner[k] == handle:
+			_free_zone(k)
+			n += 1
+	for s in SU_CAP:
+		if su_alive[s] == 1 and su_owner[s] == handle:
+			su_alive[s] = 0
+			su_count -= 1
+			n += 1
+	return n
+
+
+## 진행 중 공격의 '활성 영역' 예고(dur < 0.2 = 고른 영역으로 그림)를 붙잡아 둔다: 크기를 바꾸고 판정 시계를 0 으로(터지지 않음).
+## 흑룡 똬리(좁아지는 고리 띠)가 매 틱 부른다. 끝낼 때는 cancel(i). a·b 뜻은 add_tg 와 같다.
+func hold_tg(i: int, pos: Vector2, a: float, b: float) -> void:
+	if i >= 0 and i < TG_CAP and tg_alive[i] == 1 and tg_cancel_t[i] <= 0.0:
+		tg_x[i] = pos.x
+		tg_y[i] = pos.y
+		tg_a[i] = a
+		tg_b[i] = b
+		tg_t[i] = 0.0
+
+
+## 흑룡 처치 순간(05 §7.6 "처치 연출 중 피해원 없음"): 모든 위협 예고를 0.2초 페이드로 지우고(이로운 표지는 둔다)
+## 장판·파동·지속 부채꼴을 바로 없앤다. 반환 = 지운 수.
+func cancel_all_threats() -> int:
+	var n: int = 0
+	for k in _tg_n:
+		if tg_alive[k] == 1 and tg_ally[k] == 0 and tg_cancel_t[k] <= 0.0:
+			tg_cancel_t[k] = 0.2
+			n += 1
+	for k in _z_n:
+		if z_alive[k] == 1:
+			_free_zone(k)
+			n += 1
+	if su_count > 0:
+		su_alive.fill(0)
+		su_count = 0
+	return n
+
+
+## 공개 조회(봇·흑룡): 점 p(무당 히트박스 반지름 포함)가 예고 i 의 판정 도형 안인가. BAND 는 틈을 뺀 띠.
+func point_in_tg(i: int, p: Vector2) -> bool:
+	if i < 0 or i >= TG_CAP or tg_alive[i] == 0:
+		return false
+	return _player_inside(i, p)
+
+
+## 공개 조회(흑룡 불비 자리 고르기, 재설계 M4 반복 2 심사 2 — 덧붙임): 반지름 r 원(가운데 p)이 출처가 skip_src 가 아닌 살아 있는
+## 적 예고(이로운 표지·거두는 중 제외)나 지속 부채꼴과 겹치는가. 도형 판정은 _player_inside 와 같은 식에 무당 반지름 대신 r.
+## P3 에서 불비 원 8–10개가 똬리 띠·돌진 길 위에 겹쳐 안전한 곳이 한눈에 안 읽혔다(m4i2_1121). 시뮬 상태만 읽는다(결정론).
+func overlaps_threat(p: Vector2, r: float, skip_src: StringName) -> bool:
+	var keep: float = _player_r
+	_player_r = r
+	var hit: bool = false
+	for k in _tg_n:
+		if tg_alive[k] == 1 and tg_ally[k] == 0 and tg_cancel_t[k] <= 0.0 and tg_src[k] != skip_src and _player_inside(k, p):
+			hit = true
+			break
+	if not hit and su_count > 0:
+		for s in SU_CAP:
+			if su_alive[s] == 1 and _in_cone(Vector2(su_x[s], su_y[s]), Vector2(su_dx[s], su_dy[s]), su_a[s], su_b[s], p):
+				hit = true
+				break
+	_player_r = keep
+	return hit
+
+
+## 공개 조회: 지금 남은 지속 부채꼴 i(0..SU_CAP-1)가 점 p 를 덮는가(봇 회피용).
+func point_in_sustain(s: int, p: Vector2) -> bool:
+	if s < 0 or s >= SU_CAP or su_alive[s] == 0:
+		return false
+	return _in_cone(Vector2(su_x[s], su_y[s]), Vector2(su_dx[s], su_dy[s]), su_a[s], su_b[s], p)
+
+
+func _in_cone(c: Vector2, d: Vector2, ra: float, half: float, p: Vector2) -> bool:
+	var dx: float = p.x - c.x
+	var dy: float = p.y - c.y
+	var dd: float = sqrt(dx * dx + dy * dy)
+	if dd > ra + _player_r:
+		return false
+	if dd < _player_r * 2.0:
+		return true
+	return (dx * d.x + dy * d.y) / dd >= cos(half)
+
+
+func _sustain_add(i: int) -> void:
+	for s in SU_CAP:
+		if su_alive[s] == 0:
+			su_alive[s] = 1
+			su_x[s] = tg_x[i]
+			su_y[s] = tg_y[i]
+			su_dx[s] = tg_dx[i]
+			su_dy[s] = tg_dy[i]
+			su_a[s] = tg_a[i]
+			su_b[s] = tg_b[i]
+			su_t[s] = 0.0
+			su_dur[s] = maxf(tg_p0[i], 0.05)
+			su_ticks[s] = maxi(1, int(tg_p1[i]))
+			su_dmg[s] = tg_p2[i]
+			su_done[s] = 0
+			su_owner[s] = tg_owner[i]
+			su_src[s] = tg_src[i] if tg_src[i] != &"" else &"enemy_attack"
+			su_count += 1
+			return
+
+
+func _sustain_step(dt: float, pp: Vector2) -> void:
+	if su_count <= 0:
+		return
+	for s in SU_CAP:
+		if su_alive[s] == 0:
+			continue
+		var ow: int = su_owner[s]
+		if ow >= 0 and em != null:
+			var sl: int = em.slot_of(ow)
+			if sl < 0 or not em.is_alive(sl):
+				su_alive[s] = 0
+				su_count -= 1
+				continue
+		su_t[s] += dt
+		var step: float = su_dur[s] / float(su_ticks[s])
+		while su_done[s] < su_ticks[s] and su_t[s] >= step * float(su_done[s] + 1) - 0.0001:
+			su_done[s] += 1
+			if Game.player != null and su_dmg[s] > 0.0 and _in_cone(Vector2(su_x[s], su_y[s]), Vector2(su_dx[s], su_dy[s]), su_a[s], su_b[s], pp):
+				Game.player.call("take_hit", su_dmg[s], su_src[s])
+		if su_t[s] >= su_dur[s]:
+			su_alive[s] = 0
+			su_count -= 1
+
+
+## 위협 층: 지속 부채꼴(불길) — 영역 THREAT_MID + 안쪽 THREAT_HI 일렁임 + 테두리. 연출 틱으로 일렁인다(렌더 전용).
+func _th_sustain(b: TL, s: int, tick: int) -> void:
+	var c: Vector2 = Vector2(su_x[s], su_y[s])
+	var a0: float = atan2(su_dy[s], su_dx[s])
+	var half: float = su_b[s]
+	var ra: float = su_a[s]
+	var left: float = clampf(1.0 - su_t[s] / su_dur[s], 0.0, 1.0)
+	var fl: float = 0.5 + 0.5 * sin(float(tick) * 0.9)
+	b.fill_sector(c, ra, a0 - half, a0 + half, Color(TH_MID, 0.30 + 0.08 * fl))
+	b.fill_sector(c, ra * (0.55 + 0.25 * fl), a0 - half * 0.7, a0 + half * 0.7, Color(TH_HI, 0.30))
+	b.arc(c, ra + 1.0, a0 - half, a0 + half, TH_DARK)
+	b.arc(c, ra, a0 - half, a0 + half, TH if left > 0.15 else TH_HI)
+	b.line(c, c + Vector2(cos(a0 - half), sin(a0 - half)) * ra, TH)
+	b.line(c, c + Vector2(cos(a0 + half), sin(a0 + half)) * ra, TH)
+
+
+## 위협 층: 고리 띠(BAND, 똬리 예고) — 틈(tg_g0 ± tg_gw)을 비운다.
+func _th_band(b: TL, i: int, c: Vector2, p: float, c_base: Color, c_sw: Color, c_edge: Color, c_out: Color) -> void:
+	var r: float = tg_a[i]
+	var hw: float = maxf(tg_b[i] * 0.5, 2.0)
+	var a0: float = tg_g0[i] + tg_gw[i]
+	var a1: float = tg_g0[i] + TAU - tg_gw[i]
+	b.fill_band(c, r - hw, r + hw, a0, a1, c_base)
+	b.fill_band(c, r - hw * p, r + hw * p, a0, a1, c_sw)
+	b.arc(c, r + hw + 1.0, a0, a1, c_out)
+	b.arc(c, r - hw - 1.0, a0, a1, c_out)
+	b.arc(c, r + hw, a0, a1, c_edge)
+	b.arc(c, r - hw, a0, a1, c_edge)
+	# 틈 양 끝 가로선(프레임마다 새 배열을 만들지 않게 두 번 펼쳐 씀 — M4 반복 2 리뷰)
+	var u0: Vector2 = Vector2(cos(a0), sin(a0))
+	var u1: Vector2 = Vector2(cos(a1), sin(a1))
+	b.line(c + u0 * (r - hw), c + u0 * (r + hw), c_edge)
+	b.line(c + u1 * (r - hw), c + u1 * (r + hw), c_edge)
+
+
 func tg_progress(i: int) -> float:
 	if i < 0 or i >= TG_CAP or tg_alive[i] == 0:
 		return 1.0
@@ -338,6 +610,19 @@ func cancel_owner(handle: int) -> void:
 func cancel(i: int) -> void:
 	if i >= 0 and i < TG_CAP and tg_alive[i] == 1:
 		tg_cancel_t[i] = 0.2
+
+
+## 재설계 M4 반복 2 B(덧붙임, 흑룡 몰아 맞기 상한): 주인(handle)·출처(src)가 같고 판정까지 남은 시간이 after 초보다 긴 예고만
+## 0.2초 페이드로 거둔다(after 안에 터질 것은 무적 시간이라 해가 없고, 한 파가 반은 터지고 반은 사라지는 그림을 막는다). 반환 = 거둔 수.
+func cancel_src(handle: int, src: StringName, after: float) -> int:
+	var n: int = 0
+	if handle < 0 or src == &"":
+		return 0
+	for k in _tg_n:
+		if tg_alive[k] == 1 and tg_owner[k] == handle and tg_cancel_t[k] <= 0.0 and tg_src[k] == src and tg_dur[k] - tg_t[k] > after:
+			tg_cancel_t[k] = 0.2
+			n += 1
+	return n
 
 
 ## 같은 슬롯을 다시 겨냥(도깨비 뚝딱 3연타).
@@ -491,6 +776,7 @@ func sim_step(dt: float) -> void:
 			_fire(i, pp)
 			_free_tg(i)
 	_tg_n = hi
+	_sustain_step(dt, pp)    # M4 지속 부채꼴(덧붙임)
 	# 장판·파동
 	_zone_tick_acc += dt
 	var dmg_tick: bool = false
@@ -583,9 +869,13 @@ func _fire(i: int, pp: Vector2) -> void:
 	_flash_push(i)
 	if act == Act.HIT or act == Act.HIT_ZONE:
 		if tg_dmg[i] > 0.0 and _player_inside(i, pp) and Game.player != null:
-			Game.player.call("take_hit", tg_dmg[i], &"enemy_attack")
+			Game.player.call("take_hit", tg_dmg[i], &"enemy_attack" if tg_src[i] == &"" else tg_src[i])   # M4: 출처 이름(set_src)
 	if act == Act.BULLETS:
 		_spawn_bullets(c, int(tg_p0[i]), tg_p1[i], tg_p2[i], tg_p3[i], tg_dmg[i])
+	if act == Act.CONE_SUSTAIN:   # M4 흑룡 불 숨결(덧붙임)
+		_sustain_add(i)
+	if act == Act.RING_BULLETS:   # M4 흑룡 여의주 탄막(덧붙임)
+		spawn_ring_bullets(c, int(tg_p0[i]), tg_p1[i], tg_p2[i], tg_p3[i], tg_g0[i], tg_gw[i], tg_br[i], tg_dmg[i])
 	if act == Act.ZONE or act == Act.HIT_ZONE:
 		var zk: int = tg_kind[i]
 		var slow: float = 0.0
@@ -641,6 +931,11 @@ func _player_inside(i: int, pp: Vector2) -> bool:
 			var along: float = dx * tg_dx[i] + dy * tg_dy[i]
 			var side: float = absf(-dx * tg_dy[i] + dy * tg_dx[i])
 			return along >= -_player_r and along <= tg_a[i] + _player_r and side <= tg_b[i] * 0.5 + _player_r
+		Shape.BAND:   # M4(덧붙임): 고리 띠, 틈 제외
+			var dd: float = sqrt(dx * dx + dy * dy)
+			if absf(dd - tg_a[i]) > tg_b[i] * 0.5 + _player_r:
+				return false
+			return tg_gw[i] <= 0.0 or absf(wrapf(atan2(dy, dx) - tg_g0[i], -PI, PI)) > tg_gw[i]
 	return false
 
 
@@ -671,7 +966,7 @@ func _process(_delta: float) -> void:
 	if _edge != null:
 		_edge.queue_redraw()
 	if _threat != null:
-		var tb: bool = tg_count > 0 or z_count > 0 or absi(tick - _fl_last) <= FLASH_TICKS
+		var tb: bool = tg_count > 0 or z_count > 0 or su_count > 0 or absi(tick - _fl_last) <= FLASH_TICKS   # M4: + 지속 부채꼴
 		if (tb and tick != _th_tick) or (not tb and _th_drew):
 			_threat.queue_redraw()
 			_th_tick = tick
@@ -684,6 +979,7 @@ func _process(_delta: float) -> void:
 ## 예고·위험 장판·파동은 위협 층(_draw_threats)에서. LEGACY_WORLD_TG 면 예전처럼 여기서도 그린다.
 func _draw() -> void:
 	var tick: int = Game.anim_tick_cur
+	_calc_view()                # 재설계 M4 반복 2 B(성능, 렌더 전용): 화면 밖 장판·덩어리·매듭은 건너뛴다(위협 층과 같은 화면 사각형)
 	# 장판(바닥) 먼저 — 점선·해칭 1px 선은 모아서 한 번에(다른 도형 앞에서 끊어 그리기 순서 그대로)
 	_wl_on = true
 	for k in _z_n:
@@ -691,11 +987,13 @@ func _draw() -> void:
 			continue
 		if not LEGACY_WORLD_TG and _is_threat_zone(z_kind[k]):
 			continue
+		if not _on_view(Vector2(z_x[k], z_y[k]), z_r[k] + 12.0):
+			continue
 		_draw_zone(k, tick)
 	_wl_flush()
 	_wl_on = false
 	for k2 in OBJ_CAP:
-		if o_alive[k2] == 1 and o_kind[k2] == OKind.LUMP:
+		if o_alive[k2] == 1 and o_kind[k2] == OKind.LUMP and _on_view(Vector2(o_x[k2], o_y[k2]), o_r[k2] + 32.0):
 			_draw_lump(k2, tick)
 	for i in _tg_n:
 		if tg_alive[i] == 0 or not LEGACY_WORLD_TG:
@@ -1156,7 +1454,10 @@ func _draw_gauge(ci: Node2D, k: int, tick: int) -> void:
 		ci.draw_rect(Rect2(dp + Vector2(1, 1), Vector2(1, 1)), C_HW_HI if lit else C_HW_DK)
 	# 말풍선(런당 1회)
 	var pl: Node2D = Game.player
-	if not _bubble_done and _bubble_t0 < 0 and o_v[k] <= 0.0 and pl != null \
+	# (재설계 M4 통합, m4_requests_P1.txt 2번 안전망) 9:45(boss.pre_clear_sec) 뒤에는 새 말풍선을 띄우지 않는다 — 보스·결과 화면까지 위쪽 정리
+	if _bubble_cut < 0.0:
+		_bubble_cut = Data.num("waves_stage1", "boss.pre_clear_sec", 1.0e9)
+	if not _bubble_done and _bubble_t0 < 0 and o_v[k] <= 0.0 and pl != null and Game.time_sec() < _bubble_cut \
 			and pl.global_position.distance_to(Vector2(o_x[k], o_y[k])) <= 6.0 * K.UNIT_PX:
 		_bubble_t0 = tick
 	if _bubble_t0 >= 0 and not _bubble_done:
@@ -1358,6 +1659,10 @@ func _draw_threats() -> void:
 		if not _on_view(Vector2(z_x[k], z_y[k]), z_r[k] + 12.0):
 			continue
 		_th_zone(b, k, tick)
+	if su_count > 0:   # M4 지속 부채꼴(덧붙임)
+		for s in SU_CAP:
+			if su_alive[s] == 1 and _on_view(Vector2(su_x[s], su_y[s]), su_a[s] + 12.0):
+				_th_sustain(b, s, tick)
 	for i in _tg_n:
 		if tg_alive[i] == 0:
 			continue
@@ -1402,6 +1707,11 @@ func _th_tg(b: TL, i: int) -> void:
 		p = 0.6
 	var c_base: Color = Color(TH_MID, (0.08 + 0.12 * p) * fade)               # 영역 전체: 낮은 α, 점점 진하게
 	var c_sw: Color = Color(TH_HI, 0.34) if fin else Color(TH_MID, 0.22 + 0.16 * p)   # 쓸기 채움
+	if tg_src[i] == &"dr_fire_rain":
+		# 흑룡 불비(재설계 M4 반복 2 B, 렌더 전용): 원 8개 × 앞뒤 파가 잠깐 겹친다 → 채움 α 를 낮춰 겹친 곳이 자홍 덩어리로
+		# 차오르지 않게(테두리·쓸기 앞줄은 그대로 진하게 — 원 하나하나의 윤곽으로 읽힌다).
+		c_base = Color(TH_MID, (0.05 + 0.07 * p) * fade)
+		c_sw = Color(TH_HI, 0.24) if fin else Color(TH_MID, 0.14 + 0.10 * p)
 	var c_front: Color = Color(TH_HI, 0.95)                                    # 쓸기 앞줄
 	var c_edge: Color = Color(TH_MID, fade) if cancel else (TH_HI if fin else TH)
 	var c_out: Color = Color(TH_DARK, fade)
@@ -1409,16 +1719,25 @@ func _th_tg(b: TL, i: int) -> void:
 	match tg_shape[i]:
 		Shape.CIRCLE, Shape.RING, Shape.MARK:
 			var r: float = tg_a[i]
-			b.fill_circle(c, r, c_base)
+			var steady: bool = not cancel and not fin and r >= 1.0
+			if steady:
+				_tgc_fill(b, i, c, r, c_base)               # 성능(그림 불변): 같은 칸·자리·반경이면 채움 삼각형을 만들어 둔 것으로
+			else:
+				b.fill_circle(c, r, c_base)
 			if sweep:
 				var rs: float = r * p
-				b.fill_circle(c, rs, c_sw)
+				_fan_circle(b, c, rs, c_sw)
 				if rs >= 2.0 and not fin:
 					b.circle(c, rs, c_front)
-			b.circle(c, r + 1.0, c_out)
-			b.circle(c, r, c_edge)
-			if late:
-				b.circle(c, r - 1.0, c_edge)
+			if steady:
+				b.merge(_tgc_edge[i])                       # 먹 자홍 r+1 · 자홍 r (+ 늦은 때 r-1) — 칸마다 한 번 만들어 둔 선
+				if late:
+					b.merge(_tgc_late[i])
+			else:
+				b.circle(c, r + 1.0, c_out)
+				b.circle(c, r, c_edge)
+				if late:
+					b.circle(c, r - 1.0, c_edge)
 			if tg_shape[i] == Shape.MARK:
 				# 표식 X(7×7): 먹 자홍 그림자(아래 1px) + 자홍(마지막 0.12초 코어)
 				var xc: Color = Color(TH_CORE, fade) if fin else c_edge
@@ -1509,6 +1828,8 @@ func _th_tg(b: TL, i: int) -> void:
 			b.fill_circle(c, rc * 0.5, Color(TH_CORE, fade))
 			for k in n:
 				var aa: float = a00 + TAU * float(k) / float(n)
+				if tg_gw[i] > 0.0 and absf(wrapf(aa - tg_g0[i], -PI, PI)) <= tg_gw[i]:
+					continue                     # M4: 틈 방향(탄이 나가지 않음)은 줄을 그리지 않는다
 				var u: Vector2 = Vector2(cos(aa), sin(aa))
 				var s0: Vector2 = c + u * (rc + 3.0)
 				var s1: Vector2 = s0 + u * len0
@@ -1518,6 +1839,76 @@ func _th_tg(b: TL, i: int) -> void:
 				b.fill_rect(Rect2(tp - Vector2(2, 2), Vector2(5, 5)), c_out)
 				b.fill_rect(Rect2(tp - Vector2(1, 1), Vector2(3, 3)), c_edge)
 				b.fill_rect(Rect2(tp, Vector2(1, 1)), Color(TH_CORE, fade))
+		Shape.BAND:   # M4 흑룡 똬리 예고(덧붙임)
+			_th_band(b, i, c, p if sweep else 0.0, c_base, c_sw, c_edge, c_out)
+
+
+# 재설계 M4 반복 2 B(성능, 그림 불변 — P2 요청 2): 원 예고(불비 24개 · 낙뢰 · 내리꽂기 등)는 자리·반경이 판정 끝까지 같다.
+# 채움 삼각형(단위원 표 × 반경 + 중심 = TL.fill_circle 과 같은 꼭짓점)과 평소 테두리 선(먹 자홍 r+1 · 자홍 r, 늦은 때 r-1)을
+# 예고 칸마다 한 번 만들어 두고 append_array 로 붙인다(채움 색은 틱마다 α 가 달라 색 배열만 fill). 칸을 다시 쓰거나 자리·반경·모양이
+# 바뀌면(move_tg·hold_tg) 서명으로 알아채 다시 만든다. 쓸기 채움(반경이 매 틱 다름)은 단위 부채 표 × Transform2D(네이티브).
+var _tgc_sig: Array[Vector4] = []           # 칸 → (x, y, r, 모양)
+var _tgc_tri: Array[PackedVector2Array] = []
+var _tgc_edge: Array[ThreatLayer] = []
+var _tgc_late: Array[ThreatLayer] = []
+var _tgc_cols: PackedColorArray = PackedColorArray()
+var _fans: Dictionary = {}                  # 분할 수 → 단위원 부채 삼각형(3n 꼭짓점)
+
+
+func _tgc_fill(b: TL, i: int, c: Vector2, r: float, col: Color) -> void:
+	if _tgc_sig.size() != TG_CAP:
+		_tgc_sig.resize(TG_CAP)
+		_tgc_sig.fill(Vector4(INF, INF, INF, -1.0))
+		_tgc_tri.resize(TG_CAP)
+		_tgc_edge.resize(TG_CAP)
+		_tgc_late.resize(TG_CAP)
+	var sig: Vector4 = Vector4(c.x, c.y, r, float(tg_shape[i]))
+	if _tgc_sig[i] != sig or _tgc_edge[i] == null:
+		_tgc_sig[i] = sig
+		var t: TL = TL.new()
+		t.fill_circle(c, r, Color(1, 1, 1, 1))
+		_tgc_tri[i] = t.tri_pts
+		var e: TL = _tgc_edge[i] if _tgc_edge[i] != null else TL.new()
+		e.begin()
+		e.circle(c, r + 1.0, Color(TH_DARK, 1.0))
+		e.circle(c, r, TH)
+		_tgc_edge[i] = e
+		var l: TL = _tgc_late[i] if _tgc_late[i] != null else TL.new()
+		l.begin()
+		l.circle(c, r - 1.0, TH)
+		_tgc_late[i] = l
+	if col.a <= 0.003:
+		return
+	var pts: PackedVector2Array = _tgc_tri[i]
+	if _tgc_cols.size() != pts.size():
+		_tgc_cols.resize(pts.size())
+	_tgc_cols.fill(col)
+	b.tri_pts.append_array(pts)
+	b.tri_cols.append_array(_tgc_cols)
+
+
+## TL.fill_circle 과 같은 꼭짓점(c + u·r, 분할 = TL.seg_for(r))을 단위 부채 표 × Transform2D 로(GDScript 반복 없음).
+func _fan_circle(b: TL, c: Vector2, r: float, col: Color) -> void:
+	if r < 0.75 or col.a <= 0.003:
+		return
+	var n: int = TL.seg_for(r)
+	var fv: Variant = _fans.get(n)
+	if fv == null:
+		var u: PackedVector2Array = TL._unit(n)
+		var f: PackedVector2Array = PackedVector2Array()
+		f.resize(3 * n)
+		for k in range(1, n + 1):
+			f[3 * (k - 1)] = Vector2.ZERO
+			f[3 * (k - 1) + 1] = u[k - 1]
+			f[3 * (k - 1) + 2] = u[k]
+		_fans[n] = f
+		fv = f
+	var pts: PackedVector2Array = Transform2D(Vector2(r, 0.0), Vector2(0.0, r), c) * (fv as PackedVector2Array)
+	if _tgc_cols.size() != pts.size():
+		_tgc_cols.resize(pts.size())
+	_tgc_cols.fill(col)
+	b.tri_pts.append_array(pts)
+	b.tri_cols.append_array(_tgc_cols)
 
 
 ## 판정 섬광(판정 틱부터 0.12초): THREAT_HI 채움 + THREAT_CORE 테, 점점 사라짐.
