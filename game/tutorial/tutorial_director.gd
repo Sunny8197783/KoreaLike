@@ -10,6 +10,22 @@ extends Node
 ##  - 실패 없음: 정기 35% 아래면 70%로 채운다. 0이 되어도 run.gd 가 죽음 대신 가득 채운다.
 ##  - 저장: practice_done 플래그 · ui.practice_log(최근 5회)만. flags.tutorial_done 은 건드리지 않는다(F3).
 
+## 이번 연습에서 실제로 도는 단계(재설계 M5 통합 R-2). 스테이지 1 에 없는 체계를 가르치는 단계는 뺀다:
+## 'trial'(신령의 시험) = waves_stage1.trials_enabled, 'sal'(원한 · 성난 귀신) = waves_stage1.wongwi_return_enabled.
+## 키를 켜면 다시 10단계. HUD(ui/tutorial_hud.gd)도 이 목록을 쓴다.
+static func active_steps() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for s: StringName in STEP_IDS:
+		if s == &"trial" and not TrialDirector.stage_flag("trials_enabled", true):
+			continue
+		if s == &"sal" and not TrialDirector.stage_flag("wongwi_return_enabled", true):
+			continue
+		out.append(s)
+	return out
+
+
+var _steps: Array[StringName] = []
+
 ## 점지 단계 뒤 단계에서 이름표가 뜨는 동안 점지 창을 미루는 시간(게임 초)
 const GATE_HOLD_S: float = 2.5
 var _gate_reopen_at: float = -1.0
@@ -110,9 +126,10 @@ func _ready() -> void:
 		_skip_all_s = float(DebugTools.arg("tutorial-skip-all"))
 	if _auto and not Game.autotest:
 		push_warning("[tutorial] --tutorial-autotest 는 --autotest 와 함께 쓴다 — practice_done·practice_log 를 쓰지 않는다")
+	_steps = active_steps()
 	if from_step == &"":
 		from_step = &"move"
-	if not STEP_IDS.has(from_step):
+	if not _steps.has(from_step):
 		push_warning("[tutorial] 모르는 단계 id '%s' → move" % from_step)
 		from_step = &"move"
 	Events.enemy_killed.connect(_on_enemy_killed)
@@ -159,10 +176,10 @@ func _begin() -> void:
 		b.director = self
 		run.player.set_bot(b)
 	# --tutorial-step 준비(§5.5)
-	var fi: int = STEP_IDS.find(from_step)
-	if fi >= STEP_IDS.find(&"yeongga"):
+	var fi: int = _steps.find(from_step)
+	if fi >= _steps.find(&"yeongga"):
 		_give_bangul(false)
-	if fi >= STEP_IDS.find(&"trial"):
+	if fi > _steps.find(&"jeomji"):      # 점지 단계 뒤(옛 'trial' 자리부터)
 		run.jeomji_gate = true
 	_begun = true
 	_t_begin = Game.time_sec()
@@ -172,7 +189,8 @@ func _begin() -> void:
 	if not Engine.has_meta(&"tutorial_snap0"):
 		Engine.set_meta(&"tutorial_snap0", snap)
 	print("[tutorial] save %s" % snap)
-	Events.tutorial_started.emit(from_step, STEP_IDS.size())
+	print("[tutorial] steps n=%d ids=%s" % [_steps.size(), ",".join(PackedStringArray(_steps))])
+	Events.tutorial_started.emit(from_step, _steps.size())
 	_start_step(fi)
 
 
@@ -211,7 +229,7 @@ func _do_skip() -> void:
 func _start_step(i: int) -> void:
 	_cleanup_step()
 	_idx = i
-	step_id = STEP_IDS[i]
+	step_id = _steps[i]
 	_t0 = Game.time_sec()
 	_help = 0
 	_help_max = 0
@@ -221,9 +239,9 @@ func _start_step(i: int) -> void:
 	_c = {}
 	_screen0 = _screen_t
 	# 앞 단계를 건너뛰었어도 뒤 단계가 성립하게: 방울(흰 무구 단계 뒤)·점지 게이트(점지 단계 뒤)
-	if i > STEP_IDS.find(&"white"):
+	if i > _steps.find(&"white"):
 		_give_bangul(false)
-	if i > STEP_IDS.find(&"jeomji"):
+	if i > _steps.find(&"jeomji"):
 		# 단계 이름표(약 1.65초)가 떠 있는 동안은 점지 창이 덮지 않게 잠시 닫았다가 연다
 		run.jeomji_gate = false
 		_gate_reopen_at = _t0 + GATE_HOLD_S
@@ -242,7 +260,7 @@ func _start_step(i: int) -> void:
 
 func _advance() -> void:
 	var n: int = _idx + 1
-	if n >= STEP_IDS.size():
+	if n >= _steps.size():
 		_cleanup_step()
 		_idx = -1
 		step_id = &""
@@ -261,7 +279,7 @@ func _cleanup_step() -> void:
 func _lines(goal: String, sub: String) -> void:
 	if _idx < 0:
 		return
-	Events.tutorial_step_started.emit(step_id, _idx, STEP_IDS.size(), _fmt(goal), _fmt(sub))
+	Events.tutorial_step_started.emit(step_id, _idx, _steps.size(), _fmt(goal), _fmt(sub))
 
 
 func _progress(done: int, need: int) -> void:
@@ -318,7 +336,7 @@ func _finish() -> void:
 		return
 	_finished = true
 	var now: float = Game.time_sec()
-	print("[tutorial] finished t=%.1f done=%d/%d" % [now, _done_n, STEP_IDS.size()])
+	print("[tutorial] finished t=%.1f done=%d/%d" % [now, _done_n, _steps.size()])
 	if _persist:
 		Save.set_flag("practice_done", true, false)
 		var logs: Array = []

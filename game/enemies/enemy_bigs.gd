@@ -1,5 +1,5 @@
 extends Node
-## 정예 · 중간보스 · 보스(역려 살형/한형) · 저승사자(비적대) · 별상 손님 NPC 제어. 소유: enemies.
+## 정예 · 중간보스 · 보스(옛 역려 살형/한형 — --boss-id 시험 판. 스테이지 1 보스 흑룡은 enemies/dragon_boss.gd) · 저승사자(비적대) · 별상 손님 NPC 제어. 소유: enemies.
 ## EnemyManager 의 자식 노드 "Bigs". 일반 잡귀와 같은 SoA 슬롯을 쓰고, 슬롯마다 Ctl(데이터 전용 객체) 하나를 붙인다.
 ## 매 틱 think() 를 부른다(개체 수 ≤ 12, 07 4.1 "정예 이상은 항상 A단계").
 ## 공격은 모두 enemy_hazards 예고(청·흑)를 거친다: 예고 최소 정예 0.7 / 중간보스·보스 0.8초, 풀릴 기색이면 +0.2초(07 2.7).
@@ -1036,7 +1036,7 @@ func _think_gang(c: Ctl, dt: float, pp: Vector2, d: float) -> void:
 			if c.phase == 3:
 				em.set_move(i, MV_SEEK, _u(1.4))
 			else:
-				em.set_move(i, MV_ORBIT, _u(2.0), _u(6.0))
+				em.set_move(i, MV_ORBIT, _u(2.0), _u(float(_gang_ai(c).get("orbit_u", 6.0))))
 			if c.cd[0] > 0.0:
 				return
 			var ids: Array[StringName] = [&"gang_flyover", &"gang_breath", &"gang_drought_ring"]
@@ -1044,7 +1044,10 @@ func _think_gang(c: Ctl, dt: float, pp: Vector2, d: float) -> void:
 				ids = [&"gang_breath"]
 			elif c.phase == 1:
 				ids = [&"gang_flyover", &"gang_breath"]
-			var pat: StringName = _pick(c, ids, PackedFloat32Array([1.5, 1.0, 1.0]))
+			# 재설계 M5 Q: 고르기 무게·통과 뒤 쉼을 데이터(enemies.json 강철이 "ai")로. 없으면 옛 값(1.5 · 1.0 · 1.0).
+			var ai: Dictionary = _gang_ai(c)
+			var pat: StringName = _pick(c, ids, PackedFloat32Array([float(ai.get("flyover_w", 1.5)), float(ai.get("breath_w", 1.0)),
+				float(ai.get("ring_w", 1.0))]))
 			c.pat = pat
 			match pat:
 				&"gang_flyover":
@@ -1092,13 +1095,22 @@ func _think_gang(c: Ctl, dt: float, pp: Vector2, d: float) -> void:
 				c.passes += 1
 				c.st = 3
 				c.t = 0.5
-				c.cd[0] = 6.0 if c.passes % 3 == 0 else 0.6
+				var ai2: Dictionary = _gang_ai(c)
+				var nb: int = maxi(1, int(ai2.get("passes_before_hover", 3)))
+				c.cd[0] = float(ai2.get("hover_sec", 6.0)) if c.passes % nb == 0 else float(ai2.get("pass_cd", 0.6))
 		3:
 			if c.t <= 0.0:
 				c.st = 0
 
 
-# ─── 보스: 역려(07 8.1) ────────────────────────────────────────────────
+## 강철이 AI 손잡이(재설계 M5 Q): enemies.json 강철이 "ai" 사전(flyover_w · breath_w · ring_w · passes_before_hover · hover_sec ·
+## pass_cd · orbit_u). 없는 키는 부르는 쪽 기본값 = 옛 코드 값.
+func _gang_ai(c: Ctl) -> Dictionary:
+	var v: Variant = Data.enemy(String(c.sid)).get("ai", null)
+	return v as Dictionary if v is Dictionary else {}
+
+
+# ─── 보스: 역려(07 8.1, 옛 보스 — 스테이지 1 흑룡은 enemies/dragon_boss.gd) ────────────────────────────────────────────────
 
 func _boss_init(c: Ctl) -> void:
 	var i: int = c.slot

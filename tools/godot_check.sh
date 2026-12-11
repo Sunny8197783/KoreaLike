@@ -10,7 +10,9 @@
 #   (기본 단계에 흑룡 짧은 판 포함: 9:50 시작 → 등장 → P1 40초 → 강제 처치 → 연출 → 결과, 같은 검사기로 페이즈 1까지)
 #   bash tools/godot_check.sh --builds        # + 빌드 다양성 행렬(시드 3 × 무당 2, 병렬) — [autotest] build 한 줄 요약
 #   (기본 단계에 사망 경로 포함: --autotest-die=20 → 정산(R_DEATH) → 신당)
-#   (기본 단계에 튜토리얼 포함: 인트로 카드 6 · 굿 안내서 8쪽 · 연습 굿판 10단계 · 새 프로필 첫 실전 직행 · 첫 실행 흐름(인트로→권유→연습→타이틀, 두 번째 실행=메뉴) — design/17)
+#   (기본 단계에 튜토리얼 포함: 이야기 다시 보기(콜드 오픈 → 카드 6) · 굿 안내서 8쪽 · 연습 굿판(스테이지 1 = 8단계, 시련·원한 단계는
+#    waves_stage1 trials_enabled·wongwi_return_enabled 가 켜지면 10단계) · 새 프로필 첫 실전 직행 · 첫 실행 흐름 — design/17)
+#   (기본 단계에 콜드 오픈 포함(재설계 M5): 실시간 재생 · 길게 눌러 건너뛰기 · 첫 실전만(runs_done==0) · 첫 흰 무기 안내 줄 · 새 프로필 타이틀 = 권유 창)
 #   GODOT=/path/to/godot bash tools/godot_check.sh
 #   LOG_TAG=combat bash tools/godot_check.sh   # 동시 실행용: 로그 captures/godot_check_<tag>.log, 캡처 captures/<tag>/frame*.png
 #   OUT_DIR=/abs/dir bash tools/godot_check.sh # 로그·캡처 출력 폴더 직접 지정(LOG_TAG 보다 우선)
@@ -36,35 +38,77 @@ read -r BT FS < <(python -c "import json,sys;d=json.load(open(sys.argv[1],encodi
 BT="${BT:-1200}"; FS="${FS:-1410}"
 FULL_QUIT=$((FS + 90))
 PY0="$(command -v python || command -v python3 || echo python)"
+# 연습 굿판 단계 수(재설계 M5 통합 R-2): 10단계에서 스테이지 1 에 없는 시련(trials_enabled)·원한(wongwi_return_enabled) 단계를 뺀다
+TUT_N=$("$PY0" -c "import json,sys;d=json.load(open(sys.argv[1],encoding='utf-8'));print(10-(0 if d.get('trials_enabled',True) else 1)-(0 if d.get('wongwi_return_enabled',True) else 1))" "$ROOT/data/waves_stage1.json" 2>/dev/null | tr -d '\r')
+TUT_N="${TUT_N:-10}"
 : > "$LOG"
 
 run() { echo "+ $*" | tee -a "$LOG"; "$@" 2>&1 | tee -a "$LOG" | tail -n 25; }
+# 실행마다 따로 쓰는 프로필(재설계 M5 통합: 기본 프로필 = 사람의 세이브를 건드리지 않게). 이름 끝 = LOG_TAG.
+UDG="${APPDATA:-$HOME/AppData/Roaming}/Godot/app_userdata/넋길- 해원굿"
+PTG="${TAG:+_$TAG}"; PTG="${PTG//[^A-Za-z0-9_]/_}"
+fresh() { rm -f "$UDG/save_profile_$1$PTG.json" "$UDG/save_profile_$1$PTG.json.bak"; echo "--profile=$1$PTG"; }
 
 echo "== 1) import" | tee -a "$LOG"
 run "$GODOT" --headless --path "$PROJ" --import
 echo "== 2) main scene, 600 frames (title)" | tee -a "$LOG"
-run "$GODOT" --headless --path "$PROJ" --quit-after 600
+run "$GODOT" --headless --path "$PROJ" --quit-after 600 -- "$(fresh gc_title)"
 echo "== 3) autotest bot, 60s game time at fixed 60fps" | tee -a "$LOG"
-run "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 4000 -- --autotest --seed=1 --quit-at=60
+run "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 4000 -- --autotest --seed=1 --quit-at=60 "$(fresh gc_bot60)"
 echo "== 3d) death path: die at 20s -> result (R_DEATH) -> lobby" | tee -a "$LOG"
-run "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 3000 -- --autotest --seed=3 --autotest-die=20 --quit-at=60 --result-hold=1.0 --autotest-lobby
+run "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 3000 -- --autotest --seed=3 --autotest-die=20 --quit-at=60 --result-hold=1.0 --autotest-lobby "$(fresh gc_die)"
 grep -q "^\[autotest\] run_finished victory=false" "$LOG" || echo "ERROR: death path did not reach run_finished" | tee -a "$LOG"
 # 튜토리얼(design/17 §7.6·§9): 각 단계는 자기 로그($SL)에서 판정한다. 판정 실패는 "ERROR:" 줄로 남겨 아래 오류 집계에 잡힌다.
 SL="$OUT/godot_check_stage.log"
-runs() { : > "$SL"; echo "+ $*" | tee -a "$LOG"; "$@" 2>&1 | tee -a "$LOG" "$SL" | grep -E "^\[(intro|guidebook|tutorial|title)\] (card|page|done|end|offer|choice|open|title_back|step=.* done|finished|save_same|route|real_run|quit_mid)" ; }
+runs() { : > "$SL"; echo "+ $*" | tee -a "$LOG"; "$@" 2>&1 | tee -a "$LOG" "$SL" | grep -E "^\[(intro|guidebook|tutorial|title|cold_open)\] (card|page|done|end|offer|choice|open|title_back|step=.* done|finished|save_same|route|real_run|quit_mid|steps|decide|start|caption|swallow|test_hold|skip|run_start)|^\[ui\] lane .*white_grant" ; }
 need() { local n; n=$(grep -cE "$1" "$SL"); [ "$n" -ge "$2" ] || echo "ERROR: $3 (pattern '$1' x$n < $2)" | tee -a "$LOG"; }
-echo "== 3t) intro cards (--intro-test)" | tee -a "$LOG"
-runs "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 900 -- --intro-test
+echo "== 3t) story replay (--intro-test = title '이야기 다시 보기': cold open skipped by long press -> 6 cards)" | tee -a "$LOG"
+runs "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 900 -- --intro-test "$(fresh gc_story)"
+need "^\[cold_open\] start t=0.00 mode=replay" 1 "story replay did not start with the cold open"
+need "^\[cold_open\] skip t=[0-9.]+ hold=0\.6" 1 "story replay cold open was not skipped by a long press"
+need "^\[cold_open\] end t=[0-9.]+ skipped=true" 1 "story replay cold open did not end skipped"
 need "^\[intro\] card=[1-6]/6 " 6 "intro did not show 6 cards"
 need "^\[intro\] done " 1 "intro did not finish"
+# 콜드 오픈(재설계 M5 N · 통합): 첫 실전 앞 실시간 재생 → 런. 판정은 시각 순서 그대로.
+UD0="${APPDATA:-$HOME/AppData/Roaming}/Godot/app_userdata/넋길- 해원굿"
+PT0="${TAG:+_$TAG}"; PT0="${PT0//[^A-Za-z0-9_]/_}"
+echo "== 3o) cold open: full play -> run, long-press skip -> run, first real run only (runs_done==0)" | tee -a "$LOG"
+rm -f "$UD0/save_profile_cocheck$PT0.json" "$UD0/save_profile_cocheck$PT0.json.bak"
+runs "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 3000 -- --autotest --cold-open-test --seed=1 --bot-pick=pair --speed=10 --quit-at=3 --profile=cocheck$PT0
+need "^\[cold_open\] start t=0.00 mode=run" 1 "cold open did not start before the run"
+need "^\[cold_open\] caption 1 " 1 "cold open caption 1 missing"
+need "^\[cold_open\] swallow " 1 "cold open swallow beat missing"
+need "^\[cold_open\] caption 2 " 1 "cold open caption 2 missing"
+need "^\[cold_open\] end t=[0-9.]+ skipped=false" 1 "cold open did not play to the end"
+need "^\[cold_open\] run_start " 1 "run did not start after the cold open"
+grep -E "^\[cold_open\] (end|run_start)" "$SL" | tr '\n' ' ' | sed 's/^/   /'; echo
+rm -f "$UD0/save_profile_cocheck$PT0.json" "$UD0/save_profile_cocheck$PT0.json.bak"
+runs "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 3000 -- --autotest --cold-open-test --cold-open-skip-at=1.5 --seed=1 --bot-pick=pair --speed=10 --quit-at=3 --profile=cocheck$PT0
+need "^\[cold_open\] test_hold t=1\.5" 1 "cold open test long press did not start at 1.5 s"
+need "^\[cold_open\] skip t=2\.[0-9]+ hold=0\.6" 1 "cold open was not skipped after a 0.6 s hold"
+need "^\[cold_open\] end t=[0-9.]+ skipped=true" 1 "skipped cold open did not end as skipped"
+need "^\[cold_open\] run_start " 1 "run did not start after a skipped cold open"
+# 첫 실전 / 다음 실전(같은 새 프로필 두 번): 첫 판만 콜드 오픈. 첫 판은 0:30 시작 흰 무기 안내 줄까지(R-N3).
+rm -f "$UD0/save_profile_corule$PT0.json" "$UD0/save_profile_corule$PT0.json.bak"
+runs "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 6000 -- --autotest --cold-open-rule --seed=1 --bot-pick=pair --speed=10 --quit-at=40 --profile=corule$PT0
+need "^\[cold_open\] decide play=true runs_done=0" 1 "first real run did not decide to play the cold open"
+need "^\[cold_open\] end t=[0-9.]+ skipped=false" 1 "first real run cold open did not play"
+need "^\[ui\] lane t=[0-9.]+ id=white_grant" 1 "first run did not show the white weapon grant line"
+runs "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 3000 -- --autotest --cold-open-rule --seed=1 --bot-pick=pair --speed=10 --quit-at=3 --profile=corule$PT0
+need "^\[cold_open\] decide play=false runs_done=1" 1 "second real run did not skip the cold open"
+n_co=$(grep -c "^\[cold_open\] start " "$SL"); [ "$n_co" -eq 0 ] || echo "ERROR: cold open played on the second real run" | tee -a "$LOG"
+# 새 프로필 첫 실행(자동 테스트 아님): 인트로 카드 없이 바로 연습 권유 창
+rm -f "$UD0/save_profile_cofresh$PT0.json" "$UD0/save_profile_cofresh$PT0.json.bak"
+runs "$GODOT" --headless --path "$PROJ" --quit-after 300 -- --profile=cofresh$PT0
+need "^\[title\] open intro_seen=false offered=false .*auto=offer" 1 "fresh launch did not open the practice offer directly"
 echo "== 3g) guidebook pages (--guidebook-test=all)" | tee -a "$LOG"
-runs "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 900 -- --guidebook-test=all
+runs "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 900 -- --guidebook-test=all "$(fresh gc_guide)"
 need "^\[guidebook\] page=[1-8]/8 " 8 "guidebook did not show 8 pages"
 need "^\[guidebook\] done" 1 "guidebook did not finish"
-echo "== 3p) practice gutpan autotest (10 steps, x4)" | tee -a "$LOG"
-runs "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 12000 -- --autotest --tutorial-autotest --seed=1 --speed=4
-need "^\[tutorial\] step=[a-z]+ done " 10 "practice gutpan did not complete 10 steps"
-need "^\[tutorial\] finished .* done=10/10" 1 "practice gutpan did not finish 10/10"
+echo "== 3p) practice gutpan autotest ($TUT_N steps, x4)" | tee -a "$LOG"
+runs "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 12000 -- --autotest --tutorial-autotest --seed=1 --speed=4 "$(fresh gc_tut)"
+need "^\[tutorial\] step=[a-z]+ done " "$TUT_N" "practice gutpan did not complete $TUT_N steps"
+need "^\[tutorial\] finished .* done=$TUT_N/$TUT_N" 1 "practice gutpan did not finish $TUT_N/$TUT_N"
 need "^\[tutorial\] save_same=true" 1 "practice gutpan changed real-run records"
 # 새 프로필: 연습 중간에 그만두기 → 다시 연습 → 완주 → '굿판 열기(실전)' = 만신 직행 + 첫 굿판 완화(§9-3·4)
 echo "== 3q) practice on fresh profile: quit mid -> again -> real run (first-run assist kept)" | tee -a "$LOG"
@@ -74,19 +118,20 @@ PT="${TAG:+_$TAG}"; PT="${PT//[^A-Za-z0-9_]/_}"
 rm -f "$UD/save_profile_tutcheck$PT.json" "$UD/save_profile_tutcheck$PT.json.bak"
 runs "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 20000 -- --autotest --profile=tutcheck$PT --tutorial-autotest --tutorial-exit-at=white --tutorial-exit=real --seed=2 --speed=4
 need "^\[tutorial\] quit_mid step=white" 1 "mid-practice quit did not happen"
-need "^\[tutorial\] finished .* done=10/10" 1 "practice after restart did not finish 10/10"
+need "^\[tutorial\] finished .* done=$TUT_N/$TUT_N" 1 "practice after restart did not finish $TUT_N/$TUT_N"
 need "^\[tutorial\] save_same=true" 1 "practice changed real-run records (fresh profile)"
 need "^\[tutorial\] route=real first_run_pending=true runs_done=0" 1 "first real run is not first_run_pending after practice"
 need "^\[tutorial\] real_run char=char_mansin assist=true" 1 "first real run lost mansin direct start / first-run assist"
 # 첫 실행 흐름(§3.1·§9-1): 새 프로필 ftcheck → 타이틀 인트로 6장 → 권유 창 '연습하기' → 연습 굿판 완주 → '타이틀로'
 # → 두 번째 실행은 인트로·권유 없이 타이틀 메뉴(첫 실전 직행·완화는 그대로 남아 있어야 한다)
-echo "== 3f) first launch flow on fresh profile: intro -> offer(practice) -> practice -> title; second launch -> menu" | tee -a "$LOG"
+echo "== 3f) first launch flow on fresh profile: story(--intro-test) -> offer(practice) -> practice -> title; second launch -> menu" | tee -a "$LOG"
+# (실제 첫 실행은 3o 끝: 권유 창 → 연습 → 첫 실전 앞 콜드 오픈. 여기서는 --intro-test 로 이야기 다시 보기를 거쳐 권유 창까지 같은 흐름)
 rm -f "$UD/save_profile_ftcheck$PT.json" "$UD/save_profile_ftcheck$PT.json.bak"
 runs "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 20000 -- --autotest --profile=ftcheck$PT --intro-test --intro-choice=practice --ui-save=1 --tutorial-autotest --tutorial-exit=title --seed=1 --speed=4
 need "^\[title\] open intro_seen=false offered=false" 1 "fresh profile did not start at intro"
 need "^\[intro\] card=[1-6]/6 " 6 "first launch did not show 6 intro cards"
 need "^\[intro\] choice=practice" 1 "offer did not lead to practice"
-need "^\[tutorial\] finished .* done=10/10" 1 "practice from offer did not finish 10/10"
+need "^\[tutorial\] finished .* done=$TUT_N/$TUT_N" 1 "practice from offer did not finish $TUT_N/$TUT_N"
 need "^\[tutorial\] save_same=true" 1 "practice from offer changed real-run records"
 need "^\[tutorial\] title_back" 1 "practice end did not return to title"
 runs "$GODOT" --headless --path "$PROJ" --quit-after 300 -- --profile=ftcheck$PT
@@ -104,7 +149,7 @@ if [ "${1:-}" = "--geodum" ]; then
   # 보스 강제 해원 → 사자 정산 단계에서 정기 0 → '굿판 거둠'(victory=true, ending=gutpan_geodum)
   echo "== 3e) settle death -> gutpan_geodum" | tee -a "$LOG"
   # 흑룡(M4)은 정산을 건너뛰므로(boss.dragon.skip_settlement) 정산이 있는 옛 보스 역려로 잰다
-  run "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 20000 -- --autotest --seed=4 --start-sec=$((BT - 10)) --speed=10 --boss-id=boss_yeokryeo --waves-boss-resolve=haewon --waves-boss-resolve-after=3 --autotest-die=settle --quit-at=$((BT + 500)) --result-hold=1.0
+  run "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 20000 -- --autotest --seed=4 --start-sec=$((BT - 10)) --speed=10 --boss-id=boss_yeokryeo --waves-boss-resolve=haewon --waves-boss-resolve-after=3 --autotest-die=settle --quit-at=$((BT + 500)) --result-hold=1.0 "$(fresh gc_geodum)"
   grep -q "ending=gutpan_geodum" "$LOG" || echo "ERROR: settle death did not end as gutpan_geodum" | tee -a "$LOG"
 fi
 if [ "${1:-}" = "--builds" ]; then

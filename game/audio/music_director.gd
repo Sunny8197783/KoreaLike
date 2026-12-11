@@ -151,6 +151,7 @@ var _was_speed1: bool = true
 var _bridge_for: int = -1
 var _boss_t: float = -1.0
 var _result_t: float = -1.0
+var _cutscene: bool = false      # 콜드 오픈 동안 상태 변화로 음악을 바꾸지 않음(cutscene())
 # 흑룡(M4 N): 보스 장단은 등장 포효(dragon_entrance 3)에 맞춰 선다 — 정적 → 그림자 → 내려옴 동안은 음악 없이.
 #  처치(dragon_phase_changed 9)부터는 음악을 거둬 처치 연출(6.6초)이 조용히 울리게 하고, 결과 화면이 길군악을 튼다.
 var _dr_run: bool = false             # 이번 판 보스가 흑룡
@@ -602,6 +603,8 @@ func _expected_beats() -> float:
 func _on_run_started(_c: StringName) -> void:
 	_cost_log = Game.autotest and DebugTools.arg("sig-prof") != ""   # DebugTools 는 Audio 뒤에 준비된다
 	mode = Mode.RUN
+	_result_t = -1.0        # 재설계 M5 통합 R-N2: 결과 화면 2.2초 안에 새 판이 서면 굿거리가 판 음악을 덮던 것
+	_cutscene = false
 	dead = false
 	boss_form = &""
 	mboss = false
@@ -1553,11 +1556,25 @@ func update(now: float, dt: float) -> void:
 		_sync_check(now, dt)
 
 
+## 연출 장면(콜드 오픈 — 재설계 M5 통합 R-N2): 켜면 결과 굿거리 예약을 지우고 타이틀 진양조(낮은 판)를 깐다.
+## 켜져 있는 동안 Game.state 가 바뀌어도(정산 → 타이틀 등) 음악을 바꾸지 않는다. 판이 서면(run_started) 저절로 꺼진다.
+func cutscene(on: bool) -> void:
+	_result_t = -1.0
+	_cutscene = on
+	if on:
+		_enter_mode(Mode.TITLE)
+	_state_seen = int(Game.state)
+	if Game.autotest:
+		print("[music] cutscene %s mode=%d" % [str(on), int(mode)])
+
+
 func _poll_state() -> void:
 	var s: int = int(Game.state)
 	if s == _state_seen:
 		return
 	_state_seen = s
+	if _cutscene:
+		return
 	match Game.state:
 		Game.State.TITLE:
 			_enter_mode(Mode.TITLE)

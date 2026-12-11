@@ -29,14 +29,7 @@ const TR_PULL_CAP: Vector2 = Vector2(176.0, 83.0)   # 전환 1 끌림 상한(px)
 const PILLAR_MX: float = 110.0             # 빛기둥 가로 화면 여백(px) — dragon_renderer.WHITE_MX(흰 용 출발 자리)와 같게(리뷰 수정)
 const FRAME_FLOOR: float = 40.0            # 처치 틀: 무당·머리가 한 화면에 여백째 안 들 때 무당 여백을 여기까지 줄인다(무당 그림 반높이 23 + 틈)
 const FRAME_MARGIN: float = 60.0           # 처치 틀: 머리·무당이 화면 가장자리에서 떨어질 최소 px(640×360 내부 px)
-const FACE_MARGIN: Vector2 = Vector2(70.0, 46.0)   # 등장 포효 틀: 얼굴 가운데가 화면 가장자리에서 떨어질 최소 px(가로 = 머리 그림 반길이 ≈ 48 + 여유,
-                                                    # 세로 = 머리 그림 반높이 ≈ 36 + 여유)
 const SGN2: Array[float] = [-1.0, 1.0]       # 좌우 두 번 도는 고리(프레임마다 새 배열 리터럴을 만들지 않게 — M4 반복 2 리뷰)
-const FACE_FWD: float = 20.0               # 얼굴 가운데 = 머리 판정 중심 + 머리 방향 × 이만큼(머리 그림은 뒤 −24 ~ 코끝 +62px)
-const FACE_HUD_X: float = 150.0            # 얼굴이 위쪽(FACE_HUD_Y 안)일 때 얼굴 가운데의 왼쪽 최소 px(무기 칸·빈 칸 오른 끝 ≈ 125 + 여유)
-const FACE_HUD_Y: float = 150.0            # 얼굴 가운데가 이보다 위면 뿔이 무기 칸(아래 끝 ≈ 46) 높이에 든다(뿔 끝 ≈ 얼굴 위 97px)
-const FACE_TOP: float = 128.0              # 등장 포효 틀(M4 반복 2 심사 1): 얼굴 가운데가 화면 위에서 떨어질 최소 px — 왼쪽 위 무기 칸(아래 끝 ≈ 46)
-                                           # + 얼굴 위 뿔 끝까지 ≈ 80. 반복 2 는 46 이라 얼굴이 (94,101)에 서서 뿔이 무기 칸 밑에 들었다
 const FIGHT_TOP_GAP: float = 30.0          # 싸움 틀(심사 3): 머리 그림 가운데가 HUD 위 묶음 아래 끝 + 이만큼보다 위에 있으면 화면을 끈다
 const FIGHT_CAP_Y: float = 44.0            # 싸움 틀 세로 상한(px, 640×360) — 무당은 화면 가운데에서 이만큼만 내려간다(아래 여백 ≥ 130px)
 const NAME_CUT_SEC: float = 0.35           # 싸움이 시작된 머리가 이름 띠 밑에 들면 이름 글을 이만큼에 거둔다(심사 1 — 10:05 이름과 머리가 겹침)
@@ -373,7 +366,19 @@ var _pop_snd_next: float = -1.0           # 마지막 마디 터짐 소리 실�
 # 등장 포효 틀
 var _ent_pull_on: bool = false
 var _ent_logged: bool = false
+var _rf_xs: PackedFloat32Array = PackedFloat32Array()     # 포효 틀 후보 x·y(재설계 M5 Q, _ready 에서 잡아 매 프레임 할당 없음)
+var _rf_ys: PackedFloat32Array = PackedFloat32Array()
+var _rf_obs: Array[Rect2] = [Rect2(), Rect2(), Rect2(), Rect2()]   # 피할 화면 칸(무기 칸·시계 + 40, 이름 띠, Lv 칸)
+var _rf_w: PackedFloat32Array = PackedFloat32Array([3.0, 3.0, 4.0, 1.0])   # 칸별 겹침 벌점 무게
+# 포효 틀 검사 수치(--autotest 기록 전용, 실제 화면 — 캔버스 변환으로 잰다): 틀이 걸린 동안 최솟값·최댓값
+var _rf_n: int = 0
+var _rf_gap_tl: float = INF
+var _rf_gap_clk: float = INF
+var _rf_name_ovl: float = 0.0
+var _rf_off: float = 0.0
+var _rf_box: Rect2 = Rect2()
 var _cam_m0: float = -1.0       # 처치 틀이 바꾸기 전 카메라 focus_margin(되돌릴 값, −1 = 안 바꿈)
+var _cam_r0: float = -1.0       # 포효 틀이 바꾸기 전 카메라 focus_rate(되돌릴 값, −1 = 안 바꿈)
 # 검사용 신호 처리기 계측(--autotest --sig-prof 일 때만, 렌더·시뮬 동작 그대로): 처리기마다 횟수·합·최대 µs
 const PROF_SIGS: Array[StringName] = [&"omen", &"wave_event", &"dragon_pattern", &"dragon_entrance", &"dragon_phase_changed",
 	&"dragon_died", &"dragon_death_step", &"boss_spawned", &"stage_banner"]
@@ -877,14 +882,23 @@ func _renderer() -> Node:
 	return _rnd_node
 
 
-## 등장 포효 틀(M4 반복 2, 렌더 전용): 포효 머리(시뮬이 무당 옆 아래에 둔다)의 얼굴이 화면 아래·옆에서 잘렸다(m4i1f_1004).
-## 3단계(포효)부터 4단계 + 0.9초까지(= 이름 글 1.7초), 얼굴 가운데가 화면 가장자리 FACE_MARGIN px 안쪽에 들도록 가장 조금만 끈다
-## (무당은 GameCamera 가 FRAME_MARGIN 안에 둔다). 아래로 끌면 무당이 화면 위로 올라 이름 띠 밑에 들므로, 세로는 무당 머리 꼭대기가
-## 이름 띠 아래 끝 + ENT_BAND_GAP 보다 위로 가지 않는 만큼만 — 얼굴이 그래도 아래 여백 밖이면 얼굴 쪽을 양보한다(위계 무당 > 위협).
+## 등장 포효 틀(렌더 전용 — 시뮬은 카메라를 읽지 않는다). 재설계 M5 Q 로 다시 짬: 반복 2 의 FACE_TOP·FACE_HUD_X 규칙은
+## 얼굴 가운데 한 점만 봐서 사슴뿔(얼굴 위 ≈ 90px)이 무기 칸 옆에, 코끝이 이름 띠 왼쪽 끝에 닿았다(m4i2f_1004 — 봇은 그림자를 피해
+## 아래 오른쪽으로 약 5u 걸어 포효 머리가 무당 왼쪽 위에 선다). 이제 머리 그림 전체(사슴뿔·턱·코끝 표본점, 렌더러 머리 변환)의
+## 화면 상자를 구해, 무당 화면 자리 P 를 고른다:
+##   · 무당: 가장자리 FRAME_FLOOR(40)px 안(처치 틀과 같게 카메라 focus_margin 도 그만큼 — 60 이면 봇처럼 그림자를 피해 걸어간 무당과
+##     머리를 한 화면에 여백째 못 담았다) + 이름 띠 밑에 들지 않음(머리 꼭대기 ≥ 띠 아래 + ENT_BAND_GAP)
+##   · 머리 상자: 화면 안(가장자리 RF_EDGE px), 무기 칸·시계에서 RF_HUD_GAP px 밖, 이름 띠와 겹치지 않음, Lv 칸과 겹치지 않음
+## 모두 축 나란한 상자라 답은 후보 x·y(기본 자리·경계·각 칸 가장자리) 격자 위에 있다 → 격자 점마다 벌점(겹친 깊이 × 무게 +
+## 화면 밖 깊이)을 재 가장 작은 것, 같으면 기본 자리(가운데)에 가까운 것. 다 지킬 수 없으면 벌점이 가장 작은 자리(위계: 무당 >
+## 이름 띠 > 무기 칸·시계 > 화면 안). 단계 2 뒤쪽(진행 0.35~0.85)부터 시뮬이 정한 포효 머리 자리로 미리 끌어 포효 첫 프레임에 틀이
+## 서 있게. 끌림 평활은 RF_RATE.
 func _entrance_frame(d: Node) -> void:
 	var now: float = Game.time_sec()
 	var w: float = 0.0
-	if _stage == 3:
+	if _stage == 2 and d != null and d.has_method(&"entrance_t"):
+		w = smoothstep(0.35, 0.85, _df(d, &"entrance_t", 0.0))
+	elif _stage == 3:
 		w = 1.0
 	elif _stage == 4 and _stage_t0[4] > -50.0:
 		w = 1.0 - smoothstep(0.3, 0.9, now - _stage_t0[4])
@@ -893,40 +907,222 @@ func _entrance_frame(d: Node) -> void:
 		if _ent_pull_on:
 			_ent_pull_on = false
 			_cam_off()
+			_rf_log()
 		return
 	_ent_pull_on = true
-	var hd: Vector2 = _dv2(d, &"head_dir", Vector2.RIGHT)
-	var face: Vector2 = _head_px(d) + hd * FACE_FWD
 	var pf: Vector2 = _cam_target(cam)
 	var half: Vector2 = cam.call(&"view_half")
-	var hfx: float = maxf(0.0, half.x - FACE_MARGIN.x)
-	# 무당 자리에서 가장 조금만: 얼굴이 여백 안에 드는 가장 가까운 가운데. 세로는 위 여백 FACE_TOP(무기 칸 + 뿔) · 아래 FACE_MARGIN.y
-	var y_lo: float = face.y - half.y + FACE_MARGIN.y
-	var y_hi: float = maxf(y_lo, face.y + half.y - FACE_TOP)
-	var c: Vector2 = Vector2(clampf(pf.x, face.x - hfx, face.x + hfx), clampf(pf.y, y_lo, y_hi))
-	# 아래로 끄는 상한: 무당 머리 꼭대기(대상점 − cam_lift)가 화면에서 이름 띠 아래 끝 + 틈보다 아래에 남게
+	var vs: Vector2 = half * 2.0
+	var box: Rect2 = _roar_head_box(d)
 	var lift: float = 23.0
 	var pl: Node2D = Game.player
 	if pl != null and is_instance_valid(pl):
 		var lv: Variant = pl.get(&"cam_lift")
 		if lv is int or lv is float:
 			lift = float(lv)
-	var band_bot: float = _top_y() + 4.0 + (80.0 if _name_sub != "" else 62.0)
-	var down_max: float = maxf(0.0, half.y - lift - band_bot - ENT_BAND_GAP)
-	c.y = minf(c.y, pf.y + down_max)
-	# 얼굴이 위쪽 FACE_HUD_Y 안이면(뿔 끝 ≈ 얼굴 위 97px 가 무기 칸 높이에 걸림) 왼쪽 위 무기 칸 옆으로도 비킨다:
-	# 얼굴 가운데가 화면 왼쪽에서 FACE_HUD_X 이상(리뷰 수정 반복 2 — 캡처 m4i2f 10:04 얼굴 (94,120), 뿔 끝 (110–130, 23) 이 무기 칸 밑).
-	if face.y - (c.y - half.y) < FACE_HUD_Y:
-		c.x = minf(c.x, face.x + half.x - FACE_HUD_X)
-	_cam_drive(c, w, 1.0, Vector2.ZERO)
+	var fm: float = FRAME_FLOOR
+	var nr: Rect2 = _name_rect(vs)
+	var p_lo: Vector2 = Vector2(fm, maxf(fm, nr.end.y + ENT_BAND_GAP + lift))
+	var p_hi: Vector2 = Vector2(maxf(fm, vs.x - fm), maxf(fm, vs.y - fm))
+	p_lo.y = minf(p_lo.y, p_hi.y)
+	var p: Vector2 = _rf_solve(box, pf, vs, nr, p_lo, p_hi)
+	# 무당 화면 자리 p → 카메라 가운데 = pf − p + half(끌림 k 1, 상한은 카메라가 화면에서 구한다)
+	_cam_drive(pf - p + half, w, 1.0, Vector2.ZERO, FRAME_FLOOR, RF_RATE)
+	if Game.autotest and (_stage == 3 or (_stage == 4 and now - _stage_t0[4] < 0.3)):
+		_rf_measure(box, vs)
 	if Game.autotest and not _ent_logged and _stage == 3 and now - _stage_t0[3] >= 0.4:
 		_ent_logged = true
 		var ct: Transform2D = get_viewport().get_canvas_transform()
-		var vs: Vector2 = get_viewport().get_visible_rect().size
-		var sf: Vector2 = ct * face
+		var sb: Rect2 = ct * box
 		var sp: Vector2 = ct * pf
-		_log("entrance frame face=(%.0f,%.0f) m=(%.0f,%.0f) pl=(%.0f,%.0f) pl_top=%.0f band_bot=%.0f" % [sf.x, sf.y,
-			minf(sf.x, vs.x - sf.x), minf(sf.y, vs.y - sf.y), sp.x, sp.y, sp.y - lift, band_bot])
+		_log("entrance frame head_box=(%.0f,%.0f %.0fx%.0f) pl=(%.0f,%.0f) want_pl=(%.0f,%.0f) pl_top=%.0f band_bot=%.0f" % [sb.position.x, sb.position.y,
+			sb.size.x, sb.size.y, sp.x, sp.y, p.x, p.y, sp.y - lift, nr.end.y])
+
+
+## 머리 그림 표본점(머리 로컬 px, 배율 1 — dragon_renderer._build_shapes: x = 앞(코), y = 아래). 가까운·먼 사슴뿔 끝, 뒷머리 갈기
+## 다발 5 올 끝(포효 때 부풂 + 물결 몫 여유), 정수리·눈썹, 코끝, 벌린 아래턱 끝·턱 밑. 머리 그림의 바깥 테두리(수염 가닥은 빼고).
+const RF_PTS: Array[Vector2] = [Vector2(-68, -64), Vector2(-64, -74), Vector2(-41, -82), Vector2(-33, -86), Vector2(-23, -75),
+	Vector2(-6, -60), Vector2(2, -64), Vector2(-60, -68), Vector2(-62, -44), Vector2(-84, -8), Vector2(-76, 22), Vector2(-50, 40),
+	Vector2(-24, 40), Vector2(-30, -45), Vector2(0, -38), Vector2(24, -30), Vector2(64, -8), Vector2(64, 10), Vector2(56, 34),
+	Vector2(24, 36)]
+const RF_PAD: float = 2.0                  # 머리 상자 여유(px)
+const RF_EDGE: float = 4.0                 # 머리 상자가 화면 가장자리에서 떨어질 최소 px
+const RF_HUD_GAP: float = 40.0             # 머리 상자와 무기 칸·시계 사이 최소 px(640×360 내부 px)
+const RF_SKY_SCALE: float = 0.18          # dragon_renderer.SKY_SCALE·SKY_LIFT_PX 와 같게(높이 1 = 크기 +18%, 위로 30px)
+const RF_SKY_LIFT: float = 30.0
+const RF_RATE: float = 20.0                # 포효 틀 끌림 평활 1/s(카메라 기본 12 — 0.15초에 95%)
+const RF_NAME_GAP: float = 24.0            # 고를 때 이름 띠 둘레 여유(px) — 싸움 첫 0.3초 머리가 움직이기 시작해도 띠에 닿지 않게(10 이면 6px, 18 이면 1px 겹침)
+const RF_LAG: float = 10.0                 # 고를 때만 더하는 여유(px): 카메라 끌림 평활(12/s)이 걷는 무당·도는 머리를 쫓으며 늦는 몫
+                                           # (봇 약 3u/s → 96px/s ÷ 12 = 8px, m5q_roar_b2 에서 잰 늦음 8px)
+
+
+## 포효 머리 그림의 월드 상자. 단계 2(아직 내려오는 중)는 시뮬이 정한 포효 자리 + 무당 쪽 방향(렌더러가 포효 때 그쪽으로 돈다),
+## 그 뒤는 렌더러의 실제 머리 변환(_xf_head — 뒤집기·배율 포함). 렌더러가 없으면 시뮬 머리 자리·방향.
+func _roar_head_box(d: Node) -> Rect2:
+	var xf: Transform2D = Transform2D.IDENTITY
+	var ok: bool = false
+	if _stage >= 3:
+		var r: Node = _renderer()
+		if r != null:
+			var v: Transform2D = r.call(&"head_xform") as Transform2D if r.has_method(&"head_xform") else Transform2D.IDENTITY
+			if v != Transform2D.IDENTITY:
+				xf = v
+				ok = true
+	if not ok:
+		var hp: Vector2 = _head_px(d)
+		if _stage == 2 and d.has_method(&"roar_head_end"):
+			var e: Vector2 = _dv2(d, &"roar_head_end", Vector2.INF)
+			if e.x < INF:
+				hp = e
+		var dd: Vector2 = _dv2(d, &"head_dir", Vector2.RIGHT)
+		var pp: Vector2 = _player_px()
+		if pp.distance_squared_to(hp) > 1.0:
+			dd = (pp - hp).normalized()
+		var fy: float = 1.0 if dd.x >= 0.0 else -1.0
+		# 렌더러의 지금 머리 배율(하늘 높이 평활 — 단계 2 끝에 약 1.08, 포효 0.4초 동안 1 로 내려옴)과 그만큼 위로 띄움을 그대로 쓴다.
+		# 높이를 0 으로 잡으면 포효 첫 프레임 실제 상자가 예측보다 약 23px 위라 끌림이 늦었다(m5q_roar_j2).
+		var hs: float = 1.0
+		var r2: Node = _renderer()
+		if r2 != null and r2.has_method(&"head_scale") and r2.has_method(&"head_k"):
+			var hv: float = float(r2.call(&"head_scale"))
+			var kv: float = float(r2.call(&"head_k"))
+			if kv > 0.0:
+				hs = hv
+				hp.y -= maxf(0.0, hs / kv - 1.0) / RF_SKY_SCALE * RF_SKY_LIFT
+		xf = Transform2D(dd * hs, Vector2(-dd.y, dd.x) * (fy * hs), hp)
+	var lo: Vector2 = Vector2(INF, INF)
+	var hi: Vector2 = Vector2(-INF, -INF)
+	for q: Vector2 in RF_PTS:
+		var wp: Vector2 = xf * q
+		lo = lo.min(wp)
+		hi = hi.max(wp)
+	return Rect2(lo - Vector2(RF_PAD, RF_PAD), hi - lo + Vector2(RF_PAD, RF_PAD) * 2.0)
+
+
+## 이름 띠 화면 사각형(_draw_name 과 같은 셈 — 띠 가로 = 이름·둘째 줄 중 긴 것 + 120, 최소 250).
+func _name_rect(vs: Vector2) -> Rect2:
+	var tw: float = _f_brush.get_string_size(_name_ko, HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x if _f_brush != null else 120.0
+	var sw: float = _f_body.get_string_size(_name_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x if (_name_sub != "" and _f_body != null) else 0.0
+	var bw: float = maxf(maxf(tw, sw) + 120.0, 250.0)
+	var bh: float = 80.0 if _name_sub != "" else 62.0
+	return Rect2(roundf(roundf(vs.x * 0.5) - bw * 0.5), _top_y() + 4.0, bw, bh)
+
+
+## 피할 화면 칸(640×360 내부 px — hud.gd 스테이지 1 배치): 0 왼쪽 위 무기 6칸(6 + i×20, 7, 18×18)·아이템 칸(y 31~47) + RF_HUD_GAP,
+## 1 위 가운데 큰 시계(기준선 26, 24px ×2 — 화면 가운데 ±45) + RF_HUD_GAP, 2 이름 띠 + RF_NAME_GAP, 3 오른쪽 위 Lv·점수 칸 + 2.
+## 0·1 은 + RF_LAG(카메라가 늦는 몫).
+func _rf_obstacles(vs: Vector2, nr: Rect2) -> void:
+	_rf_obs[0] = _rf_tl_rect().grow(RF_HUD_GAP + RF_LAG)
+	_rf_obs[1] = _rf_clock_rect(vs).grow(RF_HUD_GAP + RF_LAG)
+	_rf_obs[2] = nr.grow(RF_NAME_GAP)
+	_rf_obs[3] = Rect2(vs.x - 50.0, 0.0, 50.0, 34.0).grow(2.0)
+
+
+## HUD 칸(재설계 M5 통합 R-Q1: hud.top_left_rect·clock_rect 를 읽는다 — HUD 배치가 바뀌면 따라간다). HUD 가 없으면 같은 값.
+func _rf_tl_rect() -> Rect2:
+	var hud: Object = _hud()
+	if hud != null and hud.has_method(&"top_left_rect"):
+		return hud.call(&"top_left_rect") as Rect2
+	return Rect2(5.0, 6.0, 121.0, 42.0)
+
+
+func _rf_clock_rect(vs: Vector2) -> Rect2:
+	var hud: Object = _hud()
+	if hud != null and hud.has_method(&"clock_rect"):
+		return hud.call(&"clock_rect") as Rect2
+	return Rect2(roundf(vs.x * 0.5) - 45.0, 2.0, 90.0, 28.0)
+
+
+## 무당 화면 자리 p 고르기(위 머리말). box = 머리 월드 상자, pf = 카메라 대상점, p_lo·p_hi = 무당 자리 범위.
+func _rf_solve(box: Rect2, pf: Vector2, vs: Vector2, nr: Rect2, p_lo: Vector2, p_hi: Vector2) -> Vector2:
+	_rf_obstacles(vs, nr)
+	var o: Vector2 = box.position - pf       # 무당 자리 p 에서 머리 상자 왼쪽 위까지
+	var s: Vector2 = box.size
+	var p0: Vector2 = Vector2(clampf(vs.x * 0.5, p_lo.x, p_hi.x), clampf(vs.y * 0.5, p_lo.y, p_hi.y))
+	var e: float = RF_EDGE + RF_LAG * 0.5
+	_rf_xs.clear()
+	_rf_ys.clear()
+	_rf_xs.append(p0.x)
+	_rf_ys.append(p0.y)
+	_rf_xs.append(p_lo.x)
+	_rf_xs.append(p_hi.x)
+	_rf_ys.append(p_lo.y)
+	_rf_ys.append(p_hi.y)
+	_rf_xs.append(e - o.x)
+	_rf_xs.append(vs.x - e - o.x - s.x)
+	_rf_ys.append(e - o.y)
+	_rf_ys.append(vs.y - e - o.y - s.y)
+	for k in _rf_obs.size():
+		var ob: Rect2 = _rf_obs[k]
+		_rf_xs.append(ob.position.x - o.x - s.x - 1.0)
+		_rf_xs.append(ob.end.x - o.x + 1.0)
+		_rf_ys.append(ob.position.y - o.y - s.y - 1.0)
+		_rf_ys.append(ob.end.y - o.y + 1.0)
+	var best: Vector2 = p0
+	var best_sc: float = INF
+	for x: float in _rf_xs:
+		if x < p_lo.x or x > p_hi.x:
+			continue
+		for y: float in _rf_ys:
+			if y < p_lo.y or y > p_hi.y:
+				continue
+			var sc: float = _rf_pen(Rect2(o + Vector2(x, y), s), vs, e) * 1000.0 + Vector2(x, y).distance_to(p0)
+			if sc < best_sc:
+				best_sc = sc
+				best = Vector2(x, y)
+	return best
+
+
+## 머리 화면 상자 b 의 벌점: 칸마다 겹친 깊이(작은 쪽 축) × 무게 + 화면 가장자리 e px 밖으로 나간 깊이.
+func _rf_pen(b: Rect2, vs: Vector2, e: float) -> float:
+	var pen: float = 0.0
+	for k in _rf_obs.size():
+		var ob: Rect2 = _rf_obs[k]
+		var dx: float = minf(b.end.x, ob.end.x) - maxf(b.position.x, ob.position.x)
+		var dy: float = minf(b.end.y, ob.end.y) - maxf(b.position.y, ob.position.y)
+		if dx > 0.0 and dy > 0.0:
+			pen += minf(dx, dy) * _rf_w[k]
+	pen += maxf(0.0, e - b.position.x) + maxf(0.0, e - b.position.y)
+	pen += maxf(0.0, b.end.x - (vs.x - e)) + maxf(0.0, b.end.y - (vs.y - e))
+	return pen
+
+
+## 검사 수치(--autotest): 실제 화면(캔버스 변환)에서 머리 상자와 무기 칸·시계 사이 틈(최솟값), 이름 띠와 겹친 깊이·화면 밖 깊이(최댓값).
+## 포효(단계 3)와 싸움 첫 0.3초만 — 그 뒤는 틀이 풀리며 싸움 틀이 맡는다. 640×360 창·1배속(vis_capture LEAD 로 등장 전부터)에서만
+## 뜻이 있다(헤드리스 ×10 은 카메라 평활이 실시간이라 몇 프레임만 잰다 — view·speed 를 함께 적는다).
+func _rf_measure(box: Rect2, vs: Vector2) -> void:
+	var ct: Transform2D = get_viewport().get_canvas_transform()
+	var b: Rect2 = ct * box
+	var tl: Rect2 = _rf_tl_rect()
+	var clk: Rect2 = _rf_clock_rect(vs)
+	_rf_n += 1
+	_rf_gap_tl = minf(_rf_gap_tl, _rect_gap(b, tl))
+	_rf_gap_clk = minf(_rf_gap_clk, _rect_gap(b, clk))
+	var nr: Rect2 = _name_rect(vs)
+	if _name_t0 > -50.0 and Game.time_sec() - _name_t0 < _name_end():
+		var dx: float = minf(b.end.x, nr.end.x) - maxf(b.position.x, nr.position.x)
+		var dy: float = minf(b.end.y, nr.end.y) - maxf(b.position.y, nr.position.y)
+		if dx > 0.0 and dy > 0.0:
+			_rf_name_ovl = maxf(_rf_name_ovl, minf(dx, dy))
+	_rf_off = maxf(_rf_off, maxf(maxf(-b.position.x, -b.position.y), maxf(b.end.x - vs.x, b.end.y - vs.y)))
+	_rf_box = b
+
+
+## 두 사각형 사이 틈(px, 겹치면 음수 = 겹친 깊이). 축마다 틈 중 큰 것(체비쇼프) — 가까운 모서리 사이 거리의 하한.
+static func _rect_gap(a: Rect2, b: Rect2) -> float:
+	var gx: float = maxf(b.position.x - a.end.x, a.position.x - b.end.x)
+	var gy: float = maxf(b.position.y - a.end.y, a.position.y - b.end.y)
+	return maxf(gx, gy)
+
+
+func _rf_log() -> void:
+	if not Game.autotest or _rf_n <= 0:
+		return
+	var vs: Vector2 = get_viewport().get_visible_rect().size
+	_log("roar frame frames=%d gap_weapons_min=%.0f gap_clock_min=%.0f name_overlap_max=%.0f offscreen_max=%.0f last_box=(%.0f,%.0f %.0fx%.0f) view=%.0fx%.0f speed=%d" % [
+		_rf_n, _rf_gap_tl, _rf_gap_clk, _rf_name_ovl, _rf_off, _rf_box.position.x, _rf_box.position.y, _rf_box.size.x, _rf_box.size.y,
+		vs.x, vs.y, Game.sim_speed])
+	_rf_n = 0
 
 
 ## 카메라 대상점(GameCamera._target_point 와 같은 무당 보간 발 − cam_lift). 없으면 무당 그림 자리.
@@ -942,7 +1138,8 @@ func _cam_target(_cam: Camera2D) -> Vector2:
 
 ## GameCamera 끌림 구동(M4 반복 2 API: focus_k·focus_cap). 옛 카메라(속성 없음)면 옛 길.
 ## margin ≥ 0 이면 카메라의 무당 여백 상한(focus_margin)을 그 값으로 — 처치 틀이 FRAME_FLOOR 로 내려갈 때. _cam_off 가 되돌린다.
-func _cam_drive(pt: Vector2, w: float, k: float, cap: Vector2, margin: float = -1.0) -> void:
+## rate > 0 이면 끌림 평활 빠르기(focus_rate, 1/s)를 그 값으로 — 포효 틀이 걷는 무당·도는 머리를 덜 늦게 쫓게. _cam_off 가 되돌린다.
+func _cam_drive(pt: Vector2, w: float, k: float, cap: Vector2, margin: float = -1.0, rate: float = -1.0) -> void:
 	var cam: Camera2D = Game.camera
 	if cam == null or not is_instance_valid(cam) or not (&"focus_w" in cam):
 		return
@@ -957,6 +1154,14 @@ func _cam_drive(pt: Vector2, w: float, k: float, cap: Vector2, margin: float = -
 		elif _cam_m0 >= 0.0:
 			cam.set(&"focus_margin", _cam_m0)
 			_cam_m0 = -1.0
+	if &"focus_rate" in cam:
+		if rate > 0.0:
+			if _cam_r0 < 0.0:
+				_cam_r0 = float(cam.get(&"focus_rate"))
+			cam.set(&"focus_rate", rate)
+		elif _cam_r0 >= 0.0:
+			cam.set(&"focus_rate", _cam_r0)
+			_cam_r0 = -1.0
 	cam.set(&"focus_pt", pt)
 	cam.set(&"focus_k", k)
 	cam.set(&"focus_cap", cap)
@@ -970,6 +1175,9 @@ func _cam_off() -> void:
 	if _cam_m0 >= 0.0 and &"focus_margin" in cam:
 		cam.set(&"focus_margin", _cam_m0)
 		_cam_m0 = -1.0
+	if _cam_r0 >= 0.0 and &"focus_rate" in cam:
+		cam.set(&"focus_rate", _cam_r0)
+		_cam_r0 = -1.0
 	if float(cam.get(&"focus_w")) != 0.0:
 		cam.set(&"focus_w", 0.0)
 
@@ -1374,11 +1582,12 @@ func _process(delta: float) -> void:
 	elif _tr_pull_on:
 		_tr_pull_on = false
 		_cam_off()
-	elif _stage >= 3 and _stage <= 4 and ph <= 1:
+	elif _stage >= 2 and _stage <= 4 and ph <= 1:
 		_entrance_frame(d)
 	elif _ent_pull_on:
 		_ent_pull_on = false
 		_cam_off()
+		_rf_log()
 	_fight_frame(d != null and not dying and ph >= 1 and ph <= 3 and not _tr_pull_on and not _ent_pull_on and not _db(d, &"in_transition"))
 	# 6 입자·고리
 	var adt: float = Game.anim_dt if not paused else 0.0

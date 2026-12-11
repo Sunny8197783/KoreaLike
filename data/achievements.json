@@ -103,7 +103,7 @@
     },
     {
       "id": "ach_first_wongwi",
-      "goal_v1": {"counter": "cnt_wongwi_return", "gte": 1, "ko": "성난 귀신을 한 번 만나기"},
+      "goal_v1_later": {"counter": "cnt_wongwi_return", "gte": 1, "ko": "성난 귀신을 한 번 만나기", "note": "재설계 M5 통합 R-8: 스테이지 1 은 원귀 회귀가 꺼져(wongwi_return_enabled=false) 이룰 수 없어 신당 '목표' 목록에서 뺐다. 원귀가 돌아오는 판이 생기면 키 이름을 goal_v1 로 되돌린다."},
       "name_ko": "돌아온 것들",
       "category": "입문",
       "condition_ko": "원귀 회귀 1회 겪기",
@@ -117,7 +117,7 @@
     },
     {
       "id": "ach_first_clear",
-      "goal_v1": {"counter": "cnt_clears", "gte": 1, "ko": "20:00 역려까지 굿을 마치기"},
+      "goal_v1": {"counter": "cnt_clears", "gte": 1, "ko": "흑룡을 풀어 보내 굿을 마치기"},
       "name_ko": "한 판을 마치다",
       "category": "입문",
       "condition_ko": "표준 굿판 클리어 1회",

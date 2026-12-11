@@ -402,6 +402,8 @@ func _on_weapon_added(id: StringName, _slot: int) -> void:
 	if _white_owned and not had and Game.time_sec() > 1.0 and _is_start_white(String(id)) and not _seen.has("white_grant"):
 		_mark_seen("white_grant")
 		var nm: String = UiKit.weapon_name(String(id))
+		if Game.autotest:   # 재설계 M5 통합 R-N3: 첫 흰 무기 안내 줄을 로그로 확인(godot_check)
+			print("[ui] lane t=%.1f id=white_grant wpn=%s" % [Game.time_sec(), String(id)])
 		var hud: Node = get_parent()
 		if hud != null and hud.has_method("push_lane"):
 			hud.call("push_lane", String(UiCopy.HINT["white_grant"]) % UiCopy.eul(nm), true, 3.0)

@@ -10,7 +10,7 @@ const CUR_B: StringName = &"cur_bokjeon"
 const R_CLEAR_BOW: String = "CLEAR_BOW"
 const R_CLEAR_SAL: String = "CLEAR_SAL_GEODUM"
 const R_DEATH: String = "DEATH"
-const R_TIMEOUT_SAJA: String = "TIMEOUT_SAJA"   # 23:00 저승사자가 판을 거둠(보스 미해결) — 사망이 아니다
+const R_TIMEOUT_SAJA: String = "TIMEOUT_SAJA"   # 강제 사자 시각(스테이지 1 = 13:30, waves_stage1.forced_saja_sec) 저승사자가 판을 거둠(보스 미해결) — 사망이 아니다
 const R_ABANDON: String = "ABANDON"
 
 
@@ -276,10 +276,12 @@ static func uiroe_text(id: String) -> Dictionary:
 		if md.get("species_weight") is Dictionary:
 			for sp: String in md["species_weight"]:
 				mods.append("%s 출현 ×%s" % [enemy_ko(sp), _fmt_mult(float(md["species_weight"][sp]))])
-		if md.has("deity_guarantee"):
-			mods.append("06:30 신령의 시험: %s" % deity_ko(String(md["deity_guarantee"])))
+		# 재설계 M5 O: 시각은 판 데이터에서(옛 20분 판 '10:00 큰 귀신' — 스테이지 1 중간보스는 05:00, 10:00 은 흑룡).
+		# 시련이 꺼진 판(스테이지 1)에는 신령의 시험이 오지 않으니 신령 보장 줄은 쓰지 않는다(효과도 없다).
+		if md.has("deity_guarantee") and TrialDirector.stage_flag("trials_enabled", true):
+			mods.append("%s 신령의 시험: %s" % [String(Data.get_value("meta_economy", "uiroe.deity_guarantee_slot", "06:30")), deity_ko(String(md["deity_guarantee"]))])
 		if md.has("mboss_fixed"):
-			mods.append("10:00 큰 귀신: %s" % enemy_ko(String(md["mboss_fixed"])))
+			mods.append("%s 큰 귀신: %s" % [K.fmt_time(Data.num("waves_stage1", "midboss.time_sec", 300.0)), enemy_ko(String(md["mboss_fixed"]))])
 		if md.has("neok_sumyeong_add_s"):
 			mods.append("넋 동무 머무는 시간 %+d초" % int(md["neok_sumyeong_add_s"]))
 		if md.has("salgi_base_add"):
@@ -418,7 +420,7 @@ static func _dragon_run() -> bool:
 	return bid.begins_with("boss_heukryong")
 
 
-## 정산 줄의 보스 이름 + 을/를(흑룡 판이면 흑룡, 아니면 역려).
+## 정산 줄의 보스 이름 + 을/를(흑룡 판이면 흑룡, 아니면 옛 보스 역려 — --boss-id 시험 판만).
 static func _boss_eul() -> String:
 	var bn: String = String(Data.get_value("boss_heukryong", "name_ko", "흑룡")) if _dragon_run() else "역려"
 	return bn + josa(bn, "을", "를")

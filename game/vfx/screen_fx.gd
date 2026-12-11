@@ -211,7 +211,7 @@ func _on_ambient(a: float, fade: float) -> void:
 	_ambient_from_waves = true
 	var floor_v: float = AMBIENT_FLOOR if Game.time_sec() >= 3.0 else 0.0
 	# 보스 직전 정적(연출 1~3초만 진짜 암흑): waves_stage1.boss_time_sec −0.5 ~ + boss.silence_sec (스테이지 1 = 10:00, 2초)
-	var bt: float = Data.num("waves_stage1", "boss_time_sec", 1200.0)
+	var bt: float = Data.num("waves_stage1", "boss_time_sec", 600.0)
 	if Game.time_sec() >= bt - 0.5 and Game.time_sec() < bt + Data.num("waves_stage1", "boss.silence_sec", 2.0):
 		floor_v = 0.0
 	_ambient_target = maxf(a, floor_v)

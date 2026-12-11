@@ -885,7 +885,7 @@ func _on_run_ended(result: Dictionary) -> void:
 	var kind: String = String(result.get("meta_result", ""))
 	var ending: String = String(result.get("ending", ""))
 	if kind == "" and (ending == "timeout" or ending == "hard_cap"):
-		kind = MetaRules.R_TIMEOUT_SAJA       # 23:00 저승사자가 판을 거둠 — 사망이 아니다(결과 화면 '사자가 판을 거두었다')
+		kind = MetaRules.R_TIMEOUT_SAJA       # 강제 사자 시각(스테이지 1 = 13:30) 저승사자가 판을 거둠 — 사망이 아니다(결과 화면 흑룡 판 '흑룡이 물러갔다', 옛 보스 판 '사자가 판을 거두었다')
 	if kind == "":
 		if bool(result.get("victory", false)):
 			var n: float = float(_run.get("n_final", -1.0))
@@ -1027,8 +1027,11 @@ func settle_run(kind: String, result: Dictionary) -> Dictionary:
 func _build_cards(cacc: Dictionary, opened: Array[String], piece_g: int, tier_b: int) -> Array:
 	var cards: Array = []
 	if bool(cacc.get("jinogi", false)):
-		cards.append({"kind": "uiroe", "seal": "넋", "title": "진오기굿을 마쳤다",
-			"body": "\"서리야, 풀어라. 다 풀고 나면… 나도.\" — 어머니의 목소리가 한 번 더 들렸다", "reward": ""})
+		# 재설계 M5 O: 첫 흑룡 해원 = 진오기굿 마침. 처치 연출의 어머니 한 줄(boss_heukryong.death.mother_line_ko)을 받아 이야기를 닫는다.
+		# 제목은 카드 폭(CARD_W 104 − 28 = 76px, 12px 굵은 글) 안 5자 — 옛 '진오기굿을 마쳤다'는 '진오기굿을'에서 잘렸다
+		cards.append({"kind": "uiroe", "seal": "넋", "title": "진오기굿 끝",
+			"body": "\"%s\" — 돌아온 어머니의 넋이 저승길에 올랐다" % String(Data.get_value("boss_heukryong", "death.mother_line_ko", "서리야, 잘 보내 주었구나.")),
+			"reward": ""})
 	for nm: Variant in cacc.get("inyeon", []):
 		cards.append({"kind": "inyeon", "seal": "무", "title": "새 무당 인연", "body": "%s%s 인연이 닿았다 — 신당 '무당'에서 연다" % [String(nm), MetaRules.josa(String(nm), "과", "와")], "reward": ""})
 	for key: String in opened:
@@ -1267,14 +1270,14 @@ func next_goal() -> Dictionary:
 		return {"id": "trial1", "short": "03:00 첫 신령의 시험 넘기기", "tiny": "03:00 첫 시험", "long": "03:00 첫 신령의 시험 넘기기 — 빛나는 원으로 들어가 싸우거나 모시기"}
 	if not bool(d["trial2"]):
 		return {"id": "trial2", "short": "06:30 두 번째 시험 넘기기", "tiny": "06:30 둘째 시험", "long": "06:30 두 번째 신령의 시험을 넘기기"}
-	# 시각·보스 이름은 판 데이터에서(재설계 M3: 10:00 판, 스테이지 1 보스 = boss.name_ko '흑룡'). 키가 없으면 옛 20:00 판 문구.
+	# 시각·보스 이름은 판 데이터에서(재설계 M3: 10:00 판, 스테이지 1 보스 = boss.name_ko '흑룡'). 키가 없으면 UiCopy 의 스테이지 1 이름.
 	var mb_s: String = K.fmt_time(Data.num("waves_stage1", "midboss.time_sec", float(LADDER_T["mboss"])))
 	var bt_s: String = K.fmt_time(Data.num("waves_stage1", "boss_time_sec", float(LADDER_T["boss"])))
 	# 중간보스 이름 = 판 데이터 midboss.pool 첫 종(강철이). 없으면 옛 말 '큰 귀신'(m4b_requests_C R-2)
 	var mb_pool: Variant = Data.get_value("waves_stage1", "midboss.pool", [])
 	var mbn: String = UiKit.enemy_name(String((mb_pool as Array)[0])) if mb_pool is Array and not (mb_pool as Array).is_empty() else "큰 귀신"
 	var mbn_eul: String = mbn + MetaRules.josa(mbn, "을", "를")
-	var bn: String = String(Data.get_value("waves_stage1", "boss.name_ko", "역려"))
+	var bn: String = String(Data.get_value("waves_stage1", "boss.name_ko", UiCopy.BOSS_NAME))
 	var bn_eul: String = bn + MetaRules.josa(bn, "을", "를")
 	# 흑룡을 이미 보냈으면 중간보스는 뒤로 미룬다(재설계 M4 반복 2 심사 4: 흑룡 승리 결과 화면의 다음 목표가 강철이로 되돌아갔다)
 	var mb_goal: Dictionary = {"id": "mboss", "short": "%s %s 이기기" % [mb_s, mbn], "tiny": "%s %s" % [mb_s, mbn], "long": "%s %s 쓰러뜨리거나 풀어 주기" % [mb_s, mbn_eul]}
@@ -1283,7 +1286,10 @@ func next_goal() -> Dictionary:
 	if not bool(d["hapil"]):
 		return {"id": "hapil", "short": "18:00 신령 모두 내림까지", "tiny": "18:00 신령 내림", "long": "18:00까지 버텨 모신 신령을 모두 내려오게 하기"}
 	if not bool(d["boss"]):
-		return {"id": "boss", "short": "%s %s 보내기" % [bt_s, bn_eul], "tiny": "%s %s 보내기" % [bt_s, bn], "long": "%s 마지막에 오는 %s 보내기" % [bt_s, bn_eul]}
+		# 재설계 M5 O: 스테이지 1 이야기(흑룡을 풀어 보내면 어머니의 넋이 돌아온다)를 목표 글에 — 옛 '마지막에 오는 역려 보내기'
+		# tiny 는 신당 메뉴 '다음: …' 칸(108px)에 들게 중간보스처럼 시각 + 이름만(옛 '10:00 흑룡 보내기'는 '흑룡 보…'로 잘렸다)
+		return {"id": "boss", "short": "%s %s 풀어 보내기" % [bt_s, bn_eul], "tiny": "%s %s" % [bt_s, bn],
+			"long": "%s %s 풀어 보내 어머니의 넋 되찾기" % [bt_s, bn_eul]}
 	# 흑룡에게는 한·살 얼굴 형태가 없다(재설계 M4 반복 2) — 얼굴 목표 두 칸을 건너뛴다
 	var dragon: bool = String(DebugTools.arg("boss-id") if DebugTools.arg("boss-id") != "" else Data.get_value("waves_stage1", "boss.id", "")).begins_with("boss_heukryong")
 	if not bool(d["bow"]) and not dragon:
@@ -1305,7 +1311,15 @@ func next_goal() -> Dictionary:
 	if best_cid != "":
 		var pr2: Vector2i = MetaRules.char_progress(profile, best_cid)
 		var nm: String = String(MetaRules.char_def(best_cid).get("name_ko", best_cid))
+		# 조건은 이미 채웠고 신당 '무당'에서 열기만 남음(M5 통합: 첫 처치 결과 화면 왼쪽 카드는 '인연이 닿았다'인데
+		# 다음 목표는 '흑룡을 한 번 풀어 보내기 (1/1)' 로 이미 한 일을 시켰다 — m5i1 결과 8초 캡처)
+		if pr2.x >= pr2.y:
+			return {"id": "char_open", "short": "신당에서 새 무당 %s 열기" % nm, "tiny": "%s 열기" % nm,
+				"mid": "새 무당 %s — 신당 '무당'에서 열기" % nm,
+				"long": "새 무당 %s%s 인연이 닿았다 — 신당 '무당'에서 열기" % [nm, MetaRules.josa(nm, "과", "와")]}
+		# mid = 결과 화면 한 줄 폭에 long 이 안 들 때(재설계 M5 통합 R-9: '…인연 맺기 — 굿판 다섯 번 치르기 (…' 잘림)
 		return {"id": "char", "short": "새 무당: %s (%d/%d)" % [nm, pr2.x, pr2.y],
+			"mid": "새 무당 %s — %s (%d/%d)" % [nm, _cond_text(best_cid), pr2.x, pr2.y],
 			"long": "새 무당 %s%s 인연 맺기 — %s (%d/%d)" % [nm, MetaRules.josa(nm, "과", "와"), _cond_text(best_cid), pr2.x, pr2.y]}
 	if not bool(d["mboss"]):
 		return mb_goal

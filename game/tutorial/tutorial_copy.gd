@@ -90,7 +90,8 @@ const STEPS: Dictionary = {
 		"label_wieom": "◆ 싸워 이김", "hanja_wieom": "위엄",
 		"label_gaho": "○ 모셔 드림", "hanja_gaho": "가호",
 		"label": "◆ 싸워 이김", "hanja": "위엄",
-		"after": "신령의 시험은 ◆ 싸워 이기거나 ○ 모셔 드리거나. 실전에서는 네 번 옵니다",
+		# 재설계 M5 O: 스테이지 1(흑룡 판)은 시련이 꺼져 있다 — '실전에서는 네 번 옵니다'는 틀린 약속이라 뺐다
+		"after": "신령의 시험은 ◆ 싸워 이기거나 ○ 모셔 드리거나. 첫 굿판에는 오지 않습니다",
 	},
 	&"sal": {
 		"goal": "귀신 무리를 붉은 칼로 처치하세요",
@@ -99,7 +100,8 @@ const STEPS: Dictionary = {
 		"b_sub": "베기는 빠르지만, 원한이 쌓이면 성난 귀신으로 돌아옵니다.\n알갱이를 밟아 거두거나, 흰 길로 감싸 씻을 수 있습니다",
 		"help": {1: "화살표 쪽 성난 귀신에게 다가가세요", 3: "성난 귀신이 물러갔습니다"},
 		"label": "원한 · 성난 귀신", "hanja": "살 · 원귀",
-		"after": "풀어 준 만큼 한지빛, 처치한 만큼 먹빛 — 20:00 역려의 얼굴이 정해집니다",
+		# 재설계 M5 O: 스테이지 1 은 성난 귀신(원귀 회귀)·기운 바가 꺼져 있다(waves_stage1.wongwi_return_enabled) — 옛 '20:00 역려의 얼굴' 줄을 바꿈
+		"after": "성난 귀신은 첫 굿판에는 오지 않습니다 — 베어도 풀어 줘도 끝까지 갈 수 있습니다",
 	},
 	&"settle": {
 		"goal": "굿의 끝 — 얻은 것과 신당",
@@ -111,14 +113,18 @@ const STEPS: Dictionary = {
 }
 
 ## 정산 단계 멈춤 카드(design/17 §5.3 단계 10). sfx 는 쪽을 넘길 때 HUD 가 울릴 소리(선택 키).
+## 재설계 M5 O: 첫 쪽 = 실전의 끝(10분 → 흑룡 → 어머니의 넋, docs/redesign/03 §0). 시각·이름은 판 데이터(waves_stage1)에서.
+## 옛 첫 쪽(20분 → 역병 귀신 역려 → 저승사자)은 스테이지 1 이야기가 아니다.
 static func settle_card() -> Dictionary:
+	var bt: float = Data.num("waves_stage1", "boss_time_sec", 600.0)
+	var bn: String = String(Data.get_value("waves_stage1", "boss.name_ko", UiCopy.BOSS_NAME))
 	return {
 		"pages": [
-			{"title": "저승사자 — 굿판을 거두는 이",
-				"lines": ["20분이 다하면 역병 귀신 역려를 보내고, 저승사자가 넋들을 데려갑니다.",
-					"풀어 준 넋이 많든, 처치가 많든 — 어느 쪽도 굿의 끝입니다.",
+			{"title": "%s — 어머니의 넋을 삼킨 용" % bn,
+				"lines": ["%d분을 버티면 %s 다시 내려옵니다." % [int(roundf(bt / 60.0)), UiCopy.iga(bn)],
+					"%s 쓰러뜨려 풀어 보내면 어머니의 넋이 돌아옵니다." % UiCopy.eul(bn),
 					"쓰러져도 얻은 것은 남습니다."],
-				"image": "sprite:chaser_jeoseung_saja", "sfx": "sfx_chaser_saja_eup"},
+				"image": "res://ui/art/intro/intro_jeoseunggil.png", "sfx": "sfx_dragon_roar_far"},
 			{"title": "신당",
 				"lines": ["풀어 준 넋은 공덕으로, 모은 엽전은 그대로 신당에 남습니다.",
 					"신당에서 힘을 키우고 새 무기·새 무당을 열어 다음 굿을 엽니다."],

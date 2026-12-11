@@ -1,6 +1,6 @@
 class_name SpawnDirector
 extends Node
-## 스폰 디렉터 + 20분 굿판 타임라인. 소유: waves. 데이터: waves_stage1.json (+ spawn_tables.json 공통 규칙,
+## 스폰 디렉터 + 굿판 타임라인(스테이지 1 = 10:00 판 + 흑룡, docs/redesign/03). 소유: waves. 데이터: waves_stage1.json (+ spawn_tables.json 공통 규칙,
 ## combat_core.json run_end 정산 흐름). 시뮬(L2): run.gd 틱 6 에서 sim_step. 연출은 자식 WavePresenter(L3)가 Events 로 받는다.
 ##
 ## 흐름(08 7장·8.8):
@@ -9,8 +9,10 @@ extends Node
 ##              + 정예 예약표(시련 창·중간보스 연기, 살기 추가 정예) + 10:00 중간보스(90초 제한)
 ##              + scripted(첫 무리·고리 가이드·합일·마지막 행렬·작두 강림) + lighting(ambient_changed)
 ##              + 18:35 작두 강림 40초(박마다 충격파, 정기 낮을수록 강함) + 19:15 뒷전 공물상 7 · 대해원
+##              (위 시각들은 옛 20분 판. 스테이지 1 = 10:00 흑룡 판: 5:00 강철이 · 전조 · 9:30 도망 · 9:45 정리 — waves_stage1.json)
 ##   PRE_CLEAR  19:55 스폰 정지, 19:58 퇴송(풀릴 기색 = 해원, 나머지 = 물러남 + 구슬 50%)
-##   SILENCE    20:00 정적 2초(금줄 굿청 형성) → BOSS 역려(20:00 진입 순간 넋 비율 N 으로 한형/살형)
+##   SILENCE    보스 시각(스테이지 1 = 10:00) 정적 2초(금줄 굿청 형성) → BOSS 흑룡(enemies/dragon_boss.gd, 정산 없음)
+##              — 옛 보스 역려(--boss-id 시험 판)는 진입 순간 넋 비율 N 으로 한형/살형
 ##   RESOLVED   보스 해결 → 손님 배송 2초 → SETTLE
 ##   SETTLE     N_final = N ± 0.10 ≥ 0.50 → 사자의 읍 / 미만 → 살 거둠(덩어리 3 × 30초, 원귀 저지) / 23:00 미해결 → 굿판 닫힘
 ##   DONE       Events.stage_finished(result) → core(run.gd) 가 Game.end_run(result.victory, result) → Events.run_ended
@@ -226,6 +228,8 @@ var _at_next: float = 60.0
 
 func _ready() -> void:
 	_buf.resize(BUF_N)
+	if Game.autotest:
+		_q_set(DebugTools.arg("q-set"))
 	_init_assist()
 	_load()
 	if OS.is_debug_build():
@@ -261,6 +265,48 @@ func _ready() -> void:
 
 
 # ─── 데이터 ────────────────────────────────────────────────────────────
+
+## 검사 전용(--autotest, 재설계 M5 Q 균형 실험): --q-set="<표>:<점 경로>=<JSON 값>[;...]" — 판이 시작되기 전에 메모리의 Data 표
+## 값만 바꾼다(파일은 그대로). 경로 마디가 '#<id>' 면 배열에서 id 가 같은 항목. 예:
+##   --q-set="boss_heukryong:pacing.gap_sec_by_phase=[1.2,1.0,0.8];waves_stage1:midboss.han_mult=0.08"
+## 용·중간보스처럼 스폰·매 틱에 데이터를 읽는 곳에만 듣는다(EnemyManager 가 _ready 에 읽어 둔 종 반지름 등은 그대로). 같은 인자면 같은 판.
+func _q_set(spec: String) -> void:
+	if spec == "":
+		return
+	for item: String in spec.split(";", false):
+		var c: int = item.find(":")
+		var e: int = item.find("=")
+		if c <= 0 or e <= c + 1:
+			push_warning("[waves] q-set 형식 오류: %s" % item)
+			continue
+		var path: PackedStringArray = item.substr(c + 1, e - c - 1).split(".", false)
+		var val: Variant = JSON.parse_string(item.substr(e + 1))
+		var cur: Variant = Data.tables.get(item.substr(0, c), null)
+		for k in path.size():
+			var part: String = path[k]
+			var last: bool = k == path.size() - 1
+			if cur is Array and part.begins_with("#"):
+				var found: int = -1
+				for j in (cur as Array).size():
+					if (cur as Array)[j] is Dictionary and String(((cur as Array)[j] as Dictionary).get("id", "")) == part.substr(1):
+						found = j
+						break
+				part = str(found)
+			if last:
+				if cur is Dictionary:
+					(cur as Dictionary)[part] = val
+				elif cur is Array and part.is_valid_int() and int(part) >= 0 and int(part) < (cur as Array).size():
+					(cur as Array)[int(part)] = val
+				else:
+					push_warning("[waves] q-set 경로 없음: %s" % item)
+			elif cur is Dictionary:
+				cur = (cur as Dictionary).get(part, null)
+			elif cur is Array and part.is_valid_int() and int(part) >= 0 and int(part) < (cur as Array).size():
+				cur = (cur as Array)[int(part)]
+			else:
+				cur = null
+		print("[waves] q-set %s" % item)
+
 
 func _load() -> void:
 	var W: String = "waves_stage1"
@@ -422,7 +468,8 @@ func _load() -> void:
 			var bd: Dictionary = bv
 			_banners.append({"t": float(bd.get("time_sec", bd.get("t", 0))), "title": String(bd.get("title_ko", "")),
 				"sub": String(bd.get("sub_ko", "")), "style": StringName(String(bd.get("style", "act"))),
-				"sec": float(bd.get("sec", 3.0)), "st": 0})
+				"sec": float(bd.get("sec", 3.0)), "st": 0,
+				"after_mb": float(bd.get("after_midboss_sec", -1.0)), "hold_max": float(bd.get("hold_max_sec", -1.0))})
 
 
 ## 표시 문자열 금지어 검사(디버그 빌드, 로드 1회): waves_stage1 의 *_ko 문자열에 loc_glossary banned_words.ko 가 있으면
@@ -1500,10 +1547,24 @@ func _run_pickups_timed(t: float) -> void:
 		_log("pickup %s at %.1fu (%s)" % [e["kind"], dist / K.UNIT_PX, e["where"]])
 
 
+## after_midboss_sec ≥ 0(재설계 M5 Q): 정한 시각에 중간보스가 아직 예고·싸움 중이면 끝나고(처치·이탈) 그 초 뒤로 미룬다.
+## 먼저 끝났으면 정한 시각 그대로(앞당기지 않음 — 막 구분은 시계에 붙어 있다). hold_max_sec ≥ 0 이면 그 시각에는 싸움 중이어도 띄운다.
+## 판단은 시뮬 틱 안의 _mb_state·_mb_end_t 로만 하므로 결정론.
 func _run_banners(t: float) -> void:
 	for b: Dictionary in _banners:
 		if int(b["st"]) != 0 or t < float(b["t"]):
 			continue
+		var amb: float = float(b.get("after_mb", -1.0))
+		if amb >= 0.0:
+			var cap: float = float(b.get("hold_max", -1.0))
+			var capped: bool = cap >= 0.0 and t >= cap
+			if not capped:
+				if _mb_state == 1 or _mb_state == 2:
+					continue
+				if _mb_end_t >= float(b["t"]) - amb and t < _mb_end_t + amb:
+					continue
+			if t - float(b["t"]) >= K.TICK_DT:
+				_log("banner %s held %.1fs (midboss)" % [b["title"], t - float(b["t"])])
 		b["st"] = 2
 		Events.stage_banner.emit(String(b["title"]), String(b["sub"]), StringName(b["style"]), float(b["sec"]))
 		_log("banner %s" % b["title"])
@@ -1737,7 +1798,7 @@ func _run_jakdu(t: float, em: EnemyManager) -> void:
 	Events.wave_event.emit(&"jakdu_pulse", {"pos": pp, "radius_px": r, "mult": mult, "hits": n, "index": jakdu_pulses})
 
 
-# ─── 뒷전 풀어먹이기(19:15~20:00) ──────────────────────────────────────
+# ─── 뒷전 풀어먹이기(옛 20분 판 19:15~20:00, 스테이지 1 에는 없음) ──────────────────────────────────────
 
 func _dwitjeon_begin(_em: EnemyManager) -> void:
 	if dw_active:
@@ -2094,7 +2155,7 @@ func _begin_settlement(r: StringName) -> void:
 		var drl: DragonBoss = DragonBoss.active()
 		if drl != null:
 			drl.leave(&"timeout")         # 흑룡: 몸마디·예고·장판을 먼저 지우고 dragon_left(&"timeout")
-		_vanish(em, em.slot_of(boss_h))  # 굿판이 닫힌다: 역려는 보상·결말 없이 물러난다(사자가 오는 동안 맞지 않게)
+		_vanish(em, em.slot_of(boss_h))  # 굿판이 닫힌다: 보스는 보상·결말 없이 물러난다(스테이지 1 = 13:30 흑룡, 사자가 오는 동안 맞지 않게)
 	if em != null and em.has_method("boss_form_of"):
 		var ro: StringName = &"bow" if r == &"saja_bow" else (&"forced" if r == &"timeout" else &"sal_geodum")
 		var sp: Vector2 = Game.player.global_position + Vector2(0, -2.0 * K.UNIT_PX)

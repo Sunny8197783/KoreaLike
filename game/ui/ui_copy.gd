@@ -51,7 +51,7 @@ const WORDS: Dictionary = {
 	"japgwi": "귀신", "잡귀": "귀신", "원혼": "귀신",
 	"elite": "강한 귀신", "정예": "강한 귀신",
 	"midboss": "큰 귀신", "중간보스": "큰 귀신",
-	"boss": "역병 귀신 역려", "역려": "역병 귀신 역려",
+	"boss": "흑룡",   # 스테이지 1 보스(재설계 M5 O: 옛 '역병 귀신 역려' 말을 뺐다 — 옛 보스는 --boss-id 시험 전용)
 	"yeongga": "넋 동무", "영가": "넋 동무", "행렬": "넋 동무 수",
 	"cheondo": "넋 동무가 떠남", "천도": "넋 동무가 떠남",
 	"gilbe": "흰 길", "길베": "흰 길",
@@ -214,13 +214,15 @@ const DEATH_TIP_LOW_HAEWON: String = "흰 무기로 풀어 주면 넋 동무가 
 const DEATH_TIP_HIGH_HAEWON: String = "붉은 무기로 베면 원혼 구슬이 온전히 모여요 — 빨리 강해져요"
 const DEATH_TIP_NO_RING: String = "걸어온 흰 길을 다시 밟아 귀신을 한 바퀴 감싸 보세요"
 const DEATH_TIP_FEW_WEAPONS: String = "새 힘 고르기에서 새 무기를 받아 칸을 채우세요"
-const DEATH_TIP_TIMEOUT: String = "흑룡의 흰 매듭을 밟아 풀어야 해요 — 매듭이 뜨면 그 자리로 가세요"
+## 옛 보스(한형 흰 매듭이 있는 보스, --boss-id 시험 전용) 시간 초과 도움말. 흑룡 판은 result.gd 가 waves_stage1.hud.result_tip_timeout_dragon_ko 를 쓴다.
+const DEATH_TIP_TIMEOUT: String = "흰 매듭이 뜨면 그 자리로 가 밟아 풀어 주세요"
 
-## 보스 직전 예고: 지금 기운(넋 비율 N)이 부를 보스의 얼굴(한형 N≥0.55 · 살형 ≤0.45). design/19 §4.5. 스테이지 1 보스 = 흑룡.
-## 재설계 M3 H: 공수 레인 한 줄이라 16자 안팎(스테이지 1 은 흰 칸·검은 칸 기운 바가 숨어 있어 '칸' 말을 뺐다).
-const BOSS_FORM_HAN: String = "흑룡이 한의 얼굴로 와요"
-const BOSS_FORM_SAL: String = "흑룡이 살의 얼굴로 와요"
-const BOSS_FORM_MID: String = "흑룡의 얼굴은 아직 몰라요"
+## 보스 직전 예고: 지금 기운(넋 비율 N)이 부를 보스의 얼굴(한형 N≥0.55 · 살형 ≤0.45). design/19 §4.5.
+## 얼굴이 있는 옛 보스(--boss-id 시험) 전용 — 스테이지 1 보스 흑룡은 얼굴이 없어 guide.gd 가 이 줄을 띄우지 않는다(재설계 M4).
+## 재설계 M3 H: 공수 레인 한 줄이라 16자 안팎.
+const BOSS_FORM_HAN: String = "마지막 귀신이 한의 얼굴로 와요"
+const BOSS_FORM_SAL: String = "마지막 귀신이 살의 얼굴로 와요"
+const BOSS_FORM_MID: String = "마지막 귀신의 얼굴은 아직 몰라요"
 
 
 static func weapon_line(id: String) -> String:

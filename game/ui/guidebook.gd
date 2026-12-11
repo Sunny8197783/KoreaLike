@@ -3,16 +3,20 @@ extends Control
 ## 굿 안내서(도움말 8쪽, design/17 §6). 소유: ui(intro_ui).
 ## 열기: 타이틀 '길잡이 → 굿 안내서', 쉼 메뉴 '굿 안내서'(쉼 메뉴의 자식, 닫으면 쉼 메뉴로).
 ## 조작: ← → · A D · D-패드 좌우 · 마우스(◀ ▶) = 쪽 넘김 / 1~8 = 바로 그 쪽 / Esc · Backspace · B = 닫기.
-## 수치는 Data 에서 읽는다(시련 시각·합일·길베 초·영가 수명·살기 문턱·풀릴 기색 문턱·중간보스·작두·뒷전·보스 시각).
+## 수치·이름은 Data 에서 읽는다(보스 시각·이름·강제 사자 시각·중간보스 시각·이름·진행 바 표지·막 배너·길베 초·영가 수명·풀릴 기색 문턱).
+## 재설계 M5 O: 스테이지 1(10분 + 흑룡) 판으로 고쳐 씀 — 옛 20분 판의 시련·합일·작두·뒷전·역려·원한 쪽을 빼고
+##   5쪽 = 검은 용 흑룡(싸우는 법·처치·시간 초과), 6쪽 = 상자·부적·큰 처치(떼·포위). 쪽 수 8·쪽 순서(1·2·3·4·7·8)는 그대로.
 ## 공개: open(page), close(), signal closed. --guidebook-test=<1..8|all> 은 title 이 연다.
 
 signal closed
 
+const HudTL := preload("res://ui/hud_timeline.gd")   # 진행 바 표지(사건 그림·이름) — HUD·결과 화면과 같은 그림
+
 ## design/19 §2: 화면 말은 쉬운 말. 무속 이름은 8쪽 '낱말 풀이'에 작은 보조로만 둔다(쪽 수 8 유지 — 성장·신당을 한 쪽으로 합침).
-const PAGE_IDS: Array[String] = ["gb_controls", "gb_flow", "gb_weapons", "gb_haewon", "gb_trial", "gb_sal", "gb_growth", "gb_words"]
+const PAGE_IDS: Array[String] = ["gb_controls", "gb_flow", "gb_weapons", "gb_haewon", "gb_dragon", "gb_sweep", "gb_growth", "gb_words"]
 const TITLES: Array[String] = ["조작", "목표와 한 판 흐름", "붉은 무기 · 흰 무기", "풀어 주기 · 넋 동무 · 흰 길",
-	"신령의 시험", "원한과 성난 귀신", "성장과 신당", "낱말 풀이"]
-## 낱말 풀이: [쉬운 말, 무속 이름(보조), 뜻 한 줄]
+	"검은 용 흑룡", "상자 · 부적 · 큰 처치", "성장과 신당", "낱말 풀이"]
+## 낱말 풀이: [쉬운 말, 무속 이름(보조, 없으면 빈칸), 뜻 한 줄]. 스테이지 1 화면에 나오는 말만(재설계 M5 O).
 const WORDS: Array = [
 	["처치", "퇴치", "붉은 무기로 베어 없앰"],
 	["풀어 줌", "해원", "흰 무기로 한을 풀어 보냄"],
@@ -21,14 +25,14 @@ const WORDS: Array = [
 	["넋 동무가 떠남", "천도", "때가 되면 저승길로 감"],
 	["흰 길", "길베", "걸은 자리에 잠시 남는 길"],
 	["한꺼번에 풀림", "길닦음", "흰 길로 한 바퀴 감쌈"],
-	["원한", "살", "처치한 자리에 남는 검은 기운"],
-	["성난 귀신", "원귀", "원한이 쌓여 돌아온 귀신"],
 	["새 힘 고르기", "점지", "구슬이 차면 카드 한 장"],
-	["신령의 시험", "시련", "3:00부터 네 번 온다"],
-	["싸움 · 모심", "위엄 · 가호", "시험을 넘는 두 길"],
-	["신령의 힘", "빙의", "시험을 넘으면 받는 힘"],
-	["신령 모두 내림", "합일", "18:00, 모신 신령이 함께"],
-	["역병 귀신 역려", "역려", "20:00에 오는 마지막 귀신"],
+	["상자", "길흉 상자", "열면 무기가 강해지거나 진화"],
+	["벽사 부적", "", "주우면 화면 귀신이 한꺼번에 쓰러짐"],
+	["진화", "", "Lv8 무기 + 짝 아이템, 상자를 열 때"],
+	["강철이", "", "흑룡이 보낸 전령. 잡으면 진화 상자"],
+	["흑룡", "", "어머니의 넋을 삼킨 검은 용"],
+	["흰 줄", "금줄", "흑룡과 맞서는 자리"],
+	["자홍빛", "", "곧 올 공격. 그 밖으로 비켜선다"],
 	["공덕 · 엽전", "복전", "신당에서 쓰는 것"],
 ]
 const TEXT_W: float = 330.0
@@ -48,7 +52,9 @@ var _f_brush: Font
 var _paper: Texture2D
 var _bodies: Array = []            # 쪽마다 [ [줄 사전...] (글머리 하나) , ... ]
 var _cap: PackedStringArray = PackedStringArray()   # 쪽마다 그림 아래 한 줄
-var _timeline: Array[Dictionary] = []                # 2쪽 띠: {t, label, kind}
+var _timeline: Array[Dictionary] = []                # 2쪽 줄: {t, label, kind(HudTL.K_* · -1 = 시작), n(같은 사건 횟수)}
+var _tl: HudTL = null              # 진행 바 표지(2쪽 띠 눈금·줄 그림, 5·6쪽 그림)
+var _boss_t: float = 600.0         # 보스 시각(waves_stage1.boss_time_sec)
 var _img: Dictionary = {}          # 그림 캐시(열 때 한 번)
 
 
@@ -70,25 +76,24 @@ static func _mmss(sec: float) -> String:
 	return K.fmt_time(sec)
 
 
+## 받침에 맞는 조사만(을/를 · 이/가) — 굵은 이름 뒤에 조사를 따로 붙일 때(**흑룡**이).
+static func _josa(word: String, kind: String) -> String:
+	var full: String = UiCopy.eul(word) if kind == "eul" else UiCopy.iga(word)
+	return full.substr(word.length())
+
+
 func _build_text() -> void:
-	var tt: Variant = Data.get_value("deities", "constants.trial_times_s", [180, 390, 750, 930])
-	var trials: Array = tt if tt is Array else [180, 390, 750, 930]
-	var hapil: float = Data.num("deities", "constants.hapil_time_s", 1080.0)
 	var gilbe: float = Data.num("combat_core", "gilbe.duration_base", 4.0)
 	var sumyeong: float = Data.num("characters", "stat_base.stat_neok_sumyeong", 30.0)
-	var st: Variant = Data.get_value("combat_core", "salgi.thresholds", [25, 50, 75])
-	var sal_th: Array = st if st is Array else [25, 50, 75]
 	var giseak: float = Data.num("combat_core", "han.giseak_threshold", 0.35)
-	var mboss: float = Data.num("waves_stage1", "midboss.time_sec", 600.0)
-	var jakdu: float = Data.num("waves_stage1", "jakdu_ganglim.start_sec", 1115.0)
-	var boss: float = Data.num("waves_stage1", "boss_time_sec", 1200.0)
-	var dwit: float = float(UiKit.geori_def(&"geori_dwitjeon").get("start_sec", 1155.0))
-	var trial_s: PackedStringArray = PackedStringArray()
-	for v: Variant in trials:
-		trial_s.append(_mmss(float(v)))
-	var sal_s: PackedStringArray = PackedStringArray()
-	for v: Variant in sal_th:
-		sal_s.append(str(int(v)))
+	# 스테이지 1 판(재설계 M3·M4): 10:00 흑룡, 5:00 강철이, 13:30 강제 사자. 이름·시각은 판 데이터가 정본.
+	var boss: float = Data.num("waves_stage1", "boss_time_sec", 600.0)
+	_boss_t = boss
+	var forced: float = Data.num("waves_stage1", "forced_saja_sec", boss + 210.0)
+	var mboss: float = Data.num("waves_stage1", "midboss.time_sec", 300.0)
+	var bn: String = String(Data.get_value("waves_stage1", "boss.name_ko", UiCopy.BOSS_NAME))
+	var mb_pool: Variant = Data.get_value("waves_stage1", "midboss.pool", [])
+	var mbn: String = UiKit.enemy_name(String((mb_pool as Array)[0])) if mb_pool is Array and not (mb_pool as Array).is_empty() else "강철이"
 	var minutes: int = int(roundf(boss / 60.0))
 	var src: Array = [
 		# 1 조작
@@ -97,12 +102,12 @@ func _build_text() -> void:
 			"쉼: 오른쪽 위 **‖** 탭 · **Esc · P** / 패드 **Start**" if TouchUi.touch_mode else "쉼: **Esc · P** / 패드 **Start**",
 			"새 힘 고르기: 카드를 **탭**" if TouchUi.touch_mode else "새 힘 고르기: **1 · 2 · 3** 또는 **← →** + **Enter** / 패드 **D-패드 + A**",
 			"전체 화면: **Alt+Enter · F11**"],
-		# 2 흐름
-		["목표: **%s까지 버티고, 마지막에 오는 역병 귀신 역려를 보낸다**" % _mmss(boss),
-			"**신령의 시험**이 네 번 온다(%s)" % " · ".join(trial_s),
-			"%s **큰 귀신**, %s 모신 신령이 **모두 내려온다**" % [_mmss(mboss), _mmss(hapil)],
-			"%s **역려**를 보내면 굿이 끝나고, 얻은 것으로 **신당**을 키운다" % _mmss(boss),
-			"시간이 갈수록 귀신이 많아지고 빨라진다"],
+		# 2 흐름(10분 판 + 흑룡)
+		["목표: **%d분 버티고, 내려오는 %s 풀어 보낸다**" % [minutes, UiCopy.eul(bn)],
+			"위 **시계와 바**가 %s 내려오기까지 남은 때를 보여 준다. 바 위 그림 = 다가오는 일" % UiCopy.iga(bn),
+			"%s **%s** — %s 보낸 전령. 잡으면 **진화 상자**" % [_mmss(mboss), mbn, UiCopy.iga(bn)],
+			"용이 가까워지면 그림자·불씨가 온다. **자홍빛**은 곧 올 공격 — 비켜선다",
+			"%s **%s**%s 풀어 보내면 어머니의 넋이 돌아오고 굿이 끝난다. 얻은 것으로 **신당**을 키운다" % [_mmss(boss), bn, _josa(bn, "eul")]],
 		# 3 무기
 		["◆ **붉은 무기**는 귀신을 베어 **처치**한다. 구슬이 많이 나온다",
 			"약해진 귀신(남은 힘 %d%% 아래)에는 **흰 테두리**가 생긴다" % int(roundf(giseak * 100.0)),
@@ -115,18 +120,18 @@ func _build_text() -> void:
 			"걸은 자리에 **흰 길**이 %d초 남는다" % int(gilbe),
 			"흰 길로 한 바퀴 감싸면 **한꺼번에 풀림**: 안쪽 흰 테두리 귀신과 반쯤 약해진 귀신이 함께 풀린다",
 			"감쌀 수 있으면 점선과 매듭 표시가 뜬다"],
-		# 5 신령의 시험
-		["신령 둘이 원으로 내려온다. **들어가는 원이 곧 선택**",
-			"◆ **싸움**: 큰 신령 곁에서 무기로 친다 / ○ **모심**: 안내판의 과제를 한다",
-			"먼저 찬 쪽으로 넘는다. 흰 줄 밖에 있으면 절반만 찬다",
-			"넘으면 **신령의 힘**을 하나 고른다. 받은 힘은 그 판 끝까지 간다",
-			"%s 모신 신령이 **모두 내려와** 함께 싸운다" % _mmss(hapil)],
-		# 6 원한
-		["처치한 자리에 검은 **원한 알갱이**가 남는다",
-			"원한이 %s만큼 쌓이면 알갱이가 뭉쳐 **성난 귀신**으로 돌아온다" % " · ".join(sal_s),
-			"알갱이를 밟아 거두거나, 흰 길·소금으로 씻을 수 있다",
-			"위 **풀어 줌 · 처치** 바: 풀어 준 만큼 한지빛, 벤 만큼 먹빛. %s 역려의 얼굴이 여기서 정해진다" % _mmss(boss),
-			"어느 쪽으로 가도 끝까지 갈 수 있다"],
+		# 5 검은 용 흑룡(docs/redesign/05): 등장 · 흰 줄 · 자홍 예고 · 세 단계 · 처치 / 시간 초과
+		["%s 시계가 다 차면 **%s**%s 내려온다 — 어머니의 넋을 삼킨 검은 용" % [_mmss(boss), bn, _josa(bn, "iga")],
+			"내려오면 **흰 줄** 안에서 맞선다. 줄 밖에서는 느려지고 안으로 끌려온다",
+			"**자홍빛** 원·선·부채꼴은 곧 올 공격. 그 밖으로 비켜서면 맞지 않는다",
+			"머리든 몸 마디든 **어디를 때려도** 체력이 깎인다. 땅 → 하늘 → 불, 세 단계로 바뀐다",
+			"쓰러뜨리면 **흰 용**이 되어 하늘로 오르고 **어머니의 넋**이 돌아온다. %s까지 못 풀면 %s 물러간다" % [_mmss(forced), bn + ("은" if _josa(bn, "iga") == "이" else "는")]],
+		# 6 상자 · 부적 · 큰 처치(03 §3 대량 처치 박자)
+		["**빛나는 귀신**이나 **강한 귀신**을 잡으면 **상자**가 나온다. 열면 무기가 강해지거나 진화한다",
+			"**벽사 부적**을 주우면 화면의 귀신이 한꺼번에 쓰러진다",
+			"**귀신 떼**는 한쪽에서 줄지어 온다. 길에서 비켜서서 옆에서 쓸어 낸다",
+			"**포위**: 귀신이 둘레를 조여 온다. **금빛 틈**으로 빠져나간다",
+			"%s 내려오기 직전, 남은 귀신은 구슬로 흩어져 모두 무당에게 모인다" % UiCopy.iga(bn)],
 		# 7 성장과 신당
 		["구슬이 차면 **새 힘 고르기**: 카드 하나(◆ 붉은 띠 / ○ 흰 띠 / 아이템)",
 			"무기 6칸, 아이템 6칸",
@@ -143,17 +148,33 @@ func _build_text() -> void:
 			bl.append(TutDraw.rich_wrap(_f_body, UiKit.SZ_BODY, String(s), TEXT_W - 14.0, 4))
 		_bodies.append(bl)
 	_cap = PackedStringArray(["걷기만으로 싸운다", "%d분 굿 한 판" % minutes, "베고(◆) 풀어 준다(○)",
-		"넋 동무 · 한 바퀴 감싸기", "시험 %s" % " · ".join(trial_s), "원한 알갱이 → 성난 귀신",
+		"넋 동무 · 한 바퀴 감싸기", "땅 → 하늘 → 불, 세 단계", "한꺼번에 쓸어 내기",
 		"신칼 → 신장칼(진화)", ""])
-	# 2쪽 띠(시각 순)
-	_timeline = [{"t": 0.0, "label": "시작", "kind": 0}]
-	for v: Variant in trials:
-		_timeline.append({"t": float(v), "label": "신령의 시험", "kind": 1})
-	_timeline.append({"t": mboss, "label": "큰 귀신", "kind": 2})
-	_timeline.append({"t": hapil, "label": "신령 모두 내림", "kind": 1})
-	_timeline.append({"t": jakdu, "label": "작두", "kind": 2})
-	_timeline.append({"t": dwit, "label": "배웅", "kind": 0})
-	_timeline.append({"t": boss, "label": "역병 귀신 역려", "kind": 3})
+	# 2쪽 줄(시각 순): 진행 바 표지(hud_marks)를 종류마다 첫 시각 한 줄로(되풀이는 ×n) + 3막 배너 + 끝 흑룡
+	_tl = HudTL.new()
+	_tl.load_marks(boss, true)
+	_timeline = [{"t": 0.0, "label": "시작", "kind": -1, "n": 1}]
+	var row_of: Dictionary = {}
+	for i in _tl.size():
+		var kd: int = _tl.kind_at(i)
+		var tt: float = _tl.time_at(i)
+		if kd == HudTL.K_DRAGON or tt >= boss:
+			continue
+		if row_of.has(kd):
+			var e: Dictionary = _timeline[int(row_of[kd])]
+			e["n"] = int(e["n"]) + 1
+			continue
+		row_of[kd] = _timeline.size()
+		_timeline.append({"t": tt, "label": _tl.label_of(i), "kind": kd, "n": 1})
+	var bns: Variant = Data.get_value("waves_stage1", "banners", [])
+	if bns is Array:
+		for b: Variant in bns:
+			if b is Dictionary and String((b as Dictionary).get("style", "")) == "act":
+				var lb: String = String((b as Dictionary).get("title_ko", ""))
+				var dot: int = lb.find(" · ")
+				_timeline.append({"t": float((b as Dictionary).get("time_sec", 0.0)), "label": lb.substr(dot + 3) if dot >= 0 else lb,
+					"kind": HudTL.K_OMEN, "n": 1})
+	_timeline.append({"t": boss, "label": bn, "kind": HudTL.K_DRAGON, "n": 1})
 	_timeline.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["t"]) < float(b["t"]))
 
 
@@ -161,7 +182,6 @@ func _load_images() -> void:
 	if not _img.is_empty():
 		return
 	_img["mansin_walk"] = TutDraw.entity_frames("char_mansin", "walk")
-	_img["ico_jing"] = SpriteLib.tex("res://ui/icons/ico_jing_16.png")
 	_img["wpn_sinkal"] = UiKit.weapon_icon("wpn_sinkal")
 	_img["wpn_bangul"] = UiKit.weapon_icon("wpn_bangul")
 	_img["evo"] = UiKit.weapon_icon("evo_sinjangkal")
@@ -172,19 +192,7 @@ func _load_images() -> void:
 	_img["yg_f"] = TutDraw.entity_frames("yeongga_body_f", "walk")
 	_img["yg_m"] = TutDraw.entity_frames("yeongga_body_m", "walk")
 	_img["gil_knot"] = TutDraw.sheet_frame("res://assets/vfx/vfx_gildakkeum_knot.png", 0)
-	_img["sansin"] = TutDraw.entity_frames("avatar_sansin")
-	_img["ring"] = TutDraw.sheet_frame("res://assets/vfx/vfx_confirm_ring_sansin.png", 0)
-	_img["sal"] = TutDraw.sheet_frame("res://assets/vfx/vfx_sal_grain_idle.png", 0)
-	var wn: int = TutDraw.sheet_count("res://assets/vfx/vfx_wongwi_form.png")
-	_img["wongwi"] = TutDraw.sheet_frame("res://assets/vfx/vfx_wongwi_form.png", mini(8, wn - 1))   # 다 뭉친 원귀 칸
 	_img["box"] = TutDraw.sheet_frame("res://assets/vfx/vfx_box_gilhyung_open.png", 0)
-	_img["saja"] = TutDraw.entity_frames("chaser_jeoseung_saja")
-	var sd: Texture2D = SpriteLib.tex("res://ui/art/intro/intro_sindang.png")
-	if sd != null:
-		var at: AtlasTexture = AtlasTexture.new()
-		at.atlas = sd
-		at.region = Rect2(86, 40, 172, 120)
-		_img["sindang"] = at
 
 
 func open(p: int = 0) -> void:
@@ -379,8 +387,8 @@ func _draw_page_body(p: Rect2, off: float, ca: float) -> void:
 	var ir: Rect2 = _img_rect()
 	ir.position.x += off
 	draw_rect(ir.grow(1.0), Color(UiKit.HANJI_4, ca))
-	# 그림 칸 바탕: 먹(어두운 원귀 쪽은 흙빛으로 밝혀 보이게)
-	draw_rect(ir, Color(UiKit.HANJI_4 if PAGE_IDS[page] == "gb_sal" else UiKit.MEOK_1, ca))
+	# 그림 칸 바탕: 먹(6쪽 진행 바 표지 그림은 먹 외곽이라 흙빛으로 밝혀 보이게 — HUD·결과 막대와 같은 바탕 밝기)
+	draw_rect(ir, Color(UiKit.HANJI_4 if PAGE_IDS[page] == "gb_sweep" else UiKit.MEOK_1, ca))
 	_draw_image(PAGE_IDS[page], ir, ca)
 	if page < _cap.size():
 		UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(ir.get_center().x, ir.end.y + 14), _cap[page], Color(UiKit.HANJI_5, ca), 1, false)
@@ -491,28 +499,10 @@ func _draw_image(id: String, r: Rect2, a: float) -> void:
 				draw_rect(Rect2(pt.round(), Vector2(2, 2)), Color(UiKit.BAEK, a * (0.4 + 0.6 * float(i % 2))))
 			_blit(_img.get("gil_knot"), rc + Vector2(46, 0), 2, a)
 			UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(rc.x, rc.y + 4), "한꺼번에", Color(UiKit.HWANG_HI, a), 1)
-		"gb_trial":
-			_blit(_img.get("ring"), c + Vector2(0, 36), 3, a * 0.9)
-			_blit(_anim("sansin", 6.0), c + Vector2(0, -8), 1, a)
-			UiKit.draw_kind_mark(self, Vector2(r.position.x + 24, r.end.y - 18), 3.0, false)
-			UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(r.position.x + 32, r.end.y - 14), "싸움", Color(UiKit.JEOK_HI, a))
-			UiKit.draw_kind_mark(self, Vector2(r.end.x - 86, r.end.y - 18), 3.0, true)
-			UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(r.end.x - 78, r.end.y - 14), "모심", Color(UiKit.HANJI_UI, a))
-		"gb_sal":
-			_blit(_img.get("wongwi"), c + Vector2(20, -34), 2, a)
-			_blit(_img.get("sal"), Vector2(r.position.x + 34, r.position.y + 108), 3, a)
-			_blit(_img.get("sal"), Vector2(r.position.x + 62, r.position.y + 128), 2, a)
-			UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(r.position.x + 46, r.position.y + 150), "원한 알갱이", Color(UiKit.MEOK, a), 1, false)
-			UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(r.end.x - 40, r.position.y + 70), "성난 귀신", Color(UiKit.JEOK_DDK, a), 1, false)
-			# 굿판의 기운 바(한지빛 / 먹빛)
-			var gb: Rect2 = Rect2(r.position.x + 20, r.end.y - 30, r.size.x - 40, 7)
-			var k: float = 0.55 + 0.1 * sin(_t * 0.8)
-			draw_rect(gb.grow(1.0), Color(UiKit.HANJI_4, a))
-			draw_rect(Rect2(gb.position, Vector2(roundf(gb.size.x * k), gb.size.y)), Color(UiKit.HANJI, a))
-			draw_rect(Rect2(gb.position + Vector2(roundf(gb.size.x * k), 0), Vector2(gb.size.x - roundf(gb.size.x * k), gb.size.y)), Color(UiKit.MEOK_3, a))
-			for q: float in [0.25, 0.5, 0.75]:
-				draw_rect(Rect2(gb.position.x + roundf(gb.size.x * q), gb.position.y - 2, 1, gb.size.y + 4), Color(UiKit.JEOK_DK, a))
-			UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(c.x, gb.position.y - 6), "풀어 줌 · 처치", Color(UiKit.HANJI_UI, a), 1)
+		"gb_dragon":
+			_draw_dragon_page(r, a)
+		"gb_sweep":
+			_draw_sweep_page(r, a)
 		"gb_growth":
 			var yi: float = r.position.y + 54.0
 			_icon_box(Vector2(r.position.x + 48, yi), _img.get("wpn_sinkal"), false, "Lv8", a)
@@ -525,14 +515,57 @@ func _draw_image(id: String, r: Rect2, a: float) -> void:
 			UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(r.end.x - 48, yi - 30), "진화", Color(UiKit.HWANG, a), 1)
 			_blit(_img.get("box"), Vector2(c.x, r.end.y - 78), 2, a)
 			UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(c.x, r.end.y - 10), "강한 귀신 상자를 열면 진화", lab, 1)
-		"gb_meta":
-			var sd: Texture2D = _img.get("sindang")
-			if sd != null:
-				var sr: Rect2 = Rect2(Vector2(roundf(r.end.x - 176), roundf(r.position.y + 4)), Vector2(172, 120))
-				draw_texture_rect(sd, sr, false, Color(1, 1, 1, a))
-			_blit(_anim("saja", 5.0), Vector2(r.position.x + 52, r.end.y - 46), 1, a)
-			UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(r.position.x + 52, r.end.y - 8), "저승사자", lab, 1)
-			UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(r.end.x - 90, r.position.y + 138), "신당", lab, 1)
+
+
+## 진행 바 표지 그림(HudTL 코드 픽셀)을 sc 배로 — 픽셀 사각형이라 배율을 올려도 또렷하다.
+func _icon_x(kd: int, c: Vector2, sc: float, hot: bool = false) -> void:
+	if _tl == null:
+		return
+	draw_set_transform(c.round(), 0.0, Vector2(sc, sc))
+	_tl.draw_icon(self, kd, Vector2.ZERO, 0.0, hot)   # 표지 색은 불투명 — 쪽 넘김 0.2초 페이드(a)는 받지 않는다
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## 5쪽 그림: 검은 용(머리 ×4 + 먹 몸 마디 + 자홍 갈기) · 자홍 예고 원 · 풀려 오르는 흰 용 머리.
+func _draw_dragon_page(r: Rect2, a: float) -> void:
+	var lab: Color = Color(UiKit.HANJI_2, a)
+	var head: Vector2 = Vector2(r.position.x + 150.0, r.position.y + 58.0)
+	# 몸 마디(머리 뒤 왼쪽 아래로 S자, 머리 쪽이 굵다) — 먹 외곽 · 먹 몸 · 자홍 갈기 점
+	var n: int = 15
+	for i in range(n - 1, -1, -1):
+		var s: float = float(i) / float(n - 1)          # 0 = 목, 1 = 꼬리
+		var p: Vector2 = head + Vector2(-26.0 - 104.0 * s, 18.0 + 34.0 * s + sin(s * TAU * 1.2 + _t * 1.6) * 9.0)
+		var rad: float = 10.0 - 7.0 * s
+		draw_circle(p.round(), rad + 1.0, Color(UiKit.MEOK, a))
+		draw_circle(p.round(), rad, Color(UiKit.MEOK_3, a))
+		draw_rect(Rect2((p + Vector2(-1.0, -rad)).round(), Vector2(2, 2)), Color(K.THREAT_MID, a))
+	_icon_x(HudTL.K_DRAGON, head, 4.0, int(_t * 2.0) % 2 == 0)
+	UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(head.x + 6.0, head.y + 40.0), "흑룡", Color(K.THREAT_HI, a), 1)
+	# 자홍 예고 원(맥박) + 이름표
+	var tc: Vector2 = Vector2(r.position.x + 52.0, r.end.y - 44.0)
+	var pulse: float = 0.5 + 0.5 * sin(_t * 5.0)
+	draw_circle(tc, 20.0, Color(K.THREAT, (0.18 + 0.12 * pulse) * a))
+	draw_arc(tc, 20.0, 0.0, TAU, 32, Color(K.THREAT_HI, a), 1.0)
+	UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(tc.x, tc.y + 34.0), "곧 올 공격", lab, 1)
+	# 풀려 오른 흰 용 머리(×3) + 이름표
+	var wc: Vector2 = Vector2(r.end.x - 48.0, r.end.y - 48.0 - roundf(sin(_t * 1.2) * 2.0))
+	if _tl != null:
+		draw_set_transform(wc.round(), 0.0, Vector2(3.0, 3.0))
+		_tl.draw_dragon_white(self, Vector2.ZERO)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(wc.x, r.end.y - 14.0), "풀면 흰 용", Color(UiKit.HWANG_HI, a), 1)
+
+
+## 6쪽 그림: 큰 처치 네 가지(진행 바와 같은 표지 ×3) — 상자 · 벽사 부적 · 귀신 떼(수비) · 포위.
+func _draw_sweep_page(r: Rect2, a: float) -> void:
+	var ink: Color = Color(UiKit.MEOK, a)
+	var cells: Array = [[HudTL.K_CHEST, "상자"], [HudTL.K_TALISMAN, "벽사 부적"], [HudTL.K_SWARM, "귀신 떼"], [HudTL.K_RING, "포위"]]
+	for i in cells.size():
+		var col: int = i % 2
+		var row: int = i / 2
+		var c: Vector2 = Vector2(r.position.x + 56.0 + float(col) * 108.0, r.position.y + 46.0 + float(row) * 92.0)
+		_icon_x(int(cells[i][0]), c, 3.0)
+		UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(c.x, c.y + 36.0), String(cells[i][1]), ink, 1)
 
 
 func _key(p: Vector2, s: String, a: float) -> void:
@@ -554,9 +587,9 @@ func _icon_box(c: Vector2, tex: Texture2D, white: bool, label: String, a: float)
 	UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(c.x, r.end.y + 13), label, Color(UiKit.HANJI_UI if white else UiKit.JEOK_HI, a), 1)
 
 
-## 2쪽: 20분 띠(거리 색) + 시각 목록
+## 2쪽: 판 길이 띠(막 색) + 띠 눈금(진행 바 표지 모든 시각) + 시각 목록(시각 · 표지 그림 · 이름 ×횟수)
 func _draw_timeline(r: Rect2, a: float) -> void:
-	var boss: float = Data.num("waves_stage1", "boss_time_sec", 1200.0)
+	var boss: float = maxf(_boss_t, 1.0)
 	var band: Rect2 = Rect2(r.position.x + 14, r.position.y + 12, 6, r.size.y - 24)
 	var arr: Variant = Data.get_value("waves_stage1", "geori", [])
 	var cols: Array[Color] = [UiKit.HANJI_3, UiKit.CHEONGNOK_DK, UiKit.NOK_DC, UiKit.DANJU, UiKit.JEOK_DK, UiKit.HWANG_DK]
@@ -575,28 +608,36 @@ func _draw_timeline(r: Rect2, a: float) -> void:
 			draw_rect(Rect2(band.position.x, y0, band.size.x, maxf(1.0, y1 - y0)), Color(cols[gi % cols.size()], a))
 			gi += 1
 	draw_rect(band.grow(1.0), Color(UiKit.HANJI_4, a), false, 1.0)
+	# 띠 눈금: 같은 사건이 되풀이되는 시각까지 모두(줄은 종류마다 하나)
+	if _tl != null:
+		for i in _tl.size():
+			if _tl.time_at(i) < boss:
+				var ty0: float = band.position.y + roundf(band.size.y * _tl.time_at(i) / boss)
+				draw_rect(Rect2(band.end.x + 1, ty0, 2, 1), Color(UiKit.HANJI_3, a))
 	var n: int = _timeline.size()
-	var row: float = floorf((r.size.y - 16.0) / float(maxi(n, 1)))
-	var jing: Texture2D = _img.get("ico_jing")
+	var row: float = floorf((r.size.y - 20.0) / float(maxi(n + 1, 1)))
 	for i in n:
 		var e2: Dictionary = _timeline[i]
 		var ty: float = band.position.y + roundf(band.size.y * float(e2["t"]) / boss)
-		var ly: float = r.position.y + 14.0 + float(i) * row
+		var ly: float = r.position.y + 16.0 + float(i) * row
 		var kind: int = int(e2["kind"])
+		# 색: 흑룡 = 위협 자홍(04 §2) · 상자·부적 = 금 · 떼·강한 귀신·포위·강철이 = 붉은 · 3막 배너 = 한지 밝게
 		var col: Color = UiKit.HANJI_2
-		match kind:
-			1:
-				col = UiKit.HWANG_HI
-			2:
-				col = UiKit.JEOK_HI
-			3:
-				col = UiKit.HANJI_UI
+		if kind == HudTL.K_DRAGON:
+			col = K.THREAT_HI
+		elif kind == HudTL.K_CHEST or kind == HudTL.K_TALISMAN:
+			col = UiKit.HWANG_HI
+		elif kind >= 0 and kind < HudTL.THREAT_KIND.size() and HudTL.THREAT_KIND[kind] == 1:
+			col = UiKit.JEOK_HI
+		elif kind == HudTL.K_OMEN:
+			col = UiKit.HANJI_UI
 		# 띠 위 눈금 → 줄 연결
 		draw_rect(Rect2(band.end.x + 1, ty, 4, 1), Color(col, a))
 		draw_line(Vector2(band.end.x + 5, ty), Vector2(band.end.x + 14, ly - 3), Color(col, 0.5 * a), 1.0)
 		UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(band.end.x + 16, ly), _mmss(float(e2["t"])), Color(col, a))
-		if kind == 1 and jing != null:
-			draw_texture_rect(jing, Rect2(Vector2(band.end.x + 52, ly - 10), Vector2(12, 12)), false, Color(1, 1, 1, a))
-		UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(band.end.x + 68, ly), String(e2["label"]), Color(col, a))
-	var ly2: float = r.position.y + 14.0 + float(n) * row
-	UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(band.end.x + 16, minf(ly2, r.end.y - 4)), "→ 굿 끝 · 얻은 것", Color(UiKit.HANJI_3, a))
+		if kind >= 0 and kind != HudTL.K_OMEN and _tl != null:
+			_tl.draw_icon(self, kind, Vector2(band.end.x + 58, ly - 4), 0.0, false)
+		var lbl: String = String(e2["label"]) + (" ×%d" % int(e2["n"]) if int(e2.get("n", 1)) > 1 else "")
+		UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(band.end.x + 70, ly), lbl, Color(col, a))
+	var ly2: float = r.position.y + 16.0 + float(n) * row
+	UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(band.end.x + 16, minf(ly2, r.end.y - 4)), "→ 풀어 보내면 굿 끝", Color(UiKit.HANJI_3, a))

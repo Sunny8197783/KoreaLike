@@ -1,11 +1,15 @@
 extends Node
 ## 화면 라우터: 타이틀 → (신당) → 런 → 정산 → 타이틀. 소유: core(리드).
 ## --autotest 면 타이틀을 건너뛰고 바로 런(--char=). 런 씬은 매번 새로 만든다(상태 누수 방지).
+## 재설계 M5 N: 실전을 한 번도 안 한 프로필의 첫 실전 앞에 콜드 오픈 8초(run/prologue_director.gd 규칙,
+## ui/intro/cold_open.gd). 런 시계 전 — 콜드 오픈이 끝나면 런을 만들고 먹색에서 밝힌다.
+## --cold-open-test(+ --autotest): 콜드 오픈을 실시간으로 튼 뒤 런(로그 [cold_open] …). --no-cold-open: 끔.
 
 const TITLE_SCENE: PackedScene = preload("res://ui/title.tscn")
 const RUN_SCENE: PackedScene = preload("res://run/run.tscn")
 const RESULT_SCENE: PackedScene = preload("res://ui/result.tscn")
 const LOBBY_SCENE: PackedScene = preload("res://meta/sindang_lobby.tscn")
+const PROLOGUE := preload("res://run/prologue_director.gd")
 
 var _current: Node = null
 var _last_char: StringName = &"char_mansin"
@@ -62,12 +66,51 @@ func _go_run(char_id: StringName) -> void:
 		return
 	Game.tutorial_mode = false
 	_last_char = char_id
+	var play: bool = PROLOGUE.should_play()
+	if Game.autotest or DebugTools.args.has("cold-open-test"):
+		print("[cold_open] decide play=%s runs_done=%d autotest=%s" % [str(play), Save.runs_done(), str(Game.autotest)])
+	if play:
+		_play_cold_open(char_id)
+		return
+	_start_run(char_id, false)
+
+
+func _start_run(char_id: StringName, after_prologue: bool) -> void:
 	var r: Run = RUN_SCENE.instantiate() as Run
 	r.setup(char_id)
+	# 콜드 오픈 바로 뒤 판 표시(연출 전용, 저장 안 함) — wave_presenter 가 00:01 이야기 카드를 건너뛴다(M5 통합 R-N6)
+	r.set_meta(&"after_prologue", after_prologue)
 	r.finished.connect(_on_run_finished)
 	_swap(r)
 	var pm: Node = r.get_node("OverlayLayer/PauseMenu")
 	pm.connect("quit_to_title", _after_result)   # 거두기 뒤에도 신당 개방이면 신당으로
+	if after_prologue:
+		PROLOGUE.fade_in(self, Data.num("waves_stage1", "intro.run_fade_in_sec", 0.35))
+
+
+## 첫 실전 앞 콜드 오픈(런 시계 전). 음악: MusicDirector.cutscene — 진양조를 깔고 결과 굿거리 예약을 지운다
+## (재설계 M5 통합 R-N2: 예전에는 Game.state 를 TITLE 로 바꿔 같은 효과를 냈다). 판이 서면 저절로 꺼진다.
+func _play_cold_open(char_id: StringName) -> void:
+	if Audio.music != null and Audio.music.has_method(&"cutscene"):
+		Audio.music.cutscene(true)
+	var co: Control = PROLOGUE.make_cold_open()
+	co.name = "ColdOpen"
+	_swap(co)
+	co.connect("finished", func(_skipped: bool) -> void: _on_cold_open_done.call_deferred(co, char_id), CONNECT_ONE_SHOT)
+	co.call(&"open", &"run", false)
+
+
+## 콜드 오픈 노드를 먼저 동기적으로 떼어 낸 뒤 런을 만든다(연출 시계를 런이 처음부터 다시 채운다).
+func _on_cold_open_done(co: Control, char_id: StringName) -> void:
+	if _current != co:
+		return                                     # 그사이 다른 화면으로 바뀜(안전망)
+	remove_child(co)
+	co.queue_free()
+	_current = null
+	var t0: int = Time.get_ticks_usec()
+	_start_run(char_id, true)
+	if Game.autotest or DebugTools.args.has("cold-open-test"):
+		print("[cold_open] run_start char=%s build_ms=%.1f" % [String(char_id), float(Time.get_ticks_usec() - t0) * 0.001])
 
 
 ## 런 결과(Game.end_run → Events.run_ended 와 같은 사전: victory·time_sec·toechi·haewon·ending·boss_form …) → 정산 화면.
@@ -158,6 +201,11 @@ func _tutorial_route(next: StringName) -> void:
 	# 자동 테스트(--tutorial-exit=real): 첫 실전이 만신 직행 + 첫 굿판 완화로 섰는지 찍고 끝낸다(design/17 §9-3)
 	if next == &"real" and DebugTools.args.has("tutorial-autotest"):
 		await get_tree().process_frame
+		# 콜드 오픈이 끼면(--cold-open-rule/--cold-open-test) 런이 설 때까지 기다린다(최대 15초)
+		var waited: int = 0
+		while not (_current is Run) and waited < 900:
+			await get_tree().process_frame
+			waited += 1
 		var r: Run = _current as Run
 		print("[tutorial] real_run char=%s assist=%s" % [
 			String(Game.char_id), str(r != null and r.spawn != null and r.spawn.assist)])

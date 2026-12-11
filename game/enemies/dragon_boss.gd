@@ -108,6 +108,7 @@ var _face: Vector2 = Vector2.RIGHT
 var _recoil_v: float = 0.0       # 돌진 예고 중 뒤로 움찔(px/s)
 var _ent_c: Vector2 = Vector2.ZERO
 var _ent_ang: float = 0.0
+var _ent_end: Vector2 = Vector2.INF            # 포효 머리 자리(단계 3 — 렌더 틀이 미리 맞출 때만 읽는다, 시뮬은 안 씀)
 
 # 경로 기록
 var _tr: PackedVector2Array = PackedVector2Array()
@@ -184,6 +185,19 @@ var _iframe: float = 0.4                     # 무당 맞은 뒤 무적(combat_c
 var _one_hit_n: int = 0
 var _one_hit_tick: int = -1                  # 마지막으로 거둔 game_tick(연출·소리 읽기 — 그 뒤로 예약한 그 패턴 소리는 건너뛰게)
 var _one_hit_src: StringName = &""
+# 재설계 M5 Q 정기 고무줄(pacing.rubber): 패턴을 걸 때 무당 정기 비율로 쉼·이어치기를 조절한다(시뮬 틱 안 Game.hp → 결정론).
+var _rb_press_hp: float = 2.0                # 이 비율 이상이면 몰아침(데이터 없으면 끔)
+var _rb_press_gap: float = 1.0               # 몰아칠 때 쉼 배율
+var _rb_press_combo: float = 1.0             # 몰아칠 때 이어치기 확률 배율(1 상한)
+var _rb_mercy_hp: float = -1.0               # 이 비율 아래면 숨 돌림(데이터 없으면 끔)
+var _rb_mercy_gap: float = 1.0               # 숨 돌릴 때 쉼 배율
+var _rb_mercy_combo: bool = true             # 숨 돌릴 때도 이어치기를 거나
+var _rb_press_n: int = 0                     # 통계(--autotest 기록 전용): 몰아침·숨 돌림으로 건 패턴 수
+var _rb_mercy_n: int = 0
+# 재설계 M5 Q 접촉 쉼(body.contact_grace_sec): 머리·마디 접촉에 한 번 맞으면 그동안 용 몸 전체가 비적대(접촉 피해 없음, 무구는 그대로 맞음).
+var _ct_grace_sec: float = 0.0
+var _ct_grace_t: float = 0.0
+var _ct_grace_n: int = 0                     # 통계(--autotest 기록 전용)
 
 # 데이터 수치(px·초)
 var _spd_ph: PackedFloat32Array = PackedFloat32Array([83.2, 102.4, 115.2])
@@ -320,6 +334,7 @@ func setup(em_node: Node, slot: int, handle: int) -> void:
 			end_a = PI - end_a
 		# 단계 1·2 동안 각속도 4.5u / 반지름(_entrance_tick)으로 돈 뒤 end_a 에 닿게 시작 각을 잡는다
 		_ent_ang = end_a - (4.5 * K.UNIT_PX) / er * (_e_shadow + _e_desc)
+		_ent_end = _ent_c + Vector2.from_angle(end_a) * er
 	_hp = _ent_c + Vector2.from_angle(_ent_ang) * er
 	_hd = Vector2.from_angle(_ent_ang + PI * 0.5)
 	var m: int = 48
@@ -358,6 +373,7 @@ func _load_data() -> void:
 	_ticks[1] = _arr_f("phases.ticks", 1, 0.30)
 	_turn = deg_to_rad(Data.num(T, "body.turn_deg_per_sec", 150.0))
 	_contact = Data.num(T, "body.contact_dmg", 10.0)
+	_ct_grace_sec = Data.num(T, "body.contact_grace_sec", 0.0)
 	_ovl_delay = Data.num(T, "pacing.overlap_delay_sec", 0.4)
 	_tele_lo = Data.num(T, "pacing.tele_min_sec", 0.8)
 	_tele_hi = Data.num(T, "pacing.tele_max_sec", 1.2)
@@ -382,6 +398,15 @@ func _load_data() -> void:
 		for e2: Variant in ohv:
 			_one_hit_ids.append(StringName(String(e2)))
 	_iframe = Data.num("combat_core", "player.iframe_hit", 0.4)
+	var rbv: Variant = Data.get_value(T, "pacing.rubber", null)
+	if rbv is Dictionary:
+		var rb: Dictionary = rbv as Dictionary
+		_rb_press_hp = float(rb.get("press_hp", 2.0))
+		_rb_press_gap = float(rb.get("press_gap_k", 1.0))
+		_rb_press_combo = float(rb.get("press_combo_k", 1.0))
+		_rb_mercy_hp = float(rb.get("mercy_hp", -1.0))
+		_rb_mercy_gap = float(rb.get("mercy_gap_k", 1.0))
+		_rb_mercy_combo = bool(rb.get("mercy_combos", true))
 	_trans_sec = Data.num(T, "phases.transition_invuln_sec", 1.5)
 	_trans_push_r = Data.num(T, "phases.transition_push_r_u", 12.0) * u
 	_trans_push_d = Data.num(T, "phases.transition_push_dist_u", 3.0) * u
@@ -583,6 +608,11 @@ func _begin_fight() -> void:
 func _fight_tick(dt: float, pp: Vector2) -> void:
 	_fight_t += dt
 	_phase_t += dt
+	if _ct_grace_t > 0.0:
+		_ct_grace_t -= dt
+		if _ct_grace_t <= 0.0:
+			_ct_grace_t = 0.0
+			_apply_flags()
 	# 압박(등장 + after_sec 부터 step 마다 cut, 최대 max)
 	var since: float = _ent_t - _pr_after
 	_pressure = 0.0 if since < 0.0 else minf(_pr_max, _pr_cut * (1.0 + floorf(since / _pr_step)))
@@ -755,9 +785,28 @@ func _schedule(pp: Vector2) -> void:
 	_delayed = false
 	_last_pat = id
 	var tele: float = _start(free_s, id, pp)
-	_next_at = _fight_t + tele + _gap_ph[_phase - 1] * (1.0 - _pressure)
+	_next_at = _fight_t + tele + _gap_ph[_phase - 1] * (1.0 - _pressure) * _rb_gap_k()
 	_conc_max = maxi(_conc_max, n_act + 1)
 	_arm_combo(id, tele)
+
+
+## 무당 정기 비율(시뮬 값). 정기 고무줄(pacing.rubber)이 읽는다.
+func _hp_frac() -> float:
+	return Game.hp / maxf(Game.hp_max, 1.0)
+
+
+## 정기 고무줄 쉼 배율(재설계 M5 Q): 정기가 넉넉하면(≥ press_hp) 쉼을 줄여 몰아치고, 바닥이면(< mercy_hp) 쉼을 늘려 숨을 돌리게 한다.
+## 예고 길이(0.8–1.2초)·동시 2·예고 겹침 0.4초 미룸·one_hit 는 그대로 — 바뀌는 것은 패턴 사이 쉼과 이어치기 확률뿐.
+## 잘 피하는 사람에게는 절정이 위험하게, 몰려 맞은 사람에게는 되살아날 만큼 몰아치지 않게(05 §4 쉬운 방향).
+func _rb_gap_k() -> float:
+	var hf: float = _hp_frac()
+	if hf < _rb_mercy_hp:
+		_rb_mercy_n += 1
+		return _rb_mercy_gap
+	if hf >= _rb_press_hp:
+		_rb_press_n += 1
+		return _rb_press_gap
+	return 1.0
 
 
 ## 이어치기 예약: 이 패턴(id)의 예고가 끝나는 순간 + delay 에 다음 패턴을 chance 확률로(Rng &"dragon").
@@ -766,7 +815,13 @@ func _arm_combo(id: StringName, tele: float) -> void:
 	if cb == null or _combo_id != &"":
 		return
 	var nx: StringName = (cb as Array)[0]
-	if nx == &"" or not _phase_has(nx) or not Rng.chance(RS, float((cb as Array)[1])):
+	var ch: float = float((cb as Array)[1])
+	var hf: float = _hp_frac()
+	if hf < _rb_mercy_hp and not _rb_mercy_combo:
+		return                         # 정기 고무줄: 바닥이면 이어치기 없음(Rng 를 뽑지 않는다 — 같은 정기 흐름이면 같은 판)
+	if hf >= _rb_press_hp:
+		ch = minf(1.0, ch * _rb_press_combo)
+	if nx == &"" or not _phase_has(nx) or not Rng.chance(RS, ch):
 		return
 	_combo_id = nx
 	_combo_at = _fight_t + tele + float((cb as Array)[2])
@@ -1494,6 +1549,8 @@ func _apply_flags() -> void:
 			f |= F_INVULN
 		if _sky or _rim_fly:
 			f |= PF_SKY
+		if _ct_grace_t > 0.0:
+			f |= F_NONHOSTILE          # 접촉 쉼(M5 Q): 머리·몸이 무당 위에 머물러도 0.5초마다 거듭 때리지 않게
 		if _mode == Mv.COIL and _ovr_w < 1.0:
 			f |= F_NONHOSTILE          # 똬리로 모이는 동안(예고)은 몸이 무당을 지나쳐도 접촉 없음
 	if f == _flag_state:
@@ -1763,10 +1820,10 @@ func _print_summary() -> void:
 	var rv: int = 0
 	if Game.run_root != null and Game.run_root.get("_st_revives") != null:
 		rv = int(Game.run_root.get("_st_revives")) - _revives_at_start
-	print("[dragon] fight_stats hp_min=%s revives=%d combos=%d orbs_shed=%d/%.0f fire_gap_in=%s fire_gap_wave=%s fire_placed=%d skipped=%d one_hit=%d fire_tg_rej=%d" % [
+	print("[dragon] fight_stats hp_min=%s revives=%d combos=%d orbs_shed=%d/%.0f fire_gap_in=%s fire_gap_wave=%s fire_placed=%d skipped=%d one_hit=%d fire_tg_rej=%d rb_press=%d rb_mercy=%d ct_grace=%d" % [
 		("%.0f" % _hp_min) if _hp_min < 1.0e8 else "-", rv, _combo_n, _gr_n_spawned, _gr_total,
 		("%.2fu" % (_fr_min_in / K.UNIT_PX)) if _fr_min_in < INF else "-", ("%.2fu" % (_fr_min_wave / K.UNIT_PX)) if _fr_min_wave < INF else "-",
-		_fr_placed, _fr_skip, _one_hit_n, _fr_tg_rej])
+		_fr_placed, _fr_skip, _one_hit_n, _fr_tg_rej, _rb_press_n, _rb_mercy_n, _ct_grace_n])
 	if _perf_all_n > 0:
 		print("[dragon] perf total sim=%.3f/%.3f n=%d" % [float(_perf_all_us) / float(_perf_all_n) / 1000.0, float(_perf_all_max) / 1000.0, _perf_all_n])
 
@@ -1782,6 +1839,12 @@ func _on_player_damaged(amount: float, src: StringName, _hp_now: float, _hpm: fl
 	if _phase < 1 or _phase > 3:
 		return
 	_hp_min = minf(_hp_min, _hp_now)
+	if _ct_grace_sec > 0.0 and (src == _head_sid or src == _seg_id):
+		# 접촉 쉼(재설계 M5 Q): 머리·마디 접촉 한 번 → contact_grace_sec 동안 용 몸 전체 비적대. 신호는 시뮬 틱 안(접촉 판정 →
+		# take_hit)에서 오므로 결정론. m5q 봇 판에서 P3 머리·몸이 무당 위에 머물러 2.2초에 50(되살아남)을 넣던 것.
+		_ct_grace_t = _ct_grace_sec
+		_ct_grace_n += 1
+		_apply_flags()
 	var key: StringName = src
 	if src == _head_sid:
 		key = &"head"
@@ -1867,6 +1930,11 @@ func _frozen() -> bool:
 
 func head_pos() -> Vector2:
 	return _head_cur
+
+
+## 등장 포효 머리 자리(월드 px, 단계 3 에 머리가 서는 곳). 없으면 INF. 렌더 전용(dragon_cinematics 의 포효 틀이 단계 2 끝에 미리 맞춘다).
+func roar_head_end() -> Vector2:
+	return _ent_end
 
 
 func head_prev() -> Vector2:

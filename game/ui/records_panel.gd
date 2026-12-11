@@ -19,6 +19,7 @@ var _f_small: Font
 var _f_tiny: Font
 var _f_brush: Font
 var _paper: Texture2D
+var _tl_icon: HudTimeline = null   # 몸 그림이 없는 흑룡 줄의 얼굴 칸(진행 바 용 머리 표지, 재설계 M5 O)
 
 
 func _ready() -> void:
@@ -173,6 +174,10 @@ func _draw() -> void:
 		var d: Dictionary = _list[k]
 		var ry: float = y + 6 + i * 20
 		var tex: Texture2D = d["tex"]
+		if tex == null and String(d["id"]).begins_with("boss_heukryong"):
+			if _tl_icon == null:
+				_tl_icon = HudTimeline.new()
+			_tl_icon.draw_dragon_white(self, Vector2(x0 + 10.0, ry + 9.0))   # 기록이 있으면 풀어 보낸 것 — 결과 화면의 흰 용 머리
 		if tex != null:
 			# 얼굴(불투명 영역 위 18줄 × 가운데 20px)만 20×18 칸에 — 큰 캔버스(정예·보스)도 이름 칸을 덮지 않는다
 			var reg: Rect2 = d["reg"]

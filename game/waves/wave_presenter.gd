@@ -838,6 +838,10 @@ func _process(_delta: float) -> void:
 		_story_done = true
 		# 데이터 배너가 6초 전에 있으면(콜드 오픈 자막 등) 이야기 카드는 그것에 맡긴다
 		var early: bool = not _bn.is_empty() and float(_bn[0]["t"]) < 6.0
+		# 콜드 오픈 바로 뒤 판이면 이야기는 콜드 오픈 자막이, 할 일은 HUD 목표 줄("10:00까지 버티세요")이 이미 말한다 —
+		# 같은 말 두 줄이 위쪽에 함께 뜨지 않게 카드를 건너뛴다(M5 통합 R-N6, m5i1 0:01 캡처)
+		if Game.run_root != null and bool(Game.run_root.get_meta(&"after_prologue", false)):
+			early = true
 		if not Game.tutorial_mode and t < 6.0 and not early:
 			_cq_push(_story_card())
 	_bn_step(t)

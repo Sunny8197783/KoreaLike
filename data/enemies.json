@@ -2795,6 +2795,12 @@
       "mass": "inf",
       "xp": 150,
       "flying": true,
+      "ai": {
+        "_doc": "재설계 M5 Q: 강철이 AI 손잡이(enemies/enemy_bigs.gd _think_gang · _gang_ai, 없는 키는 옛 코드 값). 옛 값 = 무게 flyover 1.5 · breath 1.0 · ring 1.0, 통과 3번마다 hover_sec 6초 · 사이 pass_cd 0.6초, 맴돌기 orbit_u 6u. 옛 값에서는 강철이가 판의 절반쯤을 16u 통과 사슬로 화면 밖(무당에게서 10~14u)에 있었고, 가까이 와도 6u 고리를 돌아 방울(2.6u)·근접 무구가 닿지 않아 봇 해결 시간이 26~58초 · 시드 2 는 75초 제한에 못 풂(짝·무작위 둘 다). 통과 한 번마다 6초 맴돌기 · 고리 4.5u 로 '날아와 덮치고 → 곁에서 버티는' 박자를 만들고, 체력은 waves_stage1 midboss.han_mult 로 맞춘다.",
+        "passes_before_hover": 1,
+        "hover_sec": 6.0,
+        "orbit_u": 4.5
+      },
       "phases": [
         {
           "id": "P1",
@@ -3546,6 +3552,7 @@
     {
       "id": "boss_heukryong",
       "name": "흑룡 (黑龍)",
+      "name_ko": "흑룡",
       "scope": "v1",
       "stage": "stage_guksadang",
       "tier": "boss",

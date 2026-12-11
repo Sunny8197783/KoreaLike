@@ -1124,6 +1124,21 @@ func perf_stats() -> Vector3:
 	return Vector3(_pf_sum / float(maxi(1, _pf_n)), _pf_max, float(_pf_n))
 
 
+## 읽기 전용(재설계 M5 통합 R-Q2): 등장 포효 틀(dragon_cinematics._roar_head_box)이 머리 그림 상자를 잰다.
+## head_xform = 이번 프레임 머리 그림 변환(뒤집기·배율·하늘 띄움 포함, 아직 안 그렸으면 IDENTITY),
+## head_scale = 이번 프레임 머리 배율(하늘 높이 포함), head_k = 데이터 머리 크기 배율(body.head_px[0] / HEAD_REF).
+func head_xform() -> Transform2D:
+	return _xf_head
+
+
+func head_scale() -> float:
+	return _hs
+
+
+func head_k() -> float:
+	return _head_k
+
+
 func perf_reset() -> void:
 	_pf_sum = 0.0
 	_pf_max = 0.0

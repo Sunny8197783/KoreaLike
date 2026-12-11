@@ -120,7 +120,7 @@ func _refresh_strings(td: TrialDirector) -> void:
 			var fx: String = Defs.face_plain(td.active_deity, td.res_face)
 			_s_big2 = "힘을 받았다 — %s" % fx if td.res_complete else "힘을 받았다 — %s (절반 성공)" % fx
 			var got: int = td.possessed.size() + (0 if td.possessed.has(td.active_deity) else 1)
-			_s_big3 = "신령 4분 중 %d분 · 18:00에 모두 모이면 큰 힘" % mini(4, got)
+			_s_big3 = _gather_line(td, got)
 			_big_t = now
 			_big_dur = 2.2
 			_claim_big()
@@ -194,12 +194,22 @@ func _build_panel(td: TrialDirector, sec: int) -> void:
 			_l2_mark = 2
 		TrialDirector.Ph.AFTERGLOW:
 			_s_title = Defs.short_name(td.active_deity)
-			_s_l1 = "신령 4분 중 %d분 · 18:00에 모두 모이면 큰 힘" % mini(4, td.possessed.size())
+			_s_l1 = _gather_line(td, td.possessed.size())
 		_:
 			_s_title = ""
 
 
 ## 모심(가호) 과제 한 줄(쉬운 말, 14자 안팎) — UI 표시 전용 문구
+## '신령 4분 중 N분' + 합일 꼬리(재설계 M5 통합 R-3): 시각은 데이터(deities.constants.hapil_time_s → td.hapil_time).
+## 합일이 없는 판(스테이지 1 = 시련·빙의 꺼짐 → hapil_done)·연습 굿판에서는 꼬리를 뺀다(옛 '18:00에…'는 지킬 수 없는 약속).
+static func _gather_line(td: TrialDirector, got: int) -> String:
+	var s: String = "신령 4분 중 %d분" % mini(4, got)
+	if td.hapil_done or Game.tutorial_mode:
+		return s
+	var ht: int = int(td.hapil_time)
+	return s + " · %02d:%02d에 모두 모이면 큰 힘" % [ht / 60, ht % 60]
+
+
 func _task_short(d: StringName) -> String:
 	match String(d):
 		"deity_sansin":

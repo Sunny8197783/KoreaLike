@@ -26,10 +26,11 @@ const OCCLUDED_A: float = 0.4
 const NAME_Y: float = 124.0
 const GEORI_CARD_AT: float = 3.0   # waves_stage1 runtime.geori_card_min_time_sec
 const GEORI_CARD_SEC: float = 3.8  # 카드 3.2초 + 여유
-const SEAL_GLYPH: String = "巫"    # 타이틀 로고·인트로 인장과 같은 글자(印 은 '도장'이란 뜻뿐이라 바꿈)
+const SEAL_GLYPH: String = "굿"    # 타이틀 로고·인트로 인장과 같은 글자(재설계 M5 통합: 한자 '巫' → 한글 '굿', 화면 한자 금지)
 const END_BTNS: Array[String] = ["굿판 열기(실전)", "다시 연습", "타이틀로"]
 const END_NEXT: Array[StringName] = [&"real", &"again", &"title"]
-const END_LINES: Array[String] = ["◆ 붉은 무기로 베고, ○ 흰 무기로 풀어 준다", "흰 길로 한 바퀴 감싸면 한꺼번에 풀린다", "신령의 시험은 ◆ 싸워 이기거나 ○ 모셔 드리거나"]
+## 배운 것 세 줄. 셋째 줄 = 실전의 끝(재설계 M5 O: 옛 '신령의 시험' 줄은 스테이지 1 에 시련이 없어 정산 카드 첫 쪽의 흑룡 이야기로 바꿨다).
+const END_LINES: Array[String] = ["◆ 붉은 무기로 베고, ○ 흰 무기로 풀어 준다", "흰 길로 한 바퀴 감싸면 한꺼번에 풀린다", "10분 버티고 흑룡을 풀어 보내면 어머니의 넋이 돌아온다"]
 const ANN_JEOMJI: Array[String] = ["◆ 붉은 = 베어 처치 · ○ 흰 = 풀어 줌 — 하나를 고르세요",
 	"카드 맨 아래 '진화 짝'을 함께 키우면 무기가 진화합니다"]   # 첫 점지에 Lv8·정예 상자까지는 많다(리뷰 11-25) — 자세한 건 안내서 7쪽
 const ANN_BINGUI: Array[String] = ["신령의 힘을 하나 고르세요 — 이번 판 끝까지 갑니다"]
@@ -161,7 +162,7 @@ func _on_started(from_step: StringName, total: int) -> void:
 	_skipped.resize(_total)
 	_lit.fill(0)
 	_skipped.fill(0)
-	var fi: int = STEP_IDS.find(from_step)
+	var fi: int = TutorialDirector.active_steps().find(from_step)   # 재설계 M5 통합 R-2: 스테이지 1 은 시련·원한 단계를 뺀 목록
 	for i in maxi(fi, 0):
 		if i < _total:
 			_lit[i] = 1
@@ -219,7 +220,7 @@ func _on_tag(text: String, hanja: String, world_pos: Vector2) -> void:
 
 
 func _on_completed(step_id: StringName, name_label: String, hanja: String) -> void:
-	var i: int = STEP_IDS.find(step_id)
+	var i: int = TutorialDirector.active_steps().find(step_id)
 	if i < 0:
 		i = _cur
 	if i >= 0 and i < _total:

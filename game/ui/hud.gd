@@ -73,8 +73,8 @@ var _lv_pop: float = 0.0
 # 시계
 var _clock_s: String = "00:00"
 var _clock_last: int = -1
-var _boss_time: float = 1200.0
-var _end_s: String = " / 20:00"     # 시계 뒤 끝 시각(design/19 §1.3)
+var _boss_time: float = 600.0
+var _end_s: String = " / 10:00"     # 시계 뒤 끝 시각(design/19 §1.3, 스테이지 1 = 10:00 흑룡. _ready 에서 데이터로 덮음)
 # 목표 줄(design/19 §1.3 — 시계 아래 상시 한 줄, 가운데 슬롯 아님: top:goal)
 var _goal_s: String = ""
 var _goal_icon: int = 0             # 0 없음 1 사자 2 ! 3 신령 점 4 ◆ 5 ○
@@ -392,7 +392,7 @@ func _ready() -> void:
 	ledger = LEDGER_SCRIPT.new() as Node
 	ledger.name = "RunLedger"
 	add_child(ledger)
-	_boss_time = Data.num("waves_stage1", "boss_time_sec", 1200.0)
+	_boss_time = Data.num("waves_stage1", "boss_time_sec", 600.0)
 	_end_s = " / " + K.fmt_time(_boss_time)
 	Events.ring_closed.connect(func(_a: int, h: int, _c: Vector2) -> void: _first_ring = _first_ring or h > 0)
 	_trial_dur = Data.num("deities", "constants.trial_duration_s", 30.0)
@@ -671,6 +671,17 @@ func _dr_open_bar() -> void:
 	_bb_t0 = Time.get_ticks_msec() / 1000.0
 	_bb_ver += 1
 	_on_boss_bar_shown()
+
+
+## 읽기 전용 화면 칸(640×360 내부 px, 재설계 M5 통합 R-Q1) — 흑룡 등장 포효 틀(dragon_cinematics)이 머리를 비켜 둘 자리.
+## 왼쪽 위 무구 6칸(6 + i×20, 7, 18×18) + 아이템 줄(y 31~47).
+func top_left_rect() -> Rect2:
+	return Rect2(5.0, 6.0, 121.0, 42.0)
+
+
+## 위 가운데 큰 시계(기준선 CLOCK_Y, 글 24px + 양옆 마름모 — 화면 가운데 ±45).
+func clock_rect() -> Rect2:
+	return Rect2(roundf(size.x * 0.5) - 45.0, CLOCK_Y - 24.0, 90.0, 28.0)
 
 
 ## 상단 가운데 묶음(시계·진행 바·한 줄·중간보스 바)의 아래 끝 y(640×360 기준). waves 의 예고 띠·막 배너가 이 아래에 앉는다.
@@ -1366,7 +1377,7 @@ func _pick_goal(t: float) -> Array:
 	# 정산(읍·살 거둠)
 	if _settle:
 		return ["settle", String(G["settle"]), 1]
-	# 보스(역려): 한형 = 흰 매듭(남은 구간), 살형 = 베기
+	# 옛 보스(역려, --boss-id 시험 판만): 한형 = 흰 매듭(남은 구간), 살형 = 베기. 스테이지 1 흑룡은 dragon 줄
 	if _boss_handle >= 0:
 		var em: EnemyManager = Game.enemies as EnemyManager
 		var gp: Vector3 = em.boss_gopuri() if em != null and em.has_method(&"boss_gopuri") else Vector3(-1.0, 0.0, 0.0)
@@ -1392,7 +1403,7 @@ func _pick_goal(t: float) -> Array:
 	# 7) 큰 귀신
 	if _mb_handle >= 0:
 		return ["midboss", String(G["midboss"]) % ("큰 귀신 " + _mb_name), 2]
-	# 1b) 판 목표 둘째 줄(역려 풀이) · 신당의 힘 · 이번 판 목표(분할 E 가 줄을 주면)
+	# 1b) 판 목표 둘째 줄(흑룡 풀이) · 신당의 힘 · 이번 판 목표(분할 E 가 줄을 주면)
 	if t < 7.0:
 		return ["goal2", String(G["goal2"]), 1]
 	if t < 10.0 and _bonus_s != "":
@@ -1416,7 +1427,7 @@ func _pick_goal(t: float) -> Array:
 	# 첫 강한 귀신 상자(첫 판, 5초)
 	if t < _box_goal_until:
 		return ["box_first", String(G["box_first"]), 4]
-	# 9) 시간대 기본 — 시각은 데이터 기준(옛 20:00 판의 1180/1155/1080/720/360–600 = 보스 −20초·−45초·합일·합일 −6분·중간보스 ×0.6~1)
+	# 9) 시간대 기본 — 시각은 데이터 기준(스테이지 1 = 10:00 흑룡: 보스 −20초·−45초 · 5:00 강철이)
 	if t >= _boss_time - 20.0:
 		return ["boss_soon", String(G["boss_soon"]) % UiCopy.iga(_boss_name_s1), 1]
 	if t >= _boss_time - 45.0:
@@ -2370,7 +2381,7 @@ func _draw_tc(ci: Control) -> void:
 		var mleft: float = _mb_limit - (t - _mb_t0)
 		if mleft <= 15.0:
 			col = UiKit.HWANG_HI if fposmod(t, 0.5) < 0.3 else UiKit.HWANG
-	# 시계 'mm:ss / 20:00'(design/19 §1.3): 지금 시각 Bold 12 + 끝 시각 Galmuri9 10 HANJI_3 — 언제 끝나는지 늘 보인다
+	# 시계 'mm:ss / 10:00'(design/19 §1.3, 끝 시각 = 데이터 boss_time_sec): 지금 시각 Bold 12 + 끝 시각 Galmuri9 10 HANJI_3 — 언제 끝나는지 늘 보인다
 	var half_l: float = 26.0
 	var half_r: float = 25.0
 	if t >= _boss_time:
@@ -2414,7 +2425,8 @@ func _draw_tc(ci: Control) -> void:
 
 
 ## 진행 줄(y28, 폭 160, 2px): 지난 부분 한지 · 남은 부분 먹. 눈금 = 시련(황) · 10:00 큰 귀신(주) · 18:00 신령 모두 내림(한지)
-## · 20:00 역려(주 마름모). 금 #f5d66b 는 무당 전용이라 쓰지 않는다.
+## · 끝 = 보스(스테이지 1 = 10:00 흑룡, 주 마름모). 금 #f5d66b 는 무당 전용이라 쓰지 않는다.
+## (스테이지 1 의 진행 바는 HudTimeline 이 그린다 — 이 줄은 옛 판·시험 판 경로)
 func _draw_progress(ci: Control, cx: float, t: float) -> void:
 	var x0: float = cx - 80.0
 	var w: float = 160.0

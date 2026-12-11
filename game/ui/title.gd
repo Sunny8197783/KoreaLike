@@ -3,9 +3,11 @@ extends Control
 ## 키아트(ui/art/key_art_gutpan.png, art/concept 사본) 위에 붓 로고, 메뉴(굿판 열기·길잡이·신당·넋기록·설정·나가기).
 ## 무당 고르기: v1 5명(만신·박수·단골·명두·심방) — 초상, 2배 idle, 계보·소개·시작 무구(◆/○)·성향·난이도.
 ## 신호(main.gd 계약): start_requested(char_id), lobby_requested, tutorial_requested(연습 굿판, design/17 §7.3).
-## 첫 실행(design/17 §3.1): flags.intro_seen 이 없으면 컨셉 인트로 → flags.tutorial_offered 가 없으면 권유 창.
-## '길잡이' 하위 메뉴: 인트로 다시 보기 · 연습 굿판 · 굿 안내서 · 뒤로. practice_done 전에는 '길잡이' 옆 황 점.
-## 디버그: --intro-test(인트로 자동 넘김 → 권유 1.5초 → 종료; --intro-choice=practice|play 면 그 답으로 이어 감), --guidebook-test=<1..8|all>.
+## 첫 실행: flags.tutorial_offered 가 없으면 권유 창(연습 굿판 필수). 이야기는 첫 실전 앞 콜드 오픈(main.gd)이 맡는다 —
+## 재설계 M5 N: 인트로 카드 6장은 첫 실행에 저절로 돌지 않는다('길잡이 › 이야기 다시 보기' 에서만, flags.intro_seen = 본 적 있음).
+## '길잡이' 하위 메뉴: 이야기 다시 보기(콜드 오픈 8초 → 카드 6장) · 연습 굿판 · 굿 안내서 · 뒤로. practice_done 전에는 '길잡이' 옆 황 점.
+## 디버그: --intro-test(이야기 다시 보기: 콜드 오픈은 0.3초에 가짜 길게 누름으로 건너뜀 → 카드 자동 넘김 → 권유 1.5초 → 종료;
+##   --intro-choice=practice|play 면 그 답으로 이어 감), --guidebook-test=<1..8|all>.
 
 signal start_requested(char_id: StringName)
 signal lobby_requested
@@ -13,7 +15,8 @@ signal tutorial_requested
 
 const KEY_ART: String = "res://ui/art/key_art_gutpan.png"
 const MENU: Array[String] = ["굿판 열기", "길잡이", "신당", "도감", "설정", "나가기"]
-const GUIDE_MENU: Array[String] = ["인트로 다시 보기", "연습 굿판", "굿 안내서", "뒤로"]
+const GUIDE_MENU: Array[String] = ["이야기 다시 보기", "연습 굿판", "굿 안내서", "뒤로"]
+const PROLOGUE := preload("res://run/prologue_director.gd")
 const MODE_MENU: int = 0
 const MODE_CHARS: int = 1
 const MODE_GUIDE: int = 2
@@ -39,6 +42,8 @@ var _offer: TutorialOffer
 var _guidebook: Guidebook
 var _intro_test: bool = false
 var _intro_replay: bool = false
+var _cold: Control = null           # 콜드 오픈(이야기 다시 보기 첫 장면) — 열 때 만들고 끝나면 세계를 떼어 낸다
+var _story_test: bool = false
 var _quit_t: float = -1.0          # 디버그 테스트 끝난 뒤 종료 대기(실시간)
 # 떠도는 넋(장식 입자, 연출 난수)
 var _wisp: PackedVector3Array = PackedVector3Array()
@@ -84,14 +89,16 @@ func _ready() -> void:
 	_offer.name = "Offer"
 	add_child(_offer)
 	_offer.chosen.connect(_on_offer_chosen)
-	# 첫 실행: 컨셉 인트로 → 권유 창(design/17 §3.1). 디버그 테스트는 플래그와 상관없이.
-	# 인트로 검사는 한 프로세스에 한 번(연습 굿판 → 타이틀로 돌아와도 다시 돌지 않게)
+	# 첫 실행: 권유 창(design/17 §3.1, 연습 굿판 필수). 인트로 카드는 저절로 돌지 않는다(재설계 M5 N — 이야기는 첫 실전 앞 콜드 오픈).
+	# 디버그 테스트는 플래그와 상관없이. 인트로 검사는 한 프로세스에 한 번(연습 굿판 → 타이틀로 돌아와도 다시 돌지 않게)
 	_intro_test = DebugTools.args.has("intro-test") and not Engine.has_meta(&"intro_test_used")
 	if _intro_test:
 		Engine.set_meta(&"intro_test_used", true)
 	var gb_test: String = DebugTools.arg("guidebook-test")
+	var auto: String = "none"          # 처음에 저절로 여는 것(로그용)
 	if _intro_test:
-		_intro.open.call_deferred(true)
+		auto = "story_test"
+		_play_story.call_deferred(true)
 	elif gb_test != "":
 		if gb_test == "all":
 			_guidebook.open_test_all.call_deferred()
@@ -99,14 +106,13 @@ func _ready() -> void:
 			_guidebook.open.call_deferred(clampi(int(gb_test) - 1, 0, 7))
 	elif Game.autotest or DebugTools.arg("ui-shot") != "":
 		pass
-	elif not Save.flag("intro_seen"):
-		_intro.open.call_deferred(false)
 	elif not Save.flag("tutorial_offered"):
+		auto = "offer"
 		_offer.open.call_deferred()
 	if OS.is_debug_build():
-		print("[title] open intro_seen=%s offered=%s practice_done=%s first_run_pending=%s" % [
+		print("[title] open intro_seen=%s offered=%s practice_done=%s first_run_pending=%s auto=%s" % [
 			str(Save.flag("intro_seen")), str(Save.flag("tutorial_offered")), str(Save.flag("practice_done")),
-			str(Save.first_run_pending())])
+			str(Save.first_run_pending()), auto])
 	# 캡처용: --ui-shot=chars|settings|records|menu|guide
 	match DebugTools.arg("ui-shot"):
 		"chars":
@@ -204,7 +210,7 @@ func _activate_guide(i: int) -> void:
 		0:
 			UiSettings.ui_sfx(&"sfx_ui_confirm")
 			_intro_replay = true
-			_intro.open(false)
+			_play_story(false)
 		1:
 			UiSettings.ui_sfx(&"sfx_ui_confirm")
 			tutorial_requested.emit()
@@ -217,7 +223,26 @@ func _activate_guide(i: int) -> void:
 
 
 func _overlay_open() -> bool:
-	return _settings.visible or _records.visible or _intro.visible or _offer.visible or _guidebook.visible
+	return _settings.visible or _records.visible or _intro.visible or _offer.visible or _guidebook.visible \
+		or (_cold != null and _cold.visible)
+
+
+## 이야기 다시 보기: 콜드 오픈(8초, 길게 눌러 건너뜀) → 인트로 카드 6장. test = --intro-test(가짜 길게 누름 + 카드 자동 넘김).
+func _play_story(test: bool) -> void:
+	_story_test = test
+	if _cold == null:
+		_cold = PROLOGUE.make_cold_open()
+		_cold.name = "ColdOpen"
+		add_child(_cold)
+		_cold.connect("finished", _on_cold_finished)
+	move_child(_cold, get_child_count() - 1)
+	_cold.call(&"open", &"replay", test)
+
+
+func _on_cold_finished(_skipped: bool) -> void:
+	if _cold != null:
+		_cold.call(&"teardown")
+	_intro.open(_story_test)
 
 
 ## 플래그 쓰기(디버그 테스트 중에는 --ui-save=1 일 때만)
@@ -416,7 +441,9 @@ func _draw_menu(cx: float, h: float) -> void:
 	var seal: Rect2 = Rect2(cx + lw * 0.5 + 4.0, ly - 34.0, 16, 16)
 	draw_rect(seal, Color(UiKit.JEOK, a))
 	draw_rect(seal.grow(-1.0), Color(UiKit.HANJI_UI, a), false, 1.0)
-	draw_string(_f_small, seal.position + Vector2(3, 12), "巫", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_SMALL, Color(UiKit.HANJI_UI, a))
+	# 낙관 글자: 한자 '巫' → 한글 '굿'(재설계 M5 통합 R-N4 — 화면 한자 금지, 인트로 6장 인장과 같은 글자)
+	var sgw: float = _f_small.get_string_size("굿", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_SMALL).x
+	draw_string(_f_small, seal.position + Vector2(roundf((seal.size.x - sgw) * 0.5), 12), "굿", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_SMALL, Color(UiKit.HANJI_UI, a))
 	UiKit.draw_dancheong(self, Rect2(cx - 120, ly + 8.0, 240, 3))
 	UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(cx, ly + 23.0), "SOULPATH : Untie the Han", Color(UiKit.HWANG_HI, a), 1)
 	# 메뉴(길잡이 하위 메뉴는 같은 자리 교체)

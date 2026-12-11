@@ -65,6 +65,7 @@ var _item_i: int = 0
 var _scroll: float = 0.0
 var _scroll_target: float = 0.0
 var _content_h: float = 0.0
+var _tl_icon: HudTimeline = null      # 도감 흑룡 칸 그림(진행 바 용 머리 표지, 처음 그릴 때 한 번)
 var _header: String = ""
 var _header_sub: PackedStringArray = PackedStringArray()
 var _foot: PackedStringArray = PackedStringArray()
@@ -394,9 +395,21 @@ func _wrap(s: String, w: float, f: Font = null, size: int = 10, lines: int = 4) 
 	return UiKit.wrap(f if f != null else _f_small, size, s, w, lines)
 
 
+## 스테이지 1 보스 이름(재설계 M4·M5: 흑룡) — 판 데이터 waves_stage1.boss.name_ko. 신당 글에 쓴다.
+static func _boss_ko() -> String:
+	return String(Data.get_value("waves_stage1", "boss.name_ko", UiCopy.BOSS_NAME))
+
+
+## 보스 시각(초, 스테이지 1 = 10:00) — 판 데이터 waves_stage1.boss_time_sec.
+static func _boss_sec() -> float:
+	return Data.num("waves_stage1", "boss_time_sec", 600.0)
+
+
 func _build_depart() -> void:
 	_header = "출발"
-	_header_sub = _wrap("선바위 굿당 · 20분 버티면 끝 · 마지막에 역려", PANEL_W - 24.0, _f_small, 10, 1)
+	# 재설계 M5 O: 옛 '20분 버티면 끝 · 마지막에 역려' → 10분 판 + 흑룡(시각·이름은 판 데이터)
+	_header_sub = _wrap("선바위 굿당 · %d분 버티면 %s 내려온다" % [int(roundf(_boss_sec() / 60.0)), UiCopy.iga(_boss_ko())],
+		PANEL_W - 24.0, _f_small, 10, 1)
 	var y: float = _y0()
 	# 다음 목표(최고 기록 사다리) — 맨 위
 	var ng: Dictionary = Save.next_goal()
@@ -499,8 +512,8 @@ func _build_uiroe() -> void:
 	# 고정 의뢰(첫 판부터, 수정자 없음): 어머니(은실)를 보내는 진오기굿 — 첫 클리어 전까지 늘 받은 상태
 	var jin_done: bool = Save.flag(Save.JINOGI_FLAG)
 	_items.append({"kind": "uiroe", "id": "_jinogi", "rect": Rect2(6, y, PANEL_W - 12, 52), "sel": true,
-		"title": Save.JINOGI_TITLE, "mods": PackedStringArray(["· 바뀌는 것 없음 — 20:00 역려까지 보내면 마친다"]),
-		"reward": "보답: 어머니의 사연" if not jin_done else "마침 — 어머니의 목소리를 들었다",
+		"title": Save.JINOGI_TITLE, "mods": PackedStringArray([_fit("· 바뀌는 것 없음 — %s 풀면 마친다" % UiCopy.eul(_boss_ko()), _f_small, 10, PANEL_W - 60.0)]),
+		"reward": "보답: 어머니의 사연" if not jin_done else "마침 — 어머니의 넋이 돌아왔다",
 		"accepted": acc == "" and not jin_done, "done": jin_done, "hold": false, "on": true})
 	y += 56.0
 	if not Save.uiroe_open():
@@ -538,7 +551,8 @@ func _build_weapons() -> void:
 		var note: String = ""
 		match st:
 			"owned": note = "가짐"
-			"undiscovered": note = "찾는 법: " + String(d.get("discover_condition", ""))
+			# 재설계 M5 통합 R-8: 찾음(weapons_discovered)을 적는 곳이 아직 없어 조건 글('스테이지 보스 살형 퇴치' 등)은 지킬 수 없는 약속이었다
+			"undiscovered": note = "아직 찾지 못한 무기"
 			"gate": note = "같은 색 무기 %d개를 먼저 사면 열린다" % int(d.get("gate_same_color_purchased", 0))
 			_: note = "흰 무기 · 풀어 준다" if white else "붉은 무기 · 벤다"
 		var afford: bool = Save.wallet(cur) >= cost
@@ -587,6 +601,28 @@ func _build_singirok() -> void:
 			"detail": _wrap(body, PANEL_W - 22.0, _f_small, 10, 3),
 			"hold": false, "on": true})
 		i += 1
+	# 재설계 M5 O: 스테이지 1 보스 흑룡 칸(enemies.json 'enemies' 밖이라 따로) — 기록은 같은 해원록·벽사록(처치 정산이 boss_heukryong 으로 적는다).
+	# 몸 그림이 없어 진행 바 용 머리 표지(HudTimeline)를 크게 그린다. 못 만났으면 흐리게 + 이름 '???'.
+	var bid: String = String(Data.get_value("waves_stage1", "boss.id", ""))
+	if bid != "" and not Data.enemy(bid).is_empty():
+		var bh: int = int(Save.get_value("singirok.haewonrok.%s.haewon" % bid, 0))
+		var bt: int = int(Save.get_value("singirok.byeoksarok.%s.toechi" % bid, 0))
+		var bp: Variant = Save.get_value("singirok.haewonrok.%s.pieces" % bid, [])
+		var b_seen: bool = bh > 0 or bt > 0
+		var bcard: Dictionary = Save.sayeon_card(bid) if b_seen else {}
+		var bbody: String = "%s 내려오는 검은 용. 풀어 보내면 사연을 듣는다." % K.fmt_time(_boss_sec())
+		if b_seen:
+			var bps: Array = bcard.get("pieces", [])
+			bbody = ("「%s」" % String(bps[bps.size() - 1])) if not bps.is_empty() else "\"%s\"" % String(bcard.get("neokduri", ""))
+		var bnm: String = MetaRules.enemy_ko(bid) if b_seen else "???"
+		_items.append({"kind": "species", "id": bid, "rect": Rect2(x0 + float(i % 4) * cw, y0 + float(i / 4) * ch, cw - 2.0, ch - 2.0),
+			"sel": true, "title": bnm, "tex": null, "icon": HudTimeline.K_DRAGON,
+			"title_fit": _fit(bnm, _f_small, 10, cw - 6.0),
+			"seen": b_seen, "haewon": bh, "toechi": bt, "pieces": (bp as Array).size() if bp is Array else 0,
+			"tier": int(Save.get_value("singirok.byeoksarok.%s.tier" % bid, 0)),
+			"who": String(bcard.get("who", bnm)) if b_seen else "???",
+			"detail": _wrap(bbody, PANEL_W - 22.0, _f_small, 10, 3),
+			"hold": false, "on": true})
 
 
 ## 목표: 다음 목표 사다리 한 칸 + 업적 목표 목록(achievements.json goal_v1, counters 로 판정).
@@ -695,9 +731,9 @@ func _activate_item(i: int) -> void:
 				elif not bool(it["accepted"]):
 					Save.accept_uiroe("")
 					_pulse_item(i)
-					_say("어머니를 보내는 굿으로 가오. 20:00까지 버티고 역려를 보내시오.")
+					_say("어머니를 보내는 굿으로 가오. %s까지 버티고 %s 풀어 보내시오." % [K.fmt_time(_boss_sec()), UiCopy.eul(_boss_ko())])
 				else:
-					_say("첫 판부터 받은 의뢰요. 역려까지 보내면 마치오.")
+					_say("첫 판부터 받은 의뢰요. %s 풀어 보내면 마치오." % UiCopy.eul(_boss_ko()))
 				return
 			Save.accept_uiroe("" if bool(it["accepted"]) else uid)
 			Audio.play_sfx(&"sfx_ui_card_select", &"UI")
@@ -904,10 +940,12 @@ func _ensure_visible() -> void:
 	if _items.is_empty() or _item_i < 0 or _item_i >= _items.size():
 		return
 	var r: Rect2 = _items[_item_i]["rect"]
+	# 도감은 바닥 사연 카드(70px)가 덮으므로 그 위까지만 보이는 칸으로 친다(재설계 M5 O: 넷째 줄 흑룡 칸이 카드 밑에 숨었다)
+	var vis_h: float = PANEL_H - (70.0 if _panel == "singirok" else 0.0)
 	if r.position.y - 46.0 < _scroll_target:
 		_scroll_target = maxf(0.0, r.position.y - 46.0)
-	elif r.end.y + 6.0 > _scroll_target + PANEL_H:
-		_scroll_target = r.end.y + 6.0 - PANEL_H
+	elif r.end.y + 6.0 > _scroll_target + vis_h:
+		_scroll_target = r.end.y + 6.0 - vis_h
 	_scroll_target = clampf(_scroll_target, 0.0, maxf(0.0, _content_h - PANEL_H))
 
 
@@ -1405,6 +1443,17 @@ func _draw_species(c: CanvasItem, r: Rect2, it: Dictionary, focus: bool) -> void
 		var src: Rect2 = Rect2((float(tex.get_width()) - tw) * 0.5, float(tex.get_height()) - th, tw, th)
 		var dst: Rect2 = Rect2(Vector2(roundf(r.position.x + (r.size.x - tw) * 0.5), r.position.y + 42.0 - th), Vector2(tw, th))
 		c.draw_texture_rect_region(tex, dst, src, Color.WHITE if seen else Color(0.16, 0.13, 0.22))
+	elif it.has("icon"):
+		# 몸 그림이 없는 보스(흑룡): 진행 바 표지 ×3(코드 픽셀). 기록이 있으면(= 풀어 보냄) 결과 화면처럼 흰 용 머리,
+		# 못 만났으면 검은 용 머리를 먹빛으로 흐리게
+		if _tl_icon == null:
+			_tl_icon = HudTimeline.new()
+		c.draw_set_transform(Vector2(roundf(r.position.x + r.size.x * 0.5), r.position.y + 29.0), 0.0, Vector2(3.0, 3.0))
+		if seen and int(it["icon"]) == HudTimeline.K_DRAGON:
+			_tl_icon.draw_dragon_white(c, Vector2.ZERO)
+		else:
+			_tl_icon.draw_icon(c, int(it["icon"]), Vector2.ZERO, 0.0 if seen else 0.85, false)
+		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	UiKit.text(c, _f_small, 10, Vector2(r.position.x + r.size.x * 0.5, r.position.y + 53), String(it.get("title_fit", it["title"])), C_HANJI if seen else C_HANJI4, 1)
 	# 사연 조각 점
 	for k in 3:

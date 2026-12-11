@@ -1915,6 +1915,11 @@
     },
     "uiroe_thanks_ko": "이제 편히 잠들겠지요.",
     "char_condition_override": {
+      "char_baksu": {
+        "counter": "cnt_clears",
+        "gte": 1,
+        "text": "흑룡을 한 번 풀어 보내기 (v1 임시: 스테이지 1 에 빙의가 없어 위엄 빙의 3회 대신)"
+      },
       "char_myeongdu": {
         "counter": "cnt_runs",
         "gte": 5,

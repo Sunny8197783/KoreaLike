@@ -151,6 +151,7 @@ func _test_digits() -> bool:
 	return OS.is_debug_build() and DebugTools.arg("result-test-digits") != ""
 
 
+## 보스 이름: 흑룡 판이면 흑룡, 아니면 옛 보스 역려(--boss-id 시험 판만 — 스테이지 1 플레이어는 보지 않는다).
 func _boss_nm() -> String:
 	return String(Data.get_value("boss_heukryong", "name_ko", "흑룡")) if _dragon_run() else "역려"
 
@@ -257,9 +258,13 @@ func _build() -> void:
 		# 보스를 풀지 못해 저승사자가 거둬 감(forced_saja_sec — 스테이지 1 은 13:30) — 사망이 아니다 (core 통합)
 		_title = "사자가 판을 거두었다"
 		_ending = "%s 다 풀지 못했다 — 저승사자가 굿판을 거두었다" % UiCopy.eul(bn)
-		if _dragon_run() and _boss_hp > 0.0:
-			# 흑룡 판(재설계 M4 반복 2 C): 어디서 멈췄는지 — 쓰러짐 줄과 같은 꼴(제목이 이미 '사자가 판을 거두었다')
-			_ending = "%s 다 풀지 못했다 — %s 체력 %d%% 남았다" % [UiCopy.eul(bn), bn, maxi(1, int(ceilf(_boss_hp * 100.0)))]
+		if _dragon_run():
+			# 흑룡 판: 13:30 에 흑룡은 물러가고(DragonBoss.leave) 사자가 굿판을 거둔다 — 이야기(어머니의 넋)로 말한다(재설계 M5 O).
+			# 어디서 멈췄는지는 남은 체력으로(재설계 M4 반복 2 C). 용까지 못 갔으면(기록 없음) 체력 줄 없이.
+			_title = "%s 물러갔다" % UiCopy.iga(bn)
+			_ending = "어머니의 넋을 되찾지 못했다"
+			if _boss_hp > 0.0:
+				_ending += " — %s 체력 %d%%" % [bn, maxi(1, int(ceilf(_boss_hp * 100.0)))]
 	elif ending == "dragon_ascend" or (_victory and _dragon_run()):
 		# 재설계 M4: 흑룡을 쓰러뜨려 흰 용으로 올려 보냄(spawn_director route) — 처치 연출의 "굿이 끝났다"를 그대로 잇는다
 		_title = "굿이 끝났다"
@@ -424,6 +429,15 @@ func _build_settlement() -> void:
 				gl = gl.replace("큰 귀신을", UiCopy.eul(mlab)).replace("큰 귀신", mlab)
 			if _dragon_run() and gid in ["bow", "sal"]:
 				ng = {}
+			# 한 줄에 안 들면 중간 형(mid) → 짧은 형(short) 순으로(재설계 M5 통합 R-9) — 그래도 안 들면 말줄임
+			if not ng.is_empty() and gl != "" and _f_bold.get_string_size("다음 목표: " + gl, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BODY).x > PANEL_W - 44.0:
+				for alt_k: String in ["mid", "short"]:
+					var alt: String = String(ng.get(alt_k, ""))
+					if gid == "mboss" and mlab != "":
+						alt = alt.replace("큰 귀신을", UiCopy.eul(mlab)).replace("큰 귀신", mlab)
+					if alt != "" and _f_bold.get_string_size("다음 목표: " + alt, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BODY).x <= PANEL_W - 44.0:
+						gl = alt
+						break
 			_goal = _fit(_f_bold, UiKit.SZ_BODY, "다음 목표: " + gl, PANEL_W - 44.0) if not ng.is_empty() and gl != "" else ""
 			# 다음 목표가 막대 위 표지 하나면 깜박(중간보스 = 그 표지, 보스 = 끝 용 머리). 시련 목표는 스테이지 1 막대에 없다.
 			_next_tick_s = float({"mboss": _mb_t, "boss": _end_t}.get(String(ng.get("id", "")), -1.0))

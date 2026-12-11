@@ -6,6 +6,8 @@ extends Control
 ## 글자는 0.6초 동안 붓으로 쓰이듯 왼쪽부터 드러난다(그동안 '다음' = 글자 다 보이기).
 ## 신호: finished(skipped) — 끝까지 봤으면 false, 건너뛰면 true. 플래그 저장은 부르는 쪽(title)이 한다.
 ## --intro-test: open(true) → 실시간 1.5초마다 자동 넘김, 로그 [intro] card=<n>/6 id=<id>.
+## 재설계 M5 N: 새 이야기(10분 · 흑룡 · 어머니 은실 만신 · 신딸 서리)로 다시 썼다. 첫 실행에 저절로 돌지 않고
+## 타이틀 '길잡이 › 이야기 다시 보기'에서 콜드 오픈(ui/intro/cold_open.gd) 뒤에 이어진다.
 
 signal finished(skipped: bool)
 
@@ -20,11 +22,12 @@ const T_TEXT: float = 0.6          # 글자 드러남 길이
 const TEST_STEP: float = 1.5
 
 ## layout: full(화면 가득·표류) | wide(가로 688 잘라 쓰기·흐름) | framed(344 폭 1배, 한지 테)
-## design/19 §7: 장 수(6)·그림은 그대로, 말과 순서만 — 1 목표 / 2 벤다 / 3 흰 테두리를 푼다 / 4 넋 동무 / 5 흰 길 감싸기 / 6 끝(역려·신당).
+## design/19 §7: 장 수(6)·그림은 그대로, 말과 순서만 — 1 이야기·목표(10분) / 2 벤다 / 3 흰 테두리를 푼다 / 4 넋 동무 /
+## 5 흰 길 감싸기 / 6 끝(10분 뒤 흑룡 → 풀어 보내면 흰 용 승천, 어머니의 넋이 돌아옴). 재설계 M5 N: 20분·역려 이야기를 걷어 냄.
 ## 한자·괄호 용어를 쓰지 않는다. 귀신의 표시는 '흰 테두리'로 통일.
 const CARDS: Array[Dictionary] = [
-	{"id": "intro_gutpan", "img": KEY_ART, "layout": "full", "title": "은실 만신의 진오기굿",
-		"text": "동짓날 밤, 길 잃은 넋들이 귀신이 되어 굿판으로 몰려든다. 20분을 버티면 넋길이 열린다."},
+	{"id": "intro_gutpan", "img": KEY_ART, "layout": "full", "title": "어머니의 굿판을 지켜라",
+		"text": "동짓날 밤, 흑룡이 은실 만신의 넋을 삼켰다.\n신딸 서리는 용이 다시 올 때까지 10분 동안 굿판을 지킨다."},
 	{"id": "intro_sal", "img": ART_DIR + "intro_wongwi.png", "layout": "framed", "title": "붉은 칼로 귀신을 벤다",
 		"text": "걷기만 하면 무기는 저절로 친다. 붉은 무기는 귀신을 베어 처치한다."},
 	{"id": "intro_twist", "img": ART_DIR + "intro_core_twist.png", "layout": "framed", "title": "흰 테두리가 생기면 풀어 준다",
@@ -33,8 +36,8 @@ const CARDS: Array[Dictionary] = [
 		"title": "풀린 넋이 뒤따르며 지켜 준다", "text": "풀린 넋은 넋 동무가 되어 뒤를 따르고, 곁의 귀신을 막아 준다."},
 	{"id": "intro_gildakkeum", "img": ART_DIR + "intro_gildakkeum.png", "layout": "framed", "title": "흰 길로 한 바퀴 감싸면",
 		"text": "걸어온 자리에 흰 길이 남는다. 한 바퀴 감싸면 안쪽 귀신이 한꺼번에 풀린다."},
-	{"id": "intro_road", "img": ART_DIR + "intro_jeoseunggil.png", "layout": "framed", "title": "끝에는 역려가 온다",
-		"text": "20:00, 역병 귀신 역려를 보내면 굿이 끝난다. 얻은 것으로 신당을 키워 다음 굿을 연다."},
+	{"id": "intro_road", "img": ART_DIR + "intro_jeoseunggil.png", "layout": "framed", "title": "10분 뒤, 흑룡이 다시 온다",
+		"text": "흑룡을 쓰러뜨려 풀어 보내면 흰 용이 되어 하늘로 오르고, 어머니의 넋이 돌아온다."},
 ]
 const TAGLINE: String = "깎아 부수거나, 풀어 보내거나."
 
@@ -169,7 +172,7 @@ func _show(i: int) -> void:
 		"intro_gutpan":
 			UiSettings.ui_sfx(&"sfx_ui_title_start")      # 징 자리 대신 장구 '덩'(F22)
 		"intro_road":
-			UiSettings.ui_sfx(&"sfx_chaser_saja_eup")
+			UiSettings.ui_sfx(&"sfx_dragon_roar_far")
 		_:
 			if prev != i:
 				UiSettings.ui_sfx(&"sfx_ui_nav")
@@ -494,4 +497,4 @@ func _draw_card_fx(id: String, cx: float) -> void:
 			UiKit.text_outline(_fg, _f_brush, 40, Vector2(tx, 144), TAGLINE.left(shown), Color(UiKit.HANJI_UI, tk), 0, 2)
 			var sk: float = clampf((_t - _tag_at() - 0.3) / 0.15, 0.0, 1.0)
 			if sk > 0.0:
-				TutDraw.seal(_fg, Vector2(tx + tw + 24.0, 130.0), sk, sk, "巫", _f_body)
+				TutDraw.seal(_fg, Vector2(tx + tw + 24.0, 130.0), sk, sk, "굿", _f_body)
