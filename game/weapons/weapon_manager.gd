@@ -932,9 +932,9 @@ func evolution_count() -> int:
 ## 지금 점지에 넣을 조각 카드의 pool 번호(-1 = 보장 없음). 짝 패시브 먼저, 지난 화면에 냈는데 안 골랐으면 이번엔 무구 강화(번갈아).
 func _guard_pick(pool: Array[Dictionary]) -> int:
 	var gg: Dictionary = Data.get_value("waves_stage1", "growth_guard", {})
-	if gg.is_empty() or Game.time_sec() < float(gg.get("from_sec", 1.0e9)) or _evo_n >= int(gg.get("until_evos", 0)):
+	if gg.is_empty() or Game.stage_sec() < float(gg.get("from_sec", 1.0e9)) or _evo_n >= int(gg.get("until_evos", 0)):
 		return -1
-	if Game.time_sec() >= float(gg.get("until_sec", 1.0e9)):
+	if Game.stage_sec() >= float(gg.get("until_sec", 1.0e9)):
 		return -1                        # 더 열 상자가 없다(흑룡 앞 정리) — 지키지 못할 조각을 억지로 내지 않는다
 	if not evolvable_ids().is_empty():
 		return -1

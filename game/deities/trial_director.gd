@@ -129,6 +129,23 @@ const EASY_HP_MULT: float = 0.7
 const EASY_DMG_MULT: float = 0.6
 var easy_trial: bool = false
 
+# ─── 스테이지 1 시험(재설계 M6, docs/redesign/09 §3 · data waves_stage1.stage_trial) ───
+## 판에 한 번. 원 고르기(DESCEND·CONFIRM)가 없고, 귀신이 걷힌 신령의 무대에서 치르며, 질 수 있다. 시험 동안 굿판 시계는 멈춘다.
+## 아래 값은 view·hud·땅·하늘·수업이 읽기만 한다(쓰는 곳은 이 파일뿐).
+var st_enabled: bool = false            # 이번 판에 스테이지 시험이 있다
+var st_done: bool = false               # 이미 치렀다(또는 건너뛰었다)
+var st_live: bool = false               # 지금 시험이 stage_trial 방식(OMEN ~ AFTERGLOW)
+var st_at: float = 140.0                # 굿판 시계(초)
+var st_deity: StringName = &"deity_sansin"
+var arena_on: bool = false              # 무대가 차오르는 중·차 있음(false = 걷히는 중·없음)
+var arena_k: float = 0.0                # 0..1 무대가 차오른 정도
+var arena_deity: StringName = &""
+var arena_r: float = 9.0 * 32.0         # 무대 둘레(px). 가운데는 anchor
+var trial_failed: bool = false
+var trial_fail_why: StringName = &""    # &"timeout" 시간이 다 됨 · &"down" 쓰러짐
+var _st: Dictionary = {}
+var _st_wait_t0: float = -1.0
+
 # 호환 필드(이전 HUD/테스트)
 var active_slot: int = -1
 var hapil_done_compat: bool = false
@@ -282,6 +299,12 @@ func _apply_stage_gate() -> void:
 		hapil_done = true
 		hapil_done_compat = true
 		print("[trial] stage_gate trials=%s possession=%s" % [trials_enabled, possession_enabled])
+	_st = Data.get_value("waves_stage1", "stage_trial", {})
+	st_enabled = not trials_enabled and bool(_st.get("enabled", false))
+	if st_enabled:
+		possession_enabled = true            # 이기면 빙의·힘 카드(합일은 꺼진 채)
+		st_at = float(_st.get("time_sec", 140.0))
+		arena_r = float(_st.get("arena_r_u", 9.0)) * K.UNIT_PX
 
 
 ## waves_stage1 최상위 불 키(시련·빙의·원귀 회귀 게이트). 없으면 default(예전 동작).
@@ -365,6 +388,13 @@ func sim_step(dt: float) -> void:
 			hapil_done = true
 		if OS.is_debug_build():
 			_dbg_trial_at = float(DebugTools.arg("trial-at", "-1"))
+			if st_enabled:
+				st_deity = StringName(DebugTools.arg("st-deity", "")) if DebugTools.arg("st-deity", "") != "" else st_deity
+				if _dbg_trial_at >= 0.0:
+					st_at = _dbg_trial_at
+					_dbg_trial_at = -1.0
+		if st_enabled and Game.stage_sec() > st_at + 1.0:
+			st_done = true                   # --start-sec 로 지나친 판
 	if _dbg_trial_at >= 0.0 and now >= _dbg_trial_at and ph == Ph.DORMANT:
 		_dbg_trial_at = -1.0
 		start_now()
@@ -375,15 +405,22 @@ func sim_step(dt: float) -> void:
 		_crisis_next = now + 60.0
 		_say(_speaker(), &"gs_crisis", 4)
 	(powers as Object).call("sim_step", dt, now)
+	if arena_on or arena_k > 0.0:
+		arena_k = move_toward(arena_k, 1.0 if arena_on else 0.0, dt / maxf(0.05, float(_st.get("arena_in_sec" if arena_on else "arena_out_sec", 1.0))))
 	match ph:
 		Ph.DORMANT:
-			if slot_next < times.size() and now >= times[slot_next] - omen_lead:
+			if st_enabled and not st_done and Game.stage_sec() >= st_at and _st_may_begin():
+				_st_enter_omen()
+			elif slot_next < times.size() and now >= times[slot_next] - omen_lead:
 				_enter_omen(slot_next, times[slot_next])
 			elif not hapil_done and now >= hapil_time - 2.0:
 				_enter_hapil_omen()
 		Ph.OMEN:
 			_tick_santong(dt, pp)
-			if now >= omen_at:
+			if st_live:
+				if now >= omen_at:
+					_st_enter_arena(pp)
+			elif now >= omen_at:
 				_set_ph(Ph.DESCEND)
 				descend_end = now + descend_max
 				# 첫 시련: 고르는 순간에 두 면의 뜻(꺾으면 위엄 · 모시면 가호)을 길잡이 줄로. '원으로 걸어가라'는 안내판이 이미 말한다.
@@ -416,7 +453,7 @@ func sim_step(dt: float) -> void:
 			if ph == Ph.DESCEND and now >= descend_end:
 				_auto_pick(pp)
 		Ph.CLEAR:
-			if now - ph_t0 >= clear_s:
+			if now - ph_t0 >= (float(_st.get("arena_in_sec", 1.0)) if st_live else clear_s):
 				_enter_trial()
 		Ph.TRIAL:
 			_tick_trial(dt, now, pp)
@@ -430,10 +467,12 @@ func sim_step(dt: float) -> void:
 		Ph.POSSESSION:
 			_tick_possession(now, pp)
 		Ph.AFTERGLOW:
-			if now - ph_t0 >= afterglow_s:
+			if now - ph_t0 >= (float(_st.get("arena_out_sec", 1.0)) + 0.2 if st_live else afterglow_s):
 				_set_ph(Ph.DORMANT)
 				slot = -1
 				active_slot = -1
+				if st_live:
+					_st_finish()
 		Ph.HAPIL_OMEN:
 			if now >= hapil_time:
 				_set_ph(Ph.HAPIL_DESCEND)
@@ -503,6 +542,106 @@ func _enter_omen(s: int, at: float) -> void:
 	Events.trial_candidates.emit(s + 1, cand[0], cand[1])
 	_say(cand[_rng.randi_range(0, 1)], &"gs_omen", 1)
 	_log("omen slot=%d cand=%s,%s momju=%s t=%.1f santong=%s reroll_left=%d easy=%s" % [s + 1, cand[0], cand[1], momju, Game.time_sec(), santong_on, reroll_left, easy_trial])
+
+
+# ─── 스테이지 1 시험: 시작 · 무대 · 실패 · 끝 ───────────────────────────
+
+## 지금 시작해도 되는가: 상자 귀신·강한 귀신·강철이가 없고 새 힘 카드가 열려 있지 않을 때. wait_max_sec 가 지나면 그냥 시작한다.
+func _st_may_begin() -> bool:
+	if _st_wait_t0 < 0.0:
+		_st_wait_t0 = Game.time_sec()
+	if Game.time_sec() - _st_wait_t0 >= float(_st.get("wait_max_sec", 20.0)):
+		return true
+	var em: EnemyManager = Game.enemies as EnemyManager
+	if em == null:
+		return true
+	for k in em.active_count:
+		if (em.flags[em.active[k]] & EnemyManager.F_ELITE_PLUS) != 0:
+			return false
+	return true
+
+
+func _st_enter_omen() -> void:
+	st_done = true
+	st_live = true
+	if DebugTools.arg("st-deity", "") == "" and Save.has_method(&"trial_deity"):
+		st_deity = StringName(String(Save.call(&"trial_deity")))
+	slot = 0
+	slot_next = 1
+	active_slot = 0
+	n = int(_st.get("n", 3))
+	omen_t0 = Game.time_sec()
+	omen_at = omen_t0 + float(_st.get("omen_sec", 3.0))
+	cand[0] = st_deity
+	cand[1] = st_deity
+	pick = 0
+	active_deity = st_deity
+	confirm_k = 1.0
+	auto_picked = false
+	reroll_used = 0
+	santong_on = false
+	easy_trial = false
+	retreated_now = &""
+	trial_failed = false
+	trial_fail_why = &""
+	appeared[st_deity] = true
+	_set_ph(Ph.OMEN)
+	Audio.play_sfx(&"sfx_trl_omen", &"SFX", 0.0)
+	Audio.play_sfx(&"sfx_trl_sinjangdae", &"SFX", -2.0)
+	Events.trial_warn.emit(1, st_deity, omen_at - omen_t0)
+	_say(st_deity, &"gs_omen", 1)
+	_log("stage_trial omen deity=%s n=%d stage=%.1f t=%.1f" % [st_deity, n, Game.stage_sec(), omen_t0])
+
+
+## 굿판 시계를 멈추고 귀신을 걷은 뒤 신령의 무대를 연다.
+func _st_enter_arena(pp: Vector2) -> void:
+	anchor = pp
+	arena_deity = st_deity
+	arena_on = true
+	Game.stage_hold_begin(&"trial")
+	var swept: Vector2i = _st_sweep()
+	Events.trial_arena.emit(true, st_deity, anchor, arena_r)
+	_log("stage_trial arena deity=%s haewon=%d toesong=%d stage=%.1f" % [st_deity, swept.x, swept.y, Game.stage_sec()])
+	_enter_clear()
+
+
+func _st_sweep() -> Vector2i:
+	var em: EnemyManager = Game.enemies as EnemyManager
+	if em == null:
+		return Vector2i.ZERO
+	var out: Vector2i = Vector2i.ZERO
+	var sd: SpawnDirector = Game.run_root.get("spawn") as SpawnDirector if Game.run_root != null else null
+	if sd != null:
+		out = sd.sweep_crowd(em, Data.num("waves_stage1", "boss.pre_clear_rule.toesong_orb_ratio", 0.5))
+	if Game.projectiles != null and (Game.projectiles as Object).has_method(&"clear_enemy"):
+		(Game.projectiles as Object).call(&"clear_enemy")
+	if em.hazards != null and em.hazards.has_method(&"cancel_all_threats"):
+		em.hazards.call(&"cancel_all_threats")
+	return out
+
+
+## 시험에 짐: 힘도 상도 없다. 판은 이어진다.
+func _st_fail(why: StringName) -> void:
+	trial_failed = true
+	trial_fail_why = why
+	Events.trial_end.emit(slot + 1, active_deity, &"none")
+	_log("stage_trial fail deity=%s why=%s dur=%.1fs wieom=%.2f gaho=%.2f hits=%d hp=%d/%d" % [active_deity, why, Game.time_sec() - _trial_t0,
+		wieom, gaho, int(avatar.get("hits_on_player")), int(Game.hp), int(Game.hp_max)])
+	_after_jeomji()
+
+
+func _st_close_arena() -> void:
+	arena_on = false
+	_st_sweep()                              # 시험이 부른 귀신도 함께 물러난다
+	Events.trial_arena.emit(false, arena_deity, anchor, arena_r)
+
+
+func _st_finish() -> void:
+	st_live = false
+	arena_k = 0.0
+	arena_deity = &""
+	Game.stage_hold_end(&"trial")
+	_log("stage_trial done failed=%s stage=%.1f hold=%.1fs" % [trial_failed, Game.stage_sec(), float(Game.stage_hold_ticks) / K.TICK_HZ])
 
 
 ## 처음 두 판(첫 판 보조와 같은 범위). 연습 굿판·deity-test 는 제외.
@@ -702,6 +841,8 @@ func _enter_trial() -> void:
 	_set_ph(Ph.TRIAL)
 	_trial_t0 = now
 	trial_dur_cur = trial_dur_slot[slot] if slot >= 0 and slot < trial_dur_slot.size() else trial_dur
+	if st_live:
+		trial_dur_cur = float(_st.get("duration_sec", 45.0))
 	t_left = trial_dur_cur
 	wieom = 0.0
 	gaho = 0.0
@@ -818,6 +959,9 @@ func _tick_trial(dt: float, now: float, pp: Vector2) -> void:
 	if t_left <= 5.0 and not _tw_said:
 		_tw_said = true
 		Audio.play_sfx(&"sfx_trl_timeout_warn", &"SFX", -4.0)
+	if t_left <= 0.0 and st_live:
+		_st_fail(&"timeout")
+		return
 	if t_left <= 0.0:
 		var f2: StringName = &"wieom"
 		if gaho > wieom:
@@ -1015,6 +1159,8 @@ func on_jeomji_chosen(idx: int) -> void:
 
 func _after_jeomji() -> void:
 	_set_ph(Ph.AFTERGLOW)
+	if st_live:
+		_st_close_arena()
 	if retreated_now != &"":
 		_say(retreated_now, &"gs_retreat", 2)
 

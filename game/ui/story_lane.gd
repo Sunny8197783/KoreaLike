@@ -118,7 +118,7 @@ func _read_data() -> void:
 	var first: bool = Save.runs_done() == 0
 	if Game.run_root != null and bool(Game.run_root.get_meta(&"after_prologue", false)):
 		first = true
-	var now: float = Game.time_sec()
+	var now: float = Game.stage_sec()
 	var raw: Variant = s.get("lines", [])
 	if raw is Array:
 		for e: Variant in raw:
@@ -153,14 +153,14 @@ func _on_omen(kind: StringName, _p: Dictionary) -> void:
 	_omen_cnt[kind] = n
 	for i in _id.size():
 		if _st[i] == ST_IDLE and _omen[i] == kind and _omen_n[i] == n:
-			_at[i] = Game.time_sec() + _delay[i]
+			_at[i] = Game.stage_sec() + _delay[i]
 			_st[i] = ST_WAIT
 
 
 func _on_dragon_phase(ph: int, _r: float) -> void:
 	for i in _id.size():
 		if _st[i] == ST_IDLE and _phase[i] > 0 and _phase[i] == ph:
-			_at[i] = Game.time_sec() + _delay[i]
+			_at[i] = Game.stage_sec() + _delay[i]
 			_st[i] = ST_WAIT
 
 
@@ -250,10 +250,11 @@ func _watch_under(slot: int) -> void:
 	_back_a = move_toward(_back_a, BACK_A_THREAT if _under else BACK_A, 0.08 if _under else 0.03)
 
 
-## 때가 된 줄을 줄 세운다(표 순서 = 우선순위).
+## 때가 된 줄을 줄 세운다(표 순서 = 우선순위). 때는 굿판 시계(멈추면 같이 멈춤), t 는 싸움 시계(기다린 시간을 재는 데 쓴다).
 func _arm(t: float) -> void:
+	var stage_t: float = Game.stage_sec()
 	for i in _st.size():
-		if _st[i] != ST_WAIT or t < _at[i]:
+		if _st[i] != ST_WAIT or stage_t < _at[i]:
 			continue
 		if _cine:
 			_st[i] = ST_DONE

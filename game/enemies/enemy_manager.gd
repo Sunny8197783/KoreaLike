@@ -1278,7 +1278,7 @@ func spawn(species_id: StringName, pos: Vector2, opts: Dictionary = {}) -> int:
 	active_pos[i] = active_count
 	active_count += 1
 	var tc: int = sp_tc[s]
-	var m: float = Game.time_sec() / 60.0
+	var m: float = Game.stage_sec() / 60.0
 	var s_mult: float = 1.0 + _s_k * Game.salgi
 	var t_mult: float = 1.0
 	var base_han: float = sp_han0[s]
@@ -1714,7 +1714,7 @@ func _on_timer(i: int) -> void:
 				if is_hostile(i, true) and Game.projectiles != null:
 					var from: Vector2 = Vector2(px[i], py[i] - 12.0)
 					var dirv: Vector2 = (Vector2(ai_x[i], ai_y[i]) - from).normalized()
-					var m: float = Game.time_sec() / 60.0
+					var m: float = Game.stage_sec() / 60.0
 					Game.projectiles.call("spawn_enemy", from, dirv * _r_prj_spd, _r_prj_life, _r_prj_r, _r_prj_dmg * (1.0 + _c_c * m), &"prj_wonhon_tan_wongwi" if (flags[i] & F_WONGWI) != 0 else &"prj_wonhon_tan")   # 원귀 탄은 jk_dk 링(렌더 전용, design/18 §1.1)
 				ai_s[i] = S_BASE
 				ai_cd[i] = _r_fire_cd * Rng.range_s(&"ai", 0.85, 1.15)
@@ -2726,7 +2726,7 @@ func _species_result(i: int, s: int, kind: StringName, pos: Vector2, cause: Stri
 						(ph as Object).call("heal", Game.hp_max * 0.01)
 			elif hazards != null and cause != &"talisman" \
 					and int(hazards.call("zone_count_kind", 3)) < int(Data.num("enemies", "zones.obj_hyungsal_jangpan.cap", 10.0)):
-				var m: float = Game.time_sec() / 60.0
+				var m: float = Game.stage_sec() / 60.0
 				hazards.call("add_zone", 3, pos, Data.num("enemies", "zones.obj_hyungsal_jangpan.radius_u", 1.5) * K.UNIT_PX,
 					Data.num("enemies", "zones.obj_hyungsal_jangpan.duration_s", 3.0),
 					Data.num("enemies", "zones.obj_hyungsal_jangpan.dps_base", 8.0) * (1.0 + _c_c * m), -1, 0.0)

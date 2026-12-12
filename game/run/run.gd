@@ -46,6 +46,7 @@ var _prev_frozen: bool = false
 var _dying: bool = false
 var _death_wait: float = 0.0
 var _geodum: bool = false            # 보스 해결 뒤(정산) 정기 0 = '굿판을 거둠'(클리어 유지, 캐논 01 §465)
+const HOLD_MAX_TICKS: int = 36000    # 굿판 시계가 이만큼(10분) 멈춰 있었다면 무언가 고장 — 안전망으로 마친다
 const HARD_END_SEC: float = 1800.0   # 안전망(30:00). 정상 종료는 stage_finished(강제 사자 23:00 + 살 거둠).
 # 점지 몰아받기: 시련·합일·작두·보스 등장 중에는 레벨업을 쌓아 두었다가 쉬는 틈에 연달아 연다.
 # 14:00 뒤에는 점지 창 사이를 30초 이상 띄운다(후반 흐름 끊김 방지). 쌓인 것은 levelup 의 '점지 ×N' 으로 한 번에.
@@ -279,7 +280,7 @@ func _sim_step(dt: float) -> void:
 			_st_dist += player.global_position.distance_to(_st_last_pos)
 		_st_last_pos = player.global_position
 	# 종료는 waves 의 Events.stage_finished(보스 → 저승사자 정산 → DONE)로만 한다. 아래는 신호가 끝내 오지 않을 때의 안전망.
-	if Game.time_sec() >= HARD_END_SEC:
+	if Game.stage_sec() >= HARD_END_SEC or Game.stage_hold_ticks >= HOLD_MAX_TICKS:
 		_finish(false, {"ending": &"hard_cap"})   # timeout 과 같은 정산(사망 환산) — 결과 문구 '사자가 판을 거두었다'와 일치
 
 
@@ -347,7 +348,7 @@ func _sim_step_timed(dt: float) -> void:
 		if _st_last_pos != Vector2.INF:
 			_st_dist += player.global_position.distance_to(_st_last_pos)
 		_st_last_pos = player.global_position
-	if Game.time_sec() >= HARD_END_SEC:
+	if Game.stage_sec() >= HARD_END_SEC or Game.stage_hold_ticks >= HOLD_MAX_TICKS:
 		_finish(false, {"ending": &"hard_cap"})
 
 

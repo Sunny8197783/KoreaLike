@@ -135,7 +135,7 @@ func _on_run_finished(r: Dictionary) -> void:
 	var res: Dictionary = r.duplicate()
 	if res.is_empty():
 		var total: int = Game.kills_toechi + Game.kills_haewon
-		res = {"victory": false, "time_sec": Game.time_sec(), "toechi": Game.kills_toechi,
+		res = {"victory": false, "time_sec": Game.stage_sec(), "toechi": Game.kills_toechi,
 			"haewon": Game.kills_haewon, "haewon_ratio": float(Game.kills_haewon) / maxi(total, 1),
 			"neok": Game.cur_neok, "salgi": Game.salgi, "level": Game.level}
 	var s: Node = RESULT_SCENE.instantiate()

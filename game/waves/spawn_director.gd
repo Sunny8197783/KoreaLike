@@ -563,14 +563,14 @@ func _pullil_release(why: String) -> void:
 	_pullil_hold = false
 	if Game.pullil_threshold <= 0.001:
 		Game.pullil_threshold = _pullil_saved
-	_log("pullil release (%s) t=%.1f" % [why, Game.time_sec()])
+	_log("pullil release (%s) t=%.1f" % [why, Game.stage_sec()])
 
 
 func _set_jeomji_gate(open: bool) -> void:
 	var rr: Node = Game.run_root
 	if rr != null and "jeomji_gate" in rr:
 		rr.set("jeomji_gate", open)
-		_log("jeomji_gate %s t=%.1f" % ["open" if open else "closed", Game.time_sec()])
+		_log("jeomji_gate %s t=%.1f" % ["open" if open else "closed", Game.stage_sec()])
 
 
 ## 보조 중 정예 대체(어둑시니 → 거구귀): 처음 하는 사람에게 시야 가림 정예를 늦춘다.
@@ -681,9 +681,9 @@ func _on_enemy_killed(h: int, sp: StringName, _pos: Vector2, kind: StringName, _
 		_chest_killed(h, _pos, kind)
 	if h == _mb_h and _mb_h >= 0 and _mb_state == 2:
 		_mb_state = 3
-		_mb_end_t = Game.time_sec()
-		_log("midboss resolved %s kind=%s in %.1fs" % [String(sp), String(kind), Game.time_sec() - _mb_time])
-		_mb_post_until = Game.time_sec() + Data.num("waves_stage1", "midboss.post_breather_sec", 20.0)
+		_mb_end_t = Game.stage_sec()
+		_log("midboss resolved %s kind=%s in %.1fs" % [String(sp), String(kind), Game.stage_sec() - _mb_time])
+		_mb_post_until = Game.stage_sec() + Data.num("waves_stage1", "midboss.post_breather_sec", 20.0)
 		_restore_geori_music()
 	for k in _lump_wongwi.size():
 		if _lump_wongwi[k] == h:
@@ -778,7 +778,7 @@ func sim_step(dt: float) -> void:
 	var em: EnemyManager = Game.enemies as EnemyManager
 	if em == null or Game.player == null:
 		return
-	var t: float = Game.time_sec()
+	var t: float = Game.stage_sec()
 	if not _started:
 		_started = true
 		_skip_past(t, em)
@@ -959,6 +959,8 @@ func _in_trial_window() -> bool:
 
 
 func _window_mult(t: float) -> float:
+	if Game.is_stage_held():             # 굿판 시계가 멈춤(첫 판 '해 보기'·신령의 시험): 새 귀신이 오지 않는다
+		return 0.0
 	if t < _hapil_stop_until:
 		return 0.0
 	var m: float = 1.0
@@ -1114,7 +1116,7 @@ func _emit_warn(id: StringName, in_sec: float, geo: Dictionary) -> void:
 
 func _log(msg: String) -> void:
 	if Game.autotest:
-		print("[waves] %s %s" % [K.fmt_time(Game.time_sec()), msg])
+		print("[waves] %s %s" % [K.fmt_time(Game.stage_sec()), msg])
 
 
 # ─── 이벤트 ────────────────────────────────────────────────────────────
@@ -1497,7 +1499,7 @@ func _vanish(em: EnemyManager, slot: int) -> bool:
 
 
 func _restore_geori_music() -> void:
-	var t: float = Game.time_sec()
+	var t: float = Game.stage_sec()
 	for g: Variant in Data.get_value("waves_stage1", "geori", []):
 		if g is Dictionary and t >= float(g.get("start_sec", 0)) and (g.get("end_sec") == null or t < float(g.get("end_sec"))):
 			if String(g.get("id", "")) != "geori_myeongbu":
@@ -1591,7 +1593,7 @@ func _run_banners(t: float) -> void:
 ## 시각 t0 의 막 배너가 중간보스 때문에 미뤄져 있는가(M5 반복 2 D) — 음악 감독이 막 장단·스팅어를 배너와 같은 순간에 바꾸려고 묻는다(읽기 전용).
 ## _run_banners 와 같은 규칙. 배너가 뜨는 틱에는 st 가 먼저 2 가 되므로 stage_banner 신호 안에서 물으면 false.
 func act_banner_held(t0: float) -> bool:
-	var t: float = Game.time_sec()
+	var t: float = Game.stage_sec()
 	for b: Dictionary in _banners:
 		if int(b["st"]) != 0 or absf(float(b["t"]) - t0) > 0.5:
 			continue
@@ -1845,7 +1847,7 @@ func _dwitjeon_begin(_em: EnemyManager) -> void:
 	dw_serv.resize(dw_pos.size())
 	dw_serv.fill(int(Data.num(D, "geori_dwitjeon_rules.servings_per_gongmulsang", 2)))
 	dw_count = 0
-	dw_t0 = Game.time_sec()
+	dw_t0 = Game.stage_sec()
 	_dw_drain_left = 0.0
 	dw_active = true
 	_log("dwitjeon tables=%d" % dw_pos.size())
@@ -1930,9 +1932,26 @@ func _on_ring_closed(area_tiles: int, _n: int, centroid: Vector2) -> void:
 func _pre_clear(em: EnemyManager) -> void:
 	phase = Phase.PRE_CLEAR
 	_phase_t = 0.0
+	var swept: Vector2i = sweep_crowd(em, Data.num("waves_stage1", "boss.pre_clear_rule.toesong_orb_ratio", 0.5))
+	var n_h: int = swept.x
+	var n_t: int = swept.y
+	if not em.has_method("vanish") and not em.has_method("despawn"):
+		_fallback_clear_at = Game.stage_sec() + _rtf("pre_clear.fallback_clear_after_sec", 0.6)
+	if dw_active:
+		dw_active = false
+	var vd: float = Data.num("waves_stage1", "boss.pre_clear_rule.vacuum_delay_sec", 0.8)
+	if vd >= 0.0:
+		_vacuum_at = Game.stage_sec() + vd           # 넋 구슬이 흩어진 뒤 전부 흡수(몰아주기 레벨업)
+	Events.wave_event.emit(&"pre_clear", {"haewon": n_h, "toesong": n_t})
+	var op: Dictionary = {"time_sec": Game.stage_sec(), "haewon": n_h, "toesong": n_t, "vacuum_delay_sec": vd}
+	Events.omen.emit(&"pre_clear", op)
+	_log("pre_clear haewon=%d toesong=%d" % [n_h, n_t])
+
+
+## 둘레 귀신을 걷는다(용 앞 정리 · 신령의 시험): 풀릴 기색 = 풀어 줌, 나머지 = 물러남(구슬 xp × ratio). 반환 (풀어 준 수, 물러난 수).
+func sweep_crowd(em: EnemyManager, ratio: float) -> Vector2i:
 	var pp: Vector2 = Game.player.global_position
 	var n: int = em.query_circle(pp, 40.0 * K.UNIT_PX, _buf, BUF_N)
-	var ratio: float = Data.num("waves_stage1", "boss.pre_clear_rule.toesong_orb_ratio", 0.5)
 	var vfx_id: StringName = StringName(String(_rt.get("pre_clear", {}).get("toesong_vfx", "vfx_eodukssini_vanish")))
 	var vfx_cap: int = int(_rtf("pre_clear.toesong_vfx_cap", 40))
 	var has_vanish: bool = em.has_method("vanish")
@@ -1968,17 +1987,7 @@ func _pre_clear(em: EnemyManager) -> void:
 		elif can_despawn:
 			_vanish(em, s)
 		n_t += 1
-	if not can_despawn:
-		_fallback_clear_at = Game.time_sec() + _rtf("pre_clear.fallback_clear_after_sec", 0.6)
-	if dw_active:
-		dw_active = false
-	var vd: float = Data.num("waves_stage1", "boss.pre_clear_rule.vacuum_delay_sec", 0.8)
-	if vd >= 0.0:
-		_vacuum_at = Game.time_sec() + vd           # 넋 구슬이 흩어진 뒤 전부 흡수(몰아주기 레벨업)
-	Events.wave_event.emit(&"pre_clear", {"haewon": n_h, "toesong": n_t})
-	var op: Dictionary = {"time_sec": Game.time_sec(), "haewon": n_h, "toesong": n_t, "vacuum_delay_sec": vd}
-	Events.omen.emit(&"pre_clear", op)
-	_log("pre_clear haewon=%d toesong=%d" % [n_h, n_t])
+	return Vector2i(n_h, n_t)
 
 
 func _begin_silence() -> void:
@@ -1990,7 +1999,7 @@ func _begin_silence() -> void:
 	Audio.stop_music()
 	Events.wave_event.emit(&"boss_silence", {"sec": _silence_sec, "form": boss_form, "n": n_at_boss, "arena_center": arena_center, "arena_r": arena_r})
 	# 정적 세기(연출 전용): screen_fx 가 desat·vignette 를 읽는다(데이터 boss.silence_desat · silence_vignette, 없으면 screen_fx 기본값)
-	var sp: Dictionary = {"time_sec": Game.time_sec(), "sec": _silence_sec, "arena_center": arena_center, "arena_r": arena_r}
+	var sp: Dictionary = {"time_sec": Game.stage_sec(), "sec": _silence_sec, "arena_center": arena_center, "arena_r": arena_r}
 	var sd: Dictionary = Data.get_value("waves_stage1", "boss", {}) as Dictionary
 	if sd.has("silence_desat"):
 		sp["desat"] = float(sd["silence_desat"])
@@ -2029,7 +2038,7 @@ func _spawn_boss(em: EnemyManager) -> void:
 	var ent: float = Data.num("waves_stage1", "boss.entrance_sec", 3.0)
 	Events.wave_event.emit(&"boss", {"species": boss_species, "form": boss_form, "handle": boss_h, "arena_center": arena_center, "arena_r": arena_r,
 		"entrance_sec": ent, "dragon": boss_species == _dragon_id})
-	Events.omen.emit(&"boss_entrance", {"time_sec": Game.time_sec(), "sec": ent, "species": boss_species, "handle": boss_h, "pos": pos,
+	Events.omen.emit(&"boss_entrance", {"time_sec": Game.stage_sec(), "sec": ent, "species": boss_species, "handle": boss_h, "pos": pos,
 		"arena_center": arena_center, "arena_r": arena_r})
 	_log("boss %s form=%s h=%d" % [boss_species, boss_form, boss_h])
 	if boss_h < 0:
@@ -2135,7 +2144,7 @@ func _on_dragon_seq_done() -> void:
 	var dr: DragonBoss = DragonBoss.active()
 	_dragon_seq_bt = dr.death_t() if dr != null else -1.0
 	if Game.autotest:
-		print("[dragon] %s sequence done bt=%.2f by=cine" % [K.fmt_time(Game.time_sec()), _dragon_seq_bt])
+		print("[dragon] %s sequence done bt=%.2f by=cine" % [K.fmt_time(Game.stage_sec()), _dragon_seq_bt])
 
 
 ## RESOLVED 에서 매 틱: 박 시계가 death.total_beats 에 닿으면(연출 신호와 무관, 결정론) → 머리 해원 처치 → 해결 → (정산 건너뜀) 마침.
@@ -2146,7 +2155,7 @@ func _dragon_wait() -> void:
 		return
 	_dragon_end = false
 	if Game.autotest:
-		print("[dragon] %s finish bt=%.2f by=beats cine=%s" % [K.fmt_time(Game.time_sec()), bt,
+		print("[dragon] %s finish bt=%.2f by=beats cine=%s" % [K.fmt_time(Game.stage_sec()), bt,
 			("%.2f" % _dragon_seq_bt) if _dragon_seq_done else "-"])
 	boss_kind = K.KIND_HAEWON
 	if dr != null:
@@ -2165,7 +2174,7 @@ func _resolve_boss() -> void:
 	n_final = clampf(nr + (0.10 if boss_kind == K.KIND_HAEWON else -0.10), 0.0, 1.0)
 	Events.boss_resolved.emit(boss_h, boss_kind, n_final)
 	Events.wave_event.emit(&"boss_resolved", {"kind": boss_kind, "n": nr, "n_final": n_final})
-	_log("boss resolved kind=%s N=%.3f N_final=%.3f in %.1fs" % [boss_kind, nr, n_final, Game.time_sec() - boss_time])
+	_log("boss resolved kind=%s N=%.3f N_final=%.3f in %.1fs" % [boss_kind, nr, n_final, Game.stage_sec() - boss_time])
 
 
 # ─── 정산 ──────────────────────────────────────────────────────────────
@@ -2327,7 +2336,7 @@ func _finish(victory: bool) -> void:
 	_release_arena()
 	_result = {
 		"victory": victory, "ending": route, "boss_form": boss_form, "boss_kind": boss_kind,
-		"n_ratio": n_at_boss, "n_final": n_final, "time_sec": Game.time_sec(),
+		"n_ratio": n_at_boss, "n_final": n_final, "time_sec": Game.stage_sec(),
 		"daehaewon": dw_count, "lumps_done": lumps_done, "wongwi_done": wongwi_done,
 		"jakdu_pulses": jakdu_pulses,
 	}

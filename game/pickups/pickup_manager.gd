@@ -572,7 +572,7 @@ func _on_enemy_killed(_h: int, sp: StringName, pos: Vector2, k: StringName, _cau
 		if r < t:
 			spawn_special(&"pick_gongmul", pos)
 			return
-		if Game.time_sec() >= _hos_after:
+		if Game.stage_sec() >= _hos_after:
 			t += (_p_hos_hwe if sp == &"enm_hwehwe_gwisin" else _p_hos_c) * luck
 			if r < t:
 				spawn_special(&"pick_hosinbu", pos)
@@ -700,7 +700,7 @@ func spawn_orb(pos: Vector2, value: float) -> void:
 	if value <= 0.0:
 		return
 	if not _xpc_t.is_empty():
-		value *= _xp_mult(Game.time_sec())
+		value *= _xp_mult(Game.stage_sec())
 	_spawn_orb_raw(pos, value)
 
 
@@ -809,7 +809,7 @@ func queue_orb(pos: Vector2, value: float) -> void:
 	if value <= 0.0:
 		return
 	if not _xpc_t.is_empty():
-		value *= _xp_mult(Game.time_sec())
+		value *= _xp_mult(Game.stage_sec())
 	_oq_x.append(pos.x)
 	_oq_y.append(pos.y)
 	_oq_v.append(value)
@@ -1001,7 +1001,7 @@ func spawn_box(kind: StringName, pos: Vector2, bonus: float, sub: int = 0) -> in
 		return -1
 	# 재설계 M4 P1: 9:45(boss.pre_clear_sec) 뒤 ~ 결과 화면 — 정예·원귀·중간보스 상자(sub 0..2: 처치 드롭 · 상자 귀신 · 무기 판결 등)는
 	# 땅에 놓지 않고 확정 부가 재화만 그 자리에서 준다(상자 화면 없음). 보스 상자(sub 3)는 그대로. 부르는 쪽 굴림(Rng)은 이미 끝난 뒤라 순서 그대로.
-	if sub < 3 and _no_box_after >= 0.0 and Game.run_active and Game.time_sec() >= _no_box_after:
+	if sub < 3 and _no_box_after >= 0.0 and Game.run_active and Game.stage_sec() >= _no_box_after:
 		if bonus > 0.0:
 			if k == Pk.BOX_NEOK:
 				_gain_neok(bonus, pos)
@@ -1009,7 +1009,7 @@ func spawn_box(kind: StringName, pos: Vector2, bonus: float, sub: int = 0) -> in
 				_gain_yeopjeon(bonus, pos)
 		stat_box_suppressed += 1
 		if Game.autotest:
-			print("[pickup] %s box suppressed (after pre_clear) kind=%s sub=%d bonus=%.0f" % [K.fmt_time(Game.time_sec()), kind, sub, bonus])
+			print("[pickup] %s box suppressed (after pre_clear) kind=%s sub=%d bonus=%.0f" % [K.fmt_time(Game.stage_sec()), kind, sub, bonus])
 		return -1
 	return _sp_add(k, pos, pos, bonus, 0.0, sub, -1)
 
@@ -1130,7 +1130,7 @@ func _sim_blast(dt: float) -> void:
 
 ## 디버그 놓기(--m2-talisman-at / --m2-vacuum-at): 시뮬 시각이 되면 무당 발밑에 튀어 오름을 끝낸 채로 놓는다 → 다음 틱에 줍는다(캡처 확인용).
 func _dbg_place(pp: Vector2) -> void:
-	var t: float = Game.time_sec()
+	var t: float = Game.stage_sec()
 	var i: int = -1
 	if _dbg_tal_i < _dbg_tal.size() and t >= _dbg_tal[_dbg_tal_i]:
 		_dbg_tal_i += 1
@@ -1263,14 +1263,14 @@ func _open_box(k: int, pos: Vector2, bonus: float, sub: int) -> void:
 		# 진화·결합 허용(waves_stage1.box_rules): 중간보스 등급(sub ≥ evolve_min_sub) 상자이거나 evolve_any_after_sec 뒤.
 		# 키가 없으면 0 → 언제나 허용(옛 동작). 03 §2 '첫 진화 ~5:45 = 강철이 상자'.
 		var allow_special: bool = sub >= int(Data.num("waves_stage1", "box_rules.evolve_min_sub", 0.0)) \
-			or Game.time_sec() >= Data.num("waves_stage1", "box_rules.evolve_any_after_sec", 0.0)
+			or Game.stage_sec() >= Data.num("waves_stage1", "box_rules.evolve_any_after_sec", 0.0)
 		# 진화 보장(waves_stage1.growth_guard, M5 반복 2 D): 아직 진화가 until_evos 보다 적으면 상자 등급 번호(sub)마다 정한 수까지 빠진 조각을 채워 진화시킨다.
 		var fin: int = 0
 		var fs: Variant = Data.get_value("waves_stage1", "growth_guard.finish_steps_by_sub", [])
 		if allow_special and fs is Array and not (fs as Array).is_empty() and (wm as Object).has_method("evolution_count") \
 			and int((wm as Object).call("evolution_count")) < int(Data.num("waves_stage1", "growth_guard.until_evos", 0.0)):
 			fin = int((fs as Array)[clampi(sub, 0, (fs as Array).size() - 1)])
-			if Game.time_sec() >= Data.num("waves_stage1", "growth_guard.late_sec", 1.0e9):
+			if Game.stage_sec() >= Data.num("waves_stage1", "growth_guard.late_sec", 1.0e9):
 				fin = maxi(fin, int(Data.num("waves_stage1", "growth_guard.late_steps", 0.0)))   # 10:00 앞 마지막 상자들: 조각 카드를 계속 안 골랐어도 두 번째 진화까지
 		var rv: Variant = (wm as Object).call("open_box", KIND_IDS[k], items, allow_special, fin)
 		if rv is Array:

@@ -63,7 +63,7 @@ func _on_run_ended(result: Dictionary) -> void:
 		return
 	_written = true
 	var last: Dictionary = {
-		"victory": bool(result.get("victory", false)), "time_sec": float(result.get("time_sec", Game.time_sec())),
+		"victory": bool(result.get("victory", false)), "time_sec": float(result.get("time_sec", Game.stage_sec())),
 		"char_id": String(Game.char_id), "level": Game.level, "toechi": Game.kills_toechi, "haewon": Game.kills_haewon,
 		"max_yeongga": max_yeongga, "rings": rings, "ring_haewon": ring_haewon, "wongwi": wongwi, "cheondo": cheondo,
 		"salgi": Game.salgi, "neok": Game.cur_neok, "weapons": weapons_list(), "trials": trials_won.duplicate(),

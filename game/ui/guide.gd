@@ -277,7 +277,7 @@ func _stale(id: String) -> bool:
 		"move":
 			return _step_move == 2
 		"orbs":
-			return Game.time_sec() > ORBS_UNTIL
+			return Game.stage_sec() > ORBS_UNTIL
 		"ring", "ring_ready":
 			return _ring_step == 3
 		"sinmyeong":
@@ -393,7 +393,7 @@ func _on_wave_event(id: StringName, p: Dictionary) -> void:
 			if _mb_h >= 0:
 				_track_off(_mb_h, true)
 		"evt_pullil_demo":
-			if String(p.get("title_ko", "x")) != "" and Game.time_sec() < 45.0:
+			if String(p.get("title_ko", "x")) != "" and Game.stage_sec() < 45.0:
 				_quiet = maxf(_quiet, 3.8)
 		"ring_guide_dotted_circle":
 			_quiet = maxf(_quiet, 5.2)
@@ -674,7 +674,7 @@ func _guide_steps(delta: float) -> void:
 	var p: Player = Game.player as Player
 	if p == null or not guide_on:
 		return
-	var t: float = Game.time_sec()
+	var t: float = Game.stage_sec()
 	# 1) 이동
 	if _step_move == 0 and t >= 1.0 and not _seen.has("move"):
 		_step_move = 1

@@ -249,7 +249,7 @@ func _av(path: String, default: Variant = null) -> Variant:
 
 func _alog(msg: String) -> void:
 	if Game.autotest or Audio.log_enabled:   # 줄에 두고 update 에서 찍는다(전조 신호 처리기 안 print 0.5–1.7ms, m4b_requests_D R-4)
-		_alog_q.append("[amb] %s %s" % [K.fmt_time(Game.time_sec()), msg])
+		_alog_q.append("[amb] %s %s" % [K.fmt_time(Game.stage_sec()), msg])
 
 
 var _alog_q: PackedStringArray = PackedStringArray()
@@ -287,7 +287,7 @@ func _run_bed(st: int, level: float) -> void:
 		return
 	if _bed_from.size() != (beds as Array).size():
 		_bed_times()
-	var t: float = Game.time_sec()
+	var t: float = Game.stage_sec()
 	var idx: int = 0
 	for i in (beds as Array).size():
 		if beds[i] is Dictionary and t >= _bed_from[i]:
@@ -329,7 +329,7 @@ func _flow_bed_db() -> float:
 func _fire_k() -> float:
 	if _fire_t0 < 0.0:
 		return 0.0
-	return clampf((Game.time_sec() - _fire_t0) / maxf(_boss_time - _fire_t0, 1.0), 0.0, 1.0)
+	return clampf((Game.stage_sec() - _fire_t0) / maxf(_boss_time - _fire_t0, 1.0), 0.0, 1.0)
 
 
 ## 전조(MusicDirector 가 사건·대체 시각을 모아 부른다). cfg = stage_flow.omens.kinds[kind], params = waves 사건 매개변수.
@@ -344,7 +344,7 @@ func on_omen(kind: String, cfg: Dictionary, params: Dictionary = {}) -> void:
 		st_gusts += 1
 		_alog("gust (%s) peak=%.0fdB env=%.1f/%.1f/%.1fs" % [kind, _an("gust.peak_db", -1.0), _gust_env.x, _gust_env.y, _gust_env.z])
 	if bool(cfg.get("fire_bed", false)) and _fire_t0 < 0.0:
-		_fire_t0 = Game.time_sec()
+		_fire_t0 = Game.stage_sec()
 		_crk_next = Audio.now() + 0.4
 		_flare_next = Audio.now() + 2.5
 		_alog("fire start (%s) grows to %s" % [kind, K.fmt_time(_boss_time)])
@@ -381,7 +381,7 @@ func _update_layers(now: float, dt: float, run: bool) -> void:
 	_layer_set(L_FIRE, f, _an("fire.bed_pitch", 0.82), dt)
 	_layer_set(L_GUST, g, _an("gust.pitch", 0.5), dt)
 	if run and (Game.autotest or Audio.log_enabled):
-		var m: int = int(Game.time_sec() / 60.0)
+		var m: int = int(Game.stage_sec() / 60.0)
 		if fs != _log_flow or (m != _log_min and (_fire_t0 >= 0.0 or fs > 0)):
 			_log_flow = fs
 			_log_min = m

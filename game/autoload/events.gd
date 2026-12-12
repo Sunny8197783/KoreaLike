@@ -90,6 +90,8 @@ signal debug_trial_now()
 ##   (합일: &"hapil_omen" &"hapil_descend" &"hapil_call" &"hapil_active"). waves 는 clear~afterglow 동안 스폰 ×0.6 에 쓸 수 있다.
 signal trial_phase_changed(slot: int, deity_id: StringName, phase: StringName)
 signal trial_candidates(slot: int, left_id: StringName, right_id: StringName)   # OMEN·다시 묻기 때
+## 시험 무대(재설계 M6, waves_stage1.stage_trial): on = 귀신이 걷히고 신령의 무대로 바뀌기 시작 · off = 무대가 걷히기 시작. center 세계 좌표, radius_px 둘레.
+signal trial_arena(on: bool, deity_id: StringName, center: Vector2, radius_px: float)
 signal trial_resolved(slot: int, deity_id: StringName, face: StringName, complete: bool)  # face &"wieom"|&"gaho", 미완=false
 signal gongsu_spoken(deity_id: StringName, trigger: StringName, text: String)  # 공수 자막 1줄(gs_*)
 signal deity_power_gained(deity_id: StringName, power_id: StringName, level: int, grade: StringName)
@@ -100,6 +102,8 @@ signal hapil_complete(form_id: StringName, deity_ids: Array)                   #
 signal levelup_offer(choices: Array)                     # Array[Dictionary] {kind, id, level, title, desc}
 signal levelup_chosen(choice: Dictionary)
 signal hint_requested(hint_id: StringName)
+## 첫 판 수업(재설계 M6, ui/lesson/): &"start"(느려짐) &"show"(멈춤·글) &"do"(해 보기) &"end"
+signal lesson_changed(lesson_id: StringName, state: StringName)
 
 # ─── meta ──────────────────────────────────────────────────────────────
 signal currency_changed(currency_id: StringName, value: int)

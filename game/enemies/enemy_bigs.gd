@@ -146,7 +146,7 @@ func _u(x: float) -> float:
 
 
 func _cm() -> float:
-	return 1.0 + Data.num("enemies", "scaling.C_damage.c", 0.06) * Game.time_sec() / 60.0
+	return 1.0 + Data.num("enemies", "scaling.C_damage.c", 0.06) * Game.stage_sec() / 60.0
 
 
 func _kd_of(sid: String) -> int:

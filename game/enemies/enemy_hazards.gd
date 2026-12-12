@@ -1518,7 +1518,7 @@ func _draw_gauge(ci: Node2D, k: int, tick: int) -> void:
 	# (재설계 M4 통합, m4_requests_P1.txt 2번 안전망) 9:45(boss.pre_clear_sec) 뒤에는 새 말풍선을 띄우지 않는다 — 보스·결과 화면까지 위쪽 정리
 	if _bubble_cut < 0.0:
 		_bubble_cut = Data.num("waves_stage1", "boss.pre_clear_sec", 1.0e9)
-	if not _bubble_done and _bubble_t0 < 0 and o_v[k] <= 0.0 and pl != null and Game.time_sec() < _bubble_cut \
+	if not _bubble_done and _bubble_t0 < 0 and o_v[k] <= 0.0 and pl != null and Game.stage_sec() < _bubble_cut \
 			and pl.global_position.distance_to(Vector2(o_x[k], o_y[k])) <= 6.0 * K.UNIT_PX:
 		_bubble_t0 = tick
 	if _bubble_t0 >= 0 and not _bubble_done:

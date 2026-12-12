@@ -336,7 +336,7 @@ func _fn(path: String, default: float) -> float:
 
 func _flog(msg: String) -> void:
 	if Game.autotest or Audio.log_enabled:
-		_log_q.append("[music] %s %s" % [K.fmt_time(Game.time_sec()), msg])
+		_log_q.append("[music] %s %s" % [K.fmt_time(Game.stage_sec()), msg])
 
 
 func _log_flush() -> void:
@@ -692,7 +692,7 @@ func _release_act() -> void:
 	var t: String = _tier_for_geori(Beat.geori_id, Beat.jangdan)
 	if t == "" or (t == _tier_id and _cur >= 0):
 		return
-	_flog("act released with banner +%.1fs" % (Game.time_sec() - t0))
+	_flog("act released with banner +%.1fs" % (Game.stage_sec() - t0))
 	_enter_act(Beat.geori_id, t, Beat.bpm)
 
 
@@ -728,7 +728,7 @@ func _ratio_pitch(tier_id: String) -> float:
 
 
 func _preload_next() -> void:
-	var tnow: float = Game.time_sec()
+	var tnow: float = Game.stage_sec()
 	for st: float in _geori_start:
 		if st > tnow + 0.5:
 			var k: int = _geori_index_at(st)
@@ -1196,7 +1196,7 @@ func _prestinger_logic(t: float) -> void:
 
 
 func _flow_update(now: float, dt: float) -> void:
-	var t: float = Game.time_sec()
+	var t: float = Game.stage_sec()
 	if mode == Mode.RUN:
 		_prestinger_logic(t)
 		_omen_fallbacks(t)
@@ -1285,7 +1285,7 @@ func _act_frac() -> float:
 			_span_en = _boss_time
 	if _span_en <= _span_st:
 		return 0.0
-	return clampf((Game.time_sec() - _span_st) / (_span_en - _span_st), 0.0, 1.0)
+	return clampf((Game.stage_sec() - _span_st) / (_span_en - _span_st), 0.0, 1.0)
 
 
 func _tier_at(i: int) -> String:
@@ -1317,7 +1317,7 @@ func _on_wave_event(id: StringName, p: Dictionary) -> void:
 			_flog("silence by %s" % src)
 			enter_silence()
 	elif _fv("omens.kinds." + kind, null) is Dictionary:
-		_cancel_fallback(kind, Game.time_sec())
+		_cancel_fallback(kind, Game.stage_sec())
 		_omen_fire(kind, src, p)
 
 
@@ -1348,7 +1348,7 @@ func _cancel_fallback(kind: String, t: float) -> void:
 func _omen_fire(kind: String, src: String, params: Dictionary = {}) -> void:
 	if mode != Mode.RUN:
 		return
-	var t: float = Game.time_sec()
+	var t: float = Game.stage_sec()
 	if t - float(_omen_last.get(kind, -1e9)) < _fn("omens.dedupe_sec", 12.0):
 		_flog("omen %s skip(dedupe) src=%s" % [kind, src])
 		return
@@ -1408,7 +1408,7 @@ func _begin_tension(src: String) -> void:
 	if _tension != 0 or mode != Mode.RUN:
 		return
 	_tension = 1
-	_tension_t0 = Game.time_sec()
+	_tension_t0 = Game.stage_sec()
 	_tension_stage = -1
 	_hb_next = Audio.now() + 0.3
 	_tension_to_stage(0, src)
@@ -1433,7 +1433,7 @@ func _tension_logic(now: float, dt: float) -> void:
 	if (_tension == 1 or _tension == 2) and mode == Mode.RUN:
 		var st: Variant = _fv("tension.stages", [])
 		if st is Array:
-			var el: float = Game.time_sec() - _tension_t0
+			var el: float = Game.stage_sec() - _tension_t0
 			for k in range(_tension_stage + 1, (st as Array).size()):
 				if st[k] is Dictionary and el >= float((st[k] as Dictionary).get("at", 1e9)):
 					_tension_to_stage(k, "time")
@@ -1470,7 +1470,7 @@ func _heartbeat(now: float) -> void:
 func tension_k() -> float:
 	if _tension <= 0 or _tension >= 3 or _tension_t0 < 0.0:
 		return 0.0
-	return clampf((Game.time_sec() - _tension_t0) / maxf(_boss_time - _tension_t0, 1.0), 0.0, 1.0)
+	return clampf((Game.stage_sec() - _tension_t0) / maxf(_boss_time - _tension_t0, 1.0), 0.0, 1.0)
 
 
 ## 0 평소 · 1 긴장(걸러짐) · 2 거의 없음 · 3 풀림(정적·보스). 앰비언스가 읽는다.
@@ -1700,7 +1700,7 @@ func _heung_logic() -> void:
 func _bridge_logic() -> void:
 	if mode != Mode.RUN or Game.sim_speed != 1 or Game.is_sim_paused() or _tension > 0:
 		return   # 9:30 긴장 뒤에는 굴림 브리지 없음(음악이 잦아들어 정적으로 간다)
-	var t: float = Game.time_sec()
+	var t: float = Game.stage_sec()
 	for k in _geori_start.size():
 		var st: float = _geori_start[k]
 		if st <= t:

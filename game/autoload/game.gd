@@ -182,8 +182,34 @@ func _fit_window() -> bool:
 
 # ─── 시계 ──────────────────────────────────────────────────────────────
 
+## 싸움 시계(초): 시뮬이 도는 동안 늘 흐른다. 무기·장판·신령의 시험·글 시간은 이것을 쓴다.
 func time_sec() -> float:
 	return float(game_tick) / K.TICK_HZ
+
+
+# 굿판 시계(재설계 M6, docs/redesign/09 §1): 일정·난이도·HUD 시계·음악 막이 읽는다. 첫 판 수업의 '해 보기'와 신령의 시험 동안 멈춘다.
+# 멈추는 일은 시뮬 단계에서만 한다(결정론). 풀면 그 자리에서 이어 흐르므로 건너뛰는 일정이 없다.
+var stage_hold_ticks: int = 0                    # 지금까지 멈춰 있던 틱
+var _stage_holds: Dictionary = {}                # 이유 → true
+
+func stage_sec() -> float:
+	return float(game_tick - stage_hold_ticks) / K.TICK_HZ
+
+
+func is_stage_held() -> bool:
+	return not _stage_holds.is_empty()
+
+
+func stage_hold_begin(reason: StringName) -> void:
+	_stage_holds[reason] = true
+
+
+func stage_hold_end(reason: StringName) -> void:
+	_stage_holds.erase(reason)
+
+
+func has_stage_hold(reason: StringName) -> bool:
+	return _stage_holds.has(reason)
 
 
 func beat_sec() -> float:
@@ -237,13 +263,21 @@ func advance_tick() -> bool:
 				slowmo_acc = 0.0
 			return false
 		slowmo_acc -= 1.0
-		game_tick += 1
+		_step_clock()
 		if slowmo_left <= 0:
 			slowmo_acc = 0.0
 		return true
-	game_tick += 1
+	_step_clock()
 	return true
 
+
+func _step_clock() -> void:
+	game_tick += 1
+	if not _stage_holds.is_empty():
+		stage_hold_ticks += 1
+
+
+const SLOWMO_TIER_LESSON: int = 9                # 첫 판 수업(run 이 시뮬 틱 경계에서 건다)
 
 ## 슬로모션 중인가(남은 시간이 있으면). levelup 은 이것이 끝난 뒤 카드를 연다.
 func is_slowmo() -> bool:
@@ -285,12 +319,18 @@ func request_slowmo(scale: float, real_sec: float, tier: int = 1) -> int:
 		slowmo_tier = maxi(slowmo_tier, tier)
 		slowmo_total += add
 	slowmo_left = maxi(slowmo_left, want)
-	if add > 0:
+	if add > 0 and tier != SLOWMO_TIER_LESSON:        # 수업은 레벨업 예산(10초 창)에 세지 않는다
 		_sm_log_tick[_sm_log_head] = beat_tick
 		_sm_log_len[_sm_log_head] = add
 		_sm_log_head = (_sm_log_head + 1) % _sm_log_tick.size()
 	stat_slowmo_n += 1
 	return want
+
+
+## 걸려 있는 슬로모션이 이 등급이면 바로 끝낸다(수업이 끝날 때). 시뮬 경로에서만 부른다.
+func end_slowmo(tier: int) -> void:
+	if slowmo_left > 0 and slowmo_tier == tier:
+		_clear_slowmo()
 
 
 func _clear_slowmo() -> void:
@@ -390,6 +430,8 @@ func set_sim_speed(s: int) -> void:
 func reset_run(p_char_id: StringName) -> void:
 	char_id = p_char_id
 	game_tick = 0
+	stage_hold_ticks = 0
+	_stage_holds.clear()
 	beat_tick = 0
 	hitstop_ticks_total = 0
 	hitstop_remaining = 0
@@ -447,7 +489,7 @@ func end_run(victory: bool, extra: Dictionary = {}) -> void:
 	slowmo_acc = 0.0
 	var total: int = kills_toechi + kills_haewon
 	var result: Dictionary = {
-		"victory": victory, "time_sec": time_sec(), "char_id": char_id, "level": level,
+		"victory": victory, "time_sec": stage_sec(), "play_sec": time_sec(), "char_id": char_id, "level": level,
 		"toechi": kills_toechi, "haewon": kills_haewon,
 		"haewon_ratio": (float(kills_haewon) / total) if total > 0 else 0.0,
 		"salgi": salgi, "neok": cur_neok,

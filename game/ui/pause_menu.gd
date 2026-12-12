@@ -95,7 +95,7 @@ func _build_text() -> void:
 	var g: Dictionary = UiKit.geori_def(Beat.geori_id)
 	var gname: String = String(g.get("name_ko", ""))
 	var stage: String = "인왕산 선바위 굿당"
-	_head = "쉼  %s  ·  %s  ·  %s" % [K.fmt_time(Game.time_sec()), gname, stage]
+	_head = "쉼  %s  ·  %s  ·  %s" % [K.fmt_time(Game.stage_sec()), gname, stage]
 	if Game.tutorial_mode:
 		_head = "쉼  ·  연습 굿판  ·  %s" % gname
 	var yg: int = 0

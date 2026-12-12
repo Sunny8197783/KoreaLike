@@ -183,7 +183,7 @@ func set_shadow_dim(v: float) -> void:
 
 func _on_omen(kind: StringName, p: Dictionary) -> void:
 	if kind == &"silence":
-		_sil_t0 = Game.time_sec()
+		_sil_t0 = Game.stage_sec()
 		_sil_sec = maxf(0.5, float(p.get("sec", 2.0)))
 		_sil_desat = clampf(float(p.get("desat", SIL_DESAT)), 0.0, 1.0)
 		_sil_vig = clampf(float(p.get("vignette", SIL_VIG)), 0.0, 0.7)
@@ -209,10 +209,10 @@ func _sync_shadow_hole() -> void:
 
 func _on_ambient(a: float, fade: float) -> void:
 	_ambient_from_waves = true
-	var floor_v: float = AMBIENT_FLOOR if Game.time_sec() >= 3.0 else 0.0
+	var floor_v: float = AMBIENT_FLOOR if Game.stage_sec() >= 3.0 else 0.0
 	# 보스 직전 정적(연출 1~3초만 진짜 암흑): waves_stage1.boss_time_sec −0.5 ~ + boss.silence_sec (스테이지 1 = 10:00, 2초)
 	var bt: float = Data.num("waves_stage1", "boss_time_sec", 600.0)
-	if Game.time_sec() >= bt - 0.5 and Game.time_sec() < bt + Data.num("waves_stage1", "boss.silence_sec", 2.0):
+	if Game.stage_sec() >= bt - 0.5 and Game.stage_sec() < bt + Data.num("waves_stage1", "boss.silence_sec", 2.0):
 		floor_v = 0.0
 	_ambient_target = maxf(a, floor_v)
 	_ambient_rate = absf(_ambient_target - _ambient) / maxf(fade, 0.25)
@@ -279,7 +279,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	var in_run: bool = Game.run_active
 	# 앰비언트: 웨이브 조명 신호가 없으면 시작 3초 0.10 → 0.30(design/08 §4.3)
-	if in_run and not _ambient_from_waves and Game.time_sec() >= 3.0 and _ambient_target < 0.3:
+	if in_run and not _ambient_from_waves and Game.stage_sec() >= 3.0 and _ambient_target < 0.3:
 		_ambient_target = 0.30
 		_ambient_rate = 0.2 / 1.5
 	if not in_run:
@@ -313,7 +313,7 @@ func _process(delta: float) -> void:
 	# 9 정적: 0.25초에 걸쳐 조여 들고, 끝 0.5초에 풀린다(게임 시간 — 멈춤을 따른다)
 	sil_k = 0.0
 	if in_run and _sil_t0 >= 0.0:
-		var se: float = Game.time_sec() - _sil_t0
+		var se: float = Game.stage_sec() - _sil_t0
 		if se >= 0.0 and se < _sil_sec + 0.5:
 			sil_k = clampf(minf(se / 0.25, (_sil_sec + 0.5 - se) / 0.5), 0.0, 1.0)
 		elif se >= _sil_sec + 0.5:
@@ -323,7 +323,7 @@ func _process(delta: float) -> void:
 	# 1 시간대 색보정(보스가 살아 있으면 보스 밤 쪽으로)
 	_boss_k = _approach(_boss_k, 1.0 if _boss_alive else 0.0, BOSS_NIGHT_RATE, delta)
 	TOD.boss_k = _boss_k
-	TOD.sample(Game.time_sec() if in_run else 0.0)
+	TOD.sample(Game.stage_sec() if in_run else 0.0)
 	var neutral: bool = not in_run
 	_sp(&"tod_tint", Color.WHITE if neutral else TOD.tint)
 	_sp(&"tod_sat", 1.0 if neutral else TOD.sat)

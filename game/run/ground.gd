@@ -84,7 +84,7 @@ func _process(delta: float) -> void:
 
 ## 시간대 바닥색 → 셰이더 바탕색. TOD.ground 는 '후처리 뒤 보일 색'이라 후처리 곱(tint × bright)을 미리 나눈다.
 func _push_tod() -> void:
-	TOD.sample(Game.time_sec())
+	TOD.sample(Game.stage_sec())
 	var tn: Color = TOD.tint
 	var br: float = maxf(0.2, TOD.bright)
 	var g: Color = TOD.ground

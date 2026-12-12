@@ -99,7 +99,7 @@ func _enter_geori(idx: int, at_tick: int) -> void:
 
 ## Game.advance_tick 가 박 틱마다 호출(히트스톱 중에도).
 func advance() -> void:
-	var want: int = _geori_for_time(Game.time_sec())
+	var want: int = _geori_for_time(Game.stage_sec())
 	if want != geori_idx:
 		_enter_geori(want, Game.beat_tick)
 	var eff_bpm: float = bpm * heung_mult

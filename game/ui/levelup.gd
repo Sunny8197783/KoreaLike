@@ -110,7 +110,7 @@ func _open_with(cands: Array[Dictionary], wm: WeaponManager) -> void:
 	_choices.clear()
 	var rng: RandomNumberGenerator = Rng.stream(&"jeomji")
 	# 온보딩 구제(onboarding_hints.hint_need_white): 4분 동안 해원 0 이고 흰 무구가 없으면 흰 카드 1장 보장
-	if Game.time_sec() >= 240.0 and Game.kills_haewon == 0 and not _owns_white(wm):
+	if Game.stage_sec() >= 240.0 and Game.kills_haewon == 0 and not _owns_white(wm):
 		for k in cands.size():
 			if UiKit.weapon_color(String(cands[k].get("id", ""))) == "white":
 				_choices.append(cands[k])
@@ -265,7 +265,7 @@ func _box_ahead() -> bool:
 ## 지금 열리는 강한 귀신 상자(sub 0)가 진화를 주는 때인가(규칙 = hud.box_evolves 와 같은 box_rules). HUD 가 없으면 그렇다고 본다.
 func _box_evolves_now() -> bool:
 	var any_t: float = Data.num("waves_stage1", "box_rules.evolve_any_after_sec", 0.0)
-	return int(Data.num("waves_stage1", "box_rules.evolve_min_sub", 0.0)) <= 0 or Game.time_sec() >= any_t
+	return int(Data.num("waves_stage1", "box_rules.evolve_min_sub", 0.0)) <= 0 or Game.stage_sec() >= any_t
 
 
 ## 숫자 줄: 바뀐 값만 'a→b'(피해·간격·개수·범위). 아무것도 안 바뀌면 원래 change 문구.

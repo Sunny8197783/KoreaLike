@@ -345,7 +345,7 @@ func _process(delta: float) -> void:
 	if Game.run_active:
 		dt = Game.anim_dt
 	_t += dt
-	_gt = Game.time_sec() if Game.run_active else 1.0e9
+	_gt = Game.stage_sec() if Game.run_active else 1.0e9
 	if Game.run_active and _ignite_t < 0.0 and _gt >= IGNITE_AT_S:
 		_ignite()
 	var view: Rect2 = _view_rect()
@@ -986,7 +986,7 @@ func _omen_reset() -> void:
 
 func _on_omen(kind: StringName, p: Dictionary) -> void:
 	if kind == &"scorch":
-		_sc_t0 = Game.time_sec()
+		_sc_t0 = Game.stage_sec()
 		_sc_fade = maxf(0.5, float(p.get("fade_sec", 8.0)))
 
 
@@ -1069,7 +1069,7 @@ func _scorch_step(view: Rect2, dt: float) -> void:
 	var sc: float = TOD.scorch if Game.run_active else 0.0
 	var lv: float = 0.0
 	if _sc_t0 >= 0.0:
-		lv = SC_LV0 + (1.0 - SC_LV0) * clampf((Game.time_sec() - _sc_t0) / _sc_fade, 0.0, 1.0)
+		lv = SC_LV0 + (1.0 - SC_LV0) * clampf((Game.stage_sec() - _sc_t0) / _sc_fade, 0.0, 1.0)
 	elif sc >= 0.6:
 		lv = 1.0                                           # 중간 시작(--start-sec) 등 전조를 못 받은 판
 	var dens: float = SC_DENS_MAX * (0.45 + 0.55 * clampf(sc, 0.0, 1.0)) * lv if lv > 0.0 else 0.0

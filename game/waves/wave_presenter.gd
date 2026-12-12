@@ -2110,7 +2110,7 @@ const COIL_TAG: String = "금빛 틈"
 
 func _coil_now() -> Vector4:
 	if _dragon == null or not is_instance_valid(_dragon):
-		_dragon = DragonBoss.active() if not Game.tutorial_mode and Game.time_sec() >= 600.0 else null
+		_dragon = DragonBoss.active() if not Game.tutorial_mode and Game.stage_sec() >= 600.0 else null
 	if _dragon == null:
 		return Vector4.ZERO
 	var c: Vector4 = _dragon.coil_state()

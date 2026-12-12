@@ -901,7 +901,7 @@ func _on_run_root_exiting() -> void:
 	if not _run_live:
 		return
 	var total: int = Game.kills_toechi + Game.kills_haewon
-	settle_run(MetaRules.R_ABANDON, {"victory": false, "time_sec": Game.time_sec(), "char_id": Game.char_id,
+	settle_run(MetaRules.R_ABANDON, {"victory": false, "time_sec": Game.stage_sec(), "char_id": Game.char_id,
 		"toechi": Game.kills_toechi, "haewon": Game.kills_haewon, "neok": Game.cur_neok, "level": Game.level,
 		"haewon_ratio": float(Game.kills_haewon) / float(total) if total > 0 else 0.0, "salgi": Game.salgi})
 

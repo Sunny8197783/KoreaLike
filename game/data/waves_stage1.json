@@ -306,6 +306,27 @@
     "retreat_unpicked_next_trials": 1,
     "source": "canon v1.2 D-01 (06-deities-possession.md 3.2 timing table)"
   },
+  "stage_trial": {
+    "enabled": true,
+    "doc": "재설계 M6 신령의 시험(docs/redesign/09 §3): 판에 한 번, 굿판 시계 time_sec 에 신령이 내려온다. 시험 동안 굿판 시계가 멈추고 귀신이 사라지고 신령의 무대가 된다. trials_enabled(옛 20분 판 시험 4번)와 별개다 — 그쪽은 계속 false.",
+    "time_sec": 140,
+    "wait_max_sec": 20,
+    "omen_sec": 3.0,
+    "arena_in_sec": 1.0,
+    "arena_out_sec": 1.0,
+    "arena_r_u": 9.0,
+    "n": 3,
+    "duration_sec": 45,
+    "hp_mult": 1.0,
+    "dmg_mult": 1.0,
+    "assist_runs_lt": 2,
+    "assist_dmg_mult": 0.8,
+    "fail_hp_ratio": 0.3,
+    "reward": {
+      "wieom_yeopjeon": 1000,
+      "gaho_neok": 300
+    }
+  },
   "minutes": [
     {
       "minute": 0,
@@ -1259,6 +1280,141 @@
       "radius": 3.0
     }
   ],
+  "lessons": {
+    "enabled": true,
+    "doc": "재설계 M6 첫 판 수업(docs/redesign/09 §2, ui/lesson/): 새로운 것이 처음 나오면 짧은 슬로모션 → 멈춤 → 한 가지를 가르친다. 본 수업은 ui.hints_seen.lesson_<id> 에 남는다(설정 '길잡이 처음부터'가 지운다). practice=true 는 연습 굿판에서 이미 배운 것, any_run=true 는 판 수와 상관없이 한 번.",
+    "runs_lt": 3,
+    "min_gap_sec": 4.0,
+    "lead_in": {
+      "scale": 0.15,
+      "sec": 0.35
+    },
+    "ease_out": {
+      "scale": 0.4,
+      "sec": 0.3
+    },
+    "input_lock_sec": 0.6,
+    "move_key_lock_sec": 1.5,
+    "invuln_sec": 0.75,
+    "list": [
+      {
+        "id": "move",
+        "title_ko": "걸어 보세요",
+        "text_ko": "무기는 저절로 싸워요",
+        "practice": true,
+        "do": "walk"
+      },
+      {
+        "id": "orb",
+        "title_ko": "귀신을 물리치면 구슬",
+        "text_ko": "주워서 막대를 채우면 새 힘을 골라요",
+        "practice": true
+      },
+      {
+        "id": "card",
+        "title_ko": "하나를 고르세요",
+        "text_ko": "◆ 붉은 무기는 베고 ○ 흰 무기는 풀어요",
+        "practice": true
+      },
+      {
+        "id": "white",
+        "title_ko": "흰 테두리 귀신",
+        "text_ko": "방울 가까이 두면 풀려요",
+        "practice": true
+      },
+      {
+        "id": "soul",
+        "title_ko": "풀어 주면 넋 동무",
+        "text_ko": "따라다니며 함께 싸워요",
+        "practice": true
+      },
+      {
+        "id": "ring",
+        "title_ko": "흰 길로 감싸기",
+        "text_ko": "귀신 둘레를 한 바퀴 걸어 보세요",
+        "practice": true,
+        "do": "ring",
+        "done_title_ko": "한꺼번에 풀림",
+        "done_text_ko": "구슬이 모이고 넋 동무가 늘어요"
+      },
+      {
+        "id": "chest",
+        "title_ko": "빛나는 귀신",
+        "text_ko": "잡으면 상자가 나와요"
+      },
+      {
+        "id": "box",
+        "title_ko": "상자",
+        "text_ko": "주우면 무기가 강해져요"
+      },
+      {
+        "id": "money",
+        "title_ko": "엽전과 넋",
+        "text_ko": "신당에서 힘과 시험을 여는 데 써요"
+      },
+      {
+        "id": "swarm",
+        "title_ko": "귀신 떼",
+        "text_ko": "밀려오는 길에서 옆으로 비키세요"
+      },
+      {
+        "id": "trial",
+        "title_ko": "신령의 시험",
+        "text_ko": "싸우거나 모셔서 막대를 채우세요",
+        "any_run": true
+      },
+      {
+        "id": "heal",
+        "title_ko": "차린 상",
+        "text_ko": "주우면 체력이 차요"
+      },
+      {
+        "id": "elite",
+        "title_ko": "강한 귀신",
+        "text_ko": "세지만 잡으면 상자가 나와요"
+      },
+      {
+        "id": "talisman",
+        "title_ko": "벽사 부적",
+        "text_ko": "주우면 둘레 귀신을 쓸어 내요"
+      },
+      {
+        "id": "siege",
+        "title_ko": "포위",
+        "text_ko": "금빛 틈으로 빠져나가세요"
+      },
+      {
+        "id": "magnet",
+        "title_ko": "구슬 모으기",
+        "text_ko": "주우면 구슬이 모두 날아와요"
+      },
+      {
+        "id": "spirit",
+        "title_ko": "신명!",
+        "text_ko": "잠시 흰 길이 더 쉽게 닫혀요"
+      },
+      {
+        "id": "danger",
+        "title_ko": "체력이 낮아요",
+        "text_ko": "귀신이 적은 쪽으로 걸으세요"
+      },
+      {
+        "id": "midboss",
+        "title_ko": "용이 보낸 강철이",
+        "text_ko": "이기면 무기가 진화해요"
+      },
+      {
+        "id": "evolve",
+        "title_ko": "진화!",
+        "text_ko": "끝까지 키운 무기는 짝을 만나 바뀌어요"
+      },
+      {
+        "id": "dragon",
+        "title_ko": "자홍빛은 위험",
+        "text_ko": "번지기 전에 비켜서세요"
+      }
+    ]
+  },
   "lighting": [
     {
       "start_sec": 0,
