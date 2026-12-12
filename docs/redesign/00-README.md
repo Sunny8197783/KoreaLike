@@ -20,7 +20,7 @@
 
 ## 해 보는 법
 
-`build/redesign_windows/neokgil_haewongut.exe` 를 더블클릭한다(2026-12-12 내보냄, git 에는 없다. 원본 빌드는 `build/windows/`). 저장 파일은 원본과 같이 쓴다. 이미 판을 한 저장에서는 콜드 오픈이 저절로 나오지 않으니 설정 → '길잡이 처음부터' 를 누르거나 길잡이 → 이야기 다시 보기.
+`build/redesign_windows/neokgil_haewongut.exe` 를 더블클릭한다(2026-12-12 내보냄, git 에는 없다. 원본 빌드는 `build/windows/`). 저장 파일은 원본과 같이 쓴다. 이미 판을 한 저장에서는 콜드 오픈이 저절로 나오지 않는다 — 타이틀 → 길잡이 → 이야기 다시 보기.
 
 또는 편집기 엔진으로:
 
@@ -28,7 +28,7 @@
 C:/Users/김태양/Desktop/Godot_v4.7.2-stable_win64.exe --path C:/Users/김태양/Desktop/KoreaLike/game
 ```
 
-콜드 오픈은 첫 실전 앞에서 한 번만 나온다. 다시 보려면 타이틀 → 길잡이 → 이야기 다시 보기. 첫 판 경험을 처음부터 다시 하려면 명령 끝에 `-- --bg-window=0 --profile=새이름` 을 붙인다(원래 저장은 그대로).
+콜드 오픈은 첫 실전 앞에서 한 번만 나온다(새 저장에서는 필수 연습 굿판 뒤). 콜드 오픈에서 판으로 이어지는 흐름을 지금 저장으로 보려면 명령 끝에 `-- --bg-window=0 --cold-open-test` 를, 새로 깐 사람처럼 처음부터 하려면 `-- --bg-window=0 --profile=새이름` 을 붙인다(원래 저장은 그대로).
 `--` 뒤에 인자가 있으면 자동 시험으로 보고 창을 화면 밖에 띄우므로, 눈으로 볼 때는 `--bg-window=0` 이 꼭 있어야 한다(`game/autoload/bg_window.gd`).
 
 ## 숫자 고치는 법
