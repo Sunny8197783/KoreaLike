@@ -20,6 +20,10 @@
 
 ## 해 보는 법
 
+`build/redesign_windows/neokgil_haewongut.exe` 를 더블클릭한다(2026-12-12 내보냄, git 에는 없다. 원본 빌드는 `build/windows/`). 저장 파일은 원본과 같이 쓴다. 이미 판을 한 저장에서는 콜드 오픈이 저절로 나오지 않으니 설정 → '길잡이 처음부터' 를 누르거나 길잡이 → 이야기 다시 보기.
+
+또는 편집기 엔진으로:
+
 ```
 C:/Users/김태양/Desktop/Godot_v4.7.2-stable_win64.exe --path C:/Users/김태양/Desktop/KoreaLike/game
 ```
