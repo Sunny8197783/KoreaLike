@@ -191,6 +191,7 @@ const EVO_TAG_ELITE_FIGHT: String = "강한 귀신 잡기"
 const HINT_SLOT: Dictionary = {
 	"move": ["WASD·방향키로 걸으세요", "무기는 저절로 싸워요"],
 	"move_touch": ["눌러 끌면 걸어요", "무기는 저절로 싸워요"],
+	"orbs": ["구슬을 주우세요", "모으면 곧 새 힘을 골라요"],
 	"white_grant": ["새 무기 %s", "흰 테두리 귀신을 풀어요"],
 	"pullil": ["흰 테두리 귀신", "방울 곁에 두면 풀려요"],
 	"need_white": ["흰 무기가 필요해요", "새 힘에서 ○를 고르세요"],
@@ -235,6 +236,7 @@ const PAUSE_RULES: Array[String] = [
 ## 용어(화면 전체 통일): ◆ 붉은 무기 = 베어 처치 · ○ 흰 무기 = 풀어 줌 · 흰 길 · 흰 테두리 귀신 · 넋 동무 · 한꺼번에 풀림
 const HINT: Dictionary = {
 	"move": "WASD·방향키로 걸으며 귀신을 피해요",
+	"orbs": "구슬을 주우세요 — 모으면 곧 새 힘을 골라요",
 	"pullil": "○ 흰 테두리 귀신은 방울 곁에 두면 저절로 풀려요",
 	"white_grant": "흰 무기 %s 받았어요",
 	"first_haewon": "풀어 줌! 풀린 넋은 넋 동무가 되어 대신 맞아 줘요",

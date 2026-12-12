@@ -5,7 +5,7 @@ extends RefCounted
 ##   --no-cold-open 이면 안 함 · --cold-open-test 면 늘 함(자동 테스트여도) ·
 ##   자동 테스트(--autotest)·연습 굿판이면 안 함 · 그 밖에는 실전을 한 번도 안 한 프로필(Save.runs_done()==0)일 때만.
 ##   --cold-open-rule: 자동 테스트여도 위 규칙(runs_done==0)을 그대로 쓴다(첫 실전/다음 실전 검사용).
-##   첫 실행은 연습 굿판이 먼저라(D10) 콜드 오픈은 연습 뒤 첫 실전 바로 앞에 붙는다. 새 저장 키 없음(D11).
+##   새 저장: 타이틀 → '굿판 열기' → 콜드 오픈 → 첫 실전(M5-88 이야기 먼저, 연습 굿판은 선택). 새 저장 키 없음(D11).
 ## class_name 을 쓰지 않는다(헤드리스 첫 실행에서 전역 이름이 아직 색인되지 않음) — preload 로 부른다.
 
 const COLD_OPEN := preload("res://ui/intro/cold_open.gd")
@@ -103,12 +103,12 @@ class Warm extends Node:
 		_busy_usec += last - t
 		if _i >= _ids.size():
 			done = true
-			if Game.autotest:
+			if Game.autotest or DebugTools.args.has("cold-open-log"):
 				print("[cold_open] warm n=%d files=%d wall_ms=%.0f main_ms=%.0f worst_step_ms=%.1f(%s) over16=%d" % [_ids.size(), _files,
 					float(last - _t0) * 0.001, float(_busy_usec) * 0.001, float(_worst_usec) * 0.001, _worst_id, _over16])
 
 	func stop() -> void:
-		if Game.autotest and not done:
+		if not done and (Game.autotest or DebugTools.args.has("cold-open-log")):
 			print("[cold_open] warm cut %d/%d files=%d" % [_i, _ids.size(), _files])
 		done = true
 

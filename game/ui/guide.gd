@@ -109,11 +109,15 @@ var _trial_busy: bool = false     # 시련 예고~시련 중: 안내판(deities)
 var _off_h: PackedInt32Array = PackedInt32Array()
 var _off_boss: PackedByteArray = PackedByteArray()
 
-## 스테이지 1 정리(재설계 M1, waves_stage1.trials_enabled = false 인 실전): 길잡이 문장은 세 가지만 —
-##   ① 이동(move) ② 흰 무기(pullil·need_white) ③ 흰 길 감싸기(ring·ring_ready·ring_done).
+## 스테이지 1 정리(재설계 M1, waves_stage1.trials_enabled = false 인 실전): 길잡이 문장은 네 가지만 —
+##   ① 이동(move) ② 구슬 줍기(orbs, M5-88: 연습이 선택이 되어 첫 판이 직접 알린다) ③ 흰 무기(pullil·need_white) ④ 흰 길 감싸기(ring·ring_ready·ring_done).
 ##   기운(giun)·원한(sal)·진화(evo_ready)·신명·대신 맞기·상자·큰 귀신·어둑시니·시련·원귀 문장은 내지 않는다(본 것으로도 남기지 않는다 —
 ##   뒤 스테이지에서 그대로 나오게). 무당 곁 이름표('넋 동무 N', 무기 이름)도 줄인다.
-const STAGE1_HINTS: PackedStringArray = ["move", "pullil", "need_white", "ring", "ring_ready", "ring_done"]
+const STAGE1_HINTS: PackedStringArray = ["move", "orbs", "pullil", "need_white", "ring", "ring_ready", "ring_done"]
+## 구슬 안내: 어머니의 0:12 줄과 0:25 줄 사이 빈 때에만(늦으면 버린다). 연습 굿판을 마친 사람은 이미 배웠다.
+const ORBS_AT: float = 17.5
+const ORBS_UNTIL: float = 22.0
+var _orbs_due: bool = false
 var _lean: bool = false
 var _hint_slot: bool = false         # 지금 문장을 글 칸(waves)이 그리는가(M5 반복 2 H)
 var _yg_named: bool = false          # 정리 모드: '넋 동무 N' 이름표를 처음 한 번 보였나
@@ -170,6 +174,7 @@ func _ready() -> void:
 		_yg_cap = maxi(1, int(yt.call("capacity")))
 	_white_owned = _has_white()
 	_lean = not Game.tutorial_mode and not TrialDirector.stage_flag("trials_enabled", true)
+	_orbs_due = _lean and not _seen.has("orbs") and not Save.flag("practice_done")
 
 
 ## 정리 모드(스테이지 1)에서 이 길잡이 문장을 낼 수 있는가.
@@ -271,6 +276,8 @@ func _stale(id: String) -> bool:
 			return _first_haewon
 		"move":
 			return _step_move == 2
+		"orbs":
+			return Game.time_sec() > ORBS_UNTIL
 		"ring", "ring_ready":
 			return _ring_step == 3
 		"sinmyeong":
@@ -635,7 +642,8 @@ func _process(delta_real: float) -> void:
 		_gap = maxf(0.0, _gap - delta)
 		if not _qa_id.is_empty() and _gap <= 0.0 and (_quiet <= 0.0 or _qa_prio[0] >= 3) and (not _trial_busy or _qa_prio[0] >= 2) and (not _busy or _qa_prio[0] >= 3):
 			if _stale(_qa_id[0]):
-				_mark_seen(_qa_id[0])        # 지나간 단계: 기록만 남긴다
+				if _qa_id[0] != "orbs":          # 구슬 안내는 때를 놓쳤을 뿐이다 — 기록 없이 버려 다음 판에 다시
+					_mark_seen(_qa_id[0])        # 지나간 단계: 기록만 남긴다
 			elif _qa_age[0] <= 25.0:
 				_show_now(_qa_id[0], _qa_text[0], _qa_dur[0], _qa_prio[0])
 			# 25초 넘게 밀린 문장은 기록 없이 버린다(다음 판에 다시)
@@ -677,6 +685,11 @@ func _guide_steps(delta: float) -> void:
 		if p.global_position.distance_to(_move_from) >= 2.0 * K.UNIT_PX or _move_t > 8.0:
 			_step_move = 2
 			_dismiss("move")
+	# 1-2) 구슬 = 새 힘(스테이지 1, 한 번)
+	if _orbs_due and t >= ORBS_AT:
+		_orbs_due = false
+		if t <= ORBS_UNTIL:
+			_hint("orbs", UiCopy.HINT["orbs"], 3.0, 1)
 	# 2) 풀릴 기색 화살표: 첫 해원까지(최대 30초)
 	if _arrows_on:
 		_arrows_t += delta

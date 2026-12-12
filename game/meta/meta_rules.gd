@@ -64,6 +64,14 @@ static func runs_done(p: Dictionary) -> int:
 	return counter(p, "cnt_runs")
 
 
+## 연습 굿판을 권할 때인가(재설계 M5-88: 이야기 먼저, 연습은 선택). 실전을 해 봤지만 아직 용을 못 풀어 보냈고,
+## 연습도 안 했고, 권한 적도 없는 프로필에 딱 한 번. 새 프로필에는 권하지 않는다 — 첫 화면은 흑룡 이야기다.
+static func practice_offer_due(p: Dictionary) -> bool:
+	var f: Dictionary = p.get("flags", {}) as Dictionary
+	return runs_done(p) > 0 and counter(p, "cnt_clears") <= 0 \
+		and not bool(f.get("practice_done", false)) and not bool(f.get("tutorial_offered", false))
+
+
 static func has_in(p: Dictionary, group: String, key: String, id: String) -> bool:
 	var g: Variant = p.get(group, {})
 	if not (g is Dictionary):

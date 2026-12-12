@@ -23,7 +23,7 @@ func _ready() -> void:
 		return
 	Events.tutorial_exit_requested.connect(_on_tutorial_exit)
 	# 연습 굿판(design/17 §7.6): --tutorial-autotest(+ --autotest) / --tutorial-step=<id> 는 타이틀 없이 연습 굿판.
-	# 단, --intro-test 가 같이 오면 첫 실행 흐름 검사: 타이틀 인트로 → 권유 창(--intro-choice) → 연습/실전.
+	# 단, --intro-test 가 같이 오면 타이틀을 거치는 흐름 검사: 이야기 다시 보기 → 권유 창(--intro-choice) → 연습/실전.
 	var via_title: bool = DebugTools.args.has("intro-test")
 	if not via_title and (DebugTools.args.has("tutorial-autotest") or DebugTools.arg("tutorial-step") != ""):
 		start_tutorial(StringName(DebugTools.arg("tutorial-step")))
@@ -61,19 +61,21 @@ func _go_lobby() -> void:
 
 
 func _go_run(char_id: StringName) -> void:
-	if Save.tutorial_required():
-		print("[tutorial] required — 실전 대신 연습 굿판으로")
-		start_tutorial(&"")
-		return
 	Game.tutorial_mode = false
 	_last_char = char_id
 	var play: bool = PROLOGUE.should_play()
-	if Game.autotest or DebugTools.args.has("cold-open-test"):
+	if _log_flow():
 		print("[cold_open] decide play=%s runs_done=%d autotest=%s" % [str(play), Save.runs_done(), str(Game.autotest)])
 	if play:
 		_play_cold_open(char_id)
 		return
 	_start_run(char_id, false)
+
+
+## 첫 실행 흐름 로그([cold_open] decide·run_start·control_ms)를 찍는가
+func _log_flow() -> bool:
+	var a: Dictionary = DebugTools.args
+	return Game.autotest or a.has("cold-open-test") or a.has("cold-open-log")
 
 
 func _start_run(char_id: StringName, after_prologue: bool) -> void:
@@ -119,7 +121,7 @@ func _on_cold_open_done(co: Control, char_id: StringName) -> void:
 		_warm = null
 	var t0: int = Time.get_ticks_usec()
 	_start_run(char_id, true)
-	if Game.autotest or DebugTools.args.has("cold-open-test"):
+	if _log_flow():
 		print("[cold_open] run_start char=%s build_ms=%.1f" % [String(char_id), float(Time.get_ticks_usec() - t0) * 0.001])
 		# 첫 두 장까지(셰이더 첫 컴파일·첫 업로드 포함) — 조작이 실제로 돌아오는 때
 		await get_tree().process_frame

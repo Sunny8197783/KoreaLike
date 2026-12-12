@@ -1808,7 +1808,7 @@
     ],
     "run_fade_in_sec": 0.35
   },
-  "intro_doc": "재설계 M5 N: 콜드 오픈(ui/intro/cold_open.gd, 규칙 run/prologue_director.gd). 첫 실전(Save.runs_done()==0, 연습 굿판 뒤)과 타이틀 '길잡이 › 이야기 다시 보기'에서 7.2초(재설계 M5 통합: 8 → 7.2초, 런 생성까지 합쳐 조작 ≤ 8초). 런 시계 전(시뮬 없음). cold_open_sec = 전체 길이, skip_hold_sec = 아무 키·클릭·터치를 이만큼 누르고 있으면 건너뜀, skip_hint_after_sec 뒤에 skip_hint_ko 를 위 먹 띠 오른쪽에 띄움. captions[] = 아래 먹 띠 자막 {t0, t1(초), text_ko, voice: narration|mother} — 한 번에 한 줄. 재설계 M5 반복 2(S): 글이 그림을 뒤따른다 — 삼킴(3.5초) 뒤에 '삼켰다', 부탁은 용의 배 속 넋 빛이 뛰는 동안. run_fade_in_sec = 콜드 오픈 뒤 런 화면이 먹색에서 밝아지는 시간(연출 전용).",
+  "intro_doc": "재설계 M5 N: 콜드 오픈(ui/intro/cold_open.gd, 규칙 run/prologue_director.gd). 첫 실전(Save.runs_done()==0, 연습 굿판은 선택)과 타이틀 '길잡이 › 이야기 다시 보기'에서 7.2초(재설계 M5 통합: 8 → 7.2초, 런 생성까지 합쳐 조작 ≤ 8초). 런 시계 전(시뮬 없음). cold_open_sec = 전체 길이, skip_hold_sec = 아무 키·클릭·터치를 이만큼 누르고 있으면 건너뜀, skip_hint_after_sec 뒤에 skip_hint_ko 를 위 먹 띠 오른쪽에 띄움. captions[] = 아래 먹 띠 자막 {t0, t1(초), text_ko, voice: narration|mother} — 한 번에 한 줄. 재설계 M5 반복 2(S): 글이 그림을 뒤따른다 — 삼킴(3.5초) 뒤에 '삼켰다', 부탁은 용의 배 속 넋 빛이 뛰는 동안. run_fade_in_sec = 콜드 오픈 뒤 런 화면이 먹색에서 밝아지는 시간(연출 전용).",
   "story": {
     "enabled": true,
     "gap_sec": 0.6,

@@ -13,7 +13,7 @@
 #   (기본 단계에 사망 경로 포함: --autotest-die=20 → 정산(R_DEATH) → 신당)
 #   (기본 단계에 튜토리얼 포함: 이야기 다시 보기(콜드 오픈 → 카드 6) · 굿 안내서 8쪽 · 연습 굿판(스테이지 1 = 8단계, 시련·원한 단계는
 #    waves_stage1 trials_enabled·wongwi_return_enabled 가 켜지면 10단계) · 새 프로필 첫 실전 직행 · 첫 실행 흐름 — design/17)
-#   (기본 단계에 콜드 오픈 포함(재설계 M5): 실시간 재생 · 길게 눌러 건너뛰기 · 첫 실전만(runs_done==0) · 첫 흰 무기 안내 줄 · 새 프로필 타이틀 = 권유 창)
+#   (기본 단계에 콜드 오픈 포함(재설계 M5): 실시간 재생 · 길게 눌러 건너뛰기 · 첫 실전만(runs_done==0) · 첫 흰 무기 안내 줄 · 새 프로필 타이틀 = 창 없음 → 이야기 → 첫 실전 · 진 뒤에만 연습 권유 한 번(M5-88))
 #   GODOT=/path/to/godot bash tools/godot_check.sh
 #   LOG_TAG=combat bash tools/godot_check.sh   # 동시 실행용: 로그 captures/godot_check_<tag>.log, 캡처 captures/<tag>/frame*.png
 #   OUT_DIR=/abs/dir bash tools/godot_check.sh # 로그·캡처 출력 폴더 직접 지정(LOG_TAG 보다 우선)
@@ -106,10 +106,27 @@ runs "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 4000 -- --au
 "$PY0" "$ROOT/tools/flow_log_check.py" "$SL" --first=0 --until=17 2>&1 | tee -a "$LOG"
 need "^\[cold_open\] decide play=false runs_done=1" 1 "second real run did not skip the cold open"
 n_co=$(grep -c "^\[cold_open\] start " "$SL"); [ "$n_co" -eq 0 ] || echo "ERROR: cold open played on the second real run" | tee -a "$LOG"
-# 새 프로필 첫 실행(자동 테스트 아님): 인트로 카드 없이 바로 연습 권유 창
+# 구슬 안내(M5-88, 0:17): 글 칸의 시간은 실제 초라서 배속이면 앞 글이 자리를 오래 차지한다 → 사람과 같은 1배속으로 본다
+rm -f "$UD0/save_profile_coorbs$PT0.json" "$UD0/save_profile_coorbs$PT0.json.bak"
+runs "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 3000 -- --autotest --seed=1 --bot-pick=pair --speed=1 --quit-at=24 --profile=coorbs$PT0
+need "^\[ui\] slot t=(1[7-9]|2[0-2])\.[0-9]+ id=hint_orbs" 1 "first run did not teach picking up orbs"
+# 사람 첫 실행(자동 테스트 아님, 재설계 M5-88 "이야기 먼저"): 창 없이 타이틀 → '굿판 열기' → 콜드 오픈 → 판. 연습 굿판을 거치지 않는다.
 rm -f "$UD0/save_profile_cofresh$PT0.json" "$UD0/save_profile_cofresh$PT0.json.bak"
-runs "$GODOT" --headless --path "$PROJ" --quit-after 300 -- --profile=cofresh$PT0
-need "^\[title\] open intro_seen=false offered=false .*auto=offer" 1 "fresh launch did not open the practice offer directly"
+runs "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 900 -- --title-start --cold-open-log --profile=cofresh$PT0
+need "^\[title\] open intro_seen=false offered=false practice_done=false first_run_pending=true auto=none" 1 "fresh launch opened a window over the title menu"
+need "^\[cold_open\] decide play=true runs_done=0 autotest=false" 1 "fresh launch '굿판 열기' did not go to the story first"
+need "^\[cold_open\] end t=[0-9.]+ skipped=false" 1 "fresh launch cold open did not play to the end"
+need "^\[cold_open\] run_start char=char_mansin" 1 "fresh launch did not start the first real run after the story"
+n_tu=$(grep -c "^\[tutorial\]" "$SL"); [ "$n_tu" -eq 0 ] || echo "ERROR: fresh launch went through the practice gutpan" | tee -a "$LOG"
+# 실전을 해 봤지만 아직 용을 못 푼 프로필(위 corule, 2판): 다음 타이틀에서 연습을 한 번 권한다
+runs "$GODOT" --headless --path "$PROJ" --quit-after 300 -- --profile=corule$PT0
+need "^\[title\] open .*offered=false practice_done=false first_run_pending=false auto=offer" 1 "practice was not offered after a lost first run"
+# 권유 창의 '바로 굿판 열기' = 신당을 거치지 않고 바로 판(콜드 오픈 없음)
+runs "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 2400 -- --intro-test --intro-choice=play --ui-save=1 --cold-open-log --profile=corule$PT0
+need "^\[cold_open\] decide play=false runs_done=[1-9]" 1 "the offer's play button did not start a run"
+# 한 번 답했으면 다시 묻지 않는다
+runs "$GODOT" --headless --path "$PROJ" --quit-after 300 -- --profile=corule$PT0
+need "^\[title\] open .*offered=true practice_done=false first_run_pending=false auto=none" 1 "practice was offered again after it was answered"
 echo "== 3g) guidebook pages (--guidebook-test=all)" | tee -a "$LOG"
 runs "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 900 -- --guidebook-test=all "$(fresh gc_guide)"
 need "^\[guidebook\] page=[1-8]/8 " 8 "guidebook did not show 8 pages"
@@ -131,10 +148,10 @@ need "^\[tutorial\] finished .* done=$TUT_N/$TUT_N" 1 "practice after restart di
 need "^\[tutorial\] save_same=true" 1 "practice changed real-run records (fresh profile)"
 need "^\[tutorial\] route=real first_run_pending=true runs_done=0" 1 "first real run is not first_run_pending after practice"
 need "^\[tutorial\] real_run char=char_mansin assist=true" 1 "first real run lost mansin direct start / first-run assist"
-# 첫 실행 흐름(§3.1·§9-1): 새 프로필 ftcheck → 타이틀 인트로 6장 → 권유 창 '연습하기' → 연습 굿판 완주 → '타이틀로'
+# 이야기 다시 보기 흐름(§3.1): 새 프로필 ftcheck → 타이틀 인트로 6장 → 권유 창 '연습하기' → 연습 굿판 완주 → '타이틀로'
 # → 두 번째 실행은 인트로·권유 없이 타이틀 메뉴(첫 실전 직행·완화는 그대로 남아 있어야 한다)
-echo "== 3f) first launch flow on fresh profile: story(--intro-test) -> offer(practice) -> practice -> title; second launch -> menu" | tee -a "$LOG"
-# (실제 첫 실행은 3o 끝: 권유 창 → 연습 → 첫 실전 앞 콜드 오픈. 여기서는 --intro-test 로 이야기 다시 보기를 거쳐 권유 창까지 같은 흐름)
+echo "== 3f) story replay flow on fresh profile: story(--intro-test) -> offer(practice) -> practice -> title; second launch -> menu" | tee -a "$LOG"
+# (사람의 실제 첫 실행은 3o 끝: 타이틀 → 콜드 오픈 → 판. 여기서는 --intro-test 로 이야기 다시 보기 → 권유 창 → 연습을 잇달아 본다)
 rm -f "$UD/save_profile_ftcheck$PT.json" "$UD/save_profile_ftcheck$PT.json.bak"
 runs "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 20000 -- --autotest --profile=ftcheck$PT --intro-test --intro-choice=practice --ui-save=1 --tutorial-autotest --tutorial-exit=title --seed=1 --speed=4
 need "^\[title\] open intro_seen=false offered=false" 1 "fresh profile did not start at intro"
@@ -144,7 +161,11 @@ need "^\[tutorial\] finished .* done=$TUT_N/$TUT_N" 1 "practice from offer did n
 need "^\[tutorial\] save_same=true" 1 "practice from offer changed real-run records"
 need "^\[tutorial\] title_back" 1 "practice end did not return to title"
 runs "$GODOT" --headless --path "$PROJ" --quit-after 300 -- --profile=ftcheck$PT
-need "^\[title\] open intro_seen=true offered=true practice_done=true first_run_pending=true" 1 "second launch did not open title menu directly (or first run assist lost)"
+need "^\[title\] open intro_seen=true offered=true practice_done=true first_run_pending=true auto=none" 1 "second launch did not open title menu directly (or first run assist lost)"
+# 연습을 마친 프로필의 첫 실전: 이미 배운 구슬 안내는 나오지 않는다(1배속)
+runs "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 3000 -- --autotest --seed=1 --bot-pick=pair --speed=1 --quit-at=24 --profile=ftcheck$PT
+need "^\[ui\] slot t=[0-9.]+ id=hint_move" 1 "run after practice did not show the move hint"
+n_or=$(grep -c "id=hint_orbs" "$SL"); [ "$n_or" -eq 0 ] || echo "ERROR: orb hint shown to a player who finished the practice" | tee -a "$LOG"
 # 흑룡 짧은 판(재설계 M4 통합): 9:50 시작(약한 빌드) → 10:02 등장 → 싸움 40초(P1) → 강제 처치(debug_kill = 실제 처치 흐름) → 연출 → 결과.
 # 렌더러(run.gd 가 World 에 붙임)·연출·소리까지 같이 돈다. 판정은 tools/dragon_log_check.py(페이즈 1까지, 처치 필수).
 echo "== 3r) dragon short run: 9:50 -> entrance -> P1 40s -> forced kill -> sequence -> result" | tee -a "$LOG"

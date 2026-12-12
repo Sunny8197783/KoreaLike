@@ -29,8 +29,8 @@ C:/Users/김태양/Desktop/Godot_v4.7.2-stable_win64.exe --path C:/Users/김태�
   봇 실행(`--autotest`)은 `save_profile_autotest.json`, `--profile=<이름>` 은 `save_profile_<이름>.json` 을 따로 쓴다.
 
 ### 화면 흐름
-**첫 실행** 안내 창 → **연습 굿판(필수, 실패 없음)**. 연습을 마치거나 실전을 한 번 하기 전에는 '굿판 열기'도 연습으로 간다(`Save.tutorial_required`). 단계는 Esc → "이 단계 건너뛰기"로 넘길 수 있다.
-**첫 실전** 타이틀 → '굿판 열기' → **콜드 오픈 7.2초**(흑룡이 어머니의 넋을 삼킨다. 아무 키나 0.6초 길게 눌러 건너뛰기) → **초굿(만신) 바로 시작** → 10분 굿 → **10:00 흑룡** → 정산 화면 → 신당 로비. 콜드 오픈은 첫 실전 앞에서 한 번만 나온다. (연습 굿판은 판 수·정산·재화·본 힌트를 바꾸지 않아 첫 실전은 그대로 초굿 직행.)
+**첫 실행 = 첫 실전** 창 없이 타이틀 → '굿판 열기' → **콜드 오픈 7.2초**(흑룡이 어머니의 넋을 삼킨다. 아무 키나 0.6초 길게 눌러 건너뛰기) → **초굿(만신) 바로 시작** → 10분 굿 → **10:00 흑룡** → 정산 화면 → 신당 로비. 콜드 오픈은 첫 실전 앞에서 한 번만 나온다. 기본 조작은 판 안에서 알려 준다.
+**연습 굿판은 선택** — 타이틀 → 길잡이 → 연습 굿판에서 언제든 한다. 실전을 해 봤는데 아직 흑룡을 못 잡았고 연습도 안 했으면 다음에 타이틀이 열릴 때 한 번만 "연습 굿판을 해 볼까요?" 하고 묻는다. (연습 굿판은 판 수·정산·재화·본 힌트를 바꾸지 않아 첫 실전은 그대로 초굿 직행.)
 **길잡이**(타이틀 메뉴 둘째 줄): 이야기 다시 보기(콜드 오픈 + 카드 6장) · 연습 굿판 · 굿 안내서. 연습을 마치기 전엔 '길잡이' 옆 황 점. 런 중 Esc → 쉼 메뉴 '굿 안내서'.
 **연습 굿판 하는 법**(실패 없음): 걷기만 하면 된다. 아래 목표 줄을 따라가면 위 등불이 하나씩 켜진다 — 걷기 → 장단 공격 → 깎기 → 고리 → 풀기 → 영가 → 점지 → 정산. (시련·살 단계는 스테이지 1 에서 꺼 두어 건너뛴다.)
 막히면 12초쯤 뒤 화살표·쉬운 말이 나오고, 더 지나면 조건이 느슨해진다. Esc 쉼 메뉴 = 이어가기 · 굿 안내서 · 설정 · **이 단계 건너뛰기** · **연습 그만두기**(두 번 눌러 확인). 멈춤 카드는 Enter/→ 다음.
@@ -114,9 +114,10 @@ C:/Users/김태양/Desktop/Godot_v4.7.2-stable_win64.exe --path C:/Users/김태�
 | `--crowd-fx-off` | (A/B 캡처용) 군집 감쇠(플래시 솎기·숫자 군중 이력 규칙·빛기둥 무리 규칙)를 끈다 |
 | `--pilot` · `--pilot-legacy` | 파일럿 렌더 장면(전후 비교) |
 | `--intro-test` | 타이틀이 컨셉 인트로를 바로 열고 1.5초마다 자동 넘김 → 권유 창 1.5초 → 종료. 로그 `[intro] card=<n>/6 id=…`·`[intro] offer`·`[intro] done`. `--ui-save=1` 이 아니면 플래그를 쓰지 않는다. `--fixed-fps 60 --quit-after 900` 과 함께 |
-| `--intro-choice=practice\|play` | (`--intro-test` 와 함께) 권유 창에서 그 답을 고른 것처럼 이어 간다 — 첫 실행 흐름 검사(인트로 → 권유 → 연습/실전). `--autotest --profile=<새 이름> --ui-save=1 --tutorial-autotest` 와 같이 쓰면 연습 굿판까지 자동. 타이틀은 열릴 때 `[title] open intro_seen= offered= practice_done= first_run_pending=` 을 찍는다 |
+| `--intro-choice=practice\|play` | (`--intro-test` 와 함께) 권유 창에서 그 답을 고른 것처럼 이어 간다 — 이야기 다시 보기 → 권유 → 연습/실전 흐름 검사(사람의 첫 실행은 `--title-start`). `--autotest --profile=<새 이름> --ui-save=1 --tutorial-autotest` 와 같이 쓰면 연습 굿판까지 자동. 타이틀은 열릴 때 `[title] open intro_seen= offered= practice_done= first_run_pending= auto=` 을 찍는다 |
 | `--pause-test=<게임 초>` | 그 시각에 쉼 메뉴 → 1.5초 뒤 굿 안내서 3쪽 → 1.5초 뒤 닫기(캡처·검사용). 로그 `[pause] open tutorial=… items=…`·`[pause] guidebook`·`[pause] done` |
 | `--guidebook-test=<1..8\|all>` | 타이틀에서 굿 안내서를 그 쪽으로 연다. `all` = 1.2초마다 넘겨 8쪽 뒤 닫고 종료. 로그 `[guidebook] page=<n>/8 id=…`·`[guidebook] done` |
+| `--title-start` · `--cold-open-log` | 타이틀이 뜨고 0.5초 뒤 '굿판 열기'를 누른 것처럼 · 첫 실행 흐름 로그(`[cold_open] decide·end·run_start`)를 사람 실행에서도 찍는다. 사람 첫 실행 검사: `--headless --fixed-fps 60 --quit-after 900 -- --title-start --cold-open-log --profile=새이름` |
 | `--ui-shot=guide` | 타이틀 '길잡이' 하위 메뉴 캡처(인트로 자동 열기 생략) |
 | `--tutorial-step=<id>` | 타이틀 없이 연습 굿판을 그 단계부터(`move beat cut ring white yeongga jeomji trial sal settle`). 혼자 쓰면 사람이 직접 해 본다 |
 | `--tutorial-autotest` | **`--autotest` 와 함께.** 연습 굿판 자동 완주(TutorialBot) 뒤 종료. 로그 `[tutorial] step=<id> done t= dur=(게임 초) help=(최대 도움) screen=(화면 초)`·`finished … done=10/10`·`save_same=true`(실전 기록 불변). 예 `--fixed-fps 60 --quit-after 12000 -- --autotest --tutorial-autotest --seed=1 --speed=4` |

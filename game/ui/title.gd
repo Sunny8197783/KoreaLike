@@ -3,11 +3,13 @@ extends Control
 ## 키아트(ui/art/key_art_gutpan.png, art/concept 사본) 위에 붓 로고, 메뉴(굿판 열기·길잡이·신당·넋기록·설정·나가기).
 ## 무당 고르기: v1 5명(만신·박수·단골·명두·심방) — 초상, 2배 idle, 계보·소개·시작 무구(◆/○)·성향·난이도.
 ## 신호(main.gd 계약): start_requested(char_id), lobby_requested, tutorial_requested(연습 굿판, design/17 §7.3).
-## 첫 실행: flags.tutorial_offered 가 없으면 권유 창(연습 굿판 필수). 이야기는 첫 실전 앞 콜드 오픈(main.gd)이 맡는다 —
+## 첫 실행(재설계 M5-88): 창 없이 메뉴. '굿판 열기' → 콜드 오픈(main.gd) → 첫 실전. 연습은 선택 — 실전을 해 봤지만 아직 용을 못 푼
+##   프로필에만 권유 창을 한 번 연다(Save.practice_offer_due, 답하면 flags.tutorial_offered).
 ## 재설계 M5 N: 인트로 카드 6장은 첫 실행에 저절로 돌지 않는다('길잡이 › 이야기 다시 보기' 에서만, flags.intro_seen = 본 적 있음).
 ## '길잡이' 하위 메뉴: 이야기 다시 보기(콜드 오픈 7.2초 → 카드 6장) · 연습 굿판 · 굿 안내서 · 뒤로. practice_done 전에는 '길잡이' 옆 황 점.
 ## 디버그: --intro-test(이야기 다시 보기: 콜드 오픈은 0.3초에 가짜 길게 누름으로 건너뜀 → 카드 자동 넘김 → 권유 1.5초 → 종료;
-##   --intro-choice=practice|play 면 그 답으로 이어 감), --guidebook-test=<1..8|all>.
+##   --intro-choice=practice|play 면 그 답으로 이어 감), --guidebook-test=<1..8|all>,
+##   --title-start(0.5초 뒤 '굿판 열기'를 누른 것처럼 — 사람 첫 실행 흐름 검사, 한 프로세스에 한 번).
 
 signal start_requested(char_id: StringName)
 signal lobby_requested
@@ -41,7 +43,6 @@ var _intro: IntroCards
 var _offer: TutorialOffer
 var _guidebook: Guidebook
 var _intro_test: bool = false
-var _intro_replay: bool = false
 var _cold: Control = null           # 콜드 오픈(이야기 다시 보기 첫 장면) — 열 때 만들고 끝나면 세계를 떼어 낸다
 var _story_test: bool = false
 var _quit_t: float = -1.0          # 디버그 테스트 끝난 뒤 종료 대기(실시간)
@@ -89,7 +90,7 @@ func _ready() -> void:
 	_offer.name = "Offer"
 	add_child(_offer)
 	_offer.chosen.connect(_on_offer_chosen)
-	# 첫 실행: 권유 창(design/17 §3.1, 연습 굿판 필수). 인트로 카드는 저절로 돌지 않는다(재설계 M5 N — 이야기는 첫 실전 앞 콜드 오픈).
+	# 첫 실행에는 아무 창도 저절로 열지 않는다(재설계 M5-88 — 이야기는 첫 실전 앞 콜드 오픈, 연습 권유는 한 판 뒤).
 	# 디버그 테스트는 플래그와 상관없이. 인트로 검사는 한 프로세스에 한 번(연습 굿판 → 타이틀로 돌아와도 다시 돌지 않게)
 	_intro_test = DebugTools.args.has("intro-test") and not Engine.has_meta(&"intro_test_used")
 	if _intro_test:
@@ -106,13 +107,16 @@ func _ready() -> void:
 			_guidebook.open.call_deferred(clampi(int(gb_test) - 1, 0, 7))
 	elif Game.autotest or DebugTools.arg("ui-shot") != "":
 		pass
-	elif not Save.flag("tutorial_offered"):
+	elif Save.practice_offer_due():
 		auto = "offer"
 		_offer.open.call_deferred()
 	if OS.is_debug_build():
 		print("[title] open intro_seen=%s offered=%s practice_done=%s first_run_pending=%s auto=%s" % [
 			str(Save.flag("intro_seen")), str(Save.flag("tutorial_offered")), str(Save.flag("practice_done")),
 			str(Save.first_run_pending()), auto])
+	if DebugTools.args.has("title-start") and not Engine.has_meta(&"title_start_used"):
+		Engine.set_meta(&"title_start_used", true)
+		get_tree().create_timer(0.5).timeout.connect(_activate_menu.bind(0))
 	# 캡처용: --ui-shot=chars|settings|records|menu|guide
 	match DebugTools.arg("ui-shot"):
 		"chars":
@@ -209,7 +213,6 @@ func _activate_guide(i: int) -> void:
 	match i:
 		0:
 			UiSettings.ui_sfx(&"sfx_ui_confirm")
-			_intro_replay = true
 			_play_story(false)
 		1:
 			UiSettings.ui_sfx(&"sfx_ui_confirm")
@@ -258,14 +261,7 @@ func _on_intro_finished(_skipped: bool) -> void:
 		print("[intro] offer")
 		_offer.open(1.5)
 		return
-	if _intro_replay:
-		_intro_replay = false
-		_set_mode(MODE_GUIDE)
-		return
-	if not Save.flag("tutorial_offered"):
-		_offer.open()
-	else:
-		_mode_t = 0.0
+	_set_mode(MODE_GUIDE)          # 카드는 길잡이 › 이야기 다시 보기에서만 열린다
 
 
 func _on_offer_chosen(choice: StringName) -> void:
@@ -283,7 +279,8 @@ func _on_offer_chosen(choice: StringName) -> void:
 		&"practice":
 			tutorial_requested.emit()
 		&"play":
-			_activate_menu(0)
+			# 권유는 실전을 해 본 뒤에만 열린다(practice_offer_due) — 버튼 말대로 신당을 거치지 않고 바로 판을 연다
+			start_requested.emit(Save.selected_char())
 		_:
 			_set_mode(MODE_MENU)
 

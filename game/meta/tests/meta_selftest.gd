@@ -50,6 +50,7 @@ func _run_all() -> void:
 	Save.load_profile()
 	_check("new profile", Save.load_source == "new" and Save.wallet(MetaRules.CUR_G) == 0)
 	_check("first run pending", Save.first_run_pending())
+	_check("practice not offered on a new profile", not Save.practice_offer_due())
 	_check("lobby closed before first run", not Save.facility_open("danjang_open_after_runs"))
 	_check("default char", Save.selected_char() == &"char_mansin" and Save.char_unlocked(&"char_mansin"))
 	_check("price scale", MetaRules.price(600) == 1300 and MetaRules.price(5000) == 10500, "600->%d 5000->%d" % [MetaRules.price(600), MetaRules.price(5000)])
@@ -62,6 +63,11 @@ func _run_all() -> void:
 	_check("settlement view", int(sv.get("gain_G", 0)) == int(s1["G"]) + int(s1["piece_G"]) and (sv.get("rows", []) as Array).size() >= 2
 		and bool(sv.get("first_run", false)), str(sv.get("rows", [])))
 	_check("after first run: lobby", not Save.first_run_pending() and Save.facility_open("danjang_open_after_runs"))
+	_check("practice offered after a lost run", Save.practice_offer_due())
+	for who: Array in [["flags", "practice_done"], ["flags", "tutorial_offered"], ["counters", "cnt_clears"]]:
+		var pp: Dictionary = Save.profile.duplicate(true)
+		(pp[who[0]] as Dictionary)[who[1]] = 1 if who[0] == "counters" else true
+		_check("practice not offered with %s" % who[1], not MetaRules.practice_offer_due(pp))
 	_check("notices", (s1.get("notices", []) as Array).size() >= 2, str(s1.get("notices", [])))
 	var cards: Array = sv.get("cards", [])
 	_check("result cards", cards.size() >= 2 and cards.size() <= 4 and cards.any(func(c: Variant) -> bool: return String((c as Dictionary).get("kind", "")) == "sayeon"),
