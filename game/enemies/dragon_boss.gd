@@ -72,6 +72,12 @@ var _phase: int = PH_ENTR
 var _ent_stage: int = 1
 var _ent_t: float = 0.0          # 스폰부터(등장·압박 기준)
 var _fight_t: float = 0.0        # 싸움 시작(10:05)부터
+# 어머니가 붙든다(hp.late, M5 반복 2 리뷰 수정): 싸움이 길어지면 용이 받는 피해가 초마다 는다 — 13:30 마감에 지는 판을 막는다
+var _late_at: float = INF        # 싸움 초 — 이때부터
+var _late_ramp: float = 0.0      # 초마다 더하는 배율
+var _late_max: float = 1.0
+var _late_k: float = 1.0         # 지금 배율(시뮬, 결정론)
+var _late_on: bool = false
 var _phase_t: float = 0.0        # 이번 페이즈(전환 포함) 시작부터
 var _ph_dur: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0])
 var _trans: bool = false
@@ -108,6 +114,8 @@ var _face: Vector2 = Vector2.RIGHT
 var _recoil_v: float = 0.0       # 돌진 예고 중 뒤로 움찔(px/s)
 var _ent_c: Vector2 = Vector2.ZERO
 var _ent_ang: float = 0.0
+var _ent_off: Vector2 = Vector2.INF     # 등장 소용돌이 가운데 − 무당(entrance.follow_u > 0 이면 이 사이를 지키며 따라간다)
+var _ent_follow: float = 0.0             # 따라가는 빠르기 px/s(entrance.follow_u)
 var _ent_end: Vector2 = Vector2.INF            # 포효 머리 자리(단계 3 — 렌더 틀이 미리 맞출 때만 읽는다, 시뮬은 안 씀)
 
 # 경로 기록
@@ -191,7 +199,17 @@ var _rb_press_gap: float = 1.0               # 몰아칠 때 쉼 배율
 var _rb_press_combo: float = 1.0             # 몰아칠 때 이어치기 확률 배율(1 상한)
 var _rb_mercy_hp: float = -1.0               # 이 비율 아래면 숨 돌림(데이터 없으면 끔)
 var _rb_mercy_gap: float = 1.0               # 숨 돌릴 때 쉼 배율
-var _rb_mercy_combo: bool = true             # 숨 돌릴 때도 이어치기를 거나
+var _rb_mercy_conc: int = 2                  # 바닥일 때 동시 패턴 상한(rubber.mercy_max_concurrent) — 겹쳐 오지 않게
+var _rb_hurt: float = 0.0                    # 요즘 맞은 피해(지수 감쇠 합) — 연달아 맞으면 잠깐 숨 돌림(rubber.hurt_*)
+var _rb_hurt_dmg: float = INF                # 이 합 이상이면 쉼 × hurt_gap_k, 이어치기·존재감 건너뛰기 없음
+var _rb_hurt_gap: float = 1.0
+var _rb_hurt_tau: float = 8.0                # 잊는 빠르기 초(rubber.hurt_tau_sec)
+var _rb_hurt_n: int = 0
+var _rb_mercy_dmg: float = 1.0               # 바닥일 때 용 피해 배율(rubber.mercy_dmg_k) — 예고·접촉 모두. 패턴 수를 줄이지 않고도 되살아남을 막는다
+var _rb_mercy_dmg0: float = 1.0              # 정기 0 에서의 배율(rubber.mercy_dmg_min_k) — mercy_hp 에서 mercy_dmg_k, 0 으로 갈수록 이 값
+var _rb_dk: float = 1.0                     # 지금 배율(접촉에 쓴 값) — 0.03 넘게 달라질 때만 마디 접촉을 다시 쓴다
+var _contact_base: float = -1.0             # 머리 접촉 피해(배율 전)
+var _rb_mercy_combo: float = 1.0     # 바닥일 때 이어치기 확률 배율(rubber.mercy_combo_k, 옛 mercy_combos=false 는 0)
 var _rb_press_n: int = 0                     # 통계(--autotest 기록 전용): 몰아침·숨 돌림으로 건 패턴 수
 var _rb_mercy_n: int = 0
 # 재설계 M5 Q 접촉 쉼(body.contact_grace_sec): 머리·마디 접촉에 한 번 맞으면 그동안 용 몸 전체가 비적대(접촉 피해 없음, 무구는 그대로 맞음).
@@ -211,6 +229,23 @@ var _pr_step: float = 15.0
 var _pr_cut: float = 0.08
 var _pr_max: float = 0.32
 var _pr_p3: float = 0.0           # P3 최소 압박(pressure.p3_min_cut)
+# ─── 존재감(재설계 M5 반복 2 D — 심사 "P1·P2 는 길고 안전한 딜 체크"). 모두 데이터, 기본값 = 옛 동작 ───
+var _pr_min: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0])    # 페이즈별 최소 압박(pressure.min_cut_by_phase)
+var _pr_ramp: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0])   # 페이즈가 길어질수록 초마다 더하는 압박(pressure.ramp_per_sec_by_phase)
+var _quiet_max: PackedFloat32Array = PackedFloat32Array([INF, INF, INF]) # 위협이 near 밖인 채 이만큼 지나면 남은 쉼을 건너뛴다(pacing.presence.quiet_sec)
+var _quiet_near: float = 96.0      # pacing.presence.near_u
+var _quiet_t: float = 0.0
+var _quiet_n: int = 0              # 쉼을 건너뛴 횟수(통계)
+var _open_id: StringName = &""     # 페이즈 첫 수(pacing.openers) — 무작위 대신 이것부터
+var _openers: Array = [&"", &"", &""]
+var _open_at: PackedFloat32Array = PackedFloat32Array([1.2, 0.6, 0.6])   # 첫 수까지 초(P1 = 싸움 시작, P2·P3 = 전환 무적 끝부터)
+var _lead: Dictionary = {}         # 패턴 id → 앞지르기 비율(aim_lead: 무당 속도 × 예고 초 × 비율 앞자리)
+var _lead_max: float = 96.0        # 앞지르는 거리 상한 px(pacing.lead_max_u)
+var _pv: Vector2 = Vector2.ZERO    # 무당 속도(px/s, 0.15초 평활) — 앞지르기 조준용
+var _pv_prev: Vector2 = Vector2.INF
+var _roam_r: PackedFloat32Array = PackedFloat32Array([112.0, 112.0, 112.0])   # 떠돌기 반지름 px(body.roam_r_u_by_phase)
+var _rim_inset2: float = 19.2      # P2 테두리가 다 조여졌을 때 안쪽 거리(rim_circle.rim_inset_end_u)
+var _rim_close: float = 0.0        # 조이는 초(rim_circle.close_sec, 0 = 안 조임)
 var _pressure: float = 0.0
 var _sum_min: PackedInt32Array = PackedInt32Array([20, 0, 22])
 var _sum_max: int = 25
@@ -267,6 +302,7 @@ var _perf_all_max: int = 0
 var _perf_next: int = 0
 var _revives_at_start: int = 0
 var _hp_min: float = 1.0e9       # 싸움(페이즈 1~3) 중 무당 최저 정기(통계)
+var _fm: FightMeter = null       # 압박 잣대(--autotest 일 때만 만든다 — 아래 FightMeter)
 
 
 # ─── 만들기(enemy_bigs.attach → setup) ──────────────────────────────────
@@ -292,6 +328,9 @@ func setup(em_node: Node, slot: int, handle: int) -> void:
 	_ovr.resize(SEG_N + 1)
 	_tr.resize(TR_CAP)
 	_poly.resize(64)
+	_late_at = Data.num(T, "hp.late.after_sec", INF)
+	_late_ramp = Data.num(T, "hp.late.ramp_per_sec", 0.0)
+	_late_max = maxf(1.0, Data.num(T, "hp.late.max_k", 1.0))
 	var d0: float = _arr_f("body.seg_diam_px", 0, 56.0)
 	var d1: float = _arr_f("body.seg_diam_px", 1, 20.0)
 	var hk: float = Data.num(T, "body.hit_k", 0.9)
@@ -335,6 +374,8 @@ func setup(em_node: Node, slot: int, handle: int) -> void:
 		# 단계 1·2 동안 각속도 4.5u / 반지름(_entrance_tick)으로 돈 뒤 end_a 에 닿게 시작 각을 잡는다
 		_ent_ang = end_a - (4.5 * K.UNIT_PX) / er * (_e_shadow + _e_desc)
 		_ent_end = _ent_c + Vector2.from_angle(end_a) * er
+		_ent_off = _ent_c - pp
+		_ent_follow = Data.num(T, "entrance.follow_u", 0.0) * K.UNIT_PX
 	_hp = _ent_c + Vector2.from_angle(_ent_ang) * er
 	_hd = Vector2.from_angle(_ent_ang + PI * 0.5)
 	var m: int = 48
@@ -353,6 +394,9 @@ func setup(em_node: Node, slot: int, handle: int) -> void:
 	_height = 1.0
 	_perf_next = Game.game_tick - Game.game_tick % (120 * K.TICK_HZ) + 120 * K.TICK_HZ
 	Events.player_damaged.connect(_on_player_damaged)
+	if Game.autotest and hz != null:
+		_fm = FightMeter.new()
+		hz.set("stat_fire_cb", func(i: int, at: Vector2) -> void: _fm.on_fire(hz, i, at))
 	if Game.run_root != null:
 		_revives_at_start = int(Game.run_root.get("_st_revives")) if Game.run_root.get("_st_revives") != null else 0
 	_log("spawn h=%d hp=%d segs=%d" % [head_h, int(hp_max), SEG_N])
@@ -382,6 +426,16 @@ func _load_data() -> void:
 	_pr_cut = Data.num(T, "pressure.cut_per_step", 0.08)
 	_pr_max = Data.num(T, "pressure.max_cut", 0.32)
 	_pr_p3 = minf(Data.num(T, "pressure.p3_min_cut", 0.0), _pr_max)
+	for k0 in 3:
+		_pr_min[k0] = _arr_f("pressure.min_cut_by_phase", k0, 0.0)
+		_pr_ramp[k0] = _arr_f("pressure.ramp_per_sec_by_phase", k0, 0.0)
+		_quiet_max[k0] = _arr_f("pacing.presence.quiet_sec", k0, INF)
+		_open_at[k0] = _arr_f("pacing.openers.at_sec", k0, 1.2 if k0 == 0 else 0.6)
+		_roam_r[k0] = _arr_f("body.roam_r_u_by_phase", k0, 3.5) * u
+		var ov: Variant = Data.get_value(T, "pacing.openers.pattern", null)
+		_openers[k0] = StringName(String((ov as Array)[k0])) if ov is Array and k0 < (ov as Array).size() else &""
+	_quiet_near = Data.num(T, "pacing.presence.near_u", 3.0) * u
+	_lead_max = Data.num(T, "pacing.lead_max_u", 3.0) * u
 	_sum_max = int(Data.num(T, "summons.max_alive", 25.0))
 	for k in 3:
 		_sum_max_ph[k] = int(_arr_f("summons.max_alive_by_phase", k, float(_sum_max)))
@@ -404,9 +458,15 @@ func _load_data() -> void:
 		_rb_press_hp = float(rb.get("press_hp", 2.0))
 		_rb_press_gap = float(rb.get("press_gap_k", 1.0))
 		_rb_press_combo = float(rb.get("press_combo_k", 1.0))
+		_rb_hurt_dmg = float(rb.get("hurt_dmg", INF))
+		_rb_mercy_conc = int(rb.get("mercy_max_concurrent", 2))
+		_rb_hurt_gap = float(rb.get("hurt_gap_k", 1.0))
+		_rb_hurt_tau = maxf(0.1, float(rb.get("hurt_tau_sec", 8.0)))
 		_rb_mercy_hp = float(rb.get("mercy_hp", -1.0))
 		_rb_mercy_gap = float(rb.get("mercy_gap_k", 1.0))
-		_rb_mercy_combo = bool(rb.get("mercy_combos", true))
+		_rb_mercy_dmg = clampf(float(rb.get("mercy_dmg_k", 1.0)), 0.1, 1.0)
+		_rb_mercy_dmg0 = clampf(float(rb.get("mercy_dmg_min_k", _rb_mercy_dmg)), 0.1, _rb_mercy_dmg)
+		_rb_mercy_combo = float(rb.get("mercy_combo_k", 1.0 if bool(rb.get("mercy_combos", true)) else 0.0))
 	_trans_sec = Data.num(T, "phases.transition_invuln_sec", 1.5)
 	_trans_push_r = Data.num(T, "phases.transition_push_r_u", 12.0) * u
 	_trans_push_d = Data.num(T, "phases.transition_push_dist_u", 3.0) * u
@@ -422,6 +482,8 @@ func _load_data() -> void:
 	if pv is Dictionary:
 		_pd = pv as Dictionary
 	_rim_inset = _pf(&"rim_circle", "rim_inset_u", 0.6) * u
+	_rim_inset2 = _pf(&"rim_circle", "rim_inset_end_u", _rim_inset / u) * u
+	_rim_close = _pf(&"rim_circle", "close_sec", 0.0)
 	_rim_spd = _pf(&"rim_circle", "speed_u", 3.2) * u
 	_rim_fly_k = _pf(&"rim_circle", "fly_speed_k", 2.0)
 	_rim_fly_max = _pf(&"rim_circle", "fly_max_sec", 4.0)
@@ -429,6 +491,8 @@ func _load_data() -> void:
 		var pdv: Variant = _pd[id]
 		if not (pdv is Dictionary) or bool((pdv as Dictionary).get("mode", false)):
 			continue
+		if (pdv as Dictionary).has("aim_lead"):
+			_lead[StringName(String(id))] = float((pdv as Dictionary)["aim_lead"])
 		var w: float = float((pdv as Dictionary).get("weight", 0.0))
 		var phs: Variant = (pdv as Dictionary).get("phase", [])
 		if w <= 0.0 or not (phs is Array):
@@ -525,6 +589,8 @@ func tick(dt: float, pp: Vector2) -> void:
 			_print_perf()
 		if hz != null:
 			_tg_max = maxi(_tg_max, int(hz.get("tg_count")))
+		if _fm != null:
+			_fm.step(self, pp)
 
 
 func _spawn_segments() -> void:
@@ -582,6 +648,12 @@ func _entrance_tick(dt: float, pp: Vector2) -> void:
 			_enter_stage(4)
 		return
 	# 단계 1·2: 스폰 자리 둘레를 돌며 내려온다
+	# 그림자·소용돌이가 무당을 따라온다(M5 반복 2 D, entrance.follow_u): 2.2초 동안 무당이 걸으면 포효 머리가 무당 왼쪽 위 7u 로 벌어져
+	# 카메라가 둘을 담느라 무당을 화면 아래 끝으로 밀었다(m5i1_main/dragon_entrance_1). 피해는 없다(등장은 비적대).
+	if _ent_follow > 0.0 and _ent_off != Vector2.INF:
+		var dc: Vector2 = (pp + _ent_off - _ent_c).limit_length(_ent_follow * dt)
+		_ent_c += dc
+		_ent_end += dc
 	var w: float = (4.5 * K.UNIT_PX) / _ent_r()
 	_ent_ang += w * dt
 	_hp = _ent_c + Vector2.from_angle(_ent_ang) * _ent_r()
@@ -594,10 +666,13 @@ func _begin_fight() -> void:
 	_fight_t = 0.0
 	_ar = _a_r1
 	_mode = Mv.ROAM
-	_next_at = 1.2
+	_next_at = _open_at[0]
+	_open_id = _openers[0]
+	_quiet_t = 0.0
 	_status_next = 15.0
 	_roam_flip_t = Rng.range_s(RS, 5.0, 9.0)
 	_roam_side = 1.0 if Rng.chance(RS, 0.5) else -1.0
+	_ct_grace_t = _ct_grace_sec          # 포효하는 머리 곁으로 걸어간 무당이 싸움 첫 틱에 접촉 피해를 받지 않게(M5 반복 2 D, pair 1번 10:05)
 	_apply_flags()
 	Events.dragon_phase_changed.emit(1, 1.0)
 	_log("phase=1 hp=%d/%d (100%%)" % [int(_head_han()), int(hp_max)])
@@ -608,6 +683,18 @@ func _begin_fight() -> void:
 func _fight_tick(dt: float, pp: Vector2) -> void:
 	_fight_t += dt
 	_phase_t += dt
+	_rb_hurt *= maxf(0.0, 1.0 - dt / _rb_hurt_tau)
+	if _fight_t >= _late_at:
+		_late_k = minf(_late_max, 1.0 + _late_ramp * (_fight_t - _late_at))
+		if not _late_on:
+			_late_on = true
+			Events.omen.emit(&"mother_hold", {})       # 어머니의 한마디(waves_stage1.story)가 까닭을 말한다 — 숨은 도움이 아니게
+			_log("late: mother holds the dragon (damage taken x1 -> x%.1f)" % _late_max)
+	if _rb_mercy_dmg < 1.0:
+		var dk: float = _dmg_k()
+		if absf(dk - _rb_dk) > 0.03 or (dk >= 1.0 and _rb_dk < 1.0):
+			_rb_dk = dk
+			_contact_soft()
 	if _ct_grace_t > 0.0:
 		_ct_grace_t -= dt
 		if _ct_grace_t <= 0.0:
@@ -618,6 +705,14 @@ func _fight_tick(dt: float, pp: Vector2) -> void:
 	_pressure = 0.0 if since < 0.0 else minf(_pr_max, _pr_cut * (1.0 + floorf(since / _pr_step)))
 	if _phase == 3:
 		_pressure = maxf(_pressure, _pr_p3)          # 반복 2 B: P3(깨진 비늘)은 시간과 무관하게 이만큼은 몰아친다
+	# M5 반복 2 D: 페이즈마다 바닥 압박 + 페이즈가 길어질수록 오르는 몫 — 긴 P1·P2 도 갈수록 뜨거워진다
+	_pressure = minf(_pr_max, maxf(_pressure, _pr_min[_phase - 1] + _pr_ramp[_phase - 1] * _phase_t))
+	# 무당 속도(앞지르기 조준): 한 틱에 12px 넘게 움직인 것(밀려남·순간 이동)은 버린다
+	if _pv_prev != Vector2.INF:
+		var mv: Vector2 = pp - _pv_prev
+		if mv.length_squared() <= 144.0:
+			_pv = _pv.lerp(mv / dt, minf(1.0, dt / 0.15))
+	_pv_prev = pp
 	if _ar_t >= 0.0:
 		_ar_t += dt
 		_ar = lerpf(_ar_from, _ar_to, clampf(_ar_t / maxf(_a_shrink, 0.01), 0.0, 1.0))
@@ -627,13 +722,15 @@ func _fight_tick(dt: float, pp: Vector2) -> void:
 		_trans_t += dt
 		if _trans_t >= _trans_sec:
 			_trans = false
-			_next_at = _fight_t + 0.6
+			_next_at = _fight_t + _open_at[_phase - 1]
+			_open_id = _openers[_phase - 1]
+			_quiet_t = 0.0
 			_apply_flags()
 			_pull_orbs()
 	if _rim_fly and not _trans:
 		# 전환 무적(1.5초)이 끝났고 테두리(rim_inset 안쪽 원)에 거의 닿았거나 fly_max_sec 이 지나면 내려앉는다 → 접촉·조준 다시 켬.
 		# 전환 동안은 늘 하늘: 테두리 가까이 서 있던 무당이 가운데로 비켜설 틈(움직이는 벽이 내려앉기 전)
-		var rim_r: float = maxf(_ar - _rim_inset, K.UNIT_PX)
+		var rim_r: float = _rim_r()
 		if _phase != 2 or _hp.distance_to(_ac) >= rim_r - 0.6 * K.UNIT_PX or _phase_t >= _rim_fly_max:
 			_rim_fly = false
 			_apply_flags()
@@ -648,6 +745,7 @@ func _fight_tick(dt: float, pp: Vector2) -> void:
 		if _sl_id[s] != &"":
 			_slot_step(s, dt, pp)
 	if not _trans:
+		_presence(dt, pp)
 		_schedule(pp)
 	if Game.autotest and _fight_t >= _status_next:
 		_status_next += 15.0
@@ -751,6 +849,33 @@ func _is_head_pat(id: StringName) -> bool:
 	return id == P_CHARGE or id == P_BREATH or id == P_DIVE or id == P_CB or id == P_COIL
 
 
+## 존재감(M5 반복 2 D): 예고·숨결·장판이 무당 near_u 밖인 채 quiet_sec 이 지나면 남은 쉼을 건너뛰고 다음 패턴을 지금 건다 —
+## 안전한 빈틈의 상한. 정기가 바닥(rubber.mercy_hp 아래)이면 쉬게 둔다. 동시 2개·예고 겹침 0.4초 미룸은 _schedule 이 그대로 지킨다.
+func _presence(dt: float, pp: Vector2) -> void:
+	var lim: float = _quiet_max[_phase - 1]
+	if hz == null or lim == INF:
+		return
+	if float(hz.call("threat_dist", pp)) <= _quiet_near or _mode == Mv.DASH:
+		_quiet_t = 0.0
+		return
+	_quiet_t += dt
+	if _quiet_t >= lim and _next_at > _fight_t and _combo_id == &"" and _hp_frac() >= _rb_mercy_hp and _rb_hurt < _rb_hurt_dmg:
+		_next_at = _fight_t
+		_quiet_t = 0.0
+		_quiet_n += 1
+
+
+## 앞지르기 조준점: 지금 달리는 방향으로 예고 시간만큼 뒤에 있을 자리(굿청 안, 상한 lead_max_u). 서 있으면 제자리.
+func _lead_point(id: StringName, pp: Vector2, tele: float) -> Vector2:
+	var k: float = float(_lead.get(id, 0.0))
+	if k <= 0.0:
+		return pp
+	var p: Vector2 = pp + (_pv * (tele * k)).limit_length(_lead_max)
+	var rel: Vector2 = p - _ac
+	var lim: float = maxf(_ar - 0.8 * K.UNIT_PX, K.UNIT_PX)
+	return _ac + rel.normalized() * lim if _ar > 0.0 and rel.length() > lim else p
+
+
 func _schedule(pp: Vector2) -> void:
 	if _combo_id != &"" and _fight_t >= _combo_at:
 		_try_combo(pp)
@@ -772,16 +897,21 @@ func _schedule(pp: Vector2) -> void:
 				tele_busy = true
 	if free_s < 0:
 		return
+	if n_act >= _rb_mercy_conc and _hp_frac() < _rb_mercy_hp:
+		return                         # 정기 고무줄: 바닥이면 한 번에 하나씩만
 	if _combo_id != &"":
 		return                         # 이어치기가 곧 걸린다 — 빈 칸을 그쪽에 남긴다
 	if tele_busy and not _delayed:
 		_delayed = true                # 예고가 겹치면 뒤 것을 overlap_delay 미룬다(한 번)
 		_next_at = _fight_t + _ovl_delay
 		return
-	var id: StringName = _pick(head_busy)
+	var id: StringName = _open_id if _open_id != &"" else _pick(head_busy)
 	if id == &"":
 		_next_at = _fight_t + 0.25
 		return
+	if _open_id != &"":
+		_open_id = &""
+		_log("opener %s" % String(id))
 	_delayed = false
 	_last_pat = id
 	var tele: float = _start(free_s, id, pp)
@@ -803,6 +933,9 @@ func _rb_gap_k() -> float:
 	if hf < _rb_mercy_hp:
 		_rb_mercy_n += 1
 		return _rb_mercy_gap
+	if _rb_hurt >= _rb_hurt_dmg:
+		_rb_hurt_n += 1
+		return _rb_hurt_gap            # 방금 몰려 맞았다(정기가 넉넉해도) — 한숨 돌리고 다시
 	if hf >= _rb_press_hp:
 		_rb_press_n += 1
 		return _rb_press_gap
@@ -817,8 +950,12 @@ func _arm_combo(id: StringName, tele: float) -> void:
 	var nx: StringName = (cb as Array)[0]
 	var ch: float = float((cb as Array)[1])
 	var hf: float = _hp_frac()
-	if hf < _rb_mercy_hp and not _rb_mercy_combo:
-		return                         # 정기 고무줄: 바닥이면 이어치기 없음(Rng 를 뽑지 않는다 — 같은 정기 흐름이면 같은 판)
+	if hf < _rb_mercy_hp:
+		if _rb_mercy_combo <= 0.0:
+			return                     # 정기 고무줄: 바닥이면 이어치기 없음(Rng 를 뽑지 않는다 — 같은 정기 흐름이면 같은 판)
+		ch *= _rb_mercy_combo
+	if _rb_hurt >= _rb_hurt_dmg:
+		return
 	if hf >= _rb_press_hp:
 		ch = minf(1.0, ch * _rb_press_combo)
 	if nx == &"" or not _phase_has(nx) or not Rng.chance(RS, ch):
@@ -853,7 +990,7 @@ func _try_combo(pp: Vector2) -> void:
 			bad = true
 		if pattern_tele_left(s) > 0.0:
 			tele_busy = true
-	if bad or free_s < 0 or _trans:
+	if bad or free_s < 0 or _trans or (n_act >= _rb_mercy_conc and _hp_frac() < _rb_mercy_hp):
 		_combo_id = &""
 		return
 	if tele_busy and not _combo_delayed:
@@ -905,7 +1042,7 @@ func _tele_of(id: StringName) -> float:
 func _tg(shape: int, pos: Vector2, dir: Vector2, a: float, b: float, dur: float, dmg: float, act: int, src: StringName) -> int:
 	if hz == null:
 		return -1
-	var i: int = int(hz.call("add_tg", shape, pos, dir, a, b, dur, dmg, head_h, act, false))
+	var i: int = int(hz.call("add_tg", shape, pos, dir, a, b, dur, dmg * _dmg_k(), head_h, act, false))
 	if i >= 0:
 		hz.call("set_src", i, src)
 		if dur >= 0.2:
@@ -921,9 +1058,10 @@ func _start(s: int, id: StringName, pp: Vector2) -> float:
 	_sl_k[s] = 0
 	_sl_tg[s] = -1
 	_sl_aim[s] = pp
-	var dv: Vector2 = pp - _hp
-	_sl_dir[s] = dv.normalized() if dv.length_squared() > 1.0 else _hd
 	var tele: float = _tele_of(id)
+	# 머리 패턴(돌진·숨결)은 달리는 앞자리를 조금 겨눈다(aim_lead 가 있을 때만)
+	var dv: Vector2 = (_lead_point(id, pp, tele) if _lead.has(id) else pp) - _hp
+	_sl_dir[s] = dv.normalized() if dv.length_squared() > 1.0 else _hd
 	_sl_tele_end[s] = tele
 	var u: float = K.UNIT_PX
 	var params: Dictionary = {"slot": s}
@@ -949,6 +1087,12 @@ func _start(s: int, id: StringName, pp: Vector2) -> float:
 			params["center"] = _ac
 		P_DIVE:
 			var ang: float = Rng.range_s(RS, 0.0, TAU)
+			# 앞지르기: 달리는 중이면 띠를 달리는 길 위에 길게 눕힌다(±aim_spread_deg) — 가던 대로 가면 맞고 옆으로 꺾어야 산다
+			if _lead.has(P_DIVE) and _pv.length() > 40.0:
+				var sp0: float = deg_to_rad(_pf(P_DIVE, "aim_spread_deg", 25.0))
+				ang = _pv.angle() + sp0 * (ang / PI - 1.0)
+			if _rim_fly:
+				_rim_fly = false           # 전환 비행 중 첫 수 = 그대로 하늘에서 내리꽂는다
 			var d2: Vector2 = Vector2.from_angle(ang)
 			var half: float = _pf(P_DIVE, "length_u", 18.0) * u * 0.5
 			_sl_dir[s] = d2
@@ -967,7 +1111,7 @@ func _start(s: int, id: StringName, pp: Vector2) -> float:
 	params["aim"] = _sl_aim[s]
 	_emit_pattern(id, tele, params)
 	_pat_n[id] = int(_pat_n.get(id, 0)) + 1
-	_log("pattern %s tele=%.2f aim=(%.1f,%.1f)u d=%.1fu" % [String(id), tele, _sl_aim[s].x / u, _sl_aim[s].y / u, pp.distance_to(_hp) / u])
+	_log("pattern %s tele=%.2f aim=(%.1f,%.1f)u d=%.1fu f=%.2f next=%.2f" % [String(id), tele, _sl_aim[s].x / u, _sl_aim[s].y / u, pp.distance_to(_hp) / u, _fight_t, _next_at])
 	if id == P_TAIL or id == P_LIGHT or id == P_FIRE or id == P_ORB:
 		_slot_step(s, 0.0, pp)        # 첫 예고를 같은 틱에
 	return tele
@@ -1003,9 +1147,11 @@ func _slot_step(s: int, dt: float, pp: Vector2) -> void:
 			var iv: float = _pf(id, "interval", 0.35 if id == P_TAIL else 0.45)
 			var tele: float = _tele_of(id)
 			while _sl_k[s] < cnt and t >= iv * float(_sl_k[s]):
-				_tg(Hz.Shape.CIRCLE, pp, Vector2.RIGHT, _pf(id, "radius_u", 1.6) * u, 0.0, tele, _pf(id, "dmg", 20.0), Hz.Act.HIT, id)
+				# 짝수 번째는 무당 자리, 홀수 번째는 달리는 앞자리(aim_lead) — 한 방향으로 뛰기만 하면 길이 막힌다
+				var ap: Vector2 = pp if _sl_k[s] % 2 == 0 else _lead_point(id, pp, tele)
+				_tg(Hz.Shape.CIRCLE, ap, Vector2.RIGHT, _pf(id, "radius_u", 1.6) * u, 0.0, tele, _pf(id, "dmg", 20.0), Hz.Act.HIT, id)
 				_sl_tele_end[s] = iv * float(_sl_k[s]) + tele
-				_sl_aim[s] = pp
+				_sl_aim[s] = ap
 				_sl_k[s] += 1
 			if _sl_k[s] >= cnt and t >= _sl_tele_end[s]:
 				_end_slot(s)
@@ -1099,7 +1245,7 @@ func _breath_begin(s: int, id: StringName, tele: float, pp: Vector2) -> void:
 	var half: float = deg_to_rad(_pf(P_BREATH, "cone_deg", 60.0) * 0.5)
 	var i: int = _tg(Hz.Shape.CONE, _hp, _sl_dir[s], _pf(P_BREATH, "range_u", 6.0) * u, half, tele, 0.0, Hz.Act.CONE_SUSTAIN, id)
 	if i >= 0:
-		hz.call("set_act_sustain", i, _pf(P_BREATH, "dur", 1.2), int(_pf(P_BREATH, "ticks", 6.0)), _pf(P_BREATH, "tick_dmg", 6.0))
+		hz.call("set_act_sustain", i, _pf(P_BREATH, "dur", 1.2), int(_pf(P_BREATH, "ticks", 6.0)), _pf(P_BREATH, "tick_dmg", 6.0) * _dmg_k())
 	_sl_tg[s] = i
 	_mode = Mv.HOLD
 	_face = _sl_dir[s]
@@ -1111,6 +1257,8 @@ func _breath_begin(s: int, id: StringName, tele: float, pp: Vector2) -> void:
 func _fire_wave(pp: Vector2, tele: float, first: bool) -> void:
 	var u: float = K.UNIT_PX
 	var cnt: int = int(_pf(P_FIRE, "count", 8.0))
+	if _sl_id[0] != &"" and _sl_id[1] != &"":
+		cnt = mini(cnt, int(_pf(P_FIRE, "count_busy", float(cnt))))     # 다른 패턴(똬리 띠·돌진 길)과 함께면 원을 줄인다 — 자홍이 굿청의 1/3 안팎을 넘지 않게
 	var r: float = _pf(P_FIRE, "radius_u", 1.2) * u
 	var dmg: float = _pf(P_FIRE, "dmg", 16.0)
 	var rr: float = maxf(_ar - 0.8 * u, u)
@@ -1137,7 +1285,13 @@ func _fire_wave(pp: Vector2, tele: float, first: bool) -> void:
 	_fr_buf[n] = pp
 	n += 1
 	_tg(Hz.Shape.CIRCLE, pp, Vector2.RIGHT, r, 0.0, tele, dmg, Hz.Act.HIT, P_FIRE)
-	for k in cnt - 1:
+	# 둘째 원 = 달리는 앞자리(aim_lead, M5 반복 2 D): 첫 원을 피해 가던 쪽으로 그냥 뛰면 그 앞에 떨어진다. 첫 원과 lead_gap_u 이상 떨어질 때만.
+	var lp: Vector2 = _lead_point(P_FIRE, pp, tele)
+	if cnt > 2 and lp.distance_to(pp) >= _pf(P_FIRE, "lead_gap_u", 2.0) * u and not (_fr_over and bool(hz.call("overlaps_threat", lp, r, P_FIRE))):
+		_fr_buf[n] = lp
+		n += 1
+		_tg(Hz.Shape.CIRCLE, lp, Vector2.RIGHT, r, 0.0, tele, dmg, Hz.Act.HIT, P_FIRE)
+	for k in cnt - n:
 		var best: Vector2 = _ac
 		var best_s: float = -INF
 		for j in tries:
@@ -1380,21 +1534,33 @@ func _steer(target: Vector2, spd: float, dt: float) -> void:
 	_hp += _hd * spd * dt
 
 
-## 떠돌기: 무당 둘레 3.5u 를 돈다(돌 방향은 5~9초마다 바뀜). 굿청 안쪽(r − 1.5u)으로 자른다.
+## 떠돌기: 무당 둘레 roam_r_u_by_phase(옛 3.5u)를 돈다(돌 방향은 5~9초마다 바뀜). 굿청 안쪽(r − 1.5u)으로 자른다.
 func _roam_target(pp: Vector2) -> Vector2:
 	var rel: Vector2 = _hp - pp
 	if rel.length_squared() < 1.0:
 		rel = -_hd
-	var tgt: Vector2 = pp + Vector2.from_angle(rel.angle() + _roam_side * 0.9) * (3.5 * K.UNIT_PX)
+	var tgt: Vector2 = pp + Vector2.from_angle(rel.angle() + _roam_side * 0.9) * _roam_r[clampi(_phase - 1, 0, 2)]
 	var lim: float = maxf(_ar - 1.5 * K.UNIT_PX, K.UNIT_PX)
 	if _ar > 0.0 and tgt.distance_to(_ac) > lim:
 		tgt = _ac + (tgt - _ac).normalized() * lim
 	return tgt
 
 
+## P2 벽의 반지름 px: 굿청 테두리 − rim_inset_u 에서 시작해 close_sec 동안 rim_inset_end_u 까지 조여 온다(M5 반복 2 D).
+## 옛 8.4u 원은 세로 화면(반 5.6u) 밖이라 P2 내내 용이 안 보였다 — 벽이 화면 안으로 들어와 설 자리를 줄인다.
+func _rim_r() -> float:
+	var k: float = clampf(_phase_t / _rim_close, 0.0, 1.0) if _rim_close > 0.0 else 0.0
+	return maxf(_ar - lerpf(_rim_inset, _rim_inset2, k), K.UNIT_PX)
+
+
+## 봇 조회: P2 벽 반지름 px(다른 페이즈는 굿청 반지름).
+func rim_radius() -> float:
+	return _rim_r() if _phase == 2 else _ar
+
+
 ## P2 테두리 돌기: 굿청 테두리 안쪽 inset 의 원 위, 머리 각보다 0.35rad 앞.
 func _rim_target() -> Vector2:
-	var rr: float = maxf(_ar - _rim_inset, K.UNIT_PX)
+	var rr: float = _rim_r()
 	var a: float = (_hp - _ac).angle() if _hp.distance_squared_to(_ac) > 1.0 else 0.0
 	return _ac + Vector2.from_angle(a + _rim_dir * 0.35) * rr
 
@@ -1530,7 +1696,29 @@ func _write_em() -> void:
 	_rad_dirty = false
 
 
+## 바닥 정기(rubber.mercy_hp 아래)에서 용 피해 배율 — 예고가 깔리는 순간의 정기로 정한다(틱 안에서만 읽으므로 결정론).
+## mercy_hp 에서 mercy_dmg_k, 정기 0 에 가까울수록 mercy_dmg_min_k — 패턴은 그대로 쏟아지되 마지막 한 줌이 오래 버틴다.
+func _dmg_k() -> float:
+	var hf: float = _hp_frac()
+	if _rb_mercy_dmg >= 1.0 or hf >= _rb_mercy_hp:
+		return 1.0
+	return lerpf(_rb_mercy_dmg0, _rb_mercy_dmg, clampf(hf / maxf(_rb_mercy_hp, 0.01), 0.0, 1.0))
+
+
+## 배율이 바뀐 틱: 머리·마디 접촉 피해를 다시 쓴다.
+func _contact_soft() -> void:
+	_contact_set(_contact_base if _contact_base >= 0.0 else _contact)
+	for k in SEG_N:
+		if _popped[k] == 1:
+			continue
+		var i: int = int(em.call("slot_of", seg_h[k]))
+		if i >= 0:
+			em.call("set_stat", i, &"contact", _contact * _dmg_k())
+
+
 func _contact_set(v: float) -> void:
+	_contact_base = v
+	v *= _dmg_k()
 	if v == _contact_head or head_i < 0:
 		return
 	_contact_head = v
@@ -1546,7 +1734,7 @@ func _apply_flags() -> void:
 		f = PF_MASK
 	else:
 		if _trans:
-			f |= F_INVULN
+			f |= F_INVULN | F_NONHOSTILE   # 전환(1.5초)은 보는 시간 — 무적인 몸이 무당을 치면 억울하다(pair 1번 11:31, M5 반복 2 D)
 		if _sky or _rim_fly:
 			f |= PF_SKY
 		if _ct_grace_t > 0.0:
@@ -1585,6 +1773,7 @@ func _seg_index(i: int) -> int:
 func filter_damage(_i: int, dmg: float, _white: bool, _src: int) -> float:
 	if _phase < 1 or _phase > 3 or _trans or _sky or _rim_fly:
 		return 0.0
+	dmg *= _late_k
 	var cur: float = _head_han()
 	var floor_v: float = 1.0
 	if _phase == 1:
@@ -1775,6 +1964,8 @@ func on_head_detach() -> void:
 	head_i = -1
 	if _inst != null and _inst.get_ref() == self:
 		_inst = null
+	if _fm != null and hz != null:
+		hz.set("stat_fire_cb", Callable())
 	if Events.player_damaged.is_connected(_on_player_damaged):
 		Events.player_damaged.disconnect(_on_player_damaged)
 	queue_free()
@@ -1824,6 +2015,9 @@ func _print_summary() -> void:
 		("%.0f" % _hp_min) if _hp_min < 1.0e8 else "-", rv, _combo_n, _gr_n_spawned, _gr_total,
 		("%.2fu" % (_fr_min_in / K.UNIT_PX)) if _fr_min_in < INF else "-", ("%.2fu" % (_fr_min_wave / K.UNIT_PX)) if _fr_min_wave < INF else "-",
 		_fr_placed, _fr_skip, _one_hit_n, _fr_tg_rej, _rb_press_n, _rb_mercy_n, _ct_grace_n])
+	if _fm != null:
+		_fm.print_lines()
+		print("[dragon] fight_stats presence skips=%d hurt_rests=%d late_k=%.2f" % [_quiet_n, _rb_hurt_n, _late_k])
 	if _perf_all_n > 0:
 		print("[dragon] perf total sim=%.3f/%.3f n=%d" % [float(_perf_all_us) / float(_perf_all_n) / 1000.0, float(_perf_all_max) / 1000.0, _perf_all_n])
 
@@ -1839,6 +2033,7 @@ func _on_player_damaged(amount: float, src: StringName, _hp_now: float, _hpm: fl
 	if _phase < 1 or _phase > 3:
 		return
 	_hp_min = minf(_hp_min, _hp_now)
+	_rb_hurt += amount
 	if _ct_grace_sec > 0.0 and (src == _head_sid or src == _seg_id):
 		# 접촉 쉼(재설계 M5 Q): 머리·마디 접촉 한 번 → contact_grace_sec 동안 용 몸 전체 비적대. 신호는 시뮬 틱 안(접촉 판정 →
 		# take_hit)에서 오므로 결정론. m5q 봇 판에서 P3 머리·몸이 무당 위에 머물러 2.2초에 50(되살아남)을 넣던 것.
@@ -1864,6 +2059,8 @@ func _on_player_damaged(amount: float, src: StringName, _hp_now: float, _hpm: fl
 	_pdmg[key] = float(_pdmg.get(key, 0.0)) + amount
 	_hits += 1
 	_dmg_taken += amount
+	if _fm != null:
+		_fm.on_hit(_phase, amount)
 	if Game.autotest and Game.player != null:
 		# 맞은 순간 한 줄(리뷰 수정 검사용): 원인 · 페이즈 · 머리 움직임 · 전환 중 · 머리와 거리
 		_log("hit src=%s amt=%.0f phase=%d mode=%d trans=%s fight=%.1f d=%.1fu" % [String(key), amount, _phase, _mode, str(_trans), _fight_t,
@@ -2156,6 +2353,208 @@ func orb_gap_for(r: float) -> float:
 
 
 func _emit_pattern(id: StringName, tele: float, params: Dictionary) -> void:
+	if _fm != null:
+		_fm.on_start(_phase, _fight_t)
 	var t: int = Time.get_ticks_usec()
 	Events.dragon_pattern.emit(id, tele, params)
 	_emit_us += Time.get_ticks_usec() - t
+
+
+# ─── 압박 잣대(--autotest 기록 전용, 재설계 M5 반복 2 D) ─────────────────────────────
+
+## 싸움이 얼마나 "위험하게" 흐르는지 페이즈별로 센다(심사 "P1·P2 는 길고 안전한 딜 체크" 를 숫자로). 시뮬 상태를 읽기만 하고 Rng 를 쓰지 않는다.
+## 모든 값은 틱 수에서 나오므로 같은 시드면 배속과 무관하게 같다(결정론 비교 줄에 들어간다).
+##   near  = 살아 있는 적 예고·숨결·장판·적 탄(또는 돌진 중인 머리 앞길)이 무당 NEAR_U 안인 틱의 몫(전환 1.5초 포함)
+##   tight = 위협 가장자리가 무당 TIGHT_U 안(또는 위협 안)인 틱의 몫 — near 가 이미 높아(기준 73~88%) 실제로 발을 움직여야 하는 시간은 이 값으로 본다
+##   body  = 용 몸(머리·마디) 판정 가장자리가 무당 BODY_U 안인 틱의 몫(하늘에 있을 때 제외)
+##   quiet = near 가 아닌 가장 긴 연속 초(전환 동안은 세지 않고 끊는다), quiet_any = 화면 어디에도(ANY_U) 위협이 없는 가장 긴 연속 초
+##   both  = 패턴 두 개가 같이 도는 틱의 몫(동시 상한 2 안에서 얼마나 겹쳐 몰아치나)
+##   gap   = 패턴 시작(이어치기·돌진숨결의 숨결 포함) 사이 평균 초
+##   graze = 적 탄이 TIGHT_U 안으로 들어왔다가 맞지 않고 지나간 횟수(여우불 고리 틈 빠져나가기)
+##   dodge = 맞지 않고 무당 DODGE_U 안에서 터진(지나간) 위협 수, esc = 그중 예고 동안 그 안에 있었다가 나온 수
+##   cover = 굿청 안 표본 점 가운데 자홍 예고·숨결·장판에 덮인 몫(평균/최대)
+class FightMeter extends RefCounted:
+	const NEAR_U: float = 3.0
+	const TIGHT_U: float = 1.0
+	const BODY_U: float = 1.5
+	const DODGE_U: float = 1.0
+	const ANY_U: float = 12.0
+	const COV_EVERY: int = 6
+	const COV_N: int = 120
+	var ticks: PackedInt32Array = PackedInt32Array([0, 0, 0])
+	var near: PackedInt32Array = PackedInt32Array([0, 0, 0])
+	var tight: PackedInt32Array = PackedInt32Array([0, 0, 0])
+	var graze: PackedInt32Array = PackedInt32Array([0, 0, 0])
+	var both: PackedInt32Array = PackedInt32Array([0, 0, 0])
+	var body: PackedInt32Array = PackedInt32Array([0, 0, 0])
+	var quiet: PackedInt32Array = PackedInt32Array([0, 0, 0])
+	var quiet_any: PackedInt32Array = PackedInt32Array([0, 0, 0])
+	var starts: PackedInt32Array = PackedInt32Array([0, 0, 0])
+	var gap_sum: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0])
+	var gap_n: PackedInt32Array = PackedInt32Array([0, 0, 0])
+	var dodge: PackedInt32Array = PackedInt32Array([0, 0, 0])
+	var esc: PackedInt32Array = PackedInt32Array([0, 0, 0])
+	var hits: PackedInt32Array = PackedInt32Array([0, 0, 0])
+	var dmg: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0])
+	var cov_sum: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0])
+	var cov_n: PackedInt32Array = PackedInt32Array([0, 0, 0])
+	var cov_max: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0])
+	var _q: int = 0
+	var _qa: int = 0
+	var _last_start: float = -1.0
+	var _graze_hits: int = -1
+	var _ph: int = 0
+	var _tg_in: PackedByteArray = PackedByteArray()      # 예고 칸: 그 예고 동안 무당이 한 번이라도 안에 있었나
+	var _dash_d: float = INF                             # 이번 돌진에서 무당과 앞길의 가장 가까운 거리
+	var _dash_in: bool = false
+	var _dash_hits: int = -1
+	var _pts: PackedVector2Array = PackedVector2Array()  # 굿청 표본 점(단위원 해바라기)
+
+	func _init() -> void:
+		_tg_in.resize(160)
+		_pts.resize(COV_N)
+		for k in COV_N:
+			_pts[k] = Vector2.from_angle(float(k) * 2.399963) * sqrt((float(k) + 0.5) / float(COV_N))
+
+	## 예고가 터지는 순간(hazards.stat_fire_cb). 피해·숨결 시작만 센다.
+	func on_fire(hz: Node, i: int, pp: Vector2) -> void:
+		if _ph < 1 or _ph > 3:
+			return
+		var act: int = int((hz.get("tg_act") as PackedByteArray)[i])
+		if act != Hz.Act.HIT and act != Hz.Act.HIT_ZONE and act != Hz.Act.CONE_SUSTAIN:
+			return
+		if int((hz.get("tg_ally") as PackedByteArray)[i]) != 0:
+			return
+		var was_in: bool = _tg_in[i] == 1
+		_tg_in[i] = 0
+		if bool(hz.call("point_in_tg", i, pp)):
+			return
+		if float(hz.call("tg_dist", i, pp)) <= DODGE_U * K.UNIT_PX:
+			dodge[_ph - 1] += 1
+			if was_in:
+				esc[_ph - 1] += 1
+
+	func on_start(ph: int, t: float) -> void:
+		if ph < 1 or ph > 3:
+			return
+		starts[ph - 1] += 1
+		if _last_start >= 0.0:
+			gap_sum[ph - 1] += t - _last_start
+			gap_n[ph - 1] += 1
+		_last_start = t
+
+	func on_hit(ph: int, amount: float) -> void:
+		if ph >= 1 and ph <= 3:
+			hits[ph - 1] += 1
+			dmg[ph - 1] += amount
+
+	func step(d: DragonBoss, pp: Vector2) -> void:
+		var ph: int = d._phase
+		var hz: Node = d.hz
+		if ph < 1 or ph > 3 or hz == null:
+			return
+		var u: float = K.UNIT_PX
+		if ph != _ph:
+			_ph = ph
+			_q = 0
+			_qa = 0
+			_last_start = -1.0
+		var q: int = ph - 1
+		ticks[q] += 1
+		if d._sl_id[0] != &"" and d._sl_id[1] != &"":
+			both[q] += 1
+		var td: float = float(hz.call("threat_dist", pp))
+		# 예고 안에 있었나(빠져나온 수)
+		var tn: int = mini(int(hz.get("_tg_n")), _tg_in.size())
+		var al: PackedByteArray = hz.get("tg_alive")
+		var tt: PackedFloat32Array = hz.get("tg_t")
+		for i in tn:
+			if al[i] == 0:
+				_tg_in[i] = 0
+				continue
+			if tt[i] <= 0.0001:
+				_tg_in[i] = 0
+			if _tg_in[i] == 0 and bool(hz.call("point_in_tg", i, pp)):
+				_tg_in[i] = 1
+		# 돌진 중인 머리: 남은 길(띠)까지 거리
+		if d._mode == Mv.DASH:
+			var rel: Vector2 = pp - d._hp
+			var along: float = clampf(rel.dot(d._dash_dir), -d._head_r, d._dash_left + d._head_r)
+			var dd: float = maxf(0.0, (rel - d._dash_dir * along).length() - d._head_r)
+			td = minf(td, dd)
+			if _dash_hits < 0:
+				_dash_hits = d._hits
+				_dash_d = INF
+			_dash_d = minf(_dash_d, maxf(0.0, rel.length() - d._head_r - 9.6))
+		elif _dash_hits >= 0:
+			if d._hits == _dash_hits and _dash_d <= DODGE_U * u:
+				dodge[q] += 1
+			_dash_hits = -1
+		# 적 탄
+		var bd: float = _bullet_dist(pp)
+		td = minf(td, bd)
+		if bd <= TIGHT_U * u:
+			if _graze_hits < 0:
+				_graze_hits = d._hits
+		elif _graze_hits >= 0:
+			if _graze_hits == d._hits:
+				graze[q] += 1
+			_graze_hits = -1
+		if td <= TIGHT_U * u:
+			tight[q] += 1
+		if td <= NEAR_U * u:
+			near[q] += 1
+			_q = 0
+		elif not d._trans:
+			_q += 1
+			quiet[q] = maxi(quiet[q], _q)
+		else:
+			_q = 0
+		if td <= ANY_U * u or d._trans:
+			_qa = 0
+		else:
+			_qa += 1
+			quiet_any[q] = maxi(quiet_any[q], _qa)
+		# 용 몸이 얼마나 가까운가
+		if not d._sky and not d._rim_fly:
+			var b: float = pp.distance_to(d._head_cur) - d._head_r
+			for k in SEG_N:
+				b = minf(b, pp.distance_to(d._seg_cur[k]) - d._seg_hit_now[k])
+			if b <= BODY_U * u:
+				body[q] += 1
+		# 자홍이 굿청을 얼마나 덮나
+		if ticks[q] % COV_EVERY == 0 and d._ar > 0.0:
+			var c: int = 0
+			if int(hz.get("tg_count")) > 0 or int(hz.get("su_count")) > 0:
+				for p: Vector2 in _pts:
+					if float(hz.call("threat_dist", d._ac + p * d._ar)) <= 0.0:
+						c += 1
+			var f: float = float(c) / float(COV_N)
+			cov_sum[q] += f
+			cov_n[q] += 1
+			cov_max[q] = maxf(cov_max[q], f)
+
+	## 가장 가까운 적 탄까지 px. ProjectilePool 타입을 참조하지 않는다(EnemyManager 순환 참조 방지 — 파일 머리말): F_ALIVE 1 · F_ENEMY 2.
+	func _bullet_dist(pp: Vector2) -> float:
+		var pv: Variant = Game.projectiles
+		if not (pv is Object):
+			return INF
+		var pj: Object = pv as Object
+		var fl: PackedInt32Array = pj.get("flags")
+		var bx: PackedFloat32Array = pj.get("px")
+		var by: PackedFloat32Array = pj.get("py")
+		var best: float = INF
+		for i in int(pj.get("_hi")):
+			if (fl[i] & 3) == 3:
+				best = minf(best, pp.distance_squared_to(Vector2(bx[i], by[i])))
+		return sqrt(best) if best < INF else INF
+
+	func print_lines() -> void:
+		for q in 3:
+			if ticks[q] <= 0:
+				continue
+			var n: float = float(ticks[q])
+			print("[dragon] fight_stats danger p%d near=%.0f%% tight=%.0f%% both=%.0f%% body=%.0f%% quiet=%.2fs quiet_any=%.2fs starts=%d gap=%.2fs dodge=%d graze=%d esc=%d hits=%d dmg=%.0f cover=%.0f%%/%.0f%% sec=%.1f" % [q + 1,
+				100.0 * float(near[q]) / n, 100.0 * float(tight[q]) / n, 100.0 * float(both[q]) / n, 100.0 * float(body[q]) / n, float(quiet[q]) / float(K.TICK_HZ), float(quiet_any[q]) / float(K.TICK_HZ),
+				starts[q], gap_sum[q] / float(maxi(1, gap_n[q])), dodge[q], graze[q], esc[q], hits[q], dmg[q],
+				100.0 * cov_sum[q] / float(maxi(1, cov_n[q])), 100.0 * cov_max[q], n / float(K.TICK_HZ)])

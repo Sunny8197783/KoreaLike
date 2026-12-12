@@ -238,10 +238,14 @@ func _weapon_card(c: Dictionary, id: String, lv: int) -> Dictionary:
 	var pair: String = String(def.get("pair_passive", ""))
 	if pair != "":
 		var pname: String = String(Data.passive(pair).get("name_ko", pair))
+		var ahead: bool = _box_ahead()
 		var wm: WeaponManager = Game.weapons as WeaponManager
 		var has_p: bool = wm != null and wm.has_method(&"passive_level") and int(wm.call(&"passive_level", StringName(pair))) > 0
-		if lv >= 8 and has_p:
-			evo.append("이제 상자를 열면 진화!")
+		if not ahead:
+			pass                          # 더 열 상자가 없다(흑룡 앞 정리 뒤) — 지키지 못할 진화 약속을 적지 않는다
+		elif lv >= 8 and has_p:
+			# 5:30 앞의 강한 귀신 상자는 강화만 준다(box_rules) — 상자와 같은 규칙(hud.box_evolves)으로 말한다
+			evo.append("이제 상자를 열면 진화!" if _box_evolves_now() else "진화 준비 끝\n강철이 상자에서 진화")
 		elif has_p:
 			evo.append("진화 짝 %s 있음 · Lv8에 진화" % pname)
 		else:
@@ -249,6 +253,19 @@ func _weapon_card(c: Dictionary, id: String, lv: int) -> Dictionary:
 	d["evo"] = "\n".join(evo)
 	d["icon"] = UiKit.weapon_icon(id, false)
 	return d
+
+
+## 이 판에 진화를 열 상자가 아직 남았나(HUD '진화' 표와 같은 셈 — hud.evo_box_ahead). HUD 가 없으면 남았다고 본다.
+func _box_ahead() -> bool:
+	var rr: Node = Game.run_root
+	var h: Object = rr.get("hud") if rr != null else null
+	return h == null or not h.has_method(&"evo_box_ahead") or bool(h.call(&"evo_box_ahead"))
+
+
+## 지금 열리는 강한 귀신 상자(sub 0)가 진화를 주는 때인가(규칙 = hud.box_evolves 와 같은 box_rules). HUD 가 없으면 그렇다고 본다.
+func _box_evolves_now() -> bool:
+	var any_t: float = Data.num("waves_stage1", "box_rules.evolve_any_after_sec", 0.0)
+	return int(Data.num("waves_stage1", "box_rules.evolve_min_sub", 0.0)) <= 0 or Game.time_sec() >= any_t
 
 
 ## 숫자 줄: 바뀐 값만 'a→b'(피해·간격·개수·범위). 아무것도 안 바뀌면 원래 change 문구.
@@ -291,7 +308,9 @@ func _side_card(c: Dictionary, id: String, lv: int, kind: String) -> Dictionary:
 		# 짝 무기(진화)
 		var pw: Variant = pd.get("pair_weapons", [])
 		# pair_evo(M2-G): 짝 무기가 진화 길 레벨(Lv6+)이고 이 패시브가 아직 없음 — Lv8 과 같은 안내 + 지금 짝 무기 레벨
-		if bool(c.get("pair_lv8", false)) or bool(c.get("pair_evo", false)):
+		if not _box_ahead():
+			pass
+		elif bool(c.get("pair_lv8", false)) or bool(c.get("pair_evo", false)):
 			d["evo"] = "고르면 진화 길이 열린다!"
 			var pwl: int = int(c.get("pair_weapon_lv", 0))
 			if pwl > 0:

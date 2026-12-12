@@ -3722,7 +3722,8 @@
       "duration_s": 1.2,
       "dps": "dps_base*C(m)",
       "dps_base": 5,
-      "cap": 10
+      "cap": 4,
+      "doc_m5fix": "M5 반복 2 리뷰 수정: cap 10 → 4(이제 코드가 읽는다 — enemy_manager._species_result). 벽사 부적으로 쓸린 영산은 장판을 아예 남기지 않는다. 무리를 비운 자리를 자홍 원이 채우던 것(심사 3)."
     },
     "obj_yeokbyeong_jangpan": {
       "radius_u": 1.8,

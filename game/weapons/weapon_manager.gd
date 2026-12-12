@@ -705,6 +705,7 @@ func get_offer_pool() -> Array[Dictionary]:
 	if rv is Dictionary:
 		rar = rv
 	var plist: Variant = Data.get_value("passives", "passives", [])
+	var reserve_p: int = _reserved_passives()
 	var pmax: int = int(Data.get_value("passives", "_meta.rules.max_level", 5))
 	if plist is Array:
 		for p: Variant in plist:
@@ -713,6 +714,9 @@ func get_offer_pool() -> Array[Dictionary]:
 			var pid: StringName = StringName(String(p.get("id", "")))
 			var cur: int = passive_level(pid)
 			if cur >= pmax or (cur == 0 and free_p <= 0):
+				continue
+			# 진화 보장: 남은 칸이 앞으로 필요한 짝 패시브 몫뿐이면 짝이 아닌 새 패시브는 내지 않는다(쓸모없는 6칸에 막혀 진화 길이 끊기던 것)
+			if cur == 0 and free_p <= reserve_p and not _reserve_ids.has(pid):
 				continue
 			var wgt: float = cw_p * float(rar.get(String(p.get("rarity", "common")), 100.0)) / 100.0 * boost_p
 			if cur > 0:
@@ -862,7 +866,98 @@ func _passive_desc(p: Dictionary, lvl: int) -> String:
 	return stat_s
 
 
-## 가중 추첨 + 보장(stats.json jeomji.guarantees 요약: G2 진화 길 짝 패시브(짝 무구 Lv6+), G7 결합 짝 무구, G6 보유 무구 강화,
+# ─── 진화 보장(재설계 M5 반복 2 D, waves_stage1.growth_guard) ────────────────────
+## 처음 하는 사람은 카드를 거의 아무거나 고른다(무작위 봇) → 짝 패시브를 한 번도 못 만나 진화 없이 10분이 지나가던 문제.
+## G8: from_sec 부터, 상자만 열면 되는(Lv8 + 짝) 무구가 없고 진화 수가 until_evos 보다 적으면, 점지마다 카드 한 장은 진화에 가장 가까운 무구의
+## 빠진 조각(짝 패시브 또는 그 무구 강화)이다. 그 화면의 G2·G7(조각이 무구면 G6 도)을 대신하므로 억지 카드는 늘 1장이고 나머지 두 장은 그대로 추첨한다.
+## 상자는 finish_steps_by_sub[상자 등급 번호] 이하로 모자란 조각을 채우고 그 자리에서 진화시킨다(open_box finish_steps).
+var _guard_last: StringName = &""
+
+
+## 짝 패시브 몫으로 비워 둘 칸: 앞으로 봐야 할 진화 수(until_evos − 진화 수)만큼 레벨이 높은 무구(같으면 칸 순서)를 골라, 아직 없는 짝 패시브를 _reserve_ids 에 담는다.
+## 레벨 1 무구의 짝을 우연히 들고 있다고 빈칸을 풀어 주면 정작 키우던 무구의 짝이 들어갈 자리가 없어진다(무작위 봇 2번) → 레벨 순.
+var _reserve_ids: Array[StringName] = []
+
+
+func _reserved_passives() -> int:
+	_reserve_ids.clear()
+	var need: int = int(Data.num("waves_stage1", "growth_guard.until_evos", 0.0)) - _evo_n
+	var used: int = 0                    # 고른 무구 칸 비트
+	for _n in maxi(0, need):
+		var bi: int = -1
+		for i in slots.size():
+			var w: WeaponBase = slots[i]
+			if w.kind == WeaponBase.KIND_WEAPON and (used & (1 << i)) == 0 and Data.is_v1(_evo_def_for(w.id)) and (bi < 0 or w.level > slots[bi].level):
+				bi = i
+		if bi < 0:
+			break
+		used |= 1 << bi
+		var pid: StringName = StringName(String(slots[bi].def.get("pair_passive", "")))
+		if pid != &"" and passive_level(pid) == 0 and not _reserve_ids.has(pid):
+			_reserve_ids.append(pid)
+	return _reserve_ids.size()
+
+
+## 진화까지 남은 조각 수(무구 강화 + 짝 패시브). 진화가 없거나 패시브 칸이 꽉 차 길이 막혔으면 99.
+func evo_steps(w: WeaponBase) -> int:
+	if w == null or w.kind != WeaponBase.KIND_WEAPON:
+		return 99
+	var ed: Dictionary = _evo_def_for(w.id)
+	if ed.is_empty() or not Data.is_v1(ed):
+		return 99
+	var rc: Dictionary = ed.get("recipe", {})
+	var pid: StringName = StringName(String(rc.get("passive", "")))
+	var miss: int = maxi(0, int(rc.get("passive_min_level", 1)) - passive_level(pid))
+	if miss > 0 and passive_level(pid) == 0 and passive_order.size() >= MAX_PASSIVES:
+		return 99
+	return maxi(0, 8 - w.level) + miss
+
+
+## 진화에 가장 가까운 무구(같으면 레벨이 높은 쪽 → 칸 순서). 없으면 null.
+func evo_target() -> WeaponBase:
+	var best: WeaponBase = null
+	var best_s: int = 99
+	for w in slots:
+		var s: int = evo_steps(w)
+		if s < best_s or (s == best_s and best != null and w.level > best.level):
+			best_s = s
+			best = w
+	return best
+
+
+func evolution_count() -> int:
+	return _evo_n
+
+
+## 지금 점지에 넣을 조각 카드의 pool 번호(-1 = 보장 없음). 짝 패시브 먼저, 지난 화면에 냈는데 안 골랐으면 이번엔 무구 강화(번갈아).
+func _guard_pick(pool: Array[Dictionary]) -> int:
+	var gg: Dictionary = Data.get_value("waves_stage1", "growth_guard", {})
+	if gg.is_empty() or Game.time_sec() < float(gg.get("from_sec", 1.0e9)) or _evo_n >= int(gg.get("until_evos", 0)):
+		return -1
+	if Game.time_sec() >= float(gg.get("until_sec", 1.0e9)):
+		return -1                        # 더 열 상자가 없다(흑룡 앞 정리) — 지키지 못할 조각을 억지로 내지 않는다
+	if not evolvable_ids().is_empty():
+		return -1
+	var w: WeaponBase = evo_target()
+	if w == null:
+		return -1
+	var pid: StringName = StringName(String((_evo_def_for(w.id).get("recipe", {}) as Dictionary).get("passive", "")))
+	var k_w: int = -1
+	var k_p: int = -1
+	for k in pool.size():
+		var id: StringName = StringName(pool[k].get("id", &""))
+		if id == w.id:
+			k_w = k
+		elif id == pid and passive_level(pid) == 0:
+			k_p = k
+	var pick: int = k_p
+	if k_p < 0 or (_guard_last == pid and k_w >= 0):
+		pick = k_w
+	_guard_last = StringName(pool[pick].get("id", &"")) if pick >= 0 else &""
+	return pick
+
+
+## 가중 추첨 + 보장(stats.json jeomji.guarantees 요약: G8 진화 조각(위), G2 진화 길 짝 패시브(짝 무구 Lv6+), G7 결합 짝 무구, G6 보유 무구 강화,
 ## G3 목표 무구 수 아래면 새 무구(jeomji.weapon_target), G4 같은 범주 3장 재추첨).
 func roll_offers(n: int = 3) -> Array[Dictionary]:
 	var pool: Array[Dictionary] = get_offer_pool()
@@ -873,7 +968,18 @@ func roll_offers(n: int = 3) -> Array[Dictionary]:
 	# G2(진화 길): 무구가 진화 길 레벨(jeomji.evo_path.pair_min_weapon_level, 6) 이상인데 짝 패시브가 없으면 g2_every 번에 1번 이상.
 	# (옛 규칙: Lv8 에서 3번에 1번 — 진화 상자가 열릴 때 짝이 없어 진화를 놓치던 것)
 	var g2_every: int = int(Data.num("stats", "jeomji.evo_path.g2_every", 3.0))
-	if _jeomji_count - _last_g2 >= g2_every:
+	# G8(진화 보장): 가장 가까운 진화의 빠진 조각 1장. 이 화면에는 G2·G7(무구 조각이면 G6 도)을 겹치지 않는다 — 억지 카드는 늘 1장.
+	var g8_weapon: bool = false
+	var k8: int = _guard_pick(pool)
+	if k8 >= 0:
+		g8_weapon = String(pool[k8].get("kind", "")) == "weapon"
+		if not g8_weapon:
+			_last_g2 = _jeomji_count
+		if Game.autotest:
+			_trace("guard %s L%d" % [pool[k8].get("id", ""), int(pool[k8].get("level", 0))])
+		out.append(pool[k8])
+		pool.remove_at(k8)
+	if out.is_empty() and _jeomji_count - _last_g2 >= g2_every:
 		for k in pool.size():
 			if bool(pool[k].get("pair_evo", false)):
 				out.append(pool[k])
@@ -882,7 +988,7 @@ func roll_offers(n: int = 3) -> Array[Dictionary]:
 				break
 	# G7(결합 자비): 결합 짝 무구를 가졌으면 그 짝 무구(새 무구 우선, 없으면 강화) 카드를 3번에 1번 이상. G2 와 같은 화면에는 안 넣는다.
 	# M2-G: 새 짝 무구는 목표 무구 수 아래일 때만(목표 이상이면 이미 가진 짝 무구 강화만) — 결합 자비가 무구 수 속도를 깨지 않게.
-	var g6_done: bool = false
+	var g6_done: bool = g8_weapon
 	var g3_done: bool = false
 	if out.is_empty() and _jeomji_count - _last_g7 >= int(Data.num("stats", "jeomji.union_mercy_every", 3.0)):
 		var best_k: int = -1
@@ -1117,14 +1223,22 @@ func _evolve_burst(nw: WeaponBase) -> void:
 
 ## 길흉 상자·넋함(02 18 / weapons.json evolution_rule.box_contents). items = 상자 등급 1/3/5.
 ## 반환: [{kind: union|evolution|weapon_up|passive_up|yeopjeon, id, from}] — 연출·정산은 호출자(pickups/ui).
+## finish_steps(진화 보장): 진화 준비가 된 무구가 없을 때, 가장 가까운 무구가 이 수(또는 상자 내용물 수) 이하로 모자라면 빠진 조각을 채우고 바로 진화한다.
+## 조각도 상자 내용물로 센다(중길 3개 = 조각 2 + 진화). 결과 줄은 진화를 맨 앞에 — HUD 한 줄이 '상자 · 신장칼 외 2' 로 읽히게.
 ## allow_special=false 면 이 상자에서는 진화·결합 없이 강화만 준다(waves_stage1.box_rules — 판단은 PickupManager).
-func open_box(_box_id: StringName, items: int = 1, allow_special: bool = true) -> Array[Dictionary]:
+func open_box(_box_id: StringName, items: int = 1, allow_special: bool = true, finish_steps: int = 0) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if _lock:
 		return out
 	_trace("box %s items=%d%s" % [_box_id, items, "" if allow_special else " no_evo"])
 	var special_used: bool = not allow_special
-	for _k in maxi(1, items):
+	var left: int = maxi(1, items)
+	if allow_special and finish_steps > 0 and _union_ready().is_empty() and evolvable_ids().is_empty():
+		var used: int = _finish_evolution(out, maxi(finish_steps, items))
+		if used > 0:
+			special_used = true
+			left = maxi(0, left - used)
+	for _k in left:
 		if not special_used:
 			var u: Dictionary = _union_ready()
 			if not u.is_empty():
@@ -1165,6 +1279,33 @@ func open_box(_box_id: StringName, items: int = 1, allow_special: bool = true) -
 			continue
 		out.append({"kind": "yeopjeon", "id": &"yeopjeon", "from": &""})
 	return out
+
+
+## 상자 완성(진화 보장): 가장 가까운 무구의 빠진 조각이 max_steps 이하면 채우고 진화. 쓴 내용물 수(조각 + 진화)를 돌려준다(0 = 안 함).
+func _finish_evolution(out: Array[Dictionary], max_steps: int) -> int:
+	var w: WeaponBase = evo_target()
+	var need: int = evo_steps(w)
+	if w == null or need <= 0 or need > max_steps:
+		return 0
+	var wid: StringName = w.id
+	var ed: Dictionary = _evo_def_for(wid)
+	var rc: Dictionary = ed.get("recipe", {})
+	var pid: StringName = StringName(String(rc.get("passive", "")))
+	var ups: int = maxi(0, 8 - w.level)
+	var ps: int = need - ups
+	for _i in ps:
+		_add_passive(pid)
+	for _i in ups:
+		add_or_level(wid)
+	var done: bool = can_evolve(wid) and evolve(wid)
+	_trace("box finished %s (steps %d)%s" % [wid, need, "" if done else " no_evo"])
+	if done:
+		out.append({"kind": "evolution", "id": StringName(String(ed.get("id", ""))), "from": wid})
+	for _i in ps:
+		out.append({"kind": "passive_up", "id": pid, "from": pid})
+	for _i in ups:
+		out.append({"kind": "weapon_up", "id": wid, "from": wid})
+	return need + (1 if done else 0)       # 진화가 막혔어도 채운 조각은 결과에 적고 내용물로 센다
 
 
 ## --autotest 성장 추적 한 줄(tools/godot_check.sh --builds 로그 분석용).

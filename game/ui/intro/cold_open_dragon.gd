@@ -3,10 +3,47 @@ extends "res://vfx/dragon_renderer.gd"
 ## 판의 렌더러(vfx/dragon_renderer.gd)를 그대로 쓰고, 시뮬 대신 대본 모형(Mock: 05 §7.4 읽기 API)을 읽는다.
 ## 바꾸는 것: 찾기(_dragon → 모형) · 고개 돌릴 곳(_player_pos → 어머니 넋 자리) · 화면 밖 표지 끔 · 성능 로그 끔 ·
 ## 그룹 &"dragon_renderer" 에서 빠짐(판의 dragon_cinematics 가 이 노드를 찾지 않게). Events 신호는 내지 않는다.
+## 색(재설계 M5 반복 2 S): 판의 용과 따로 INK_NIGHT 팔레트 — 거의 검은 몸 + 찬 테 빛 + 배·턱 밑은 마을 불빛. 자홍은 눈·갈기 빛만.
 ## 시계: Game.anim_time() — 콜드 오픈이 런 전(시뮬 없음)에 Game.anim_tick_prev/cur 를 직접 채운다(cold_open.gd).
+
+## 밤하늘의 검은 용(콜드 오픈만): 몸은 먹, 위·옆은 찬 달빛 테, 아래(배 띠·턱·입술)는 불타는 마을의 불빛.
+const C_MOUTH_DK: Color = Color("24080c")
+const C_MOUTH_LIT: Color = Color("ffe6b4")       # 넋 빛이 입 안을 비출 때
+const THROAT_SEG_PX: float = 14.4                # 몸 표본 간격(마디 28.8px 의 절반)
 
 var mock: Mock = null
 var face_at: Vector2 = Vector2.INF       # 고개 돌릴 곳(월드). INF 면 가는 방향 그대로
+var mouth_lit: float = 0.0               # 입 안이 넋 빛으로 밝은 정도 0..1(cold_open 이 정한다)
+
+
+static func _night_palette(src: PackedColorArray) -> PackedColorArray:
+	var p: PackedColorArray = src.duplicate()
+	p[P_OUT] = Color("04030a")
+	p[P_RIM] = Color("5f77a6")
+	p[P_SHADE] = Color("08070d")
+	p[P_BASE] = Color("0d0b13")
+	p[P_BELLY] = Color("2a130f")
+	p[P_LINE] = Color("2a2d42")
+	p[P_LINE_DK] = Color("07060b")
+	p[P_HI] = Color("9db4dc")
+	p[P_BONE] = Color("7688ab")
+	p[P_BONE_HI] = Color("d2d9ec")
+	p[P_TOOTH] = Color("f2ece0")
+	p[P_SOCKET] = Color("030205")
+	p[P_MOUTH] = C_MOUTH_DK
+	p[P_TONGUE] = Color("6a2018")
+	p[P_FAR] = Color("0b0a11")
+	p[P_FAR_BONE] = Color("35405c")
+	p[P_TUFT_O] = Color("4d6391")
+	p[P_TUFT_F] = Color("0b0a12")
+	return p
+
+
+## 메시를 굽기 전에 몸 피부만 밤 팔레트로 바꾼다(다른 피부·판의 렌더러는 그대로).
+func _build_shapes() -> void:
+	_skins[SK_INK] = _night_palette(_skins[SK_INK])
+	_pal = _skins[SK_INK]
+	super._build_shapes()
 
 
 func _ready() -> void:
@@ -37,6 +74,40 @@ func mouth_world() -> Vector2:
 	if not _head_vis:
 		return Vector2.INF
 	return (_xf_up * Vector2(46.0, 1.0) + _xf_lo * Vector2(46.0, 6.0)) * 0.5
+
+
+## 입 안: 넋 빛이 가까우면 목구멍부터 밝아진다(이 위에 이가 그려져 검은 이빨 줄이 선다).
+func _emit_mouth() -> void:
+	if mouth_lit <= 0.01 or _mouth < 0.06:
+		super._emit_mouth()
+		return
+	# _gf 는 삼각형 4장까지(판의 렌더러가 잡은 크기) — 바탕 1 + 빛 3. 불 뿜기로 읽히지 않게 주황이 아니라 흰 금빛.
+	_gf.tri(_xf_head * Vector2(0.0, 5.0), _xf_up * Vector2(66.0, 3.0), _xf_lo * Vector2(62.0, 7.0), C_MOUTH_DK.lerp(Color("6b3a24"), mouth_lit))
+	_gf.tri(_xf_head * Vector2(12.0, 5.5), _xf_up * Vector2(64.0, 4.0), _xf_lo * Vector2(60.0, 7.0), C_MOUTH_DK.lerp(Color("b9824a"), mouth_lit))
+	_gf.tri(_xf_head * Vector2(26.0, 5.5), _xf_up * Vector2(62.0, 6.0), _xf_lo * Vector2(58.0, 6.0), C_MOUTH_DK.lerp(Color("f3cf8a"), mouth_lit))
+	_gf.tri(_xf_head * Vector2(38.0, 5.5), _xf_up * Vector2(60.0, 9.0), _xf_lo * Vector2(56.0, 4.0), C_MOUTH_DK.lerp(C_MOUTH_LIT, mouth_lit))
+
+
+## 다문 이빨 줄 위의 점(k 0 = 입꼬리, 1 = 코끝) — 삼킨 뒤 이 사이로 새는 빛.
+func teeth_world(k: float) -> Vector2:
+	if not _head_vis:
+		return Vector2.INF
+	return (_xf_up * Vector2(lerpf(10.0, 66.0, k), 4.0) + _xf_lo * Vector2(lerpf(10.0, 62.0, k), 7.5)) * 0.5
+
+
+## 머리에서 몸을 따라 d px 뒤의 몸 가운데와 반지름(x, y, 폭). 넋 빛이 목 → 가슴으로 내려가는 자리.
+func body_world(d: float) -> Vector3:
+	if _ns < 3:
+		return Vector3(INF, INF, 0.0)
+	var f: float = clampf(d / THROAT_SEG_PX, 0.0, float(_ns - 2))
+	var i: int = int(f)
+	var q: Vector2 = _q[i].lerp(_q[i + 1], f - float(i))
+	return Vector3(q.x, q.y, lerpf(_qw[i], _qw[i + 1], f - float(i)))
+
+
+## 머리가 보는 쪽(단위).
+func head_fwd() -> Vector2:
+	return _xf_head.x.normalized()
 
 
 ## 그린 머리 가운데(월드).

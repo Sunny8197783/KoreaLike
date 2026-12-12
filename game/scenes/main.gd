@@ -13,6 +13,7 @@ const PROLOGUE := preload("res://run/prologue_director.gd")
 
 var _current: Node = null
 var _last_char: StringName = &"char_mansin"
+var _warm: Node = null              # 콜드 오픈 동안 런 그림을 데우는 노드(prologue_director.Warm)
 
 
 func _ready() -> void:
@@ -98,6 +99,11 @@ func _play_cold_open(char_id: StringName) -> void:
 	_swap(co)
 	co.connect("finished", func(_skipped: bool) -> void: _on_cold_open_done.call_deferred(co, char_id), CONNECT_ONE_SHOT)
 	co.call(&"open", &"run", false)
+	# 런이 쓸 그림을 콜드 오픈 동안 데운다(끝난 뒤 먹색 화면 줄이기, 재설계 M5 반복 2 S). --no-cold-warm: 비교용으로 끔
+	if not DebugTools.args.has("no-cold-warm"):
+		_warm = PROLOGUE.make_warm()
+		add_child(_warm)
+		_warm.call(&"start", char_id)
 
 
 ## 콜드 오픈 노드를 먼저 동기적으로 떼어 낸 뒤 런을 만든다(연출 시계를 런이 처음부터 다시 채운다).
@@ -107,10 +113,18 @@ func _on_cold_open_done(co: Control, char_id: StringName) -> void:
 	remove_child(co)
 	co.queue_free()
 	_current = null
+	if _warm != null:
+		_warm.call(&"stop")
+		_warm.queue_free()
+		_warm = null
 	var t0: int = Time.get_ticks_usec()
 	_start_run(char_id, true)
 	if Game.autotest or DebugTools.args.has("cold-open-test"):
 		print("[cold_open] run_start char=%s build_ms=%.1f" % [String(char_id), float(Time.get_ticks_usec() - t0) * 0.001])
+		# 첫 두 장까지(셰이더 첫 컴파일·첫 업로드 포함) — 조작이 실제로 돌아오는 때
+		await get_tree().process_frame
+		await get_tree().process_frame
+		print("[cold_open] control_ms=%.1f (끝 → 런 두 번째 장)" % (float(Time.get_ticks_usec() - t0) * 0.001))
 
 
 ## 런 결과(Game.end_run → Events.run_ended 와 같은 사전: victory·time_sec·toechi·haewon·ending·boss_form …) → 정산 화면.

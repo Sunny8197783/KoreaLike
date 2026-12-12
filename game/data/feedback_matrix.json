@@ -973,20 +973,20 @@
     "release": {
       "_doc": "풀어 줌(해원) 처치 = 한이 풀리는 빛 터짐(지시 출발값 0.4초·빛살 7→12·고리 4→16(정예 6→24)·조각 4~6개 28px — 18:00 weak 캡처에서 무리 속에 묻혀 키움). 0~1틱 순백 심 3×3 + 한지 4갈래 빛살(먹 테, 무당 몸 상자+16px 안이면 심도 한지), 이어 ray_glow_ticks 틱 한지 심 빛살 α0.6 / 한지 2px 고리(바깥 1px 한지_dk, 그 밖 먹 1px) ease-out / 넋 조각 떠오름. 정예 이상은 24px 빛기둥 도장 추가. 상한을 넘으면 작은 판(1회차 크기)으로 대체.",
       "life_s": 0.75, "ray_len": [6, 10], "ray_glow_ticks": 3, "ring_life_s": 0.3, "ring_r": [5, 20], "ring_r_elite": [7, 28],
-      "shards": 8, "shard_rad": 24, "shard_life_s": 0.4, "near_px": 40, "ring_crowd": 0, "soul_x2_live": 6,
+      "shards": 5, "shard_rad": 22, "shard_life_s": 0.4, "near_px": 40, "ring_crowd": 0, "soul_x2_live": 6,
       "_r3_doc": "판정 3회차(블라인드): 군중이면 보통 풀어 줌은 고리 대신 종이 조각 shards 개가 shard_rad 까지 터져 흩어진다(ring_crowd 0 — 작은 대상마다 흰 테가 조준 표지처럼 떴다). 순백 심은 정예만, 빛살 8→14 를 6→10 으로(무리 위 큰 흰 반짝이). 무당 몸 가운데 near_px 안은 고리·빛살 없이 조각·넋만(무당 곁 흰 고리). 넋 조각 점(2px)은 전체 화면에서 안 보여 vfx_neok_pickup 넋 그림(청록 테 + 밝은 한지 심 + 먹 테로 구움)이 life_s 동안 mote_rise_px 떠오른다 — 화면 동시 soul_x2_live 개는 ×2(정수 배), 나머지 ×1. 무당 몸 상자+8px 에 걸리는 ×2 는 ×1 로.",
       "mote_t0_s": 0.05, "mote_n": 5, "mote_n_elite": 7, "mote_rise_px": 44, "pillar_h": 24,
-      "live": 28, "live_crowd": 18, "sep_px": 32, "sep_s": 0.25,
+      "live": 24, "live_crowd": 12, "sep_px": 32, "sep_s": 0.25,
       "_sep_doc": "뭉침: sep_s 초 안에 시작한 큰 빛 터짐이 sep_px 안에 있으면 작은 판 — 고리 해원(무리 한꺼번에) 때 큰 고리가 여러 겹 겹쳐 무당 둘레를 덮지 않게(통합 2회차, 19:30 작두다리 캡처). 무리 전체는 연쇄 풀림(chain)이 크게 말한다."
     },
     "chain": {
       "_doc": "연쇄 풀림: window_s 창, 반경 radius_px 안 풀어 줌 min_n 이상이면 그 무리 중심에 큰 풀림(고리 2px + 안쪽 1px, 꽃잎 6장 한지·적·황·청록 — 금·청 없음). 화면 동시 live, interval_s 간격.",
-      "window_s": 0.3, "radius_px": 64, "min_n": 3, "life_s": 0.6, "ring_r": [8, 48], "petals": 6, "live": 2, "interval_s": 0.4
+      "window_s": 0.3, "radius_px": 64, "min_n": 3, "life_s": 0.6, "ring_r": [8, 44], "petals": 6, "live": 1, "interval_s": 0.5
     },
     "toechi": {
       "_doc": "처치(붉은 무구 퇴치): 십자(먹 받침) 2틱 → 터지는 고리 → 조각. 정예·치명은 큰 십자·큰 고리.",
       "cross_px": 15, "cross_px_big": 21, "ring_life_s": 0.16, "ring_r": [5, 14], "ring_r_big": [6, 18],
-      "shards": 8, "shard_life_s": 0.3, "shard_rad": 16, "shard_rad_big": 22, "live": 24, "live_crowd": 16
+      "shards": 5, "shard_life_s": 0.26, "shard_rad": 14, "shard_rad_big": 22, "live": 20, "live_crowd": 10
     },
     "hit_mark_px": 8,
     "sheet": {
@@ -998,7 +998,7 @@
     "_doc": "처치 반응 층(후반 3회차, Juice.kill_react — 명령줄 --kill-react=0 이면 끔 = 2회차 그림). body = 죽는 적 몸 자체(enemy_manager 렌더 전용, 시뮬 무영향: 같은 종 MultiMesh 인스턴스, dc +0), debris = 처치 파편(kill_fx). 크기는 640×360 내부 px, 시간은 틱(60Hz).",
     "body": {
       "_doc": "잔상(ghost) 링 버퍼: 처치 때 (종·위치·방향·프레임·방향 행)을 담아 슬롯이 풀린 뒤에도 같은 종 MultiMesh 로 이어 그린다. 동시 ghost_cap(군중 ghost_cap_crowd), 넘치면 오래된 것부터 2회차 그림으로. 중간보스·보스·저승사자 제외. 퇴치 = 맞은 방향으로 fly_px[무게 경/중/중량] 날아감(fly_ticks ease-out) + 홉 hop_px + 쓰러짐(fall_ticks 에서 fall_mid_deg → 90°, 중간 각도 1장) → 마지막 dissolve_ticks 디졸브. 첫 9틱 번쩍 순서(한지→적→적 밝음)는 그대로. 해원 = haewon_pop_ticks 안에 −haewon_pop_px 튕김 → −haewon_rise_px(정예 elite) 까지 감속 상승, 맞은 방향으로 haewon_push_px 밀림, 반대로 ±haewon_sway_px 흔들림, 첫 haewon_flash_ticks 한지 번쩍·첫 haewon_halo_ticks 2px 빛 테(셰이더 비트 1 — 무당 몸 상자+16 에서 6px 더 떨어진 몸만, r3 블라인드 '흰 빛 덩어리')·첫 haewon_stretch_ticks 윗몸 2px 늘임, 수명의 haewon_dissolve_from 부터 디졸브(그 전엔 몸 전체가 보인 채 떠오른다). 무당 쪽으로 날아가는 처치는 날아감·밀림 0, 무당 몸 상자+16 안 잔상은 뒤 MultiMesh. 정예·치명 처치는 반경 flinch_r 안 살아 있는 적이 flinch_px 바깥쪽 flinch_ticks 움찔(렌더 오프셋).",
-      "ghost_cap": 48, "ghost_cap_crowd": 32,
+      "ghost_cap": 64, "ghost_cap_crowd": 96,
       "toechi_life_ticks": 28, "toechi_life_ticks_elite": 32,
       "fly_px": [20, 28, 36], "fly_ticks": 10, "hop_px": [5, 6, 8],
       "fall_ticks": [4, 8], "fall_mid_deg": 45, "dissolve_ticks": 6,
@@ -1010,15 +1010,46 @@
     "debris": {
       "_doc": "처치 파편(vfx/kill_fx.gd — 렌더 전용, 난수 없음: 변주는 핸들 해시). 아틀라스의 흰 사각 도장(먹 1px 테)을 modulate 로 물들여 KillFx 1 dc 그대로. 색 = 그 종 MultiMesh 아틀라스 첫 칸에서 한 번 뽑은 몸 대표 색 2~3(먹 테 뺌, 순백→한지 회백, 청→청록/보라, 금→황토). 퇴치: toechi_n[보통, 정예, 군중] 덩어리(그중 toechi_red_n[보통, 군중] 개는 jk 붉은 조각)가 처치 방향(EnemyManager.kill_dir_of, 없으면 무당→적) ±fan_deg 부채꼴로 toechi_dist_px 날아가며 z0 높이·vz 위 속도·gravity 로 떨어져 bounce 반발로 두 번 튄 뒤 toechi_life_s 에 사라진다(파열 틱 toechi_delay_s 에 시작). 해원: haewon_n 넋 조각이 몸 여기저기서 haewon_stagger_s 간격으로 처치 방향 haewon_push_px 떨어져 나와 haewon_rise_px 위로 흩날리며(±haewon_sway_px 펄럭임, 3장 크기 돌림) 몸 색 → 한지로 바래고 haewon_life_s 에 사라진다. 산 조각이 cap(군중 cap_crowd)의 절반을 넘으면 처치당 조각 수를 비례로 줄인다(최소 2 — 잘라 버리지 않음). 무당 몸 상자 + clip_px 에 걸리는 조각은 그리지 않고, 무당 near_px 안 처치는 무당 반대쪽 ±35°로만. no_teal: 청록·청 몸 색은 무채로(적 탄 청과 헷갈림 — r3 블라인드 가시성). haewon_flake_grp: 넋 조각 크기 한 단(0 큰 / 1 보통), 넋 조각·짝 도장은 먹 테 없음(밝은 바닥에서 'o' 고리·색종이로 보였다 — r3 블라인드 미술). 연쇄 큰 풀림 꽃잎은 켬이면 청록 없이 3색. haewon_pair_crowd: 군중 보통 풀어 줌은 조각 2장을 짝 도장 1개로(보이는 수 그대로, 그리기 절반 — kfx_us 예산). r2_release_*: kill_react 켬일 때 2회차 보통 풀어 줌의 종이 조각·빛살·고리·넋 그림(soul_small_crowd = 군중의 작은 ×1 넋)을 그릴지(정예·연쇄 큰 풀림은 늘 그림). 무당 곁(release.near_px)·둘레(+24px) 풀어 줌은 켬이어도 2회차 그림 그대로(빼면 그 밑 순백 디졸브가 무당 상자 가에 드러났다 — white_body). 퇴치 파편은 날아가는 몸 자리(EnemyManager.kill_body_off × 0.84)에서 터진다.",
       "gold_doc": "M2-E 금박(퇴치만): gold_n[보통, 정예, 군중] 장이 처치 방향 ±fan_deg 로 gold_dist_px 날아가며 gold_rise_px 떠올랐다가 gold_fall_px_s 로 펄럭이며 내려앉아 gold_life_s 에 사라진다(금 #e8b931·밝은 금 #ffd75a·연금 #fff4c4 반짝 — 무당 금 테 #f5d66b 아님). 조각 예산(cap 절반 넘으면 비례로 줄임)을 같이 탄다(최소 1). 처치 순간 흰 팡(pop_ticks 틱, 몸 가운데 5px #fffaf0 + 순백 심)도 같이 — 군중 flash_keep 에 몸 번쩍이 빠져도 '터졌다'가 보이게.",
-      "gold_n": [3, 5, 2], "gold_dist_px": [26, 46], "gold_rise_px": [10, 18], "gold_fall_px_s": 34, "gold_life_s": [0.5, 0.7], "pop_ticks": 2,
-      "toechi_n": [8, 12, 6], "toechi_red_n": [3, 2], "fan_deg": 50,
+      "gold_n": [2, 4, 1], "gold_dist_px": [26, 46], "gold_rise_px": [10, 18], "gold_fall_px_s": 34, "gold_life_s": [0.5, 0.7], "pop_ticks": 2,
+      "toechi_n": [5, 8, 3], "toechi_red_n": [1, 1], "fan_deg": 50,
       "toechi_dist_px": [16, 32], "toechi_dist_px_elite": [24, 44], "toechi_z0_px": [8, 16], "toechi_vz_px_s": [70, 130],
-      "gravity_px_s2": 900, "bounce": 0.4, "toechi_life_s": [0.35, 0.5], "toechi_size_i": [4, 6], "toechi_size_i_elite": [6, 9], "toechi_delay_s": 0.1,
-      "haewon_n": [6, 10, 6], "haewon_rise_px": [16, 28], "haewon_push_px": [6, 12], "haewon_life_s": [0.45, 0.6],
+      "gravity_px_s2": 900, "bounce": 0.4, "toechi_life_s": [0.35, 0.5], "toechi_size_i": [4, 7], "toechi_size_i_elite": [7, 9], "toechi_delay_s": 0.1,
+      "haewon_n": [4, 8, 3], "haewon_rise_px": [16, 28], "haewon_push_px": [6, 12], "haewon_life_s": [0.45, 0.6],
       "haewon_sway_px": 1.5, "haewon_stagger_s": 0.03, "haewon_fade": 3.0, "haewon_pair_crowd": 1,
-      "cap": 384, "cap_crowd": 260, "near_px": 40, "clip_px": 16,
+      "cap": 200, "cap_crowd": 96, "near_px": 40, "clip_px": 16,
       "r2_release_paper": 0, "r2_release_star_common": 0, "r2_release_ring_common": 0, "r2_release_soul": 1, "r2_release_soul_small_crowd": 0,
       "no_teal": 1, "haewon_flake_grp": 1
+    }
+  },
+  "fx_budget": {
+    "_doc": "내 VFX 예산(M5 반복 2, vfx/fx_budget.gd — 렌더 전용). load(짐 0..1) = 화면 잡귀 enemies0→enemies1 × w_enemies + 무구 단계 × w_tier + 보스 w_boss. second_min = 짐 1 일 때 여운·잔상·메아리 알파 배율, gilbe_min·yeongga_min = 길베 띠·영가 행렬 알파 바닥. near_* = 무당 가슴 둘레 r0→r1 px 에서 내 VFX 알파 near_a→1(near_tall = 세로로 늘림), threat_a = 살아 있는 위협 위에서 내 VFX 알파 상한.",
+    "enemies0": 25, "enemies1": 130, "w_enemies": 0.65, "w_tier": 0.35, "w_boss": 0.35,
+    "second_min": 0.4, "gilbe_min": 0.5, "yeongga_min": 0.6,
+    "near_r0_px": 20, "near_r1_px": 52, "near_a": 0.16, "near_tall": 1.2, "threat_a": 0.35
+  },
+  "sweep_front": {
+    "_doc": "큰 쓸기 앞머리(M5 반복 2, vfx/hit_feedback·mass_fx — 렌더 전용). 같은 틱 7 처치 이상이면 죽은 몸이 무당에게서 퍼지는 물결(r0_px 에서 px_per_tick 속도) 차례대로 바깥으로 push_px 튄다(그림만 최대 wait_max_ticks 늦춤, 시뮬·정지·흔들림 그대로). 고리는 같은 틱 ring_kills 이상일 때 cooldown_ticks 마다 한 번, 0.25초 창 window_kills 이상이면 같은 틱이 아니어도 고리를 낸다.",
+    "r0_px": 26, "px_per_tick": 14, "wait_max_ticks": 18, "push_px": 22, "ring_kills": 12, "cooldown_ticks": 300, "window_kills": 20
+  },
+  "crowd_look": {
+    "_doc": "무리 구별(M5 반복 2, enemies/enemy_crowd.gdshader — 렌더 전용). species = 종마다 [색 r, g, b(그림 밝기에 곱함), 섞는 비율 0..1, 명도 배율]: 원본 그림이 모두 같은 청회색이라 계열 색으로 가른다. 자홍(위협)·금(무당)·순백(해원 띠)·적(무당 옷) 금지. near_px 안 = 제 밝기, far_px 밖 = far_k 배(먼 줄이 뒤로 물러난다). rim_* = 머리·왼쪽 어깨 안쪽 1px 빛 테 세기(밝은 때 / 밤), rim_v = 그 밝기(계열 색 × rim_v). sat_night = 밤에 계열 색을 벌리는 배율, white_balance = 시간대 물색을 계열 색에서 되돌리는 정도 0..1.",
+    "near_px": 110, "far_px": 300, "far_k": 0.68, "rim_day": 0.45, "rim_night": 0.85, "rim_v": 0.66, "sat_night": 1.6, "white_balance": 0.8,
+    "species": {
+      "enm_subi": [0.74, 0.90, 1.14, 0.85, 0.96],
+      "enm_dalgyal_gwisin": [1.10, 1.02, 0.84, 0.85, 1.02],
+      "enm_agwi": [0.86, 1.06, 0.66, 0.8, 1.3],
+      "enm_mongdal_gwisin": [1.18, 0.92, 0.76, 0.85, 1.18],
+      "enm_cheonyeo_gwisin": [0.90, 0.95, 1.22, 0.75, 1.1],
+      "enm_dokkaebi_bul": [1.0, 1.0, 1.0, 0.0, 1.0],
+      "enm_dokkaebi_bul__small": [1.0, 1.0, 1.0, 0.0, 1.0],
+      "enm_mul_gwisin": [0.62, 1.12, 1.02, 0.6, 1.5],
+      "enm_hosik_wonhon": [1.02, 0.99, 0.95, 0.6, 1.12],
+      "enm_yeongsan": [0.78, 0.92, 1.2, 0.7, 1.45],
+      "enm_sangmun": [1.12, 0.96, 0.74, 0.5, 0.9],
+      "enm_hwehwe_gwisin": [0.96, 1.0, 1.06, 0.5, 1.05],
+      "enm_gaekgwi": [1.06, 0.96, 0.88, 0.6, 1.2],
+      "enm_dalgyal_gwisin__child": [1.10, 1.02, 0.84, 0.85, 1.02],
+      "mboss_daegwi__sogwi": [0.74, 0.90, 1.14, 0.85, 1.2]
     }
   },
   "ring_tidy": {
@@ -1030,7 +1061,7 @@
       "res_sheet_from_frame": 2, "res_delay_ticks": 6, "res_range_ring": 1,
       "orbit_halo": 0, "arc_outer": 0, "jakdu_ff2": 0, "jakdu_slam_rings": 0, "rec_alpha": 0.25,
       "body_grow_px": 16, "strong_rings_max": 2, "weak_alpha": 0.25, "deity_foot_alpha": 0.15,
-      "beat_echo_ticks": 10, "beat_disc": 0, "bangul_bells_early": 1, "bangul_bell_speed": 0.5, "sweep_crisp": 1, "pulse_hi": 1, "deity_pulse_sheet": 0
+      "beat_echo_ticks": 6, "sweep_thin": 1, "sweep_a0": 0.7, "sweep_a1": 0.4, "beat_disc": 0, "bangul_bells_early": 1, "bangul_bell_speed": 0.5, "sweep_crisp": 1, "pulse_hi": 1, "deity_pulse_sheet": 0
     },
     "souls": {
       "_doc": "해원 넋 오름(×2 넋 그림) 테·심 곱 색. 3회차 청록 테(0.36,0.84,0.88)가 적 탄 청과 헷갈렸다(r3 블라인드) → 따뜻한 한지 테 + 흰 쪽 심(해원 넋이라 순백 허용). 청·청록·무당 금 #f5d66b 금지. 무당 몸 상자+body_grow_px 안에는 그리지 않는다(순백 white_body 0).",

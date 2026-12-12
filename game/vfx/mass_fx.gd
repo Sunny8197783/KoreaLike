@@ -16,6 +16,7 @@ const C_GOLD_HI: Color = Color(1.0, 215.0 / 255.0, 90.0 / 255.0)
 const C_PALE: Color = Color(1.0, 244.0 / 255.0, 196.0 / 255.0)
 const C_INK: Color = Color(0.0549, 0.0431, 0.0863)
 
+const FXB = preload("res://vfx/fx_budget.gd")
 var ring_r: Vector2 = Vector2(10, 72)
 var ring_life: float = 0.36
 var ring_flecks: int = 10
@@ -66,6 +67,42 @@ func ring(pos: Vector2, seed: int = 0) -> void:
 	stat_rings += 1
 
 
+# ─── 큰 쓸기 앞머리(M5 반복 2 V) ───
+## 무당 발밑에서 한 번 퍼지는 앞머리: 밝은 1px + 금 2px + 뒤따르는 옅은 금 띠(안으로 갈수록 옅게). 죽은 몸이 이 앞머리 차례대로 튄다.
+var _f_c: Vector2 = Vector2.ZERO
+var _f_t: float = -10.0
+var _f_r0: float = 26.0
+var _f_v: float = 840.0
+var _f_end: float = 140.0
+const F_FADE: float = 0.16
+const F_RMIN: float = 130.0
+const F_RMAX: float = 300.0
+
+
+func front(c: Vector2, r0: float, px_s: float) -> void:
+	_f_c = c
+	_f_t = Game.anim_time()
+	_f_r0 = r0
+	_f_v = maxf(60.0, px_s)
+	_f_end = F_RMIN
+	FXB.hush = 1.0
+
+
+## 이번 물결이 닿아야 할 거리(죽은 몸 가운데 가장 먼 것).
+func front_reach(r: float) -> void:
+	if front_live():
+		_f_end = clampf(r, _f_end, F_RMAX)
+
+
+func front_live() -> bool:
+	return Game.anim_time() - _f_t < (_f_end - _f_r0) / _f_v + F_FADE
+
+
+func blast_live() -> bool:
+	var pm: PickupManager = _pm()
+	return pm != null and pm.blast_on
+
+
 ## 초혼발: 오므라드는 금 고리 + 금 줄.
 func vacuum(pos: Vector2) -> void:
 	_v_pos = pos
@@ -83,6 +120,10 @@ func _process(_dt: float) -> void:
 	var pm: PickupManager = _pm()
 	if pm != null and (pm.blast_on or (_bl_seen and Game.anim_tick_cur - _bl_tick_end < 9)):
 		live = true
+	if front_live():
+		live = true
+	if front_live() or (pm != null and pm.blast_on):
+		FXB.hush = 1.0                          # 물결이 지나가는 동안 낱개 소리를 쉬게(끝나면 0.5초에 걸쳐 돌아온다 = 짧은 고요)
 	if live or _drew_last:
 		queue_redraw()
 	_drew_last = live
@@ -120,6 +161,12 @@ func _draw() -> void:
 		elif _bl_seen and tick - _bl_tick_end < 8:
 			# 끝 잔광: 마지막 반경에서 8틱 동안 옅어진다
 			_draw_blast(_bl_c, _bl_rmax, _bl_rmax, 1.0 - float(tick - _bl_tick_end) / 8.0)
+	# 1-2) 큰 쓸기 앞머리
+	var fa: float = now - _f_t
+	if fa >= 0.0 and front_live():
+		var fr: float = minf(_f_end, _f_r0 + _f_v * fa)
+		var over: float = fa - (_f_end - _f_r0) / _f_v
+		_wave(K.rndv(_f_c + Vector2(0, -4)), fr, 1.0 if over <= 0.0 else 1.0 - over / F_FADE, 26.0)
 	# 2) 큰 무리 처치 금 고리
 	for k in RING_CAP:
 		var age: float = now - _r_t[k]
@@ -139,14 +186,24 @@ func _draw_blast(c: Vector2, r: float, rmax: float, fade: float) -> void:
 		return
 	var cc: Vector2 = K.rndv(c + Vector2(0, -16))
 	var k: float = clampf(r / maxf(rmax, 1.0), 0.0, 1.0)
-	var a: float = fade * (1.0 if k < 0.75 else lerpf(1.0, 0.55, (k - 0.75) / 0.25))
-	_ring(cc, r + 3.0, 1.0, Color(C_INK, 0.55 * a))
-	_ring(cc, r + 2.0, 1.0, Color(C_PALE, a))
-	_ring(cc, r, 3.0, Color(C_GOLD, a))
-	_ring(cc, r - 3.0, 1.0, Color(C_GOLD_HI, 0.8 * a))
-	_ring(cc, r - 9.0, 8.0, Color(C_GOLD, 0.16 * a))
-	if r * 0.82 > 30.0:
-		_ring(cc, r * 0.82, 1.0, Color(C_GOLD_HI, 0.35 * a))
+	_wave(cc, r, fade * (1.0 if k < 0.8 else lerpf(1.0, 0.6, (k - 0.8) / 0.2)), 44.0)
+
+
+## 물결 한 모양(M5 반복 2 V — 벽사 부적·큰 쓸기 공통): 앞머리 밝은 2px + 금 2px, 그 뒤 폭 band 의 금 띠가 안으로 갈수록 옅어진다.
+## 예전 겹고리 6줄(먹·연금·금·밝은 금·띠·메아리)은 멀리서 과녁처럼 보였다 → 앞이 또렷하고 뒤가 풀리는 한 물결.
+const WAVE_A: PackedFloat32Array = [0.28, 0.17, 0.09, 0.04]
+
+
+func _wave(cc: Vector2, r: float, a: float, band: float) -> void:
+	if a <= 0.01 or r < 6.0:
+		return
+	var bw: float = roundf(band / float(WAVE_A.size()))
+	for i in WAVE_A.size():
+		var rr: float = r - 4.0 - bw * (float(i) + 0.5)
+		if rr > 10.0:
+			_ring(cc, rr, bw, Color(C_GOLD if i < 2 else C_GOLD_HI, WAVE_A[i] * a))
+	_ring(cc, r - 2.5, 2.0, Color(C_GOLD, 0.9 * a))
+	_ring(cc, r, 2.0, Color(C_PALE, a))
 
 
 ## 큰 무리 처치 고리: r ring_r.x → ring_r.y ease-out, 두께 3 → 1, 금박이 고리를 따라 퍼지며 내려앉는다.
@@ -155,11 +212,8 @@ func _draw_mass_ring(c: Vector2, age: float, sd: int, my_a: float) -> void:
 	var e: float = 1.0 - (1.0 - u) * (1.0 - u)
 	var r: float = lerpf(ring_r.x, ring_r.y, e)
 	var a: float = (1.0 if u < 0.55 else (1.0 - u) / 0.45) * my_a
-	var w: float = 3.0 if u < 0.35 else (2.0 if u < 0.7 else 1.0)
-	_ring(c, r + w * 0.5 + 1.0, 1.0, Color(C_INK, 0.5 * a))
-	_ring(c, r, w, Color(C_GOLD, a))
-	if u < 0.5:
-		_ring(c, r - w * 0.5 - 1.0, 1.0, Color(C_PALE, a))
+	var w: float = 2.0 if u < 0.35 else 1.0
+	_ring(c, r, w, Color(C_GOLD, a * lerpf(0.85, 0.5, FXB.load_k)))      # M5 반복 2 V: 세 겹 → 한 줄
 	# 금박: 고리 바깥 4px 에서 시작해 조금 더 멀리, 아래로 처지며(연출 해시 각)
 	var n: int = ring_flecks
 	for i in n:

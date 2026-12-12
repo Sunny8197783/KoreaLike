@@ -107,9 +107,28 @@ static var _id_rshard: int = -1        # 풀어 줌 종이 조각 8개(한지 �
 ##   + jk 붉은 조각 몇 개. 해원(풀어 줌): 몸 색 '넋 조각'이 처치 방향으로 떨어져 나와 위로 흩날리며 한지색으로 바랜다.
 ## 도장 = 아틀라스의 흰 사각(먹 1px 테, 모서리 뺌)을 modulate 로 물들인다(같은 텍스처 — 1 dc 그대로). 시뮬 무관(해시 _h 만, 난수 없음).
 ## 무당 몸 상자 + clip_px 안에 걸리는 조각은 그리지 않는다. 무당 near_px 안 처치는 무당 반대쪽 부채꼴로만.
+const FXB = preload("res://vfx/fx_budget.gd")
 const DEB_CAP: int = 384
-const DEB_CHUNK: Array = [Vector2i(2, 2), Vector2i(3, 2), Vector2i(2, 3), Vector2i(3, 3), Vector2i(4, 3), Vector2i(3, 4), Vector2i(4, 4), Vector2i(5, 4), Vector2i(4, 5), Vector2i(5, 5)]
-const DEB_FLAKE: Array = [Vector2i(5, 4), Vector2i(4, 4), Vector2i(4, 5), Vector2i(4, 3), Vector2i(3, 3), Vector2i(3, 4), Vector2i(3, 2), Vector2i(2, 2), Vector2i(2, 3)]
+## M5 반복 2 V: 먹 테 두른 사각(색종이처럼 보였다 — 9:30 무당이 네모 더미에 묻힘) → 모난 '몸 파편' 윤곽. H 밝은 면 · m 어두운 면 · d 그늘(먹 테 없음).
+##   개수는 줄이고 크기는 키운다(번호가 클수록 큰 파편).
+const DEB_CHUNK: Array[String] = [
+	"HH.|.Hm",
+	".H.|HHm|.m.",
+	"HHH.|.Hmm",
+	"..H|.Hm|Hm.",
+	"HHHm.|.HHmm|...m.",
+	"..HH|.HHm|HHm.|Hm..",
+	".HHH..|HHHmm.|..mmmd",
+	"...HH|..HHm|.HHm.|HHmm.|md...",
+	"HHHH...|.HHHmm.|..mmmmd|....md.",
+	"....HH.|...HHHm|..HHHm.|.HHHmm.|HHmmd..|mmd....",
+]
+## 넋 조각·금박: 납작한 종이 조각이 뒤집히며 떨어진다 — [큰 3, 보통 3, 작은 3] 펄럭임(누움 · 비낌 · 섬)
+const DEB_FLAKE: Array[String] = [
+	".HHHH|HHHH.", "..HH|.HHm|HHm.", ".H|HH|HH|H.",
+	".HHH|HHH.", ".HH|HHm", ".H|HH|H.",
+	"HH", ".H|H.", "H|H",
+]
 static var _id_dchunk: int = -1        # DEB_CHUNK 순서
 static var _id_dflake: int = -1        # DEB_FLAKE 순서 — [큰 3, 보통 3, 작은 3] 펄럭임
 static var _id_dpair: int = -1         # 군중 넋 조각 짝(조각 2장을 한 도장에 — 그리기 수 절반) [짝 2벌] × DEB_FLAKE
@@ -473,10 +492,11 @@ func _load_debris() -> void:
 
 ## 처치 파편 한 건(hit_feedback._on_killed 에서 처치 순간에). haewon = 풀어 줌(흰), big = 정예 이상·치명·결단.
 ##   delay: 퇴치는 파열 틱까지(dk_delay). 난수 없음 — 변주는 핸들 해시 _h. 예산을 넘으면 조각 수를 줄인다(최소 2, 잘라 버리지 않음).
-func debris(h: int, sid: StringName, pos: Vector2, haewon: bool, big: bool, crowd: bool) -> void:
+##   wait_s: 큰 쓸기(M5 반복 2 V) — 물결 앞머리가 그 자리에 닿는 때까지 늦춘다(흰 팡·조각 모두).
+func debris(h: int, sid: StringName, pos: Vector2, haewon: bool, big: bool, crowd: bool, wait_s: float = 0.0) -> void:
 	if _atlas == null or _id_dchunk < 0 or not _kr_on() or _deb_off:
 		return
-	var now: float = Game.anim_time()
+	var now: float = Game.anim_time() + wait_s
 	var pal: PackedColorArray = _palette(sid)
 	var pl: Player = Game.player as Player
 	var dir: Vector2 = _kill_dir(h, pos, pl)
@@ -495,12 +515,15 @@ func debris(h: int, sid: StringName, pos: Vector2, haewon: bool, big: bool, crow
 		n = df_n.y if big else (df_n.z if crowd else df_n.x)
 	else:
 		n = dk_n.y if big else (dk_n.z if crowd else dk_n.x)
-	# 예산: 산 조각이 상한의 절반을 넘으면 비례로 줄인다(정예도 같은 규칙, 최소 2)
-	var cap: int = d_cap_crowd if crowd else d_cap
+	# M5 반복 2 V: 짐이 크면 낱개 조각을 줄이고(무당·위협이 먼저), 큰 쓸기 동안(hush)은 물결이 말하게 한 조각만
+	if not big:
+		n = maxi(1, int(roundf(float(n) * lerpf(1.0, 0.6, FXB.load_k) * (1.0 - 0.7 * FXB.hush))))
+	# 예산: 산 조각이 상한의 절반을 넘으면 비례로 줄인다(정예도 같은 규칙, 최소 1)
+	var cap: int = int(float(d_cap_crowd if crowd else d_cap) * lerpf(1.0, 0.6, FXB.load_k))
 	var live: int = _d_live + _d_new
 	if live > cap / 2:
 		var k: float = clampf(float(cap - live) / float(maxi(1, cap / 2)), 0.0, 1.0)
-		var n2: int = maxi(2, int(roundf(float(n) * k)))
+		var n2: int = maxi(1, int(roundf(float(n) * k)))
 		if n2 < n:
 			stat_deb_thin += 1
 			n = n2
@@ -521,6 +544,8 @@ func debris(h: int, sid: StringName, pos: Vector2, haewon: bool, big: bool, crow
 		var ng0: int = dg_n.y if big else (dg_n.z if crowd else dg_n.x)
 		ngold = ng0 if n >= nfull else maxi(1, int(roundf(float(ng0) * float(n) / float(maxi(1, nfull)))))
 		ngold = mini(ngold, ng0)
+		if not big and FXB.hush > 0.3:
+			ngold = 0                           # 큰 쓸기: 금은 앞머리 고리 한 줄에만
 	var pair: bool = haewon and crowd and not big and df_pair and _id_dpair >= 0
 	if pair:
 		n = (n + 1) / 2                     # 짝 도장 1개 = 조각 2장
@@ -1367,7 +1392,7 @@ func _draw_bloom(c: Vector2, age: float, sd: int, my_a: float) -> void:
 	var r: float = lerpf(bf_ch_ring.x, bf_ch_ring.y, e)
 	if age < rl:
 		var ri: int = clampi(int(roundf((r - float(_bloom_r0)) * 0.5)), 0, _bloom_n - 1)
-		_mark_clip(_id_bloom + ri, c, 1.0 if k < 0.6 else 0.6)
+		_mark_clip(_id_bloom + ri, c, (1.0 if k < 0.6 else 0.6) * lerpf(0.9, 0.55, FXB.load_k))
 	var fa: float = (1.0 if age < bf_ch_life * 0.6 else clampf((bf_ch_life - age) / (bf_ch_life * 0.4), 0.0, 1.0)) * my_a
 	if fa <= 0.02:
 		return
@@ -1447,6 +1472,8 @@ static func _hit_img(c0: Color, c1: Color, c2: Color) -> Image:
 
 ## 조각 묶음(지금 그리기를 그대로 굽는다): 먹 4×3(뒤 3×3) + 색 2×1(뒤 1×1), 한지 → jk-hi → jk. [그림, 왼쪽 위 오프셋]
 static func _shard_img(v: int, stage: int, ns: int, rad: float, fat: bool = false, hanji: bool = false) -> Array:
+	if fat:
+		return _shard_streaks(v, stage, ns, rad, hanji)
 	var kt: float = float(stage) * 0.2
 	var e: float = 1.0 - (1.0 - kt) * (1.0 - kt)
 	var qs: Array[Vector2i] = []
@@ -1471,6 +1498,28 @@ static func _shard_img(v: int, stage: int, ns: int, rad: float, fat: bool = fals
 	for q in qs:
 		_fill(im, q.x - mn.x, q.y - mn.y, cw, chh, col)
 	return [im, Vector2(mn)]
+
+
+## 크게 조각(M5 반복 2 V): 먹 테 네모 8개(작은 상자가 흩뿌려져 보였다) → 밖으로 뻗는 짧은 획 ns 개(길이 6 → 2px, 테 없음). [그림, 오프셋]
+static func _shard_streaks(v: int, stage: int, ns: int, rad: float, hanji: bool) -> Array:
+	var kt: float = float(stage) * 0.2
+	var e: float = 1.0 - (1.0 - kt) * (1.0 - kt)
+	var half: int = int(rad) + 14
+	var im: Image = _img(half * 2 + 1, half * 2 + 1)
+	var col: Color = COL_HANJI if kt < 0.15 else (COL_JKHI if kt < 0.5 else COL_JK)
+	if hanji:
+		col = COL_HANJI if kt < 0.5 else COL_HANJI_DK
+	var ln: int = int(roundf(lerpf(6.0, 2.0, kt)))
+	for m in ns:
+		var ang: float = TAU * (float(m) / float(ns) + _h(v * 7 + 1, m) * 0.2) + 0.4
+		var d: Vector2 = Vector2.from_angle(ang)
+		var r0: float = 4.0 + rad * e
+		for k in ln:
+			var q: Vector2 = d * (r0 + float(k)) + Vector2(float(half), float(half) + 7.0 * kt * kt)
+			_pset(im, int(roundf(q.x)), int(roundf(q.y)), col)
+			if k < ln / 2 and kt < 0.5:
+				_pset(im, int(roundf(q.x)), int(roundf(q.y)) + 1, col)      # 뿌리 쪽은 2px — 시작이 굵고 끝이 가늘다
+	return [im, Vector2(-float(half), -float(half))]
 
 
 ## 넋 오름 점 묶음: 점 n개가 x ±5(해시)에 흩어져, 단계가 오를수록 위아래로 조금 벌어진다. 0~2단 한지 2×2, 3단 한지_dk 2×2, 4단 한지_dk 1×2.
@@ -1629,13 +1678,17 @@ static func _bhit_img(c0: Color, c1: Color, c2: Color) -> Image:
 	return im
 
 
-## 처치 파편 도장(3회차): 흰 사각 w×h + 먹 1px 테(모서리 뺌) — modulate 로 몸 색을 입힌다(먹 × 색 ≈ 먹).
-static func _deb_img(sz: Vector2i, ink: bool = true) -> Image:
-	var im: Image = _img(sz.x + 2, sz.y + 2)
-	if ink:
-		_fill(im, 1, 0, sz.x, sz.y + 2, COL_INK)
-		_fill(im, 0, 1, sz.x + 2, sz.y, COL_INK)
-	_fill(im, 1, 1, sz.x, sz.y, COL_WHITE)
+## 처치 파편 도장: 글자판(H 밝음 1.0 · m 0.66 · d 0.4) → 흰 바탕 그림. modulate 로 몸 색을 입힌다.
+static func _deb_img(spec: String) -> Image:
+	var rows: PackedStringArray = spec.split("|")
+	var im: Image = _img(rows[0].length() + 2, rows.size() + 2)
+	for y in rows.size():
+		for x in rows[y].length():
+			var ch: String = rows[y][x]
+			if ch == ".":
+				continue
+			var v: float = 1.0 if ch == "H" else (0.66 if ch == "m" else 0.4)
+			im.set_pixel(x + 1, y + 1, Color(v, v, v))
 	return im
 
 
@@ -1670,28 +1723,26 @@ static func _add_pop_stamps(stamps: Array, ctr: Callable) -> void:
 
 static func _add_debris_stamps(stamps: Array) -> void:
 	_id_dchunk = stamps.size()
-	for sz: Vector2i in DEB_CHUNK:
-		var im: Image = _deb_img(sz)
-		stamps.append(["dchunk_%dx%d" % [sz.x, sz.y], im, -Vector2(float(sz.x / 2 + 1), float(sz.y / 2 + 1))])
+	for ci in DEB_CHUNK.size():
+		var im: Image = _deb_img(DEB_CHUNK[ci])
+		stamps.append(["dchunk_%d" % ci, im, -Vector2(float(im.get_width() / 2), float(im.get_height() / 2))])
 	_id_dflake = stamps.size()
-	for sz2: Vector2i in DEB_FLAKE:
-		var im2: Image = _deb_img(sz2, false)        # 넋 조각: 먹 테 없이(밝은 바닥·빛기둥 위에서 먹 테가 'o' 고리로 보여 싸 보였다 — r3 블라인드 미술)
-		stamps.append(["dflake_%dx%d" % [sz2.x, sz2.y], im2, -Vector2(float(sz2.x / 2 + 1), float(sz2.y / 2 + 1))])
+	for fi in DEB_FLAKE.size():
+		var im2: Image = _deb_img(DEB_FLAKE[fi])
+		stamps.append(["dflake_%d" % fi, im2, -Vector2(float(im2.get_width() / 2), float(im2.get_height() / 2))])
 	# 짝: 앞 조각(중심 기준) + 뒤에 한 단 작은 조각을 DEB_PAIR_OFF 만큼 떨어뜨려(뒤 조각 먼저, 앞 조각이 위)
 	_id_dpair = stamps.size()
 	for ps: int in DEB_PAIR_OFF.size():
 		var po: Vector2i = DEB_PAIR_OFF[ps]
 		for k in DEB_FLAKE.size():
-			var sa: Vector2i = DEB_FLAKE[k]
-			var sb: Vector2i = DEB_FLAKE[mini(k + 3, 6 + k % 3)]
-			var a0: Vector2i = Vector2i(-(sa.x / 2 + 1), -(sa.y / 2 + 1))          # 앞 조각 왼쪽 위(중심 기준)
-			var b0: Vector2i = po + Vector2i(-(sb.x / 2 + 1), -(sb.y / 2 + 1))
+			var ia: Image = _deb_img(DEB_FLAKE[k])
+			var ib: Image = _deb_img(DEB_FLAKE[mini(k + 3, 6 + k % 3)])
+			var a0: Vector2i = Vector2i(-(ia.get_width() / 2), -(ia.get_height() / 2))          # 앞 조각 왼쪽 위(중심 기준)
+			var b0: Vector2i = po + Vector2i(-(ib.get_width() / 2), -(ib.get_height() / 2))
 			var mn: Vector2i = Vector2i(mini(a0.x, b0.x), mini(a0.y, b0.y))
-			var mx: Vector2i = Vector2i(maxi(a0.x + sa.x + 2, b0.x + sb.x + 2), maxi(a0.y + sa.y + 2, b0.y + sb.y + 2))
+			var mx: Vector2i = Vector2i(maxi(a0.x + ia.get_width(), b0.x + ib.get_width()), maxi(a0.y + ia.get_height(), b0.y + ib.get_height()))
 			var pim: Image = _img(mx.x - mn.x, mx.y - mn.y)
-			var ib: Image = _deb_img(sb, false)
 			pim.blend_rect(ib, Rect2i(0, 0, ib.get_width(), ib.get_height()), b0 - mn)
-			var ia: Image = _deb_img(sa, false)
 			pim.blend_rect(ia, Rect2i(0, 0, ia.get_width(), ia.get_height()), a0 - mn)
 			stamps.append(["dpair%d_%d" % [ps, k], pim, Vector2(mn)])
 
@@ -1729,10 +1780,8 @@ static func _add_big_stamps(stamps: Array, ctr: Callable) -> void:
 	_id_bloom = stamps.size()
 	for i2 in _bloom_n:
 		var r2: int = _bloom_r0 + i2 * 2
-		var bands: Array = [[r2 + 0.5, r2 + 1.5, COL_INK], [r2 - 1.5, r2 + 0.5, COL_HANJI]]
-		if r2 >= 10:
-			bands.append([r2 - 4.5, r2 - 3.5, COL_HANJI_DK])
-		var im2: Image = _band_ring(r2 + 1, bands)
+		# M5 반복 2 V: 먹 + 한지 2px + 안쪽 1px 세 겹(9:00 무당 옆 크림 고리) → 한지 1px 한 줄. 무게는 꽃잎이 맡는다
+		var im2: Image = _band_ring(r2 + 1, [[r2 - 0.5, r2 + 0.5, COL_HANJI]])
 		stamps.append(["bloom_r%d" % r2, im2, ctr.call(im2)])
 	_id_petal = stamps.size()
 	for pc: Color in PETAL_COLS:

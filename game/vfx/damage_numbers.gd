@@ -118,8 +118,11 @@ var _view: Rect2 = Rect2()
 const BAND_PRIO: int = 2
 const BAND_H: float = 104.0
 const BAND_W: float = 0.76
+const SLOT_OWNER: StringName = &"wave_center"
+const SLOT_END_Y: float = 90.0    # 글 칸(waves, y 60~88)만 떠 있으면 띠를 그 칸 아래까지만 내린다(재설계 M5 반복 2 H)
 const TOP_HALF_W: float = 175.0   # 위 가운데 HUD 묶음 반폭(진행 바 260 + 이름표 ≈ 350, 논리 px)
 var _band_busy: bool = false
+var _ent_hide: bool = false       # 흑룡이 내려오는 동안(등장 1~3단계) 남은 숫자·표식을 치우고 새 것도 그리지 않는다(10:05 이름 글 옆 '34')
 
 ## 흑룡 머리(재설계 M4 반복 2 심사 5): 머리 그림 원(dragon_renderer.head_cover) 안에 생기는 숫자는 원 위 끝 − HEAD_GAP 으로 옮긴다
 ## (금 '112' 가 눈·입·여의주를 덮었다). 렌더러는 판마다 하나 — 노드를 한 번 찾아 둔다(없으면 프레임마다 한 번만 다시 찾음).
@@ -135,6 +138,8 @@ const COL_TEXT: Array[Color] = [
 
 func _ready() -> void:
 	z_index = 20
+	if Events.has_signal(&"dragon_entrance"):
+		Events.dragon_entrance.connect(_on_dragon_entrance)
 	_x.resize(CAP)
 	_y.resize(CAP)
 	_v.resize(CAP)
@@ -488,6 +493,23 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 
+## 떠 있는 숫자·글자 표식을 모두 치운다(할당 없음).
+func clear_all() -> void:
+	_alive.fill(0)
+	_alive_n = 0
+	_lalive.fill(0)
+	_lalive_n = 0
+	queue_redraw()
+
+
+func _on_dragon_entrance(stage: int, _p: Dictionary) -> void:
+	if stage < 4 and not _ent_hide:
+		_ent_hide = true
+		clear_all()
+	elif stage >= 4:
+		_ent_hide = false
+
+
 ## 지금 숫자를 그리지 않을 화면 띠(월드 좌표). 늘: 위 가운데 HUD 묶음(시계·진행 바·'다음'·바·할 일 줄 — 반투명 먹 받침 위로 숫자가 비쳐 글을 흐린다)
 ## = 가운데 TOP_HALF_W*2 폭 × hud.top_bottom(). 가운데 슬롯을 prio ≥ BAND_PRIO 주인이 쥐면 가운데 BAND_W 폭 × (top_bottom + BAND_H)로 넓힌다.
 func _center_band() -> Rect2:
@@ -499,7 +521,10 @@ func _center_band() -> Rect2:
 		top = float(hud.call(&"top_bottom"))
 	var sr: Rect2 = Rect2(vs.x * 0.5 - TOP_HALF_W, 0.0, TOP_HALF_W * 2.0, top + 2.0)
 	_band_busy = Juice.center_busy(BAND_PRIO)
-	if _band_busy:
+	if Juice.center_current() == SLOT_OWNER and hud != null and hud.has_method(&"slot_mode") and bool(hud.call(&"slot_mode")):
+		_band_busy = true
+		sr.size.y = maxf(sr.size.y, SLOT_END_Y)
+	elif _band_busy:
 		sr = Rect2(vs.x * (1.0 - BAND_W) * 0.5, 0.0, vs.x * BAND_W, top + BAND_H)
 	var inv: Transform2D = get_canvas_transform().affine_inverse()
 	return Rect2(inv * sr.position, inv.basis_xform(sr.size)).abs()
@@ -508,7 +533,7 @@ func _center_band() -> Rect2:
 func _draw() -> void:
 	var now: int = Game.anim_tick_cur
 	var rise_end: int = 14
-	var hidden: bool = Juice.numbers_hidden()
+	var hidden: bool = Juice.numbers_hidden() or _ent_hide
 	var band: Rect2 = _center_band()
 	var banded: bool = band.size.x > 0.0
 	if _band_busy:
@@ -552,6 +577,8 @@ func _draw() -> void:
 				draw_string_outline(fnt, p, _strs[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, osz, ol)
 			else:
 				draw_string(fnt, p, _strs[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+	if _ent_hide:
+		return
 	# 글자 표식(숫자 위에 그린다)
 	for i in LCAP:
 		if _lalive[i] == 0:

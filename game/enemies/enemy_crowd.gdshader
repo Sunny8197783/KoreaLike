@@ -40,12 +40,27 @@ uniform vec4 col_hwang_hi : source_color = vec4(0.9608, 0.8392, 0.4196, 1.0); //
 uniform float crowd_dim = 0.0;        // 밀도 감광 d 0..1 (vfx/atmosphere.gd 공급)
 uniform float crowd_base = 1.0;       // 상시 명도 배율(enemy_manager 공급, 일반·미니언 0.88 / 설정 '끔' 1.0)
 uniform float flash_keep = 1.0;       // 군집 타격 감쇠(vfx/hit_feedback.gd 공급): 단색 플래시를 낼 개체 비율 0..1
+// 무리 구별(M5 반복 2 V, 04 §2·§4): 7~9분 무리가 바닥과 같은 회갈색 덩어리로 뭉쳤다.
+//   fam_tint = 종족 계열 색(그림의 밝기 × 이 색, a = 섞는 비율) · fam_val = 계열 명도 배율 — 원본 그림이 모두 같은 청회색이라 여기서 가른다.
+//   far_k = 무당에게서 먼 몸을 어둡게(near_f.x px 안 1.0 → near_f.y px 밖 far_k) — 닿을 수 있는 몸이 앞으로 나온다.
+//   rim_a = 머리·왼쪽 어깨 안쪽 1px 빛 테(달빛 쪽). 먹 외곽선은 그대로 두고 그 안쪽만 밝혀 어두운 바닥에서도 윤곽이 남는다.
+//   일반·미니언 머티리얼에만 값이 들어온다(정예+ 는 기본값 = 없음). 풀릴 기색·원귀 몸은 감광하지 않는다(예전 규칙 그대로).
+uniform vec4 fam_tint = vec4(1.0, 1.0, 1.0, 0.0);
+uniform float fam_val = 1.0;
+uniform vec2 pl_px = vec2(0.0);
+uniform vec2 near_f = vec2(110.0, 300.0);
+uniform float far_k = 1.0;
+uniform float rim_a = 0.0;
+uniform float rim_v = 0.6;
+uniform vec3 fam_wb = vec3(1.0);      // 시간대 색보정(불타는 밤의 붉은 물)을 계열 색에서 되돌리는 배율 — 9분대에도 계열이 갈린다
+uniform float fam_sat = 1.0;          // 어두울수록 계열 색을 조금 더 벌린다
 uniform float pullil_pulse = 0.0;     // 박 머리 1 → 0(atmosphere 가 Events.beat 로 공급). 0.5 이상이면 기색 바깥 테가 황
 // bit 512 = 백 무구 피격(플래시를 외곽선에만 — '흰 몸'은 풀릴 기색 하나의 뜻으로만)
 
 varying vec4 v_custom;
 varying vec4 v_mod;
 varying float v_iid;
+varying float v_far;                  // 0 = 무당 가까이, 1 = 멀리
 
 bool has_bit(float flags, float bit) {
 	return mod(floor(flags / bit), 2.0) >= 1.0;
@@ -55,6 +70,7 @@ void vertex() {
 	v_custom = INSTANCE_CUSTOM;
 	v_mod = COLOR;
 	v_iid = float(INSTANCE_ID);
+	v_far = far_k < 0.999 ? smoothstep(near_f.x, near_f.y, distance((MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xy, pl_px)) : 0.0;
 	if (has_bit(floor(INSTANCE_CUSTOM.y + 0.5), 1.0)) {
 		VERTEX.x += step(0.5, fract(anim_time * 3.75 + float(INSTANCE_ID) * 0.37));
 	}
@@ -108,7 +124,13 @@ void fragment() {
 			&& distance(c.rgb, col_outline.rgb) >= 0.04) {
 		float lum = dot(c.rgb, vec3(0.299, 0.587, 0.114));
 		float sat = crowd_sat * (1.0 - 0.45 * crowd_dim);
-		c.rgb = mix(vec3(lum), c.rgb, sat) * crowd_base * (1.0 - 0.30 * crowd_dim);
+		float dk = crowd_base * (1.0 - 0.30 * crowd_dim) * mix(1.0, far_k, v_far);
+		c.rgb = mix(vec3(lum), c.rgb, sat);
+		vec3 ft = max(mix(vec3(1.0), fam_tint.rgb, fam_sat), vec3(0.0)) * mix(vec3(1.0), fam_wb, fam_tint.a);
+		c.rgb = mix(c.rgb, lum * ft, fam_tint.a) * fam_val * dk;
+		if (rim_a > 0.001 && (CELL_PX(src - vec2(0.0, 2.0)).a < 0.5 || CELL_PX(src - vec2(2.0, 0.0)).a < 0.5)) {
+			c.rgb = mix(c.rgb, max(c.rgb, ft * rim_v * mix(1.0, far_k, v_far)), rim_a);
+		}
 	}
 	// 정예+ 먹 아우라: 투명 픽셀에서 가장 가까운 몸 픽셀까지의 거리(1..3, 8방향 고리 표본) → 먹 알파.
 	// 기색·원귀 테가 이 자리를 칠하면(아래) 아우라는 버려진다. 해원 디졸브·등장 솟음 중에는 진행만큼 옅어진다.

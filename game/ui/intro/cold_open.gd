@@ -1,7 +1,11 @@
 extends Control
 ## 콜드 오픈 8초(재설계 M5 N, docs/redesign/03 §2 0:00–0:08). 소유: N. 연출 전용 — 런 시계 전(시뮬 없음), 저장 안 함.
-## 불타는 마을의 굿판, 흰 옷의 어머니(은실 만신)와 신딸 서리. 흑룡이 오른쪽 위에서 내려와 어머니의 넋(흰 빛)을 빨아들여
-## 삼키고, 포효한 뒤 왼쪽 위로 떠난다. 위·아래 먹 띠, 아래 띠에 자막 두 줄(한 번에 한 줄), 끝에 먹 띠가 닫힌다.
+## 불타는 마을의 굿판, 흰 옷의 어머니(은실 만신)와 신딸 서리. 흑룡이 오른쪽 위에서 내려와 어머니의 넋(흰 모습 → 흰 빛)을 빨아들여
+## 삼키고, 포효한 뒤 왼쪽 위로 떠난다. 위·아래 먹 띠, 아래 띠에 자막 세 줄(한 번에 한 줄), 끝에 먹 띠가 닫힌다.
+## 재설계 M5 반복 2(S): 글이 그림을 뒤따른다 — "내려왔다"(용이 내려오는 동안) → 삼킴 3.5초 → "삼켰다" → 어머니의 부탁.
+##   부탁은 땅에 쓰러진 몸이 아니라 용의 배 속에서 온다: 삼킨 넋 빛이 목 → 가슴으로 내려가 검은 몸 안에서 비치고,
+##   말하는 동안 그 빛이 뛰며 서리에게 빛 실을 드리운다. 자막 앞의 작은 넋 빛 표도 같은 모양.
+##   넋의 길: 흰 모습이 몸에서 일어남 2.45 → 빛이 되어 끌려감 2.95 → 벌린 입 앞에서 버팀 3.2 → 덥석 3.42~3.5 → 이 사이로 빛이 샘.
 ## 흑룡 = 판의 렌더러 그대로(cold_open_dragon.gd: 대본 모형이 05 §7.4 읽기 API 를 흉내).
 ## 세계는 자체 SubViewport(640×360 원점 가운데 카메라) — 타이틀 위에서도, 런 앞에서도 같은 노드.
 ## 건너뛰기: 아무 키·마우스 단추·터치·패드 단추를 skip_hold_sec(0.6초) 동안 누르고 있으면. 1초 뒤 위 띠 오른쪽에 안내 + 누름 막대.
@@ -26,7 +30,10 @@ const CAM_A: Vector2 = Vector2(0.0, -56.0) # 처음 카메라(어머니·용이 
 const CAM_B: Vector2 = Vector2(0.0, -12.0) # 끝 카메라(서리가 가운데 — 런 첫 화면과 같은 자리)
 const MOTHER_AT: Vector2 = Vector2(0.0, -70.0)   # 어머니 발
 const SEORI_AT: Vector2 = Vector2(0.0, 0.0)      # 서리 발(런 시작 자리)
-const SOUL_UP: Vector2 = Vector2(-6.0, -138.0)   # 넋이 떠오른 자리
+const CHEST: Vector2 = Vector2(0.0, -94.0)       # 어머니 가슴(넋이 나오는 곳)
+const GHOST_UP: float = 40.0                     # 흰 모습이 떠오르는 높이
+const SOUL_UP: Vector2 = Vector2(0.0, -134.0)    # 떠오른 넋(빛이 되는 자리)
+const SOUL_CTL: Vector2 = Vector2(30.0, -172.0)  # 입으로 끌려가는 길의 조종점(위로 둥글게)
 const LIFT: Vector2 = Vector2(0.0, 30.0)         # 하늘 용: 그린 머리 = 그림자 자리 − 30px(렌더러 SKY_LIFT_PX × 1)
 
 # 대본(초)
@@ -34,15 +41,23 @@ const T_THUNDER: float = 0.55
 const T_ENTER: float = 0.5
 const T_ARRIVE: float = 2.3
 const T_FACE: float = 2.0
-const T_PULL0: float = 2.45                # 넋이 몸에서 떠오름
-const T_PULL1: float = 2.95                # 입으로 끌려감
-const T_SWALLOW: float = 3.45
-const T_ROAR: float = 3.6
-const T_ROAR_END: float = 4.25
-const T_EXIT: float = 4.25
-const T_GONE: float = 6.3
-const T_TURN: float = 5.2                  # 서리가 돌아섬(금빛 테)
-const T_CLOSE: float = 0.7                 # 끝에서 먹 띠가 닫히는 길이
+const T_PULL0: float = 2.45                # 넋(흰 모습)이 몸에서 떠오름
+const T_PULL1: float = 2.95                # 빛이 되어 입으로 끌려감
+const T_HOLD: float = 3.2                  # 벌린 입 바로 앞에서 버팀
+const T_BITE: float = 3.42                 # 머리가 앞으로 덥석
+const T_SWALLOW: float = 3.5               # 이빨이 닫힘
+const T_LEAK_END: float = 3.95             # 이 사이로 새던 빛이 꺼짐
+const T_GULP: float = 3.68                 # 빛이 목으로 내려가기 시작
+const T_GULP_END: float = 4.5              # 가슴에 닿음
+const T_ROAR: float = 4.0
+const T_ROAR_END: float = 4.55
+const T_EXIT: float = 4.5
+const T_GONE: float = 7.0
+# 쓰러지는 그림 순서(11장/초): 앉은 장(4·5)은 흰 옷으로 바꾸면 팔이 부리처럼 보여(심사 14) 건너뛰고 곧바로 누운 장으로
+const FALL_SEQ: Array[String] = ["death_south_0", "death_south_1", "death_south_1", "death_south_6", "death_south_7"]
+const T_TURN: float = 6.15                 # 서리가 돌아섬(금빛 테)
+const T_CLOSE: float = 0.5                 # 끝에서 먹 띠가 닫히는 길이
+const BELLY_PX: float = 98.0               # 삼킨 넋 빛이 머무는 곳(머리에서 몸을 따라 뒤로)
 
 # 소리 [시각, id, 로그 이름] — 판의 합성 SFX 그대로
 const CUES: Array = [
@@ -53,16 +68,34 @@ const CUES: Array = [
 	[T_PULL0, &"sfx_dragon_breath_charge", ""],
 	[T_SWALLOW, &"sfx_dragon_thud", "swallow"],
 	[T_ROAR, &"sfx_dragon_roar", ""],
-	[T_EXIT + 0.2, &"sfx_dragon_dash", ""],
+	[T_EXIT + 0.5, &"sfx_dragon_dash", ""],
 ]
 
 const C_FIRE_DK: Color = Color("c2562a")
 const C_FIRE: Color = Color("ff8a3a")
 const C_FIRE_HI: Color = Color("ffc27a")
-const C_FIRE_CORE: Color = Color("ffd49a")
 const C_GOLD: Color = Color("f5d66b")
-const C_SOOT: Color = Color("1c1820")
 
+# 넋의 흰 모습: 옷 주름만 남기고 희게 + 금빛 1px 테 + 아래쪽은 격자로 흩어짐(반투명 덩어리 대신 픽셀 — 04 §3)
+const GHOST_CODE: String = "shader_type canvas_item;\n" \
+	+ "uniform float show = 0.0;\n" \
+	+ "void fragment() {\n" \
+	+ "\tvec4 t = texture(TEXTURE, UV);\n" \
+	+ "\tvec2 px = TEXTURE_PIXEL_SIZE;\n" \
+	+ "\tfloat n = texture(TEXTURE, UV + vec2(px.x, 0.0)).a + texture(TEXTURE, UV - vec2(px.x, 0.0)).a\n" \
+	+ "\t\t+ texture(TEXTURE, UV + vec2(0.0, px.y)).a + texture(TEXTURE, UV - vec2(0.0, px.y)).a;\n" \
+	+ "\tfloat l = dot(t.rgb, vec3(0.299, 0.587, 0.114));\n" \
+	+ "\tvec3 w = mix(vec3(0.80, 0.80, 0.86), vec3(1.0, 0.99, 0.95), smoothstep(0.12, 0.5, l));\n" \
+	+ "\tvec2 g = floor(UV / px);\n" \
+	+ "\tfloat fade = clamp((UV.y - 0.62) * 4.2, 0.0, 1.0);\n" \
+	+ "\tfloat dith = mod(g.x + g.y * 2.0, 4.0) / 4.0;\n" \
+	+ "\tfloat keep = step(dith + 0.01, (1.0 - fade) * show * 1.3);\n" \
+	+ "\tif (t.a < 0.5 && n > 0.5) {\n" \
+	+ "\t\tCOLOR = vec4(0.961, 0.839, 0.420, keep);\n" \
+	+ "\t} else {\n" \
+	+ "\t\tCOLOR = vec4(w, t.a * keep);\n" \
+	+ "\t}\n" \
+	+ "}\n"
 const WHITEN_CODE: String = "shader_type canvas_item;\n" \
 	+ "uniform float life = 1.0;\n" \
 	+ "void fragment() {\n" \
@@ -120,6 +153,8 @@ var _ground_mat: ShaderMaterial
 var _moon: Sprite2D
 var _fire: Node2D
 var _soul: Node2D
+var _ghost: Sprite2D                        # 몸에서 일어나는 넋의 흰 모습
+var _ghost_mat: ShaderMaterial
 var _mother: Sprite2D
 var _mother_mat: ShaderMaterial
 var _seori: Sprite2D
@@ -130,17 +165,22 @@ var _f_cap: Font
 var _f_small: Font
 var _tex_m: Dictionary = {}                 # 이름 → 텍스처(어머니)
 var _tex_s: Dictionary = {}                 # 이름 → 텍스처(서리)
-var _fires: Array[Vector4] = []             # (x, 바닥 y, 폭, 높이) 월드
+var _fires: PackedVector4Array = PackedVector4Array()  # (x, 바닥 y, 폭, 높이) 월드
 var _emb: PackedVector4Array = PackedVector4Array()   # (x, y, 남은 수명, 씨앗)
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _emb_acc: float = 0.0
 var _soul_pos: Vector2 = Vector2.INF
 var _soul_k: float = 0.0
-var _soul_trail: PackedVector2Array = PackedVector2Array()
+var _soul_u: float = 0.0                    # 가슴(0) → 떠오름(0.4) → 입 앞(1) 길 위 자리
+var _hold_at: Vector2 = Vector2.INF         # 벌린 입 앞에서 버티는 자리(끌려가기 시작할 때 한 번 정한다)
+var _rib: PackedVector2Array = PackedVector2Array()    # 빛 줄기 점(길이 고정)
+var _oval: PackedVector2Array = PackedVector2Array()   # 배 속 빛 외곽(길이 고정)
 var _burst_t: float = -1.0
-var _burst_at: Vector2 = Vector2.ZERO
+var _voice_t0: float = 1e9                  # 어머니 자막 구간(배 속 빛이 뛰는 때)
+var _voice_t1: float = -1e9
 var _mouth_last: Vector2 = Vector2.INF
 var _face_hold: Vector2 = Vector2.INF      # 삼키는 순간 넋이 있던 자리(꿀꺽 동안 고개를 그대로)
+var _trig: PackedByteArray = PackedByteArray([0, 0])    # 패드 방아쇠(L2·R2) 눌림
 
 
 func _ready() -> void:
@@ -170,8 +210,13 @@ func _read_data() -> void:
 				_caps.append({"t0": float(d.get("t0", 0.0)), "t1": float(d.get("t1", 0.0)),
 					"text": String(d.get("text_ko", "")), "voice": String(d.get("voice", "narration"))})
 	if _caps.is_empty():
-		_caps.append({"t0": 1.0, "t1": 4.5, "text": "동짓날 밤, 흑룡이 어머니의 넋을 삼켰다.", "voice": "narration"})
-		_caps.append({"t0": 4.8, "t1": 7.7, "text": "“서리야, 굿판을 지켜 다오. 용은 다시 온다.”", "voice": "mother"})
+		_caps.append({"t0": 0.8, "t1": 3.2, "text": "동짓날 밤, 흑룡이 내려왔다.", "voice": "narration"})
+		_caps.append({"t0": 3.6, "t1": 5.0, "text": "어머니의 넋을 삼켰다.", "voice": "narration"})
+		_caps.append({"t0": 5.0, "t1": 7.1, "text": "“서리야, 굿판을 지켜 다오. 용은 다시 온다.”", "voice": "mother"})
+	for c: Dictionary in _caps:
+		if String(c["voice"]) == "mother":
+			_voice_t0 = minf(_voice_t0, float(c["t0"]))
+			_voice_t1 = maxf(_voice_t1, float(c["t1"]))
 
 
 ## mode: &"run"(첫 실전 앞) | &"replay"(타이틀 다시 보기 — 연출 시계를 돌려놓는다). test: 가짜 길게 누름으로 건너뛰기.
@@ -182,6 +227,7 @@ func open(mode: StringName = &"run", test: bool = false) -> void:
 	_done = false
 	_skipping = false
 	_held.clear()
+	_trig.fill(0)
 	_hold_t = 0.0
 	_ev = 0
 	_cap_done = 0
@@ -263,8 +309,8 @@ func _build_world() -> void:
 	pm.shader = PROP_SHADER
 	pm.set_shader_parameter("val_mul", 0.62)
 	pm.set_shader_parameter("sat_mul", 0.6)
-	var hl: Sprite2D = _prop("lm_guksadang_dangjip.png", Vector2(-252.0, -118.0), pm, 0)
-	var hr: Sprite2D = _prop("lm_guksadang_dangjip.png", Vector2(306.0, -132.0), pm, 0)
+	_prop("lm_guksadang_dangjip.png", Atmosphere.AFTER_HOUSES[0], pm, 0)
+	var hr: Sprite2D = _prop("lm_guksadang_dangjip.png", Atmosphere.AFTER_HOUSES[1], pm, 0)
 	hr.flip_h = true
 	_prop("prop_pine_a.png", Vector2(-170.0, -168.0), pm, 0)
 	_prop("prop_gutsang.png", Vector2(0.0, -112.0), pm, 0)
@@ -274,18 +320,8 @@ func _build_world() -> void:
 	_prop("prop_sotdae.png", Vector2(84.0, -124.0), pm, 0)
 	_prop("prop_jangseung_pair.png", Vector2(-150.0, 18.0), pm, 0)
 	_prop("prop_jangseung_pair.png", Vector2(150.0, 18.0), pm, 0)
-	# 불: 지붕 셋씩 + 마당 잔불(월드 x, 바닥 y, 폭, 높이)
-	for hs: Array in [[hl.position, false], [hr.position, true]]:
-		var c: Vector2 = hs[0]
-		var sx: float = -1.0 if bool(hs[1]) else 1.0
-		_fires.append(Vector4(c.x + sx * -46.0, c.y - 30.0, 30.0, 30.0))
-		_fires.append(Vector4(c.x + sx * 0.0, c.y - 42.0, 40.0, 40.0))
-		_fires.append(Vector4(c.x + sx * 44.0, c.y - 30.0, 30.0, 26.0))
-		_fires.append(Vector4(c.x + sx * 70.0, c.y + 50.0, 14.0, 14.0))
-	_fires.append(Vector4(-122.0, -40.0, 10.0, 12.0))
-	_fires.append(Vector4(132.0, -64.0, 12.0, 14.0))
-	_fires.append(Vector4(-70.0, 54.0, 8.0, 10.0))
-	_fires.append(Vector4(96.0, 40.0, 10.0, 11.0))
+	# 불: 지붕 셋씩 + 마당 잔불 — 바로 뒤 판의 첫 20초(vfx/atmosphere.gd 뒤끝)와 같은 자리
+	_fires = Atmosphere.fires_of_village(Atmosphere.AFTER_HOUSES)
 	_fire = Node2D.new()
 	_fire.name = "Fire"
 	_fire.z_index = 2
@@ -324,6 +360,21 @@ func _build_world() -> void:
 	_soul.name = "Soul"
 	cl.add_child(_soul)
 	_soul.draw.connect(_draw_soul)
+	var gs: Shader = Shader.new()
+	gs.code = GHOST_CODE
+	_ghost_mat = ShaderMaterial.new()
+	_ghost_mat.shader = gs
+	_ghost = Sprite2D.new()
+	_ghost.name = "Ghost"
+	_ghost.centered = false
+	_ghost.offset = Vector2(-32.0, -58.0)
+	_ghost.material = _ghost_mat
+	_ghost.texture = _tex_m.get("idle_south_0") as Texture2D
+	_ghost.visible = false
+	_ghost.show_behind_parent = true
+	_soul.add_child(_ghost)
+	_rib.resize(RIB_N)
+	_oval.resize(12)
 	# 앞(먹 띠·자막·안내)
 	_fg = Control.new()
 	_fg.name = "Fg"
@@ -421,23 +472,28 @@ func _events() -> void:
 
 # ─── 흑룡 대본 ───────────────────────────────────────────────────────────
 
-## 그림자(판정) 자리 = 그린 머리 + 30px. 오른쪽 위 → 어머니 위에서 멈칫 → 왼쪽 위로.
+## 그림자(판정) 자리 = 그린 머리 + 30px. 오른쪽 위 → 어머니 앞에서 멈칫 → 덥석(짧게 앞으로) → 굿판 위를 낮게 지나 왼쪽으로.
 func _dragon_path(t: float) -> Vector2:
 	var p0: Vector2 = Vector2(500.0, -340.0)
-	var p3: Vector2 = Vector2(156.0, -100.0)
+	var p3: Vector2 = Vector2(168.0, -102.0)
 	if t <= T_ENTER:
 		return p0 + (p0 - Vector2(380.0, -60.0)).normalized() * (T_ENTER - t) * 200.0
 	if t <= T_ARRIVE:
 		var s: float = (t - T_ENTER) / (T_ARRIVE - T_ENTER)
 		var u: float = 1.0 - (1.0 - s) * (1.0 - s)
-		return _bez(p0, Vector2(380.0, -50.0), Vector2(270.0, -50.0), p3, u)
-	var h1: Vector2 = Vector2(140.0, -106.0)
-	if t <= T_EXIT:
-		var s2: float = (t - T_ARRIVE) / (T_EXIT - T_ARRIVE)
+		return _bez(p0, Vector2(380.0, -50.0), Vector2(280.0, -52.0), p3, u)
+	var h1: Vector2 = Vector2(156.0, -106.0)
+	if t <= T_BITE:
+		var s2: float = (t - T_ARRIVE) / (T_BITE - T_ARRIVE)
 		return p3.lerp(h1, s2 * (2.0 - s2))
+	var h2: Vector2 = Vector2(128.0, -108.0)
+	if t <= T_EXIT:
+		var sb: float = clampf((t - T_BITE) / (T_SWALLOW - T_BITE), 0.0, 1.0)
+		return h1.lerp(h2, sb * sb).lerp(h2 + Vector2(-6.0, -2.0), clampf((t - T_SWALLOW) / (T_EXIT - T_SWALLOW), 0.0, 1.0))
+	var h3: Vector2 = h2 + Vector2(-6.0, -2.0)
 	var s3: float = clampf((t - T_EXIT) / (T_GONE - T_EXIT), 0.0, 1.0)
 	var u3: float = s3 * s3 * (1.6 - 0.6 * s3)
-	return _bez(h1, Vector2(80.0, -150.0), Vector2(-170.0, -210.0), Vector2(-660.0, -360.0), u3)
+	return _bez(h3, Vector2(30.0, -122.0), Vector2(-200.0, -74.0), Vector2(-640.0, -120.0), u3)
 
 
 static func _bez(a: Vector2, b: Vector2, c: Vector2, d: Vector2, u: float) -> Vector2:
@@ -460,33 +516,35 @@ func _dragon_step(_dt: float) -> void:
 	var est: int = 2
 	var et: float = 0.0
 	var mouth: float = 0.12
+	var lit: float = 0.0
 	if t >= T_FACE and t < T_PULL0:
 		et = 1.0                                         # 고개를 어머니(넋) 쪽으로
 		mouth = lerpf(0.12, 0.55, (t - T_FACE) / (T_PULL0 - T_FACE))
-	elif t >= T_PULL0 and t < T_SWALLOW:
-		est = 3                                          # 빨아들임: 갈기 부풂 + 입 크게
-		et = clampf((t - T_PULL0) / (T_ROAR_END - T_PULL0), 0.0, 1.0)
-		mouth = 1.0
-	elif t >= T_SWALLOW and t < T_ROAR:
-		# 꿀꺽: 입만 닫는다. 단계(갈기 부풂)·고개는 그대로 이어 간다(재설계 M5 통합 — 예전 est 2 는 갈기가 0.15초 꺼졌다 켜지고
-		# 고개가 위로 튀었다가 포효에 아래로 꺾였다)
+	elif t >= T_PULL0 and t < T_ROAR_END:
+		# 빨아들임 → 덥석 → 꿀꺽 → 포효: 단계(갈기 부풂)·고개는 한 번에 이어 간다(중간에 est 2 로 내려가면 갈기가 깜박였다)
 		est = 3
 		et = clampf((t - T_PULL0) / (T_ROAR_END - T_PULL0), 0.0, 1.0)
-		mouth = 0.0
-	elif t >= T_ROAR and t < T_ROAR_END:
-		est = 3
-		et = clampf((t - T_PULL0) / (T_ROAR_END - T_PULL0), 0.0, 1.0)
-		mouth = 1.0
+		if t < T_SWALLOW - 0.02:
+			mouth = minf(1.0, 0.55 + (t - T_PULL0) * 2.0)
+		elif t < T_ROAR:
+			mouth = maxf(0.0, 1.0 - (t - T_SWALLOW + 0.02) / 0.05)        # 탁 닫힌다
+		else:
+			mouth = minf(1.0, (t - T_ROAR) / 0.08)
+		# 입 안이 밝아짐: 빛이 다가올수록, 닫히면 꺼진다
+		lit = clampf((t - T_PULL1) / (T_HOLD - T_PULL1), 0.0, 1.0) if t < T_SWALLOW + 0.05 else 0.0
+	_dragon.set(&"mouth_lit", lit)
 	m.set(&"est", est)
 	m.set(&"et", et)
 	m.set(&"mouth", mouth)
-	var mom: Vector2 = MOTHER_AT + Vector2(0.0, -30.0)
+	var mom: Vector2 = CHEST
 	var fa: Vector2 = mom
-	if _soul_pos.x < INF:
+	if t >= T_PULL1 and t < T_SWALLOW and _face_hold.x < INF:
+		fa = _face_hold                                  # 버티는 빛을 노려본다(입 안으로 들어가도 고개가 튀지 않게)
+	elif _soul_pos.x < INF:
 		fa = _soul_pos
-	elif _face_hold.x < INF and t < T_ROAR + 0.3:
-		# 삼킨 자리 → 쓰러지는 어머니 쪽으로 0.45초에 걸쳐 고개를 돌린다(포효 첫 프레임에 꺾이지 않게)
-		var fk: float = clampf((t - T_SWALLOW) / (T_ROAR + 0.3 - T_SWALLOW), 0.0, 1.0)
+	elif _face_hold.x < INF and t < T_EXIT:
+		# 삼킨 자리 → 쓰러진 어머니 쪽으로 천천히 고개를 돌린다(꿀꺽 동안은 거의 그대로, 포효 첫 프레임에 꺾이지 않게)
+		var fk: float = clampf((t - T_SWALLOW) / (T_EXIT - T_SWALLOW), 0.0, 1.0)
 		fa = _face_hold.lerp(mom, fk * fk * (3.0 - 2.0 * fk))
 	_dragon.set(&"face_at", fa)
 
@@ -501,10 +559,10 @@ func _actors_step() -> void:
 	elif t < T_SWALLOW:
 		mn = "hurt_south_%d" % (int(t * 9.0) % 2)
 	else:
-		mn = "death_south_%d" % mini(7, int((t - T_SWALLOW) * 11.0))
+		mn = FALL_SEQ[mini(FALL_SEQ.size() - 1, int((t - T_SWALLOW) * 11.0))]
 	_mother.texture = _tex_m.get(mn) as Texture2D
-	# 넋이 빠지는 동안 흰빛이 바래 잿빛으로
-	_mother_mat.set_shader_parameter("life", clampf(1.0 - (t - T_PULL1) / (T_SWALLOW + 0.4 - T_PULL1), 0.0, 1.0))
+	# 넋이 일어나는 동안 몸은 흰빛을 잃고 잿빛으로(흰 것 = 넋 하나만)
+	_mother_mat.set_shader_parameter("life", clampf(1.0 - (t - T_PULL0) / (T_PULL1 - T_PULL0), 0.0, 1.0))
 	var sn: String
 	if t < T_SWALLOW:
 		sn = "idle_north_%d" % (int(t * 5.0) % 4)
@@ -520,61 +578,164 @@ func _actors_step() -> void:
 
 # ─── 넋 빛 ───────────────────────────────────────────────────────────────
 
+const RIB_N: int = 15                      # 빛 줄기 점 수
+
+## 길 위의 점: 가슴 → 떠오른 자리(0.4) → 둥글게 입 앞(1).
+func _soul_path(u: float) -> Vector2:
+	if u <= 0.4:
+		return CHEST.lerp(SOUL_UP, u / 0.4)
+	var v: float = (u - 0.4) / 0.6
+	var h: Vector2 = _hold_at if _hold_at.x < INF else SOUL_UP + Vector2(70.0, 10.0)
+	return SOUL_UP.lerp(SOUL_CTL, v).lerp(SOUL_CTL.lerp(h, v), v)
+
+
 func _soul_step(_dt: float) -> void:
 	var t: float = _t
 	var mw: Vector2 = _dragon.call(&"mouth_world") as Vector2
 	if mw.x < INF:
 		_mouth_last = mw
-	var chest: Vector2 = MOTHER_AT + Vector2(0.0, -24.0)
+	# 흰 모습: 몸에서 일어나 T_PULL1 에 빛으로 모인다
+	var gk: float = clampf((t - T_PULL0) / (T_PULL1 - T_PULL0), 0.0, 1.0)
+	_ghost.visible = t >= T_PULL0 and t < T_PULL1 + 0.12
+	if _ghost.visible:
+		var rise: float = GHOST_UP * (1.0 - (1.0 - gk) * (1.0 - gk))
+		_ghost.position = (MOTHER_AT + Vector2(roundf(sin(t * 14.0) * 1.2), -rise)).round()
+		_ghost_mat.set_shader_parameter("show", minf(clampf(gk * 5.0, 0.0, 1.0), 1.0 - clampf((t - T_PULL1) / 0.12, 0.0, 1.0)))
 	if t < T_PULL0 or t >= T_SWALLOW:
 		_soul_pos = Vector2.INF
-		_soul_trail.clear()
 		if t >= T_SWALLOW and _burst_t < 0.0:
 			_burst_t = t
-		if _burst_t >= 0.0:
-			_burst_at = _mouth_last if _mouth_last.x < INF else SOUL_UP     # 고리는 입을 따라간다
 		return
 	if t < T_PULL1:
-		var s: float = (t - T_PULL0) / (T_PULL1 - T_PULL0)
-		_soul_pos = chest.lerp(SOUL_UP, 1.0 - (1.0 - s) * (1.0 - s))
-		_soul_k = s
+		_soul_u = 0.4 * (1.0 - (1.0 - gk) * (1.0 - gk))
+		_soul_k = 0.45 * gk
 	else:
-		var s2: float = (t - T_PULL1) / (T_SWALLOW - T_PULL1)
-		var u: float = s2 * s2
-		var target: Vector2 = _mouth_last if _mouth_last.x < INF else SOUL_UP + Vector2(80.0, -20.0)
-		var ctl: Vector2 = SOUL_UP + Vector2(36.0, -30.0)
-		_soul_pos = SOUL_UP.lerp(ctl, u).lerp(ctl.lerp(target, u), u)
-		_soul_k = 1.0 - 0.45 * u
-	_face_hold = _soul_pos
-	_soul_trail.append(_soul_pos)
-	if _soul_trail.size() > 7:
-		_soul_trail.remove_at(0)
+		if _hold_at.x == INF and _mouth_last.x < INF:
+			# 버티는 자리 = 지금 벌린 입 앞(머리가 보는 쪽으로 28px) — 덥석 물 때 머리가 여기까지 온다
+			_hold_at = _mouth_last + (_dragon.call(&"head_fwd") as Vector2) * 30.0 + Vector2(-8.0, 0.0)
+		var s2: float = clampf((t - T_PULL1) / (T_HOLD - T_PULL1), 0.0, 1.0)
+		_soul_u = lerpf(0.4, 1.0, s2 * s2 * (3.0 - 2.0 * s2))
+		_soul_k = lerpf(0.45, 1.0, s2)
+	_soul_pos = _soul_path(_soul_u)
+	if t >= T_HOLD and t < T_BITE:
+		_soul_pos += Vector2(sin(t * 70.0), cos(t * 57.0)) * 1.2       # 버티며 떤다
+	elif t >= T_BITE:
+		var s3: float = (t - T_BITE) / (T_SWALLOW - T_BITE)
+		if _mouth_last.x < INF:
+			_soul_pos = _soul_pos.lerp(_mouth_last, s3 * s3)
+		_soul_k = lerpf(1.0, 0.55, s3)
+	_face_hold = _soul_path(1.0) if t >= T_PULL1 else _soul_pos
 
 
 func _draw_soul() -> void:
 	var t: float = _t
-	# 몸에서 빠져나가는 실(점선) — 넋이 떠오르는 동안
 	if _soul_pos.x < INF:
-		var chest: Vector2 = MOTHER_AT + Vector2(0.0, -24.0)
-		if t < T_PULL1 + 0.25:
-			var ka: float = 1.0 - clampf((t - T_PULL1) / 0.25, 0.0, 1.0)
-			var n: int = 6
-			for i in n:
-				var q: Vector2 = chest.lerp(_soul_pos, (float(i) + 0.5) / float(n)).round()
-				_soul.draw_rect(Rect2(q, Vector2(1, 1)), Color(UiKit.BAEK, 0.7 * ka))
-		# 꼬리(금빛 점)
-		for i in _soul_trail.size() - 1:
-			var q2: Vector2 = _soul_trail[i].round()
-			var a2: float = float(i + 1) / float(_soul_trail.size())
-			_soul.draw_rect(Rect2(q2 - Vector2(1, 1), Vector2(2, 2)), Color(C_GOLD, 0.55 * a2))
-		_draw_light(_soul_pos.round(), _soul_k, t)
-	# 삼킨 순간: 입에서 흰 고리 한 번
-	if _burst_t >= 0.0:
-		# 고리는 포효로 입이 다시 열리기 전에 끝낸다(재설계 M5 통합: 0.3초 고리가 벌린 입 안에 3.7초까지 남았다)
-		var bk: float = (t - _burst_t) / maxf(0.08, T_ROAR - _burst_t)
-		if bk >= 0.0 and bk < 1.0:
-			var r: float = 4.0 + 14.0 * bk
-			_soul.draw_arc(_burst_at.round(), r, 0.0, TAU, 20, Color(UiKit.BAEK, 0.85 * (1.0 - bk)), 2.0)
+		_draw_ribbon(t)
+		if t >= T_PULL1 - 0.1:
+			_draw_inhale(t)
+			_draw_light(_soul_pos.round(), _soul_k, t)
+	elif t >= T_SWALLOW:
+		_draw_swallowed(t)
+
+
+## 빛 줄기: 쓰러지는 몸의 가슴에서 넋까지 이어진 흰 실(끝으로 갈수록 굵게, 금빛 테). 버티는 동안 꼬리가 몸에서 떨어져 딸려 간다.
+func _draw_ribbon(t: float) -> void:
+	var tail: float = 0.0
+	if t > T_HOLD - 0.1:
+		var tk: float = clampf((t - T_HOLD + 0.1) / (T_SWALLOW - T_HOLD + 0.1), 0.0, 1.0)
+		tail = 0.92 * tk * tk
+	for i in RIB_N:
+		var f: float = float(i) / float(RIB_N - 1)
+		_rib[i] = _soul_path(lerpf(tail, _soul_u, f)) + Vector2(0.0, sin(t * 16.0 + f * 9.0) * 1.5 * sin(f * PI))
+	_rib[RIB_N - 1] = _soul_pos
+	for i in RIB_N - 1:
+		var f2: float = float(i + 1) / float(RIB_N - 1)
+		_soul.draw_line(_rib[i], _rib[i + 1], Color(C_GOLD, 0.5), 3.0 + 3.0 * f2)
+	for i in RIB_N - 1:
+		var f3: float = float(i + 1) / float(RIB_N - 1)
+		_soul.draw_line(_rib[i], _rib[i + 1], Color(UiKit.BAEK, 0.95), 1.0 + 2.0 * f3)
+
+
+## 들이마시는 숨: 넋 둘레에서 벌린 입으로 빨려 드는 짧은 흰 획.
+func _draw_inhale(t: float) -> void:
+	if t < T_PULL1 or _mouth_last.x == INF:
+		return
+	var fwd: Vector2 = _dragon.call(&"head_fwd") as Vector2
+	var a: float = clampf((t - T_PULL1) / 0.15, 0.0, 1.0)
+	for i in 9:
+		var ph: float = fposmod(t * 3.6 + float(i) * 0.37, 1.0)
+		var ang: float = (float(i) - 4.0) * 0.2 + 0.07 * sin(float(i) * 5.0)
+		var d: Vector2 = fwd.rotated(ang)
+		var r: float = lerpf(86.0, 12.0, ph * ph * 0.4 + ph * 0.6)
+		var q: Vector2 = _mouth_last + d * r
+		var ln: float = lerpf(5.0, 13.0, ph)
+		_soul.draw_line(q.round(), (q + d * ln).round(), Color(UiKit.BAEK, 0.75 * a * sin(ph * PI)), 1.0)
+
+
+## 삼킨 뒤: 다문 이 사이로 빛이 샘 → 목이 불룩하게 밝아지며 내려감 → 가슴에서 비침(어머니가 말할 때 뛴다).
+func _draw_swallowed(t: float) -> void:
+	if t < T_LEAK_END:
+		var lk: float = 1.0 - (t - T_SWALLOW) / (T_LEAK_END - T_SWALLOW)
+		for i in 9:
+			var q: Vector2 = _dragon.call(&"teeth_world", 0.12 + 0.1 * float(i)) as Vector2
+			if q.x == INF:
+				break
+			var up: float = roundf((2.0 + 5.0 * fposmod(float(i) * 0.61, 1.0)) * lk)
+			_soul.draw_rect(Rect2(q.round() - Vector2(2.0, 1.0), Vector2(5.0, 3.0)), Color(C_GOLD, 0.6 * lk))
+			_soul.draw_rect(Rect2(q.round() - Vector2(1.0, up), Vector2(2.0, up * 2.0 + 1.0)), Color(UiKit.BAEK, lk))
+		# 입 둘레로 흩어지는 빛 부스러기
+		var bk: float = clampf((t - _burst_t) / 0.35, 0.0, 1.0)
+		if _mouth_last.x < INF and bk < 1.0:
+			for i in 10:
+				var d: Vector2 = Vector2.from_angle(float(i) * TAU / 10.0 + 0.3)
+				_soul.draw_rect(Rect2((_mouth_last + d * (10.0 + 26.0 * bk)).round(), Vector2(2, 2)), Color(UiKit.BAEK, 1.0 - bk))
+	if t < T_GULP:
+		return
+	var gk: float = clampf((t - T_GULP) / (T_GULP_END - T_GULP), 0.0, 1.0)
+	var d: float = lerpf(46.0, BELLY_PX, gk * gk * (3.0 - 2.0 * gk))
+	var b: Vector3 = _dragon.call(&"body_world", d) as Vector3
+	var b2: Vector3 = _dragon.call(&"body_world", d + 14.0) as Vector3
+	if b.x == INF or b2.x == INF:
+		return
+	var c: Vector2 = Vector2(b.x, b.y).round()
+	# 어머니가 말하는 동안 맥박처럼 뛴다(그 밖에는 잔잔)
+	var talk: float = clampf((t - _voice_t0) / 0.2, 0.0, 1.0) * clampf((_voice_t1 - t) / 0.3, 0.0, 1.0)
+	var pulse: float = 0.5 + 0.5 * sin(t * 13.0)
+	var amp: float = clampf((t - T_GULP) / 0.15, 0.0, 1.0)
+	var w: float = maxf(9.0, b.z - 2.0)
+	var ax: Vector2 = (Vector2(b2.x, b2.y) - Vector2(b.x, b.y)).normalized()        # 몸이 뻗는 쪽(꼬리)
+	var nn: Vector2 = Vector2(-ax.y, ax.x)
+	# 몸 안의 빛: 몸 폭 안에 갇힌 길쭉한 덩이 네 겹(밖으로 새지 않는다)
+	var gr: float = 1.0 + 0.16 * talk * pulse
+	_soul.draw_colored_polygon(_belly(c, ax, nn, w * 1.15, w * 0.8), Color("4a2618", 0.8 * amp))
+	_soul.draw_colored_polygon(_belly(c, ax, nn, w * 0.88 * gr, w * 0.64), Color("b07c46", 0.85 * amp))
+	_soul.draw_colored_polygon(_belly(c, ax, nn, w * 0.62 * gr, w * 0.48), Color("ffe2a6", 0.95 * amp))
+	_soul.draw_colored_polygon(_belly(c, ax, nn, w * 0.36 * gr, w * 0.32), Color("fffdf6", amp))
+	# 갈비: 빛을 가두는 검은 뼈대(휘어진 세로줄) — "배 속에 갇혔다"로 읽히게
+	for i in range(-2, 3):
+		var o: Vector2 = c + ax * (float(i) * 7.0 - 2.0)
+		var h1: float = w * (0.82 - 0.07 * absf(float(i)))
+		var bow: Vector2 = ax * 3.0
+		_soul.draw_line(o - nn * h1, o - nn * h1 * 0.4 + bow, Color("0a0810", amp), 2.0)
+		_soul.draw_line(o - nn * h1 * 0.4 + bow, o + nn * h1 * 0.4 + bow, Color("0a0810", amp), 2.0)
+		_soul.draw_line(o + nn * h1 * 0.4 + bow, o + nn * h1, Color("0a0810", amp), 2.0)
+	# 서리에게 드리운 빛 실: 말하는 동안 넋 빛에서 서리 머리 위로 점들이 내려온다
+	if talk > 0.0:
+		var to: Vector2 = SEORI_AT + Vector2(0.0, -52.0)
+		var mid: Vector2 = (c + to) * 0.5 + Vector2(0.0, 26.0)
+		for i in 16:
+			var u: float = fposmod(float(i) / 16.0 + t * 0.5, 1.0)
+			var q2: Vector2 = c.lerp(mid, u).lerp(mid.lerp(to, u), u).round()
+			var sz: float = 3.0 if i % 4 == 0 else 2.0
+			_soul.draw_rect(Rect2(q2, Vector2(sz, sz)), Color("fff0c8", talk * (1.0 - 0.35 * u)))
+
+
+## 배 속 빛 한 겹: 몸 방향으로 길쭉한 팔각 타원(a = 몸 방향 반지름, b = 폭 반지름).
+func _belly(c: Vector2, ax: Vector2, nn: Vector2, a: float, b: float) -> PackedVector2Array:
+	for k in 12:
+		var th: float = TAU * float(k) / 12.0
+		_oval[k] = c + ax * (cos(th) * a) + nn * (sin(th) * b)
+	return _oval
 
 
 ## 어머니 넋 빛(dragon_cinematics 끝 장면의 어머니 빛과 같은 모양): 흰 몸 + 십자 반짝 + 금빛 점.
@@ -627,47 +788,23 @@ func _draw_fire() -> void:
 	var tq: float = floorf(_t * 12.0) / 12.0               # 12Hz 계단 깜박(픽셀 불)
 	for j in _fires.size():
 		var f: Vector4 = _fires[j]
-		_flame(Vector2(f.x, f.y), f.z, f.w, float(j) * 2.3, tq)
+		Atmosphere.pixel_flame(_fire, Vector2(f.x, f.y), f.z, f.w, float(j) * 2.3, tq)
 	for e: Vector4 in _emb:
 		var col: Color = C_FIRE_HI if e.z > 1.2 else (C_FIRE if e.z > 0.5 else C_FIRE_DK)
 		_fire.draw_rect(Rect2(Vector2(e.x, e.y).round(), Vector2(1, 1)), col)
 
 
-## 픽셀 불꽃: 2px 기둥마다 높이가 깜박이는 세 겹(어두운 주황 → 주황 → 심). 장식 불(#ff8a3a 계열) — 자홍 아님.
-func _flame(base: Vector2, w: float, h: float, sd: float, tq: float) -> void:
-	var n: int = maxi(2, int(w / 2.0))
-	var x0: float = roundf(base.x - w * 0.5)
-	var by: float = roundf(base.y)
-	for i in n:
-		var u: float = (float(i) + 0.5) / float(n)
-		var env: float = pow(sin(u * PI), 0.8)
-		var fl: float = 0.62 + 0.38 * sin(tq * 9.0 + sd + float(i) * 1.7) * sin(tq * 5.3 + float(i) * 0.9 + sd * 2.0)
-		var hh: float = roundf(h * env * fl)
-		if hh < 2.0:
-			continue
-		var x: float = x0 + float(i) * 2.0
-		_fire.draw_rect(Rect2(x, by - hh, 2.0, hh), C_FIRE_DK)
-		var h2: float = roundf(hh * 0.7)
-		_fire.draw_rect(Rect2(x, by - h2, 2.0, h2), C_FIRE)
-		var h3: float = roundf(hh * 0.38)
-		if h3 >= 1.0:
-			_fire.draw_rect(Rect2(x, by - h3, 2.0, h3), C_FIRE_HI if (i % 3) != 1 else C_FIRE_CORE)
-		# 떨어져 나간 불꽃 조각
-		if fposmod(tq * 7.0 + float(i) * 0.37 + sd, 1.0) < 0.16:
-			_fire.draw_rect(Rect2(x, by - hh - 4.0, 2.0, 2.0), C_FIRE)
-	# 그을음 띠(바닥 1px, 불타는 자리)
-	_fire.draw_rect(Rect2(x0, by, float(n) * 2.0, 1.0), C_SOOT)
-
-
 # ─── 카메라 ──────────────────────────────────────────────────────────────
 
 func _camera_step() -> void:
-	var s: float = clampf((_t - 4.6) / (_dur - T_CLOSE - 4.6), 0.0, 1.0)
+	var s: float = clampf((_t - 5.5) / (_dur - T_CLOSE - 5.5), 0.0, 1.0)
 	var c: Vector2 = CAM_A.lerp(CAM_B, s * s * (3.0 - 2.0 * s))
-	# 흔들림: 삼키고 포효하는 동안만(설정 배율, 동작 줄이기면 상한 1px)
+	# 흔들림: 덥석·포효 때만(설정 배율, 동작 줄이기면 상한 1px)
 	var amp: float = 0.0
-	if _t >= T_SWALLOW and _t < T_ROAR_END:
-		amp = 2.0 * (1.0 - (_t - T_SWALLOW) / (T_ROAR_END - T_SWALLOW))
+	if _t >= T_SWALLOW and _t < T_SWALLOW + 0.25:
+		amp = 2.0 * (1.0 - (_t - T_SWALLOW) / 0.25)
+	elif _t >= T_ROAR and _t < T_ROAR_END:
+		amp = 2.0 * (1.0 - (_t - T_ROAR) / (T_ROAR_END - T_ROAR))
 	amp *= Juice.shake_scale
 	if Juice.reduce_motion:
 		amp = minf(amp, 1.0)
@@ -691,8 +828,8 @@ func _draw_fg() -> void:
 	var fl: float = 0.0
 	if t >= T_THUNDER and t < T_THUNDER + 0.1:
 		fl = 0.22
-	elif t >= T_SWALLOW and t < T_SWALLOW + 0.1:
-		fl = 0.26
+	elif t >= T_SWALLOW and t < T_SWALLOW + 0.05:
+		fl = 0.14                                         # 이빨이 닫히는 그림을 가리지 않게 한 순간만
 	if fl > 0.0 and Juice.flash_enabled and not _skipping:
 		_fg.draw_rect(Rect2(0, 0, w, h), Color(UiKit.HANJI_UI, minf(0.3, fl * Juice.flash_scale)))
 	# 먹 띠(끝에 닫힘)
@@ -707,7 +844,7 @@ func _draw_fg() -> void:
 	var fin: float = 1.0 - clampf(t / 0.5, 0.0, 1.0)
 	if fin > 0.0:
 		_fg.draw_rect(Rect2(0, bar, w, h - bar * 2.0), Color(UiKit.MEOK, fin))
-	if close_k >= 0.98:
+	if _skipping and close_k >= 0.98:
 		return
 	# 자막(아래 띠 안, 한 번에 한 줄)
 	for c: Dictionary in _caps:
@@ -715,12 +852,16 @@ func _draw_fg() -> void:
 		var t1: float = float(c["t1"])
 		if t < t0 or t >= t1:
 			continue
-		var a: float = minf(clampf((t - t0) / 0.25, 0.0, 1.0), clampf((t1 - t) / 0.3, 0.0, 1.0)) * (1.0 - close_k)
+		# 자막은 먹 띠가 닫히는 동안에도 남는다(띠 안 글이라 가려지지 않음) — 어머니의 부탁을 끝까지 읽게
+		var a: float = minf(clampf((t - t0) / 0.2, 0.0, 1.0), clampf((t1 - t) / 0.2, 0.0, 1.0))
 		var s: String = String(c["text"])
-		var shown: int = int(ceilf(float(s.length()) * clampf((t - t0) / 0.55, 0.0, 1.0)))
+		var shown: int = int(ceilf(float(s.length()) * clampf((t - t0) / 0.45, 0.0, 1.0)))
 		var tw: float = _f_cap.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BIG).x
 		var x: float = roundf(w * 0.5 - tw * 0.5)
-		var col: Color = UiKit.HANJI_UI if String(c["voice"]) != "mother" else Color("fff4dc")
+		var mom: bool = String(c["voice"]) == "mother"
+		var col: Color = UiKit.HANJI_UI if not mom else Color("fff4dc")
+		if mom:
+			draw_soul_mark(_fg, Vector2(x - 13.0, roundf(h - BAR_H * 0.5)), a, t)
 		UiKit.text(_fg, _f_cap, UiKit.SZ_BIG, Vector2(x, roundf(h - BAR_H * 0.5 + 5.0)), s.left(shown), Color(col, a))
 		break
 	# 건너뛰기 안내(1초 뒤 또는 누르기 시작하면) + 누름 막대
@@ -736,6 +877,15 @@ func _draw_fg() -> void:
 		var hk: float = clampf(_hold_t / _hold_need, 0.0, 1.0)
 		if hk > 0.0:
 			_fg.draw_rect(Rect2(hx, 27.0, roundf(hw * hk), 2.0), Color(UiKit.HANJI_UI, ha))
+
+
+## 넋의 목소리 표: 자막 앞의 작은 흰 빛(용의 배 속 빛과 같은 모양). 판 안 이야기 줄(ui/story_lane.gd)도 같은 표를 쓴다.
+static func draw_soul_mark(ci: CanvasItem, c: Vector2, a: float, t: float) -> void:
+	var p: float = 1.0 if fposmod(t, 0.5) < 0.25 else 0.0
+	ci.draw_rect(Rect2(c + Vector2(-5.0 - p, 0.0), Vector2(11.0 + p * 2.0, 1.0)), Color(C_GOLD, 0.8 * a))
+	ci.draw_rect(Rect2(c + Vector2(0.0, -5.0 - p), Vector2(1.0, 11.0 + p * 2.0)), Color(C_GOLD, 0.8 * a))
+	ci.draw_rect(Rect2(c + Vector2(-2.0, -1.0), Vector2(5.0, 3.0)), Color(UiKit.BAEK, a))
+	ci.draw_rect(Rect2(c + Vector2(-1.0, -2.0), Vector2(3.0, 5.0)), Color(UiKit.BAEK, a))
 
 
 # ─── 입력: 길게 눌러 건너뛰기 ────────────────────────────────────────────
@@ -756,10 +906,13 @@ func _consume(event: InputEvent) -> bool:
 		if k.echo:
 			return true
 		var kc: Key = k.physical_keycode if k.physical_keycode != KEY_NONE else k.keycode
-		if (kc >= KEY_F1 and kc <= KEY_F12) or k.ctrl_pressed or k.alt_pressed or k.meta_pressed:
-			return false
 		key = "k%d" % int(kc)
 		pressed = k.pressed
+		if (kc >= KEY_F1 and kc <= KEY_F12) or k.ctrl_pressed or k.alt_pressed or k.meta_pressed:
+			# 조합 키는 세지도 막지도 않는다. 단, 뗌은 늘 지운다 — Ctrl 을 누른 채 뗀 키가 눌린 채로 남아 저절로 건너뛰었다
+			if not pressed:
+				_held.erase(key)
+			return false
 	elif event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN \
@@ -775,8 +928,20 @@ func _consume(event: InputEvent) -> bool:
 		var jb: InputEventJoypadButton = event as InputEventJoypadButton
 		key = "j%d_%d" % [jb.device, int(jb.button_index)]
 		pressed = jb.pressed
+	elif event is InputEventJoypadMotion:
+		# 패드 방아쇠(L2·R2)도 단추처럼 센다: 0.5 넘으면 누름, 0.3 밑이면 뗌. 스틱은 막기만
+		var jm: InputEventJoypadMotion = event as InputEventJoypadMotion
+		if jm.axis != JOY_AXIS_TRIGGER_LEFT and jm.axis != JOY_AXIS_TRIGGER_RIGHT:
+			return true
+		var ti: int = 0 if jm.axis == JOY_AXIS_TRIGGER_LEFT else 1
+		var was: bool = _trig[ti] != 0
+		pressed = jm.axis_value > (0.3 if was else 0.5)
+		if pressed == was:
+			return true
+		_trig[ti] = 1 if pressed else 0
+		key = "a%d_%d" % [jm.device, ti]
 	else:
-		return event is InputEventMouseMotion or event is InputEventScreenDrag or event is InputEventJoypadMotion
+		return event is InputEventMouseMotion or event is InputEventScreenDrag
 	if pressed:
 		_held[key] = true
 	else:
@@ -787,6 +952,7 @@ func _consume(event: InputEvent) -> bool:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		_held.clear()
+		_trig.fill(0)
 
 
 ## 테스트: 정한 시각에 가짜 키(스페이스)를 눌러 skip_hold_sec + 0.3초 뒤 뗀다 — 실제 입력 경로(Input.parse_input_event).
@@ -855,7 +1021,8 @@ func teardown() -> void:
 	_mouth_last = Vector2.INF
 	_face_hold = Vector2.INF
 	_soul_pos = Vector2.INF
-	_soul_trail.clear()
+	_hold_at = Vector2.INF
+	_ghost = null
 
 
 func is_playing() -> bool:

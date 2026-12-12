@@ -401,8 +401,8 @@ var _dust_node: Node2D
 # ─── 처치 반응(후반 3회차, Juice.kill_react · feedback_matrix kill_react.body) ─────────────────────
 ## 렌더 전용: 시뮬 배열(px/py/dying_t/슬롯 수명/free_list/해시)·Rng 를 읽기만 하고 쓰지 않는다. 결정성 무영향.
 ##   잔상(ghost) 링 버퍼: 처치 때 몸 그림 정보를 담아 같은 종 MultiMesh 에 인스턴스를 더 붙여 이어 그린다(dc +0).
-const KR_GCAP: int = 64                  # 링 크기(2의 거듭제곱). 동시 상한은 _kr_cap / _kr_cap_crowd(≤ 이 값)
-const KR_GMASK: int = 63
+const KR_GCAP: int = 128                 # 링 크기(2의 거듭제곱). 동시 상한은 _kr_cap / _kr_cap_crowd(≤ 이 값). M5 반복 2 V: 64 → 128(큰 쓸기에 몸이 차례로 튀게)
+const KR_GMASK: int = 127
 var rdie_dx: PackedFloat32Array          # 처치 방향(단위 벡터) — kill_dir_of. 맞은 방향, 없으면 무당→적
 var rdie_dy: PackedFloat32Array
 var rdie_w: PackedByteArray              # 처치 무구 무게 0 경 / 1 중 / 2 중량
@@ -430,6 +430,7 @@ var g_fly: PackedFloat32Array = PackedFloat32Array()
 var g_hop: PackedFloat32Array = PackedFloat32Array()
 var g_sgn: PackedFloat32Array = PackedFloat32Array()
 var g_rise: PackedFloat32Array = PackedFloat32Array()
+var g_wait: PackedInt32Array = PackedInt32Array()     # 큰 쓸기(kr_wave): 물결 앞머리가 닿을 때까지 이 틱만큼 선 채로 기다렸다 튄다(렌더 전용)
 var _g_head: int = 0
 var _g_tail: int = 0
 var _kr_slot: int = -1                   # resolve_hits 가 지금 처리 중인 히트의 슬롯·방향(처치 방향 기록용)
@@ -638,7 +639,7 @@ func _alloc() -> void:
 	rg_of.fill(-1)
 	r_fl_tick.fill(-100000)
 	_kr_q.resize(32)
-	for gi_name: String in ["g_s", "g_slot", "g_t0", "g_life", "g_kind", "g_bits", "g_xcode", "g_sc", "g_shw", "g_pdy", "g_live", "g_inpl"]:
+	for gi_name: String in ["g_s", "g_slot", "g_t0", "g_life", "g_kind", "g_bits", "g_xcode", "g_sc", "g_shw", "g_pdy", "g_live", "g_inpl", "g_wait"]:
 		var gi: PackedInt32Array = PackedInt32Array()
 		gi.resize(KR_GCAP)
 		set(gi_name, gi)
@@ -2527,7 +2528,7 @@ func _kill(i: int, kind: StringName, cause: StringName) -> void:
 		_on_attached_resolved(i, kind)
 	if host_n[i] > 0:
 		_release_parasites(i)
-	_species_result(i, s, kind, pos)
+	_species_result(i, s, kind, pos, cause)
 	if big[i] != null:
 		bigs.call("on_kill", i, kind)
 	if (flags[i] & F_EXT_DRAW) == 0:   # M4-L dragon: 전용 렌더러 개체는 처치 잔상 없음(처치 연출이 대신)
@@ -2552,6 +2553,23 @@ func kill_body_off(handle: int) -> Vector2:
 	if g < 0 or g_live[g] == 0 or g_slot[g] != s or g_t0[g] != die_tick[s]:
 		return Vector2.ZERO
 	return Vector2(g_dx[g], g_dy[g]) * g_fly[g]
+
+
+## 큰 쓸기(M5 반복 2 V, vfx/hit_feedback 이 enemy_killed 신호 중에 부른다): 이 처치의 몸을 wait 틱 뒤에, 물결 바깥쪽(dir)으로 push px 튀게 한다.
+## 렌더 전용 — 시뮬에서는 이미 죽었다(그림만 물결 앞머리에 맞춘다). 무당 곁에서 제자리로 녹는 몸(g_inpl)은 그대로 둔다.
+func kr_wave(handle: int, wait: int, dir: Vector2, push: float) -> void:
+	var s: int = slot_of(handle)
+	if s < 0:
+		return
+	var g: int = rg_of[s]
+	if g < 0 or g_live[g] == 0 or g_slot[g] != s or g_t0[g] != die_tick[s] or g_inpl[g] != 0:
+		return
+	g_wait[g] = wait
+	g_dx[g] = dir.x
+	g_dy[g] = dir.y
+	g_fly[g] = maxf(g_fly[g], push)
+	if absf(dir.x) > 0.25:
+		g_sgn[g] = signf(dir.x)
 
 
 ## 처치 무구 무게 0 경 / 1 중 / 2 중량(kill_dir_of 와 같은 때 유효, 없으면 1).
@@ -2638,6 +2656,7 @@ func _kr_record(i: int, kind: StringName, elite_plus: bool) -> void:
 	g_hop[g] = _kr_hop[w]
 	g_sgn[g] = sgn
 	g_rise[g] = _kr_h_rise_e if elite_plus else _kr_h_rise
+	g_wait[g] = 0
 	# 무당 몸 상자(발 ±14, −40~+4)+16 곁에서 죽은 몸은 제자리: 퇴치는 2회차 그림 그대로(슬롯), 해원은 외곽선만 한지로 서 있다 디졸브(순백 테) 전에 걷는다
 	#   길이 무당 몸 상자+16 을 지나면(밀려 들어옴·아래에서 떠오름·쓰러져 덮음) 2 = 제자리에서 녹는다(잔상은 지우지 않는다 — 지우면 그 밑 몸이 드러났다)
 	var bh0: float = float(sp_body_h[s] * maxi(1, rscale[i]))
@@ -2681,7 +2700,9 @@ func _kr_near(x: float, y: float, bh: float) -> bool:
 
 
 ## 종별 결말 추가 결과(07 5장 toechi_result / haewon_result).
-func _species_result(i: int, s: int, kind: StringName, pos: Vector2) -> void:
+## 벽사 부적으로 쓸린 영산은 장판을 남기지 않고, 무구로 떼를 쓸 때도 흉살 장판은 동시에 zones.obj_hyungsal_jangpan.cap 개까지 —
+## 무리를 비운 자리를 자홍 원이 채우면 쓸어 낸 보람이 없다(M5 반복 2 리뷰 수정, 심사 3).
+func _species_result(i: int, s: int, kind: StringName, pos: Vector2, cause: StringName = &"") -> void:
 	var haewon: bool = kind == K.KIND_HAEWON
 	match String(sp_ids[s]):
 		"enm_agwi":
@@ -2703,7 +2724,8 @@ func _species_result(i: int, s: int, kind: StringName, pos: Vector2) -> void:
 					var ph: Variant = pl.get("hit")
 					if ph is Object:
 						(ph as Object).call("heal", Game.hp_max * 0.01)
-			elif hazards != null:
+			elif hazards != null and cause != &"talisman" \
+					and int(hazards.call("zone_count_kind", 3)) < int(Data.num("enemies", "zones.obj_hyungsal_jangpan.cap", 10.0)):
 				var m: float = Game.time_sec() / 60.0
 				hazards.call("add_zone", 3, pos, Data.num("enemies", "zones.obj_hyungsal_jangpan.radius_u", 1.5) * K.UNIT_PX,
 					Data.num("enemies", "zones.obj_hyungsal_jangpan.duration_s", 3.0),
@@ -3252,7 +3274,7 @@ func _render_ghosts(sn: int, smm: MultiMesh, ply: float, plx: float) -> int:
 	var now: float = Game.anim_time() * float(K.TICK_HZ)
 	while _g_tail < _g_head:
 		var gt0: int = _g_tail & KR_GMASK
-		if g_live[gt0] == 1 and float(g_t0[gt0] + g_life[gt0]) > now:
+		if g_live[gt0] == 1 and float(g_t0[gt0] + g_life[gt0] + g_wait[gt0]) > now:
 			break
 		g_live[gt0] = 0
 		_g_tail += 1
@@ -3265,10 +3287,11 @@ func _render_ghosts(sn: int, smm: MultiMesh, ply: float, plx: float) -> int:
 		if g_live[g] == 0:
 			continue
 		var life: float = float(g_life[g])
-		var e: float = now - float(g_t0[g])
+		var e: float = now - float(g_t0[g] + g_wait[g])
 		if e >= life:
 			g_live[g] = 0
 			continue
+		var held: bool = e < 0.0 and g_wait[g] > 0      # 물결이 아직 안 닿았다: 살아 있던 모습 그대로 서 있는다
 		e = maxf(e, 0.0)
 		var ei: int = int(e)
 		var s: int = g_s[g]
@@ -3333,6 +3356,13 @@ func _render_ghosts(sn: int, smm: MultiMesh, ply: float, plx: float) -> int:
 				xb += 1                                 # 빛 테(아래에서 무당 곁이면 뺀다)
 			dis = clampf((sv - _kr_h_dis0) / (1.0 - _kr_h_dis0), 0.0, 1.0)   # 몸이 다 보이는 채로 떠오르다 녹는다
 			shw = maxi(2, shw - (ei / _haewon_rise_every) * 2)
+		if held:
+			fl = 0
+			xb = 0
+			dis = 0.0
+			lift = 0.0
+			dy = g_pdy[g]
+			shw = g_shw[g]
 		if still:
 			lift = 0.0                                  # 길이 무당 곁을 지난다: 제자리(번쩍·외곽·디졸브만)
 			bx = 0.0
@@ -3484,6 +3514,7 @@ func _send_crowd_base() -> void:
 	if scale_v != null and float(scale_v) <= 0.0:
 		base = 1.0
 		sat = 1.0
+	_send_crowd_near(base < 0.999)
 	if base == _crowd_base_sent and sp_mat.size() == _crowd_base_n:
 		return
 	_crowd_base_sent = base
@@ -3494,6 +3525,64 @@ func _send_crowd_base() -> void:
 		if tr == K.TIER_COMMON or tr == K.TIER_MINION:
 			sp_mat[s].set_shader_parameter("crowd_base", base)
 			sp_mat[s].set_shader_parameter("crowd_sat", sat)     # M1-C 일반 몹 채도 0.75(정예+ 는 기본값 1.0 = 원색)
+			_send_family(s, base < 0.999)
+
+
+## 무리 구별(M5 반복 2 V, feedback_matrix crowd_look — 렌더 전용): 종마다 계열 색·명도. 표에 없는 종은 색 없이(명도 1) 둔다.
+const _TOD = preload("res://vfx/time_of_day.gd")
+var _look_rim: Vector2 = Vector2(0.45, 0.8)         # 안쪽 빛 테 세기 [밝은 때, 밤]
+var _look_b: float = -1.0                           # 마지막으로 보낸 시간대 밝기·색(바뀔 때만 다시 보낸다)
+var _look_t: Color = Color.BLACK
+var _look_n: int = -1
+
+
+func _send_family(s: int, on: bool) -> void:
+	var m: ShaderMaterial = sp_mat[s]
+	var t: Color = Color(1.0, 1.0, 1.0, 0.0)
+	var v: float = 1.0
+	if on:
+		var d: Variant = Data.get_value("feedback_matrix", "crowd_look.species." + String(sp_ids[s]), null)
+		if d is Array and (d as Array).size() >= 5:
+			t = Color(float(d[0]), float(d[1]), float(d[2]), float(d[3]))
+			v = float(d[4])
+	_look_rim = Vector2(Data.num("feedback_matrix", "crowd_look.rim_day", 0.45), Data.num("feedback_matrix", "crowd_look.rim_night", 0.8))
+	m.set_shader_parameter(&"fam_tint", t)
+	m.set_shader_parameter(&"fam_val", v)
+	m.set_shader_parameter(&"rim_v", Data.num("feedback_matrix", "crowd_look.rim_v", 0.6))
+	m.set_shader_parameter(&"near_f", Vector2(Data.num("feedback_matrix", "crowd_look.near_px", 110.0), Data.num("feedback_matrix", "crowd_look.far_px", 300.0)))
+	m.set_shader_parameter(&"far_k", Data.num("feedback_matrix", "crowd_look.far_k", 0.7) if on else 1.0)
+
+
+## 프레임마다: 무당 자리(먼 몸 어둡게)와 시간대에 맞춘 빛 테 세기. 화면에 있는 일반 종만.
+func _send_crowd_near(on: bool) -> void:
+	var pv: Variant = Game.player.get("render_pos") if Game.player != null else null
+	var pp: Vector2 = pv as Vector2 if pv is Vector2 else Vector2.ZERO
+	var b: float = _TOD.bright if on else 2.0
+	var tt: Color = _TOD.tint
+	var n: int = mini(sp_mat.size(), sp_tier.size())
+	var fresh: bool = n != _look_n or absf(b - _look_b) > 0.004 or absf(tt.r - _look_t.r) + absf(tt.g - _look_t.g) + absf(tt.b - _look_t.b) > 0.012
+	var rim: float = 0.0
+	var sat: float = 1.0
+	var wb: Vector3 = Vector3.ONE
+	if fresh:
+		_look_n = n
+		_look_b = b
+		_look_t = tt
+		if on:
+			var dark: float = 1.0 - clampf((b - 0.75) / 0.25, 0.0, 1.0)
+			rim = lerpf(_look_rim.x, _look_rim.y, dark)
+			sat = lerpf(1.0, Data.num("feedback_matrix", "crowd_look.sat_night", 1.5), dark)
+			var m: float = (tt.r + tt.g + tt.b) / 3.0
+			wb = Vector3.ONE.lerp(Vector3(m / maxf(tt.r, 0.2), m / maxf(tt.g, 0.2), m / maxf(tt.b, 0.2)), Data.num("feedback_matrix", "crowd_look.white_balance", 0.8))
+	for s in n:
+		if sp_tier[s] != K.TIER_COMMON and sp_tier[s] != K.TIER_MINION:
+			continue
+		if fresh:
+			sp_mat[s].set_shader_parameter(&"rim_a", rim)
+			sp_mat[s].set_shader_parameter(&"fam_sat", sat)
+			sp_mat[s].set_shader_parameter(&"fam_wb", wb)
+		if sp_alive[s] > 0:
+			sp_mat[s].set_shader_parameter(&"pl_px", pp)
 
 
 func _draw_overlay() -> void:

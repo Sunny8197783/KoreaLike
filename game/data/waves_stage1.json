@@ -1254,7 +1254,7 @@
       "with_arrow_hint": true
     },
     {
-      "time_sec": 90,
+      "time_sec": 46,
       "id": "ring_guide_dotted_circle",
       "radius": 3.0
     }
@@ -1788,40 +1788,61 @@
     "skip_hint_ko": "길게 눌러 건너뛰기",
     "captions": [
       {
-        "t0": 1.0,
-        "t1": 4.4,
-        "text_ko": "동짓날 밤, 흑룡이 어머니의 넋을 삼켰다.",
+        "t0": 0.8,
+        "t1": 3.2,
+        "text_ko": "동짓날 밤, 흑룡이 내려왔다.",
         "voice": "narration"
       },
       {
-        "t0": 4.5,
-        "t1": 7.0,
+        "t0": 3.6,
+        "t1": 4.95,
+        "text_ko": "어머니의 넋을 삼켰다.",
+        "voice": "narration"
+      },
+      {
+        "t0": 5.0,
+        "t1": 7.1,
         "text_ko": "“서리야, 굿판을 지켜 다오. 용은 다시 온다.”",
         "voice": "mother"
       }
     ],
     "run_fade_in_sec": 0.35
   },
-  "intro_doc": "재설계 M5 N: 콜드 오픈(ui/intro/cold_open.gd, 규칙 run/prologue_director.gd). 첫 실전(Save.runs_done()==0, 연습 굿판 뒤)과 타이틀 '길잡이 › 이야기 다시 보기'에서 7.2초(재설계 M5 통합: 8 → 7.2초, 런 생성까지 합쳐 조작 ≤ 8초). 런 시계 전(시뮬 없음). cold_open_sec = 전체 길이, skip_hold_sec = 아무 키·클릭·터치를 이만큼 누르고 있으면 건너뜀, skip_hint_after_sec 뒤에 skip_hint_ko 를 위 먹 띠 오른쪽에 띄움. captions[] = 아래 먹 띠 자막 {t0, t1(초), text_ko, voice: narration|mother} — 한 번에 한 줄. run_fade_in_sec = 콜드 오픈 뒤 런 화면이 먹색에서 밝아지는 시간(연출 전용).",
+  "intro_doc": "재설계 M5 N: 콜드 오픈(ui/intro/cold_open.gd, 규칙 run/prologue_director.gd). 첫 실전(Save.runs_done()==0, 연습 굿판 뒤)과 타이틀 '길잡이 › 이야기 다시 보기'에서 7.2초(재설계 M5 통합: 8 → 7.2초, 런 생성까지 합쳐 조작 ≤ 8초). 런 시계 전(시뮬 없음). cold_open_sec = 전체 길이, skip_hold_sec = 아무 키·클릭·터치를 이만큼 누르고 있으면 건너뜀, skip_hint_after_sec 뒤에 skip_hint_ko 를 위 먹 띠 오른쪽에 띄움. captions[] = 아래 먹 띠 자막 {t0, t1(초), text_ko, voice: narration|mother} — 한 번에 한 줄. 재설계 M5 반복 2(S): 글이 그림을 뒤따른다 — 삼킴(3.5초) 뒤에 '삼켰다', 부탁은 용의 배 속 넋 빛이 뛰는 동안. run_fade_in_sec = 콜드 오픈 뒤 런 화면이 먹색에서 밝아지는 시간(연출 전용).",
+  "story": {
+    "enabled": true,
+    "gap_sec": 0.6,
+    "max_wait_sec": 8.0,
+    "resume_hold_sec": 1.2,
+    "aftermath": {
+      "fire_out_sec": [9.0, 18.0],
+      "house_out_sec": [12.0, 20.0],
+      "body_out_sec": [8.0, 12.0],
+      "embers_per_sec": 16.0,
+      "shadow_at_sec": 1.0,
+      "shadow": {"dir_deg": 196.0, "dur": 3.0, "width_u": 7.0, "shadow_core_dark": 0.5, "shadow_follow_k": 0.5, "shadow_side_u": -1.5, "shadow_slow_k": 0.6, "shadow_wave_n": 1.1, "shadow_dim": 0.08}
+    },
+    "lines": [
+      {"id": "belly", "time_sec": 3.6, "voice": "mother", "first_run_only": true, "sec": 4.0, "text_ko": "“서리야, 들리느냐. 나는 용의 배 속에 있다.”"},
+      {"id": "promise", "time_sec": 12.0, "voice": "mother", "first_run_only": false, "sec": 3.4, "text_ko": "“용은 10분 뒤 다시 내려온다.”"},
+      {"id": "motive", "time_sec": 25.0, "voice": "mother", "first_run_only": true, "sec": 4.4, "text_ko": "“그때까지 버텨 다오. 용을 쓰러뜨리면 나도 풀려난다.”"},
+      {"id": "souls", "time_sec": 45.0, "voice": "mother", "first_run_only": true, "sec": 4.4, "text_ko": "“떠도는 넋 둘레를 한 바퀴 돌아 주렴. 풀려나 널 지킬 거다.”"},
+      {"id": "roar", "omen": "roar_far", "n": 1, "delay_sec": 1.2, "voice": "mother", "first_run_only": false, "sec": 3.6, "text_ko": "“용이 운다. 배 속까지 떨리는구나.”"},
+      {"id": "shadow", "omen": "shadow_pass", "n": 1, "delay_sec": 0.1, "voice": "mother", "first_run_only": false, "sec": 3.8, "text_ko": "“저 그림자가 용이다. 너를 찾고 있다.”"},
+      {"id": "scorch", "omen": "scorch", "n": 1, "delay_sec": 1.2, "voice": "mother", "first_run_only": false, "sec": 3.8, "text_ko": "“땅이 탄다. 용이 낮게 날고 있다.”"},
+      {"id": "fire_rain", "omen": "fire_rain", "n": 1, "delay_sec": 0.2, "voice": "mother", "first_run_only": false, "sec": 3.6, "text_ko": "“용이 불을 토한다. 원 밖으로 피하렴.”"},
+      {"id": "shadow2", "omen": "shadow_pass", "n": 2, "delay_sec": 0.3, "voice": "mother", "first_run_only": false, "sec": 3.8, "text_ko": "“용이 돌아온다. 이제 1분 남았다.”"},
+      {"id": "flee", "omen": "flee_all", "n": 1, "delay_sec": 0.6, "voice": "mother", "first_run_only": false, "sec": 4.2, "text_ko": "“귀신들이 달아난다. 서리야, 용이 온다.”"},
+      {"id": "phase3", "dragon_phase": 3, "delay_sec": 3.0, "voice": "mother", "first_run_only": false, "sec": 3.6, "text_ko": "“조금만 더. 빛이 보이는구나.”"},
+      {"id": "hold", "omen": "mother_hold", "n": 1, "delay_sec": 0.0, "voice": "mother", "first_run_only": false, "sec": 3.6, "text_ko": "“내가 안에서 붙들고 있다. 지금이다, 서리야!”"}
+    ]
+  },
+  "story_doc": "재설계 M5 반복 2 S: 판 안 이야기 줄(ui/story_lane.gd) — 화면 아래 가운데 영화 자막 한 줄. 콜드 오픈에서 용이 삼킨 어머니의 목소리가 10분 동안 이어진다(말 앞의 작은 흰 빛 = 배 속의 넋). 연출 전용(시뮬·난수와 무관). lines[] = {id, 시작 조건 하나: time_sec(판 시각) | omen(Events.omen 종류) + n(그 종류의 몇 번째) | dragon_phase(흑룡 단계), delay_sec(조건 뒤 기다림), voice: mother|narration, sec(보이는 시간), first_run_only(첫 실전·콜드 오픈 바로 뒤 판에서만), text_ko}. 한 번에 한 줄, 겹치면 줄을 선다(gap_sec 사이, max_wait_sec 넘게 밀리면 버림). 용 등장·처치 연출, 레벨업·쉼 동안은 숨고 시계도 멈춘다(판 시각으로 잰다). 가운데 붓 자막(banners 0:12·0:25·9:30)을 대신한다. aftermath = 콜드 오픈 바로 뒤 판에서만(런 메타 after_prologue): 콜드 오픈과 같은 자리의 불타는 집·잔불·쓰러진 어머니가 *_out_sec 동안 사그라지고(바닥 층, 충돌·시뮬 없음), shadow_at_sec 에 떠나는 용의 그림자가 한 번 지나간다(vfx/atmosphere.gd · vfx/dragon_shadow.gd, shadow = omens shadow_pass 의 shadow_* 와 같은 뜻, 귀신은 반응하지 않는다).",
   "banners": [
-    {
-      "time_sec": 12,
-      "title_ko": "용은 10분 뒤 다시 온다",
-      "sub_ko": "",
-      "style": "caption",
-      "sec": 3.0
-    },
-    {
-      "time_sec": 25,
-      "title_ko": "그때까지 굿판을 지키세요",
-      "sub_ko": "",
-      "style": "caption",
-      "sec": 3.0
-    },
     {
       "time_sec": 360,
       "title_ko": "3막 · 용이 깨어난다",
-      "sub_ko": "멀리서 용이 울어요",
+      "sub_ko": "더 빠른 귀신이 몰려와요",
       "style": "act",
       "sec": 3.5,
       "after_midboss_sec": 2.5,
@@ -1833,7 +1854,8 @@
       "title_ko": "무언가 다가온다…",
       "sub_ko": "",
       "style": "dread",
-      "sec": 4.0
+      "sec": 4.0,
+      "doc_m5h": "M5 반복 2 H: 화면 위에는 그리지 않는다(이야기 글은 아래 줄 ui/story_lane). 이 신호는 음악 긴장(music_flow tension.trigger_banner_styles dread)을 켜는 데만 쓴다. 0:12·0:25 자막(caption)도 story_lane 으로 옮겨 뺐다."
     }
   ],
   "hud_marks": [
@@ -2152,6 +2174,17 @@
     "evolve_min_sub": 2,
     "evolve_any_after_sec": 330,
     "doc": "M3: 상자 sub(0 정예·1 원귀·2 중간보스·3 보스)가 evolve_min_sub 보다 작고 게임 시각이 evolve_any_after_sec 전이면 그 상자에서는 진화·결합 없이 무구 강화만 준다(pickup_manager._open_box → weapon_manager.open_box allow_special). 없으면 3:00 정예 상자에서 첫 진화(봇 3:18~3:37). 03 §2 \"~5:45 첫 진화 = 강철이 상자\"."
+  },
+  "growth_guard": {
+    "from_sec": 150,
+    "until_evos": 2,
+    "finish_steps_by_sub": [2, 2, 4, 4],
+    "late_sec": 480,
+    "late_steps": 7,
+    "until_sec": 570,
+    "doc_fix": "M5 반복 2 리뷰 수정: late_sec(8:00) 뒤 상자는 진화가 until_evos 보다 적으면 late_steps 칸까지 채워 진화시킨다 — 조각 카드를 계속 안 고른 무작위 봇 10판 중 2판(시드 31·39)이 10:00 까지 진화 1번뿐이었다. until_sec(9:30) 뒤에는 열 상자가 없으므로 조각 카드를 억지로 내지 않는다(흑룡 싸움 중 '함께 키우면 진화' 약속).",
+    "midboss_exit_box": true,
+    "doc": "재설계 M5 반복 2 D — 진화 보장. 무작위로 고르는 사람도 첫 진화 ~6:00, 10:00 까지 2번을 보게 한다. from_sec 부터 상자만 열면 되는(Lv8 + 짝) 무구가 없고 진화 수 < until_evos 이면 점지마다 카드 1장은 진화에 가장 가까운 무구의 빠진 조각(weapon_manager G8, 그 화면의 G2·G7 을 대신하므로 억지 카드는 늘 1장). 진화가 허용된 상자(box_rules)는 finish_steps_by_sub[sub 0 정예·1 원귀·2 중간보스·3 보스] 이하로 모자란 조각을 채우고 바로 진화. 패시브 빈칸은 앞으로 필요한 짝 몫만큼 비워 둔다(짝이 아닌 새 패시브 카드를 그때는 내지 않음). midboss_exit_box = 중간보스를 못 잡아도 진화가 하나도 없으면 물러가며 상자를 남긴다."
   },
   "hud": {
     "_doc": "ui/hud.gd 스테이지 1 상단 묶음(M3 J). 코드 기본값과 같다. px = 640x360 논리 픽셀.",

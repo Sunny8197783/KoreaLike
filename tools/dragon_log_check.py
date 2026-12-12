@@ -3,6 +3,7 @@
 
 사용: python tools/dragon_log_check.py <로그> [--phases=123] [--need-kill=1]
   --phases=123   싸움 페이즈가 이 순서로 모두 나와야 한다(기본 1 = 첫 페이즈만 있으면 됨, 순서는 늘 오름차순이어야 함)
+  --quiet-max=초  (M5 반복 2) 싸움 측정 줄 "fight_stats danger pN … quiet=Xs" 의 P1·P2 X 가 이 값 이하 — 안전하게 서서 때리는 틈이 다시 생기지 않게
   --need-kill=1  용 처치 → 연출 끝 → run_finished victory=true ending=dragon_ascend 까지 가야 한다(기본 1)
 판정(어긋나면 "ERROR: dragon …" 줄 — godot_check 오류 집계에 잡힌다):
   1) 소환 줄 [dragon] mm:ss spawn … segs=18
@@ -12,9 +13,11 @@
   5) "phase=N hp=" 줄의 N 이 1, 2, 3 오름차순(빠짐 없이)이고 --phases 를 다 담는다
   6) died → "sequence done bt=X by=cine"(X ≤ 10) → [autotest] run_finished victory=true … ending=dragon_ascend,
      died 부터 stage_finished 까지 게임 시각 ≤ 10초
-  7) (M4 반복 2) "finish bt=X by=beats cine=Y" 의 X 가 7.40–7.45(death.total_beats), Y ≤ X. Y 가 '-' 면 WARN
+  7) (M4 반복 2) "finish bt=X by=beats cine=Y" 의 X 가 death.total_beats(데이터) ~ +0.05, Y ≤ X. Y 가 '-' 면 WARN
 마지막에 한 줄 요약 "[dragon_check] …" 을 찍는다. 종료 코드 0 = 통과, 1 = 실패.
 """
+import json
+import os
 import re
 import sys
 
@@ -35,6 +38,8 @@ def main() -> int:
     with open(path, encoding="utf-8", errors="replace") as f:
         lines = [ln.rstrip("\r\n") for ln in f]
     errs = []
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "boss_heukryong.json"), encoding="utf-8") as f:
+        tb = float(json.load(f)["death"]["total_beats"])
     dr = [ln for ln in lines if ln.startswith("[dragon] ")]
     spawn = [ln for ln in dr if re.match(r"^\[dragon\] \d+:\d\d spawn h=\d+ hp=\d+ segs=18", ln)]
     if not spawn:
@@ -71,6 +76,14 @@ def main() -> int:
     for p in need_ph:
         if p not in phases:
             errs.append("phase %d never reached (got %s)" % (p, phases))
+    qmax = float(opts.get("quiet-max", "0"))
+    if qmax > 0.0:
+        dg = {int(m.group(1)): float(m.group(2)) for ln in dr for m in [re.search(r"fight_stats danger p(\d) .*?\bquiet=([\d.]+)s", ln)] if m}
+        for p in (1, 2):
+            if p not in dg:
+                errs.append("no 'fight_stats danger p%d' line" % p)
+            elif dg[p] > qmax:
+                errs.append("P%d quiet gap %.2fs (want <= %.1f)" % (p, dg[p], qmax))
     gap = -1
     seq = [m for ln in dr for m in [re.search(r"sequence done bt=([\d.]+) by=(\w+)", ln)] if m]
     fin = [ln for ln in lines if ln.startswith("[autotest] run_finished")]
@@ -85,13 +98,13 @@ def main() -> int:
                 errs.append("sequence done at bt=%.2f (> 10s)" % bt)
             if by != "cine":
                 errs.append("sequence ended by %s (cinematics did not send dragon_sequence_done)" % by)
-        # M4 반복 2(B-3): 판 마침은 박 시계 death.total_beats(7.4)에서 시뮬이 정한다 → "finish bt=X by=beats cine=Y|-".
+        # M4 반복 2(B-3): 판 마침은 박 시계 death.total_beats(M5 반복 2: 8.0, 데이터에서 읽는다)에서 시뮬이 정한다 → "finish bt=X by=beats cine=Y|-".
         # X 는 total_beats 이상 +0.05 이하, cine '-' = 연출이 total_beats 안에 끝 신호를 못 보냄(경고 — 위 'sequence done' 요구가 실패로 잡는다)
         fl = [m for ln in dr for m in [re.search(r" finish bt=([\d.]+) by=(\w+) cine=(\S+)", ln)] if m]
         if fl:
             fbt, fby, fcine = float(fl[0].group(1)), fl[0].group(2), fl[0].group(3)
-            if fby != "beats" or fbt < 7.4 - 0.005 or fbt > 7.45 + 0.005:
-                errs.append("finish bt=%.2f by=%s (want 7.40-7.45 by=beats)" % (fbt, fby))
+            if fby != "beats" or fbt < tb - 0.005 or fbt > tb + 0.055:
+                errs.append("finish bt=%.2f by=%s (want %.2f..+0.05 by=beats)" % (fbt, fby, tb))
             if fcine == "-":
                 print("WARN: dragon finish cine=- (cinematics did not end within total_beats)")
             elif float(fcine) > fbt + 0.005:

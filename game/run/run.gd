@@ -56,6 +56,7 @@ const JEOMJI_MID_FROM: float = 600.0
 const JEOMJI_HOLD_MAX_SEC: float = 90.0
 const BOSS_INTRO_SEC: float = 6.0
 const DRAGON_RENDERER := preload("res://vfx/dragon_renderer.gd")   # 재설계 M4 흑룡 그리기(통합)
+const STORY_LANE := preload("res://ui/story_lane.gd")               # 판 안 이야기 줄(재설계 M5 반복 2 S)
 var _lv_hold: int = 0
 var _lv_hold_since: float = -1.0
 var _jeomji_last_open: float = -1000.0
@@ -130,6 +131,11 @@ func _ready() -> void:
 	var dragon_r: Node2D = DRAGON_RENDERER.new() as Node2D
 	dragon_r.name = "DragonRenderer"
 	world.add_child(dragon_r)
+	# 이야기 줄(아래 가운데 자막): HUD 위, 레벨업·쉼 창(OverlayLayer) 밑. 연출 전용
+	if not Game.tutorial_mode:
+		var lane: Control = STORY_LANE.new() as Control
+		hud.get_parent().add_child(lane)
+		lane.call(&"setup", levelup, spawn.get("presenter") if spawn != null else null)
 
 
 func setup(p_char_id: StringName) -> void:

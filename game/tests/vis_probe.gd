@@ -40,6 +40,7 @@ extends Node
 ##   글 주인이 그린 프레임의 사각형(vis_rects, 640×360)을 읽는다. 'pos:' 키(붓 슬램·힌트 줄)는 위치로 가른다:
 ##   가운데 상자(x 0.25~0.75W, y 0.2~0.75H) 안에 사각형 중심 → center, 그 밖에서 x 가 좌우 25% → edge, 위 → top, 아래 → bottom.
 ##   top = 위 띠/레인·시련 안내판, center = 가운데 큰 글(거리 카드·시련 큰 글자·거리 슬램·레벨업·가운데 붓), edge = 가장자리 레인·붓·힌트,
+##   M5 반복 2: top:wave_slot = 위 글 칸(waves 의 한 칸), center:wave_act = 막 붓 글(0.8초), bottom:story = 아래 이야기 줄(ui/story_lane).
 ##   world = 월드 이름표(화신 원 카드는 world 이지만 예전과 비교하려고 center_n 에 1로 센다).
 ##   safe_n = 플레이어 안전 상자(플레이어 화면 좌표 x±72, y−72~+16) 와 겹치는 화면 공간 글 수(world 제외).
 ##   goal(목표 줄, design/19 §1.3)은 위치와 무관하게 top:goal 로 센다(가운데 슬롯 아님). goal_on = 이번 프레임 목표 줄이 그려졌는가.
@@ -814,7 +815,7 @@ func _stats() -> Dictionary:
 	var cards: int = 0
 	var goal_on: bool = false
 	var owners: Array = [["res://ui/hud.gd", "hud"], ["res://haewon/haewon_system.gd", "hs"], ["res://ui/guide.gd", "guide"],
-		["res://waves/wave_presenter.gd", "waves"], ["res://deities/trial_hud.gd", "trial"]]
+		["res://waves/wave_presenter.gd", "waves"], ["res://deities/trial_hud.gd", "trial"], ["res://ui/story_lane.gd", "story"]]
 	var fr: int = Engine.get_process_frames()
 	for o: Array in owners:
 		var nd: Node = _find(String(o[0]))

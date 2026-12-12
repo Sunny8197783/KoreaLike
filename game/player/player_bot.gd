@@ -324,13 +324,15 @@ func _dragon_input(pos: Vector2, dr: DragonBoss) -> Vector2:
 		goal = _coil_goal(pos, cs)
 	elif og != INF:
 		# 여의주 탄막: 다음 고리의 틈 방향, 가운데에서 4.5u~(굿청 − 2.5u)
-		var rr: float = clampf(pos.distance_to(ac), 4.5 * u, maxf(4.5 * u, ar - 2.5 * u))
+		# (벽이 조여 오면 그 안쪽 1.9u 까지만 — M5 반복 2 D)
+		var rmax: float = maxf(2.5 * u, minf(ar - 2.5 * u, dr.rim_radius() - 1.9 * u))
+		var rr: float = clampf(pos.distance_to(ac), minf(4.5 * u, rmax), rmax)
 		var gp: Vector2 = ac + Vector2.from_angle(og) * rr
 		goal = (gp - pos).normalized() if pos.distance_to(gp) > 6.0 else Vector2.ZERO
 	elif ph == 0:
 		goal = _orbit(pos, ac, 3.0)
 	elif ph == 2:
-		goal = _orbit(pos, ac, maxf(2.0, ar / u - 3.2))
+		goal = _orbit(pos, ac, clampf(dr.rim_radius() / u - 2.6, 2.0, maxf(2.0, ar / u - 3.2)))
 	else:
 		goal = _orbit(pos, _nearest_part(pos, dr), 4.2)
 	var esc: Vector2 = _threat_escape(pos, dr, goal)

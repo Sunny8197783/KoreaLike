@@ -8,6 +8,7 @@
 #   bash tools/godot_check.sh --dragon        # + 흑룡 완주(헤드리스, 시드 2 pair ×10, 처음부터): 페이즈 1→2→3, 예고 0.8–1.2초, 동시 ≤2,
 #                                             #   등장 용 피해 0, 처치 → 연출 → stage_finished victory(10초 안) — tools/dragon_log_check.py
 #   (기본 단계에 흑룡 짧은 판 포함: 9:50 시작 → 등장 → P1 40초 → 강제 처치 → 연출 → 결과, 같은 검사기로 페이즈 1까지)
+#                                             #   + 흐름 검사 tools/flow_log_check.py(글 칸·이야기 줄·3막 음악) + 무작위 봇 성장 보장(진화 2번)
 #   bash tools/godot_check.sh --builds        # + 빌드 다양성 행렬(시드 3 × 무당 2, 병렬) — [autotest] build 한 줄 요약
 #   (기본 단계에 사망 경로 포함: --autotest-die=20 → 정산(R_DEATH) → 신당)
 #   (기본 단계에 튜토리얼 포함: 이야기 다시 보기(콜드 오픈 → 카드 6) · 굿 안내서 8쪽 · 연습 굿판(스테이지 1 = 8단계, 시련·원한 단계는
@@ -79,6 +80,8 @@ need "^\[cold_open\] start t=0.00 mode=run" 1 "cold open did not start before th
 need "^\[cold_open\] caption 1 " 1 "cold open caption 1 missing"
 need "^\[cold_open\] swallow " 1 "cold open swallow beat missing"
 need "^\[cold_open\] caption 2 " 1 "cold open caption 2 missing"
+need "^\[cold_open\] caption 3 " 1 "cold open caption 3 (mother's plea) missing"
+need "^\[cold_open\] warm n=[0-9]+ " 1 "cold open did not preload the run art"
 need "^\[cold_open\] end t=[0-9.]+ skipped=false" 1 "cold open did not play to the end"
 need "^\[cold_open\] run_start " 1 "run did not start after the cold open"
 grep -E "^\[cold_open\] (end|run_start)" "$SL" | tr '\n' ' ' | sed 's/^/   /'; echo
@@ -88,13 +91,19 @@ need "^\[cold_open\] test_hold t=1\.5" 1 "cold open test long press did not star
 need "^\[cold_open\] skip t=2\.[0-9]+ hold=0\.6" 1 "cold open was not skipped after a 0.6 s hold"
 need "^\[cold_open\] end t=[0-9.]+ skipped=true" 1 "skipped cold open did not end as skipped"
 need "^\[cold_open\] run_start " 1 "run did not start after a skipped cold open"
+# 길게 눌러 건너뛰기의 셈(Ctrl 조합 · F 키 · 패드 방아쇠 · 스틱, M5 반복 2 S-k)
+runs "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 600 res://tests/cold_open_preview.tscn -- --input-test --profile=cocheck$PT0
+need "^\[co_preview\] input ok=([0-9]+)/\1$" 1 "cold open skip input test failed"
 # 첫 실전 / 다음 실전(같은 새 프로필 두 번): 첫 판만 콜드 오픈. 첫 판은 0:30 시작 흰 무기 안내 줄까지(R-N3).
 rm -f "$UD0/save_profile_corule$PT0.json" "$UD0/save_profile_corule$PT0.json.bak"
 runs "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 6000 -- --autotest --cold-open-rule --seed=1 --bot-pick=pair --speed=10 --quit-at=40 --profile=corule$PT0
 need "^\[cold_open\] decide play=true runs_done=0" 1 "first real run did not decide to play the cold open"
 need "^\[cold_open\] end t=[0-9.]+ skipped=false" 1 "first real run cold open did not play"
-need "^\[ui\] lane t=[0-9.]+ id=white_grant" 1 "first run did not show the white weapon grant line"
-runs "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 3000 -- --autotest --cold-open-rule --seed=1 --bot-pick=pair --speed=10 --quit-at=3 --profile=corule$PT0
+need "^\[ui\] (lane|slot) t=[0-9.]+ id=(hint_)?white_grant" 1 "first run did not show the white weapon grant line"
+# 이야기 줄·글 칸 규칙(M5 반복 2): 첫 실전 = 12줄, 다음 실전 = 9줄(0:12 + 전조 + 흑룡 + 늦은 도움), 한 번에 한 목소리, 같은 말 한 번 — tools/flow_log_check.py
+"$PY0" "$ROOT/tools/flow_log_check.py" "$SL" --first=1 --until=40 2>&1 | tee -a "$LOG"
+runs "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 4000 -- --autotest --cold-open-rule --seed=1 --bot-pick=pair --speed=10 --quit-at=17 --profile=corule$PT0
+"$PY0" "$ROOT/tools/flow_log_check.py" "$SL" --first=0 --until=17 2>&1 | tee -a "$LOG"
 need "^\[cold_open\] decide play=false runs_done=1" 1 "second real run did not skip the cold open"
 n_co=$(grep -c "^\[cold_open\] start " "$SL"); [ "$n_co" -eq 0 ] || echo "ERROR: cold open played on the second real run" | tee -a "$LOG"
 # 새 프로필 첫 실행(자동 테스트 아님): 인트로 카드 없이 바로 연습 권유 창
@@ -172,7 +181,15 @@ if [ "${1:-}" = "--dragon" ]; then
   echo "+ dragon full (log $DF)" | tee -a "$LOG"
   "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 100000 -- --autotest --seed=2 --bot-pick=pair --speed=10 --quit-at=$FULL_QUIT --result-hold=1.0 --profile=dragonfull$PT > "$DF" 2>&1
   cat "$DF" >> "$LOG"
-  "$PY0" "$ROOT/tools/dragon_log_check.py" "$DF" --phases=123 2>&1 | tee -a "$LOG"
+  "$PY0" "$ROOT/tools/dragon_log_check.py" "$DF" --phases=123 --quiet-max=3.5 2>&1 | tee -a "$LOG"
+  # 같은 판으로 흐름 전체: 글 칸·이야기 줄·3막 띠 = 음악·진화 2번(M5 반복 2)
+  "$PY0" "$ROOT/tools/flow_log_check.py" "$DF" --first=1 --evos=2 --first-evo=390 2>&1 | tee -a "$LOG"
+  # 성장 보장(G8): 무작위로 고르는 봇(시드 2 — M5 반복 1 에서 진화 0번)도 10:00 까지 진화 2번, 첫 진화 6:30 안
+  echo "== 3y) growth guarantee: seed 2 random from 0:00 to 10:05" | tee -a "$LOG"
+  DG="$OUT/godot_check_growth_random.log"
+  "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 100000 -- --autotest --seed=2 --bot-pick=random --speed=10 --quit-at=$((BT + 5)) "$(fresh gc_growth)" > "$DG" 2>&1
+  cat "$DG" >> "$LOG"
+  "$PY0" "$ROOT/tools/flow_log_check.py" "$DG" --first=1 --evos=2 --first-evo=390 2>&1 | tee -a "$LOG"
 fi
 if [ "${1:-}" = "--full" ]; then
   # 보스(BT, 스테이지 1 = 10:00) → 저승사자 정산 → Events.stage_finished → 정산 화면까지(강제 사자 FS = 13:30 + 살 거둠). quit-at 은 안전망.

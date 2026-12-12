@@ -9,6 +9,8 @@ extends Control
 ##   콜드 오픈을 같은 간격으로 찍은 뒤 첫 인트로 카드(title_card1.png)까지 찍는다. --cards=N: 카드 N 장까지(title_cardN.png, 넘김 = Enter).
 ## --perf(재설계 M5 통합 최악 FPS): 장을 찍지 않고 콜드 오픈 동안 프레임 시간(실시간 틱 차)을 모아 한 줄로 낸다:
 ##   [co_preview] perf n=… avg=… p95=… p99=… max=… over16=… over33=… (첫 10프레임 = 세계 만들기 데우기는 뺀다)
+## --input-test(재설계 M5 반복 2 S): 장을 찍지 않고 길게 눌러 건너뛰기의 셈(_consume)을 검사한다(헤드리스 가능):
+##   [co_preview] input ok=<맞음>/<모두> — Ctrl 을 누른 채 뗀 키가 남지 않는가 · F 키·조합은 통과 · L2/R2 방아쇠 누름·뗌 · 스틱은 안 셈.
 
 const PROLOGUE := preload("res://run/prologue_director.gd")
 
@@ -54,6 +56,9 @@ func _ready() -> void:
 		Juice.flash_enabled = false
 	if a.has("noshake"):
 		Juice.shake_scale = 0.0
+	if a.has("input-test"):
+		_input_test.call_deferred()
+		return
 	DirAccess.make_dir_recursive_absolute(_out)
 	if a.has("title"):
 		_start_title.call_deferred()
@@ -182,3 +187,51 @@ func _on_done(skipped: bool) -> void:
 	print("[co_preview] finished skipped=%s" % str(skipped))
 	_end_t = Time.get_ticks_msec() / 1000.0
 	_card_t = 0.0
+
+
+# ─── 입력 셈 검사 ────────────────────────────────────────────────────────
+
+static func _key(kc: Key, down: bool, ctrl: bool = false) -> InputEventKey:
+	var e: InputEventKey = InputEventKey.new()
+	e.keycode = kc
+	e.physical_keycode = kc
+	e.pressed = down
+	e.ctrl_pressed = ctrl
+	return e
+
+
+static func _axis(ax: JoyAxis, v: float) -> InputEventJoypadMotion:
+	var e: InputEventJoypadMotion = InputEventJoypadMotion.new()
+	e.axis = ax
+	e.axis_value = v
+	return e
+
+
+func _input_test() -> void:
+	var co: Control = PROLOGUE.make_cold_open()
+	add_child(co)
+	var held: Dictionary = co.get(&"_held")
+	# [입력, 막아야 하나, 그 뒤 눌린 수]
+	var steps: Array = [
+		[_key(KEY_A, true), true, 1],
+		[_key(KEY_CTRL, true, true), false, 1],
+		[_key(KEY_A, false, true), false, 0],              # Ctrl 을 누른 채 뗌 → 남지 않는다(예전엔 1)
+		[_key(KEY_S, true, true), false, 0],               # 조합은 세지 않는다
+		[_key(KEY_F5, true), false, 0],
+		[_axis(JOY_AXIS_TRIGGER_RIGHT, 0.4), true, 0],
+		[_axis(JOY_AXIS_TRIGGER_RIGHT, 0.9), true, 1],     # R2 누름
+		[_axis(JOY_AXIS_TRIGGER_RIGHT, 0.4), true, 1],     # 살짝 풀림 = 아직 누름
+		[_axis(JOY_AXIS_TRIGGER_LEFT, 0.8), true, 2],
+		[_axis(JOY_AXIS_TRIGGER_RIGHT, 0.1), true, 1],
+		[_axis(JOY_AXIS_TRIGGER_LEFT, 0.0), true, 0],
+		[_axis(JOY_AXIS_LEFT_X, 1.0), true, 0],            # 스틱은 막기만
+	]
+	var ok: int = 0
+	for i in steps.size():
+		var r: bool = bool(co.call(&"_consume", steps[i][0]))
+		if r == bool(steps[i][1]) and held.size() == int(steps[i][2]):
+			ok += 1
+		else:
+			print("[co_preview] input FAIL step=%d blocked=%s held=%d" % [i, str(r), held.size()])
+	print("[co_preview] input ok=%d/%d" % [ok, steps.size()])
+	Game.quit_game(0)

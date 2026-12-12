@@ -27,7 +27,7 @@ const TEST_STEP: float = 1.5
 ## 한자·괄호 용어를 쓰지 않는다. 귀신의 표시는 '흰 테두리'로 통일.
 const CARDS: Array[Dictionary] = [
 	{"id": "intro_gutpan", "img": KEY_ART, "layout": "full", "title": "어머니의 굿판을 지켜라",
-		"text": "동짓날 밤, 흑룡이 은실 만신의 넋을 삼켰다.\n신딸 서리는 용이 다시 올 때까지 10분 동안 굿판을 지킨다."},
+		"text": "동짓날 밤, 흑룡이 어머니 은실 만신의 넋을 삼켰다.\n서리는 용이 다시 올 때까지 10분 동안 굿판을 지킨다."},
 	{"id": "intro_sal", "img": ART_DIR + "intro_wongwi.png", "layout": "framed", "title": "붉은 칼로 귀신을 벤다",
 		"text": "걷기만 하면 무기는 저절로 친다. 붉은 무기는 귀신을 베어 처치한다."},
 	{"id": "intro_twist", "img": ART_DIR + "intro_core_twist.png", "layout": "framed", "title": "흰 테두리가 생기면 풀어 준다",

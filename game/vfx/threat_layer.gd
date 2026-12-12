@@ -113,10 +113,67 @@ func merge(o: ThreatLayer) -> void:
 
 ## 채움 먼저(삼각형 1번) → 선(1번). node 의 draw 신호 안에서 부른다.
 func flush(node: CanvasItem) -> void:
+	if watch_on:
+		watch_hit = hits_rect(watch)
+		watch_on = false
 	if tri_pts.size() >= 3:
 		RenderingServer.canvas_item_add_triangle_array(node.get_canvas_item(), PackedInt32Array(), tri_pts, tri_cols)
 	if ln_pts.size() >= 2:
 		node.draw_multiline_colors(ln_pts, ln_cols, -1.0)
+
+
+# ─── 글 자리 감시(재설계 M5 반복 2 H) ────────────────────────────────────
+## 위쪽 글 칸(waves/wave_presenter 의 슬롯)이 "지금 이 칸 밑에 위협이 있나"를 묻는다. 물은 프레임(watch_on)에만 다음 flush 가
+## 이번 프레임 위협 도형(삼각형·선)과 칸(월드 px)의 겹침을 재고 답(watch_hit)을 남긴다 — 묻지 않으면 비용 0.
+static var watch_on: bool = false
+static var watch: Rect2 = Rect2()
+static var watch_hit: bool = false
+
+
+## 이 버퍼의 도형이 사각형 r(월드 px)에 걸리는가. 삼각형은 감싼 상자로 거른 뒤 세 변의 바깥쪽에 r 이 통째로 있는지 본다(분리축).
+## 첫 겹침에서 멈춘다. 선은 감싼 상자만(1px 선이라 조금 넉넉해도 된다).
+func hits_rect(r: Rect2) -> bool:
+	var x0: float = r.position.x
+	var y0: float = r.position.y
+	var x1: float = r.end.x
+	var y1: float = r.end.y
+	var c: Vector2 = r.get_center()
+	var hx: float = r.size.x * 0.5
+	var hy: float = r.size.y * 0.5
+	var i: int = 0
+	var n: int = tri_pts.size() - 2
+	while i < n:
+		var a: Vector2 = tri_pts[i]
+		var b: Vector2 = tri_pts[i + 1]
+		var d: Vector2 = tri_pts[i + 2]
+		i += 3
+		if minf(a.x, minf(b.x, d.x)) >= x1 or maxf(a.x, maxf(b.x, d.x)) <= x0 \
+				or minf(a.y, minf(b.y, d.y)) >= y1 or maxf(a.y, maxf(b.y, d.y)) <= y0:
+			continue
+		if _edge_out(a, b, d, c, hx, hy) or _edge_out(b, d, a, c, hx, hy) or _edge_out(d, a, b, c, hx, hy):
+			continue
+		return true
+	i = 0
+	n = ln_pts.size() - 1
+	while i < n:
+		var p: Vector2 = ln_pts[i]
+		var q: Vector2 = ln_pts[i + 1]
+		i += 2
+		if minf(p.x, q.x) < x1 and maxf(p.x, q.x) > x0 and minf(p.y, q.y) < y1 and maxf(p.y, q.y) > y0:
+			return true
+	return false
+
+
+## 변 a→b 를 기준으로 사각형(가운데 c, 반폭 hx·hy)이 안쪽 꼭짓점 k 의 반대편에 통째로 있는가.
+static func _edge_out(a: Vector2, b: Vector2, k: Vector2, c: Vector2, hx: float, hy: float) -> bool:
+	var nx: float = a.y - b.y
+	var ny: float = b.x - a.x
+	var sk: float = nx * (k.x - a.x) + ny * (k.y - a.y)
+	if absf(sk) < 0.0001:
+		return false
+	var sc: float = nx * (c.x - a.x) + ny * (c.y - a.y)
+	var ext: float = absf(nx) * hx + absf(ny) * hy
+	return sc + ext <= 0.0 if sk > 0.0 else sc - ext >= 0.0
 
 
 static func seg_for(r: float) -> int:

@@ -90,6 +90,7 @@ var _agg_tick: int = -1
 # 군중 모드(숫자 소음 억제)
 var _hapil_until: float = -1.0
 var _boss_until: float = -1.0
+var _boss_on: bool = false                  # 보스가 살아 있는가(내 VFX 예산의 짐)
 # 퇴치 파열 지연(틱 6에 vfx_toechi_burst): [발동 틱, x, y, flip] 링 버퍼
 const PEND_CAP: int = 256
 var _pend_t: PackedInt32Array = PackedInt32Array()
@@ -160,6 +161,27 @@ var _mass_min: int = 15
 var _mass_cd: int = 60
 var _mass_tr: float = 0.25
 var _mass_last: int = -100000
+## 내 VFX 예산(M5 반복 2 V): 짐에 따라 잔조각·잔상을 덜고, 무당 둘레·살아 있는 위협 위에서 옅게(vfx/fx_budget.gd).
+const FXB = preload("res://vfx/fx_budget.gd")
+var fxb: FXB = null
+const OREUM_FX_S: float = 0.75              # 신명 오름 불길 시트는 시작 순간만(무당 몸 뒤) — 이어지는 표시는 PowerFx 발밑 불꽃
+# ─── 큰 쓸기 앞머리(M5 반복 2 V, feedback_matrix sweep_front — 렌더 전용) ───
+## 같은 틱에 SW_MIN 이상 죽으면 몸이 무당에게서 먼 차례로 튀고, _sw_ring_n 이상(또는 짧은 창에 _sw_win_n 이상)이면 '한 번의 물결'로 보여 준다: 무당에게서 앞머리 고리 하나가 퍼지고(MassFx.front),
+## 죽은 몸은 앞머리가 닿는 차례대로 바깥으로 튄다(EnemyManager.kr_wave). 그동안 낱개 시트·금박·파열은 쉰다(FXB.hush) → 지나가면 잠깐 고요.
+## 시뮬은 이미 끝난 처치의 그림만 최대 _sw_max 틱 늦춘다. 정지·흔들림은 예전 mass_kill 그대로.
+const SW_MIN: int = 7
+var _sw_ring_n: int = 12                    # 같은 틱 이 수 이상이면 앞머리 고리까지(그 아래는 몸만 차례로 튄다)
+var _sw_r0: float = 26.0
+var _sw_v: float = 14.0
+var _sw_max: int = 18
+var _sw_push: float = 22.0
+var _sw_cd: int = 300
+var _sw_win_n: int = 20
+var _sw_last: int = -100000
+var _sw_h: PackedInt32Array = PackedInt32Array()
+var _sw_p: PackedVector2Array = PackedVector2Array()
+var _sw_pend: PackedInt32Array = PackedInt32Array()
+var stat_front: int = 0
 var mfx: MassFx = null                      # vfx/mass_fx.gd(큰 무리 처치 금 고리·벽사 부적 충격파·초혼발)
 var stat_mass: int = 0
 var stat_num_cut: int = 0
@@ -178,7 +200,10 @@ func _ready() -> void:
 	Events.maetim_returned.connect(_on_maetim)
 	Events.run_started.connect(_on_run_started)
 	Events.hapil_start.connect(_on_hapil)
-	Events.boss_spawned.connect(func(_h: int, _sp: StringName, _f: StringName) -> void: _boss_until = Game.time_sec() + 3.0)
+	Events.boss_spawned.connect(func(_h: int, _sp: StringName, _f: StringName) -> void:
+		_boss_until = Game.time_sec() + 3.0
+		_boss_on = true)
+	Events.boss_resolved.connect(func(_h: int, _k: StringName, _n: float) -> void: _boss_on = false)
 	Events.pickup_collected.connect(_on_pickup)
 	_mkr_t.resize(MK_RING)
 	_mkr_t.fill(-100000)
@@ -188,6 +213,16 @@ func _ready() -> void:
 	_mass_min = clampi(int(Data.num("feedback_matrix", "j_levels.mass_kill.min_kills", 15)), 2, MK_RING)
 	_mass_cd = maxi(1, int(Data.num("feedback_matrix", "j_levels.mass_kill.cooldown_ticks", 60)))
 	_mass_tr = Data.num("feedback_matrix", "j_levels.mass_kill.trauma", 0.25)
+	_sw_h.resize(SW_MIN)
+	_sw_p.resize(SW_MIN)
+	_sw_pend.resize(SW_MIN)
+	_sw_r0 = Data.num("feedback_matrix", "sweep_front.r0_px", _sw_r0)
+	_sw_v = maxf(2.0, Data.num("feedback_matrix", "sweep_front.px_per_tick", _sw_v))
+	_sw_max = clampi(int(Data.num("feedback_matrix", "sweep_front.wait_max_ticks", _sw_max)), 0, 30)
+	_sw_push = Data.num("feedback_matrix", "sweep_front.push_px", _sw_push)
+	_sw_ring_n = maxi(SW_MIN, int(Data.num("feedback_matrix", "sweep_front.ring_kills", _sw_ring_n)))
+	_sw_cd = maxi(30, int(Data.num("feedback_matrix", "sweep_front.cooldown_ticks", _sw_cd)))
+	_sw_win_n = maxi(8, int(Data.num("feedback_matrix", "sweep_front.window_kills", _sw_win_n)))
 	_spark_fx = StringName(String(Data.get_value("combat_core", "feel.spark.fx", "vfx_hit_spark_red")).trim_suffix("__pilot"))
 	_spark_ok = not bool(VfxLib.get_fx(_spark_fx).get("placeholder", true))   # 시트가 없으면 스파크 생략(절차적 대체 금지)
 	_spark_white_ok = FileAccess.file_exists(VfxLib.VFX_ROOT + "/" + String(_spark_white_fx) + ".json") \
@@ -241,6 +276,11 @@ func _process(delta: float) -> void:
 			procs.name = "PassiveProcs"
 			procs.set("vfx", vfx)
 			vfx.add_child(procs)
+	if fxb == null and Game.weapons != null:
+		fxb = FXB.new()
+		fxb.attach(vfx, kfx, mfx, procs as CanvasItem)
+	if fxb != null:
+		fxb.step(Game.anim_dt, vfx.atmosphere.crowd_n if vfx.atmosphere != null else 0, _boss_on)
 	Juice.streak_tick()
 	if _cd_pending > 0 and Game.time_sec() - _cd_label_t >= CHEONDO_LABEL_IV:
 		_cheondo_label(0)
@@ -249,6 +289,9 @@ func _process(delta: float) -> void:
 	for k in PEND_CAP:
 		if _pend_t[k] >= 0 and now >= _pend_t[k]:
 			var pf: int = int(_pend_f[k])
+			if (pf & 32) != 0:
+				_pend_t[k] = -1                          # 큰 쓸기: 낱개 파열은 쉰다(흰 팡 + 튀는 몸 + 앞머리 고리가 말한다)
+				continue
 			var bp: Vector2 = Vector2(_pend_x[k], _pend_y[k])
 			if (pf & 8) == 0:
 				if (pf & 4) != 0:
@@ -309,6 +352,7 @@ func _on_run_started(_c: StringName) -> void:
 	_oreum_fx = -1
 	_hapil_until = -1.0
 	_boss_until = -1.0
+	_boss_on = false
 	_agg_n = 0
 	_crit_kick_last = -100000
 	_dense = 0.0
@@ -512,7 +556,10 @@ func _on_killed(_h: int, _sp: StringName, pos: Vector2, kind: StringName, cause:
 		_kill_sheets = 0
 		_kill_sheets_rng = 0
 		_kill_lights = 0
-	_kill_n += 1
+	if not elite:
+		_kill_n += 1                  # 쓸기 셈은 잡귀만 — 정예가 끼면 SW_MIN 번째를 건너뛰어 물결이 안 켜지고 지난 틱의 몸을 되짚었다(리뷰 수정)
+	var wd: int = 0 if elite else _sweep_wait(_h, pos)      # 큰 쓸기: 물결이 닿을 때까지 기다릴 틱(0 = 쓸기 아님)
+	var hushed: bool = not elite and (FXB.hush > 0.5 or _kill_n >= SW_MIN)
 	if Game.game_tick - _win_t0 >= SHEET_WIN:
 		_win_t0 = Game.game_tick
 		_win_n = 0
@@ -520,7 +567,7 @@ func _on_killed(_h: int, _sp: StringName, pos: Vector2, kind: StringName, cause:
 		_hw_win_n = 0
 	var big_on: bool = Juice.fx_big
 	var win_cap: int = _sheet_win_cap_big if big_on else SHEET_WIN_CAP
-	var sheet_ok: bool = (_kill_sheets < KILL_SHEET_CAP and (_win_n < win_cap or _ab_off)) or elite
+	var sheet_ok: bool = (_kill_sheets < KILL_SHEET_CAP and (_win_n < win_cap or _ab_off) and not hushed) or elite
 	if sheet_ok:
 		_kill_sheets += 1
 		_win_n += 1
@@ -582,19 +629,21 @@ func _on_killed(_h: int, _sp: StringName, pos: Vector2, kind: StringName, cause:
 		if atmo != null:
 			atmo.burst(pos, true, ash)
 		# 해원 처치 표지(풀림 점·한지 고리·넋 오름): 빛기둥 시트 예산(sheet_ok·near_pl·창 상한)과 관계없이 처치마다 — KillFx 자기 예산(24/16)
-		if kfx != null:
+		if kfx != null and not hushed:
 			kfx.release(pos, elite, _h, crowd40 or Juice.number_crowd)
 	else:
 		# 퇴치 파열은 적 스프라이트의 번쩍(hj 2 → jk 4틱) 뒤 틱 6에(GAME_FEEL 4.4). 4변형 반전, 회전 없음
 		# 시트 예산을 넘긴 처치도 십자·넋 빠짐은 KillFx 자기 예산(군중 4/3)으로 낸다(bit3 = 시트 없음)
 		var big: bool = elite or cause == &"gyeoldan"
 		var multi: bool = _multi_kill(away, pos)
-		_pend_t[_pend_head] = Game.game_tick + _burst_delay
+		_pend_t[_pend_head] = Game.game_tick + _burst_delay + wd
 		_pend_x[_pend_head] = pos.x
 		_pend_y[_pend_head] = pos.y
 		var flip: int = Rng.int_s(&"fx", 0, 3) if sheet_rng else (int(KillFx._h(_h, 31) * 4.0) & 3)
-		_pend_f[_pend_head] = (flip if sheet_ok else 0) | (4 if big else 0) | (0 if sheet_ok else 8) | (16 if multi else 0)
+		_pend_f[_pend_head] = (flip if sheet_ok else 0) | (4 if big else 0) | (0 if sheet_ok else 8) | (16 if multi else 0) | (32 if hushed else 0)
 		_pend_h[_pend_head] = _h
+		if not elite and _kill_n <= SW_MIN:
+			_sw_pend[_kill_n - 1] = _pend_head
 		_pend_head = (_pend_head + 1) % PEND_CAP
 		if atmo != null:
 			atmo.burst(pos, false, 4 if elite else (2 if sheet_ok else 1))
@@ -603,7 +652,7 @@ func _on_killed(_h: int, _sp: StringName, pos: Vector2, kind: StringName, cause:
 	# 처치 파편(3회차 kill_react.debris — KillFx 가 Juice.kill_react 를 보고 끄면 아무것도 안 한다). 난수 없음, 처치 방향은 이 순간에 읽는다
 	if kfx != null:
 		kfx.debris(_h, _sp, pos, kind == K.KIND_HAEWON, elite or cause == &"gyeoldan",
-			Juice.number_crowd or (atmo != null and atmo.crowd_n >= HW_CROWD_N and not _ab_off))
+			Juice.number_crowd or (atmo != null and atmo.crowd_n >= HW_CROWD_N and not _ab_off), float(wd) / float(K.TICK_HZ))
 	# 글자 표식: 처음 몇 번 + 정예 이상(같은 틱에는 하나만 — 무리 처치 때 글자가 쌓이지 않게)
 	# 글자 표식 간격 0.5초(30틱): 시련·정예 무리 해원 때 흰 글자가 영가 행렬 위에 쌓이지 않게(리드 11-24, ui 요청)
 	if _label_tick < 0 or Game.game_tick - _label_tick >= 30:
@@ -626,6 +675,52 @@ func _on_killed(_h: int, _sp: StringName, pos: Vector2, kind: StringName, cause:
 		Juice.feedback_event("mboss_result", away)
 	elif elite:
 		Juice.feedback_event("elite_result", away)
+
+
+## 큰 쓸기: 이 처치를 물결 차례에 맞출 틱. 같은 틱 SW_MIN 번째에 켜지고, 그 앞의 처치들도 되짚어 맞춘다.
+func _sweep_wait(h: int, pos: Vector2) -> int:
+	var em: EnemyManager = _em()
+	var pl: Player = Game.player as Player
+	if em == null or pl == null or _sw_max <= 0:
+		return 0
+	if mfx != null and mfx.blast_live():
+		# 벽사 부적: 시뮬 파면이 이미 앞머리 차례대로 죽인다 — 기다리지 않고 바로, 파면 바깥으로 더 세게 튄다
+		var bd: Vector2 = pos - pl.render_pos
+		em.kr_wave(h, 0, bd.normalized() if bd.length_squared() > 1.0 else Vector2.DOWN, _sw_push * 1.6)
+		return 0
+	if _kill_n < SW_MIN:
+		_sw_h[_kill_n - 1] = h
+		_sw_p[_kill_n - 1] = pos
+		_sw_pend[_kill_n - 1] = -1
+		return 0
+	if _kill_n == SW_MIN:
+		for k in SW_MIN - 1:
+			var w: int = _sweep_one(em, pl, _sw_h[k], _sw_p[k])
+			if _sw_pend[k] >= 0 and _pend_t[_sw_pend[k]] >= 0:
+				_pend_t[_sw_pend[k]] += w
+	if _kill_n == _sw_ring_n:
+		_sweep_front(pl)
+	return _sweep_one(em, pl, h, pos)
+
+
+func _sweep_one(em: EnemyManager, pl: Player, h: int, pos: Vector2) -> int:
+	var d: Vector2 = pos - pl.render_pos
+	var dl: float = d.length()
+	var w: int = clampi(int((dl - _sw_r0) / _sw_v), 0, _sw_max)
+	em.kr_wave(h, w, d / dl if dl > 1.0 else Vector2.DOWN, _sw_push)
+	if mfx != null:
+		mfx.front_reach(dl + 28.0)
+	return w
+
+
+## 앞머리 고리(쿨다운 안이거나 벽사 부적이 퍼지는 중이면 고리는 생략 — 몸은 그래도 차례로 튄다).
+func _sweep_front(pl: Player) -> void:
+	var t: int = Game.game_tick
+	if mfx == null or t - _sw_last < _sw_cd or mfx.blast_live():
+		return
+	_sw_last = t
+	stat_front += 1
+	mfx.front(pl.render_pos, _sw_r0, _sw_v * float(K.TICK_HZ))
 
 
 ## 다중 처치(design/19 §5.0 J2): 0.25초 창에 처치 5 이상 → 5번째에 Events.kill_burst(5, pos) 1번.
@@ -672,8 +767,13 @@ func _mass_note(pos: Vector2) -> void:
 		Juice.feedback_event("mass_kill", away, _mass_tr)
 	else:
 		Juice.add_trauma(_mass_tr)
-	if mfx != null:
-		mfx.ring(c, n * 31 + t)
+	if mfx != null and Game.player != null:
+		# 큰 쓸기 앞머리가 이미 퍼지는 중이면 무게중심 고리는 겹치지 않는다(한 번에 한 모양)
+		if n >= _sw_win_n:
+			_sweep_front(Game.player as Player)
+			mfx.front_reach(away.length() + 60.0)
+		if not mfx.front_live():
+			mfx.ring(c, n * 31 + t)
 	Juice.light_pulse(c + Vector2(0, -12), 3.0 * K.UNIT_PX, 0.8, 2, 0.4)   # 황(금) 빛 한 번
 	Events.mass_kill.emit(n, c)              # 낮은 '쿵'은 SfxRouter 가 이 신호로(통합: 직접 호출 → 신호)
 
@@ -752,7 +852,7 @@ func _on_oreum(active: bool) -> void:
 	if active:
 		Juice.feedback_event("sinmyeong_oreum_start")
 		if vfx != null and Game.player != null and _oreum_fx < 0:
-			_oreum_fx = vfx.play(&"vfx_sinmyeong_oreum_aura", Game.player.global_position, 0.0, 1.0, {"life": 60.0})
+			_oreum_fx = vfx.play(&"vfx_sinmyeong_oreum_aura", Game.player.global_position, 0.0, 1.0, {"life": OREUM_FX_S, "fade": false})
 
 
 ## 매듭 복귀(맺힘): 매듭이 다시 묶이는 시트.
@@ -800,7 +900,7 @@ func _stats() -> String:
 	if kfx != null:
 		s += " " + kfx.stats_line()
 	if mfx != null:
-		s += " | " + mfx.stats_line()
+		s += " | " + mfx.stats_line() + " fronts=%d" % stat_front
 	var pm: Object = Game.pickups as Object if is_instance_valid(Game.pickups) else null
 	if pm != null and pm.has_method(&"stats_line"):
 		s += " | " + String(pm.call(&"stats_line"))

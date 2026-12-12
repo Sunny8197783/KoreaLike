@@ -40,6 +40,9 @@ const C_ASH_DK: Color = Color(0.2902, 0.3098, 0.3412)     # #4a4f57
 const C_EMBER: Color = Color(0.851, 0.420, 0.180)         # #d96b2e (장식 불 주황 어둠 — 예전 #e4604f 붉은 무구색과 분리)
 const C_EMBER_HW: Color = Color(1.0, 0.761, 0.478)        # #ffc27a (장식 불 주황 밝음 — 예전 #f5d66b 는 무당 테 전용)
 const C_SPARK: Color = Color(1.0, 0.541, 0.227)           # #ff8a3a (불타는 밤 불티)
+const C_FLAME_DK: Color = Color(0.761, 0.337, 0.165)      # #c2562a (픽셀 불꽃 바깥)
+const C_FLAME_CORE: Color = Color(1.0, 0.831, 0.604)      # #ffd49a (픽셀 불꽃 심)
+const C_SOOT: Color = Color(0.110, 0.094, 0.125)          # #1c1820
 const C_ROPE: Color = Color(0.3686, 0.2941, 0.2118)       # #5e4b36
 const C_OUTLINE: Color = Color(0.102, 0.102, 0.102)       # #1a1a1a
 
@@ -185,6 +188,7 @@ func _ready() -> void:
 	_mk_i.resize(MARK_CAP)
 	_build_sanctum()
 	_omen_ready()
+	_after_ready()
 	Events.run_started.connect(func(_c: StringName) -> void: _reset())
 	Events.beat.connect(_on_beat)
 
@@ -237,6 +241,7 @@ func _reset() -> void:
 	stat_max_motes = 0
 	stat_lights_max = 0
 	_omen_reset()
+	_after_reset()
 
 
 # ─── 성역 배치: 원점 둘레 굿판 ─────────────────────────────────────────
@@ -356,6 +361,8 @@ func _process(delta: float) -> void:
 			stat_mote_step_n += 1
 			stat_mote_step_max = maxi(stat_mote_step_max, sdu)
 	_omen_step(view, dt)
+	if _af_on:
+		_after_step(dt)
 	_update_crowd_dim(delta)
 	_props_node.queue_redraw()
 	_motes_node.queue_redraw()
@@ -945,9 +952,21 @@ func _omen_ready() -> void:
 	_sc_fx.draw.connect(_draw_scorch_fx)
 	if Events.has_signal(&"omen"):
 		Events.omen.connect(_on_omen)
+	if Events.has_signal(&"dragon_died"):
+		Events.dragon_died.connect(func(_p: Vector2) -> void: _sc_heal = 0.0)
+
+
+## 용이 죽으면 그을린 땅이 아문다: 처치 SC_HEAL_AT 초 뒤부터 SC_HEAL_SEC 동안 얼룩·잉걸불이 걷힌다(흰 용이 오를 때 바닥이 깨끗하게).
+const SC_HEAL_AT: float = 1.2
+const SC_HEAL_SEC: float = 1.8
+var _sc_heal: float = -1.0                                 # 처치 뒤 실초(−1 = 아님)
 
 
 func _omen_reset() -> void:
+	_sc_heal = -1.0
+	if _sc_node != null:
+		_sc_node.modulate.a = 1.0
+		_sc_fx.modulate.a = 1.0
 	if _wlife.is_empty():
 		return
 	_wlife.fill(0.0)
@@ -1037,6 +1056,11 @@ func _omen_step(view: Rect2, dt: float) -> void:
 		for j2 in SC_MARK_CAP:
 			if _mk_t[j2] > 0.0:
 				_mk_t[j2] = maxf(0.0, _mk_t[j2] - dt)
+	if _sc_heal >= 0.0:
+		_sc_heal += dt
+		var ha: float = 1.0 - smoothstep(0.0, 1.0, (_sc_heal - SC_HEAL_AT) / SC_HEAL_SEC)
+		_sc_node.modulate.a = ha
+		_sc_fx.modulate.a = ha
 	_scorch_step(view, dt)
 
 
@@ -1092,7 +1116,7 @@ func _scorch_step(view: Rect2, dt: float) -> void:
 	elif _sc_n == 0 and not marks and _sc_step != -1:
 		_sc_step = -1
 		_sc_fx.queue_redraw()
-	if _sc_n > 0 and dt > 0.0:
+	if _sc_n > 0 and dt > 0.0 and _sc_heal < SC_HEAL_AT:
 		_sc_spark_acc += dt * 0.35 * float(_sc_n)
 		while _sc_spark_acc >= 1.0:
 			_sc_spark_acc -= 1.0
@@ -1126,9 +1150,27 @@ func _blob(ci: Node2D, c: Vector2, rx: float, h: int, col: Color, k: float) -> v
 func _draw_scorch() -> void:
 	for i in _sc_n:
 		var c: Vector2 = Vector2(_sc_x[i], _sc_y[i])
-		_blob(_sc_node, c, _sc_r[i] + 2.0, _sc_h[i], C_SC_EDGE, 1.0)
-		_blob(_sc_node, c, _sc_r[i], _sc_h[i] + 1, Color(C_CHAR2, 0.8), 1.0)
-		_blob(_sc_node, c, _sc_r[i], _sc_h[i] + 2, Color(C_CHAR, 0.45), 0.6)
+		# 꽉 찬 검은 타원은 구덩이로 읽혔다(M5 반복 2 리뷰 수정, 심사 11) → 옅은 바탕 하나 + 짧게 끊긴 재 줄(가장자리로 갈수록 성김)
+		_blob(_sc_node, c, _sc_r[i] * 0.8, _sc_h[i], Color(C_SC_EDGE, 0.28), 1.0)
+		_ash(c, _sc_r[i] + 5.0, _sc_h[i] + 1)
+
+
+## 흩어진 재 한 자리: 두 줄마다 3~8px 토막을 해시로 고르되 가운데일수록 촘촘하게(구멍이 아니라 쓸린 그을음으로 읽히게). 바뀔 때만 다시 그린다.
+func _ash(c: Vector2, rx: float, h: int) -> void:
+	var ry: int = maxi(2, int(rx * 0.52))
+	for yy in range(-ry, ry + 1, 2):
+		var f: float = float(yy) / float(ry)
+		var hw: float = rx * sqrt(maxf(0.0, 1.0 - f * f))
+		var x: float = -hw + float(_hash2(h + yy * 17, 5) % 5)
+		var k: int = 0
+		while x < hw:
+			var hh: int = _hash2(h + yy * 31, k * 13 + 3)
+			var w: float = 3.0 + float(hh % 6)
+			var d: float = maxf(absf(x + w * 0.5) / maxf(rx, 1.0), absf(f))
+			if (hh >> 4) % 100 < int(88.0 - 78.0 * d):
+				_sc_node.draw_rect(Rect2(floorf(c.x + x), c.y + float(yy), w, 1.0 + float((hh >> 9) % 2)), Color(C_CHAR2, 0.5 - 0.25 * d))
+			x += w + 1.0 + float((hh >> 7) % 3)
+			k += 1
 
 
 ## 잉걸불 점(얼룩당 둘, 어둠 주황만, 3Hz 계단) + 불씨 자국. 금 간 불 줄·밝은 잉걸불은 뺐다(장판과 헷갈림).
@@ -1186,3 +1228,187 @@ func _draw_wind() -> void:
 		_w_cols.append(C_HANJI if c == 0 else (C_ASH if c == 1 else C_LEAF))
 	if _w_pts.size() >= 2:
 		_motes_node.draw_multiline_colors(_w_pts, _w_cols, -1.0)
+
+
+# ─── 콜드 오픈 뒤 첫 20초(재설계 M5 반복 2 S, waves_stage1.story.aftermath) ────────────
+## 콜드 오픈 마지막 장과 같은 자리에 불타는 집 둘·잔불·쓰러진 어머니를 두어 이야기와 판이 한 장소로 이어지게 한다.
+## 런 메타 after_prologue 인 판만. 바닥 소품 층(z −6·−5) — 몹·픽업·예고·무당 밑, 충돌·시뮬 없음. 불은 장식 주황(#ff8a3a 계열)이다.
+## 불길이 잦아들고(fire_out) 집은 픽셀 격자로 타서 무너지며(house_out) 사라진다. 노드는 런 시작에 한 번 만들고 끝나면 숨긴다.
+## 자리(콜드 오픈 cold_open.gd _build_world 와 같은 월드 좌표): 집 가운데, 불 (x, 바닥 y, 폭, 높이), 어머니 발.
+const AFTER_HOUSES: PackedVector2Array = [Vector2(-252.0, -118.0), Vector2(306.0, -132.0)]
+const AFTER_MOTHER: Vector2 = Vector2(0.0, -70.0)
+const AFTER_HZ: float = 12.0                          # 불꽃 깜박 계단(다시 그리기도 이 빠르기)
+const AFTER_CODE: String = "shader_type canvas_item;\n" \
+	+ "uniform float gone = 0.0;\n" \
+	+ "uniform float val_mul = 0.62;\n" \
+	+ "uniform float sat_mul = 0.6;\n" \
+	+ "uniform float lamp = 1.0;\n" \
+	+ "void fragment() {\n" \
+	+ "\tvec4 t = texture(TEXTURE, UV);\n" \
+	+ "\tvec2 g = floor(UV / TEXTURE_PIXEL_SIZE);\n" \
+	+ "\tfloat n = fract(sin(dot(floor(g / 2.0), vec2(12.9898, 78.233))) * 43758.5453);\n" \
+	+ "\tfloat edge = gone * 1.5 - (0.25 + UV.y * 0.6 + n * 0.4) * 1.0;\n" \
+	+ "\tfloat l = dot(t.rgb, vec3(0.299, 0.587, 0.114));\n" \
+	+ "\tvec3 c = mix(vec3(l), t.rgb, sat_mul) * val_mul;\n" \
+	+ "\tif (lamp > 0.5 && l > 0.75 && t.r - t.b > 0.25) { c = mix(vec3(1.0, 0.541, 0.227), c, step(0.3, gone)); }\n" \
+	+ "\tif (lamp > 0.5 && gone > 0.0 && edge > -0.10) { c = mix(vec3(0.76, 0.34, 0.16), vec3(1.0, 0.54, 0.23), n); }\n" \
+	+ "\tCOLOR = vec4(c, (edge > 0.0 && gone > 0.0) ? 0.0 : t.a * COLOR.a);\n" \
+	+ "}\n"
+var _af_on: bool = false
+var _af_node: Node2D = null                           # 집·어머니 스프라이트의 부모(z −6)
+var _af_fire: Node2D = null                           # 불(z −5)
+var _af_house_mat: ShaderMaterial = null
+var _af_body_mat: ShaderMaterial = null
+var _af_fires: PackedVector4Array = PackedVector4Array()
+var _af_tq: float = -1.0
+var _af_acc: float = 0.0
+var _af_k: float = 0.0                                # 불 세기 1 → 0
+var _af_fire_t: Vector2 = Vector2(9.0, 18.0)
+var _af_house_t: Vector2 = Vector2(12.0, 20.0)
+var _af_body_t: Vector2 = Vector2(8.0, 12.0)
+var _af_rate: float = 16.0
+
+
+static func _pair(key: String, d: Vector2) -> Vector2:
+	var v: Variant = Data.get_value("waves_stage1", "story.aftermath." + key, null)
+	if v is Array and (v as Array).size() >= 2:
+		return Vector2(float((v as Array)[0]), float((v as Array)[1]))
+	return d
+
+
+func _after_ready() -> void:
+	_af_fires = fires_of_village(AFTER_HOUSES)
+
+
+## 콜드 오픈과 판이 같이 쓰는 불 자리: 지붕 셋씩 + 집 앞 하나 + 마당 잔불 넷(x, 바닥 y, 폭, 높이).
+static func fires_of_village(houses: PackedVector2Array) -> PackedVector4Array:
+	var out: PackedVector4Array = PackedVector4Array()
+	for i in houses.size():
+		var c: Vector2 = houses[i]
+		var sx: float = -1.0 if i == 1 else 1.0
+		out.append(Vector4(c.x + sx * -46.0, c.y - 30.0, 30.0, 30.0))
+		out.append(Vector4(c.x, c.y - 42.0, 40.0, 40.0))
+		out.append(Vector4(c.x + sx * 44.0, c.y - 30.0, 30.0, 26.0))
+		out.append(Vector4(c.x + sx * 70.0, c.y + 50.0, 14.0, 14.0))
+	out.append(Vector4(-122.0, -40.0, 10.0, 12.0))
+	out.append(Vector4(132.0, -64.0, 12.0, 14.0))
+	out.append(Vector4(-70.0, 54.0, 8.0, 10.0))
+	out.append(Vector4(96.0, 40.0, 10.0, 11.0))
+	return out
+
+
+func _after_reset() -> void:
+	var on: bool = not Game.tutorial_mode and Game.run_root != null \
+		and bool(Game.run_root.get_meta(&"after_prologue", false)) and Game.time_sec() < 0.5
+	if not on:
+		if _af_on:
+			_after_end()
+		return
+	_af_fire_t = _pair("fire_out_sec", _af_fire_t)
+	_af_house_t = _pair("house_out_sec", _af_house_t)
+	_af_body_t = _pair("body_out_sec", _af_body_t)
+	_af_rate = Data.num("waves_stage1", "story.aftermath.embers_per_sec", _af_rate)
+	if _af_node == null:
+		var sh: Shader = Shader.new()
+		sh.code = AFTER_CODE
+		_af_house_mat = ShaderMaterial.new()
+		_af_house_mat.shader = sh
+		_af_body_mat = ShaderMaterial.new()
+		_af_body_mat.shader = sh
+		_af_body_mat.set_shader_parameter("sat_mul", 0.0)
+		_af_body_mat.set_shader_parameter("val_mul", 0.5)
+		_af_body_mat.set_shader_parameter("lamp", 0.0)          # 등불·타들어 가는 테 없음(몸은 불타지 않고 잿빛 픽셀로 흩어진다)
+		_af_node = Node2D.new()
+		_af_node.name = "Aftermath"
+		_af_node.z_as_relative = false
+		_af_node.z_index = -6
+		add_child(_af_node)
+		for i in AFTER_HOUSES.size():
+			var h: Sprite2D = Sprite2D.new()
+			h.texture = SpriteLib.tex(PROP_ROOT + "lm_guksadang_dangjip.png")
+			h.position = AFTER_HOUSES[i]
+			h.flip_h = i == 1
+			h.material = _af_house_mat
+			_af_node.add_child(h)
+		var m: Sprite2D = Sprite2D.new()
+		m.texture = SpriteLib.tex("res://assets/sprites/char_dangol/death_south_7.png")
+		m.centered = false
+		m.offset = Vector2(-32.0, -58.0)
+		m.position = AFTER_MOTHER
+		m.material = _af_body_mat
+		_af_node.add_child(m)
+		_af_fire = Node2D.new()
+		_af_fire.name = "AftermathFire"
+		_af_fire.z_as_relative = false
+		_af_fire.z_index = -5
+		add_child(_af_fire)
+		_af_fire.draw.connect(_draw_after_fire)
+	_af_on = true
+	_af_k = 1.0
+	_af_tq = -1.0
+	_af_node.visible = true
+	_af_fire.visible = true
+
+
+func _after_end() -> void:
+	_af_on = false
+	if _af_node != null:
+		_af_node.visible = false
+		_af_fire.visible = false
+
+
+func _after_step(dt: float) -> void:
+	var t: float = Game.time_sec()
+	if t >= maxf(_af_house_t.y, maxf(_af_fire_t.y, _af_body_t.y)):
+		_after_end()
+		return
+	_af_k = 1.0 - clampf((t - _af_fire_t.x) / maxf(0.1, _af_fire_t.y - _af_fire_t.x), 0.0, 1.0)
+	_af_house_mat.set_shader_parameter("gone", clampf((t - _af_house_t.x) / maxf(0.1, _af_house_t.y - _af_house_t.x), 0.0, 1.0))
+	_af_body_mat.set_shader_parameter("gone", clampf((t - _af_body_t.x) / maxf(0.1, _af_body_t.y - _af_body_t.x), 0.0, 1.0))
+	for i in AFTER_HOUSES.size():
+		Juice.light_frame(AFTER_HOUSES[i] + Vector2(0.0, -30.0), 5.0 * U + _flick(i, 9.0) * 4.0, 0.7 * _af_k, 0)
+	if dt > 0.0 and _af_k > 0.05:
+		_af_acc += dt * _af_rate * _af_k
+		while _af_acc >= 1.0:
+			_af_acc -= 1.0
+			var f: Vector4 = _af_fires[randi() % _af_fires.size()]
+			spawn_mote(M.SPARK, Vector2(f.x + _rnd(-f.z * 0.5, f.z * 0.5), f.y - f.w * 0.5), Vector2(_rnd(-4.0, 14.0), _rnd(-34.0, -18.0)), _rnd(0.9, 2.0))
+	var tq: float = floorf(_t * AFTER_HZ) / AFTER_HZ
+	if tq != _af_tq:
+		_af_tq = tq
+		_af_fire.queue_redraw()
+
+
+func _draw_after_fire() -> void:
+	if not _af_on or _af_k <= 0.02:
+		return
+	for j in _af_fires.size():
+		var f: Vector4 = _af_fires[j]
+		pixel_flame(_af_fire, Vector2(f.x, f.y), f.z * (0.5 + 0.5 * _af_k), f.w * _af_k, float(j) * 2.3, _af_tq)
+
+
+## 픽셀 불꽃(콜드 오픈·첫 20초 공용): 2px 기둥마다 높이가 깜박이는 세 겹(어두운 주황 → 주황 → 심). 장식 불 — 자홍 아님.
+## base = 바닥 가운데, w·h = 폭·높이(px), sd = 씨앗, tq = 계단 시각(초).
+static func pixel_flame(ci: CanvasItem, base: Vector2, w: float, h: float, sd: float, tq: float) -> void:
+	var n: int = maxi(2, int(w / 2.0))
+	var x0: float = roundf(base.x - w * 0.5)
+	var by: float = roundf(base.y)
+	for i in n:
+		var u: float = (float(i) + 0.5) / float(n)
+		var env: float = pow(sin(u * PI), 0.8)
+		var fl: float = 0.62 + 0.38 * sin(tq * 9.0 + sd + float(i) * 1.7) * sin(tq * 5.3 + float(i) * 0.9 + sd * 2.0)
+		var hh: float = roundf(h * env * fl)
+		if hh < 2.0:
+			continue
+		var x: float = x0 + float(i) * 2.0
+		ci.draw_rect(Rect2(x, by - hh, 2.0, hh), C_FLAME_DK)
+		var h2: float = roundf(hh * 0.7)
+		ci.draw_rect(Rect2(x, by - h2, 2.0, h2), C_SPARK)
+		var h3: float = roundf(hh * 0.38)
+		if h3 >= 1.0:
+			ci.draw_rect(Rect2(x, by - h3, 2.0, h3), C_EMBER_HW if (i % 3) != 1 else C_FLAME_CORE)
+		# 떨어져 나간 불꽃 조각
+		if fposmod(tq * 7.0 + float(i) * 0.37 + sd, 1.0) < 0.16:
+			ci.draw_rect(Rect2(x, by - hh - 4.0, 2.0, 2.0), C_SPARK)
+	# 그을음 띠(바닥 1px, 불타는 자리)
+	ci.draw_rect(Rect2(x0, by, float(n) * 2.0, 1.0), C_SOOT)

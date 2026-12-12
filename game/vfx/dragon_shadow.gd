@@ -21,6 +21,9 @@ extends Node
 ##   · 모양(실루엣 2판): 머리가 목보다 넓게 부푼다(두개골·눈두덩) · 사슴뿔 줄기 + 가지 둘 · 굵은 수염 · 가는 목 → 굵은 어깨 ·
 ##     갈기는 목 뒤로 물림 · 긴 다리와 벌린 발톱 셋 · S자 물결 수 shadow_wave_n. 붐비는 9:00 에도 '용'으로 읽히게.
 
+## 재설계 M5 반복 2(S): 콜드 오픈 바로 뒤 판(런 메타 after_prologue)에서 시작 직후 떠나는 그림자가 한 번 지나간다
+##   (waves_stage1.story.aftermath.shadow). Events.omen 을 내지 않는다 — 그림만, 귀신·소리·자막은 반응하지 않는다.
+
 const SH_CAP: int = 64
 const BODY_SEG: int = 20
 # 몸 반폭 비율(목 → 어깨 → 꼬리): x = 몸 시작(목)에서 꼬리까지 0..1
@@ -98,11 +101,28 @@ var _m_binn: PackedInt32Array = PackedInt32Array()
 var stat_cover: float = 0.0           # 이번 프레임 화면 덮음 어림(0..1)
 
 
+var _pro_at: float = -1.0             # 콜드 오픈 뒤 떠나는 그림자의 판 시각(−1 = 없음/끝남)
+var _pro_p: Dictionary = {}
+
+
 func _ready() -> void:
 	_seg.resize(SH_CAP)
 	_rad.resize(SH_CAP)
 	if Events.has_signal(&"omen"):
 		Events.omen.connect(_on_omen)
+	Events.run_started.connect(_on_run_started)
+
+
+func _on_run_started(_c: StringName) -> void:
+	_pro_at = -1.0
+	if Game.tutorial_mode or Game.run_root == null or not bool(Game.run_root.get_meta(&"after_prologue", false)):
+		return
+	var v: Variant = Data.get_value("waves_stage1", "story.aftermath.shadow", {})
+	if not v is Dictionary or (v as Dictionary).is_empty() or Game.time_sec() > 0.5:
+		return
+	_pro_p = (v as Dictionary).duplicate()
+	_pro_p["dir"] = Vector2.from_angle(deg_to_rad(_pf(_pro_p, "dir_deg", 196.0)))
+	_pro_at = Data.num("waves_stage1", "story.aftermath.shadow_at_sec", 1.0)
 
 
 static func _pf(p: Dictionary, k: String, d: float) -> float:
@@ -224,6 +244,9 @@ func _process(dt: float) -> void:
 	if _pend_log != "":
 		print(_pend_log)
 		_pend_log = ""
+	if _pro_at >= 0.0 and Game.run_active and Game.time_sec() >= _pro_at:
+		_pro_at = -1.0
+		_on_omen(&"shadow_pass", _pro_p)
 	if not _on:
 		return
 	_e = Game.time_sec() - _t0

@@ -365,23 +365,40 @@ static func _img_of(t: Texture2D) -> Image:
 
 
 ## 불투명 영역(알파 ≥ 0.5) 경계. 비면 size 0.
+## 엔진이 잰 '알파 > 0' 상자에서 시작해 네 변을 안으로 좁힌다 — 픽셀을 모두 get_pixel 로 돌면 큰 아틀라스 하나에 20~40ms 였다(콜드 오픈 미리 만들기, M5 반복 2).
 static func _opaque_rect(img: Image) -> Rect2i:
-	var w: int = img.get_width()
-	var h: int = img.get_height()
-	var x0: int = w
-	var y0: int = h
-	var x1: int = -1
-	var y1: int = -1
-	for y in h:
-		for x in w:
-			if img.get_pixel(x, y).a >= 0.5:
-				x0 = mini(x0, x)
-				x1 = maxi(x1, x)
-				y0 = mini(y0, y)
-				y1 = maxi(y1, y)
-	if x1 < 0:
+	var u: Rect2i = img.get_used_rect()
+	if u.size.x <= 0 or u.size.y <= 0:
 		return Rect2i()
+	var x0: int = u.position.x
+	var y0: int = u.position.y
+	var x1: int = u.end.x - 1
+	var y1: int = u.end.y - 1
+	while y0 <= y1 and not _row_opaque(img, y0, x0, x1):
+		y0 += 1
+	if y0 > y1:
+		return Rect2i()
+	while not _row_opaque(img, y1, x0, x1):
+		y1 -= 1
+	while not _col_opaque(img, x0, y0, y1):
+		x0 += 1
+	while not _col_opaque(img, x1, y0, y1):
+		x1 -= 1
 	return Rect2i(x0, y0, x1 - x0 + 1, y1 - y0 + 1)
+
+
+static func _row_opaque(img: Image, y: int, x0: int, x1: int) -> bool:
+	for x in range(x0, x1 + 1):
+		if img.get_pixel(x, y).a >= 0.5:
+			return true
+	return false
+
+
+static func _col_opaque(img: Image, x: int, y0: int, y1: int) -> bool:
+	for y in range(y0, y1 + 1):
+		if img.get_pixel(x, y).a >= 0.5:
+			return true
+	return false
 
 
 ## [S,E,N 행 × 프레임 열] 2D 아틀라스. anims 는 후보 애니 이름(앞에서부터 프레임이 있는 첫 애니 사용).

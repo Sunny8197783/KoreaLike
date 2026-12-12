@@ -17,6 +17,13 @@ extends Node
 ##   아니면 시각이 되면 데이터에서 스스로 띄운다(같은 제목은 한 번만). banners 가 있으면 거리(막) 카드는 띄우지 않는다(막 배너가 대신).
 ##   예고 띠 강조색: 위험(떼몰이·포위·불씨·강한 귀신·강철이·보스) = 자홍 K.THREAT, 좋은 것 = 금, 안내 = 한지(04 §2).
 ##   띠·배너·카드는 HUD 상단 묶음(시계·진행 바·한 줄) 아래에 앉는다(hud.top_bottom()).
+## 재설계 M5 반복 2 H — 글 칸 하나: 스테이지 1 의 판 중 글(막·정예·포위·전환 띠, HUD 할 일, 길잡이 힌트)은 모두 '다음' 칸 바로 아래의
+##   한 칸(y 60~88, 폭 ≤ 260, 한 번에 하나, ≤ 2.6초)에만 뜬다. 칸은 위협 층(7) 아래 SLOT_LAYER(6)에 있어 자홍 예고가 늘 글 위에 보이고,
+##   위협(예고·적 탄·용 머리)이 칸 밑에 오면 먹판이 45% 아래로 옅어진다. 막 제목은 밑이 비었을 때만 0.8초 붓 글로 번쩍하고 칸으로 내려온다.
+##   한 번에 한 목소리(통합): 아래 이야기 줄(ui/story_lane)이 말하는 동안 힌트·알림·막 글은 기다리고, 전환·위험 글만 끼어든다(줄이 비켜 준다).
+##   막 글은 떠 있는 힌트·알림을 바꾼다(6:00 에 '진화 준비'가 막 글을 밀던 것). 같은 떼몰이가 이어지면 두 번째부터 오는 쪽을 말한다.
+##   흑룡 글 셋(dragon_*)만 예외(M5 반복 2 리뷰 수정): 위협 위(CanvasLayer 10)의 불투명 판에, 용 머리·몸이 덜 걸리는 쪽(위 칸 / 이야기 줄 바로 위 y 284)에 앉는다.
+##   다른 모듈은 push_msg() 로 넣는다. 연습 굿판·시험이 켜진 판은 옛 배치(_draw_banner·_draw_card·_draw_act) 그대로.
 
 const DRAGON_SHADOW := preload("res://vfx/dragon_shadow.gd")   # 용 그림자 전조(M3 통합)
 const DRAGON_CINE := preload("res://vfx/dragon_cinematics.gd")  # 흑룡 등장·전환·처치 연출·소리(재설계 M4 N)
@@ -91,6 +98,12 @@ const PRIO_BOSS: int = 5       # 보스·큰 귀신·보스 전 정리·결말 �
 const CQ_MAX: int = 5
 const CENTER_OWNER: StringName = &"wave_center"
 var _cq: Array[Dictionary] = []
+var story_lane: Control = null            # 아래 이야기 줄(ui/story_lane 이 setup 에서 제 자신을 넣는다) — 번갈아 말한다
+const LANE_WAIT: Array[float] = [99.0, 99.0, 99.0, 99.0, 1.5, 1.2]   # 순위별: 이야기 줄이 이만큼(초) 이하로 남았으면 끝까지 기다린다
+const MARCH_AGAIN_SEC: float = 20.0
+var _march_t: float = -100.0              # 지난 떼몰이 예고 시각(이어지면 오는 쪽을 말한다)
+var _march_from: String = ""
+var _msg_shut: bool = false               # 흑룡 처치 뒤: 새 글을 받지 않는다
 var _cq_hidden: bool = false              # 이번 프레임: 더 높은 가운데 주인(레벨업·시련 큰 글)이 있어 그리지 않음
 var _story_done: bool = false             # 00:01 이야기 카드를 띄웠나(실전만)
 # 스테이지 게이트(waves_stage1.trials_enabled / possession_enabled, 재설계 M1): 꺼진 판에서는 막 카드 둘째 줄이
@@ -124,6 +137,46 @@ var _vac: Dictionary = {}                 # 9:45 화면 정리 흡수 연출 {t0
 var _saja_frames: Dictionary = {}         # anim -> Array[Texture2D]
 var _saja_pivot: Dictionary = {}         # anim -> Vector2
 var _qbuf: PackedInt32Array = PackedInt32Array()
+# ── 글 칸(재설계 M5 반복 2 H). 자리는 고정 — 줄이 늘고 줄어도 글이 위아래로 튀지 않는다.
+const CQ_HINT: int = 3         # push_msg 로 들어온 할 일·길잡이 한 줄
+const PRIO_HINT: int = 1
+const SLOT_LAYER: int = 6      # 후처리(5) 위, 위협 예고(7)·무당 덧그림(8)·적 탄(9) 아래
+const SLOT_Y: int = 60
+const SLOT_H2: int = 28        # 두 줄(제목 + 할 일) — 아래 끝 y 88
+const SLOT_H1: int = 17        # 한 줄
+const SLOT_MAX_W: int = 260
+const SLOT_SEC: float = 2.6
+const SLOT_BOTTOM: float = float(SLOT_Y + SLOT_H2)
+const SLOT_A: float = 0.86          # 먹판 불투명도
+const SLOT_A_THREAT: float = 0.38   # 위협이 밑에 있을 때(규칙 ≤ 0.45)
+const SLOT_POLL: int = 4            # 밑을 다시 보는 간격(프레임)
+# 흑룡 글(dragon_fight·p2·p3, M5 반복 2 리뷰 수정): 2.6초 안에 읽어야 하는 조작법인데 자홍 몸·예고(층 7)가 위로 지나가 못 읽었다 →
+# 이 셋만 위협 층 위(10)의 불투명 판에 적고, 용 머리·몸이 덜 걸리는 쪽(위 칸 또는 이야기 줄 바로 위)에 앉는다. 떠 있는 동안 한 번만 옮긴다.
+const SLOT_LAYER_BOSS: int = 10
+const SLOT_Y_LOW: int = 284         # 아래 자리(아래 끝 312 — 이야기 줄 320 위)
+const SLOT_A_BOSS: float = 0.94
+const LANE_TOP: float = 316.0       # 아래 이야기 줄(y 320~340) 위 끝 − 4: 화면 가장자리 표지는 이 위에 앉는다
+const ACT_FLASH_SEC: float = 0.8    # 막 붓 글 최대 시간
+const ACT_FLASH_MOBS: int = 3       # 붓 글 밑에 있어도 되는 몹 수
+const ACT_FLASH_Y: float = 118.0    # 붓 글 기준선
+const FL_OFF: int = 0               # 칸에 그린다
+const FL_ASK: int = 1               # 붓 글 자리 밑을 묻는 중(아직 안 그린다)
+const FL_ON: int = 2                # 붓 글을 번쩍이는 중
+const OL4: Array[Vector2] = [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]
+## 글 칸에 글이 실제로 떠오른 순간(id) — 길잡이(ui/guide.gd)가 '본 것' 을 이때 저장한다. 줄에서 밀려 버려진 글은 안 본 것이다.
+signal msg_started(id: String)
+var _slot_on: bool = false
+var _slot: Control = null
+var _slot_cl: CanvasLayer = null
+var _slot_low: bool = false               # 흑룡 글이 아래 자리에 있다
+var _slot_moved: bool = false             # 이 글은 이미 한 번 옮겼다
+var _slot_drew: bool = false
+var _slot_a: float = SLOT_A
+var _slot_hit: bool = false
+var _slot_cyc: int = 0
+var _slot_ask_fr: int = 0
+var _dragon: DragonBoss = null            # 흑룡(머리·몸이 칸 밑에 오는지 읽기만)
+var _slot_stat: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])   # 검사 집계: 띄운 글 · 그린 프레임 · 위협 겹친 프레임 · 붓 글 · 잘린 글
 
 
 func _ready() -> void:
@@ -165,6 +218,18 @@ func _ready() -> void:
 	_over.draw.connect(_draw_over)
 	_gate = ThreatLayer.make_layer(self, GATE_LAYER, "RingGates", false)
 	_gate.draw.connect(_draw_gates)
+	_slot_on = not Game.tutorial_mode and _trials_off
+	if _slot_on:
+		var sl: CanvasLayer = CanvasLayer.new()
+		sl.name = "MsgSlot"
+		sl.layer = SLOT_LAYER
+		_slot_cl = sl
+		add_child(sl)
+		_slot = Control.new()
+		_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_slot.set_anchors_preset(Control.PRESET_FULL_RECT)
+		sl.add_child(_slot)
+		_slot.draw.connect(_draw_slot)
 	_layer = CanvasLayer.new()
 	_layer.layer = 11
 	add_child(_layer)
@@ -382,6 +447,14 @@ func _push_act(title: String, sub: String, style: int, sec: float) -> void:
 	if _bn_seen.has(title) and t - float(_bn_seen[title]) < 8.0:
 		return
 	_bn_seen[title] = t
+	if _slot_on:
+		# 자막(caption)·다가옴(dread)은 화면 아래 이야기 줄(ui/story_lane)이 말한다 — 위쪽에는 띄우지 않는다. 신호(음악 긴장)는 그대로 간다.
+		if style != ST_OMEN and style != ST_DREAD:
+			_cq_push({"kind": CQ_ACT, "prio": PRIO_ACT, "id": "act", "title": title, "hint": sub, "style": style, "glyph": "막",
+				"accent": K.THREAT if style == ST_DANGER else HW, "t0": -1.0, "dur": SLOT_SEC, "fl": FL_ASK if style == ST_ACT else FL_OFF, "w": -1})
+		if Game.autotest:
+			_log_q.append("[ui] banner t=%.1f style=%d '%s'" % [t, style, title])
+		return
 	var dur: float = sec
 	if dur <= 0.0:
 		dur = _pf("omen_banner_sec", 3.4) if (style == ST_OMEN or style == ST_DREAD) else _pf("act_banner_sec", 2.4)
@@ -435,13 +508,17 @@ func _dr_prewarm_text() -> void:
 	if _f_body != null:
 		_f_body.get_string_size(_dr_copy("cine.fight_hint_ko", "자홍빛이 번지면 비켜서세요"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
 		_f_body.get_string_size(_dr_copy("cine.warn_hint_ko", "용이 내려와요"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
-		_f_body.get_string_size(_dr_copy("cine.p2_hint_ko", "그림자 띠를 피해 탄 고리 틈으로 빠지세요"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
-		_f_body.get_string_size(_dr_copy("cine.p3_hint_ko", "몸이 조여 오면 금빛 틈으로 빠지세요"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
+		_f_body.get_string_size(_dr_copy("cine.p2_hint_ko", "땅의 그림자를 피하세요"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
+		_f_body.get_string_size(_dr_copy("cine.p3_hint_ko", "조이면 금빛 틈으로 가세요"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
 	if _f_big != null:
 		_f_big.get_string_size(_dr_copy("cine.p2_title_ko", "흑룡이 하늘로 올랐다"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15)
 		_f_big.get_string_size(_dr_copy("cine.p3_title_ko", "흑룡이 불타오른다"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15)
 	if _f_bold != null:
 		_f_bold.get_string_size(String(_glyphs.get("dragon", "룡")), HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
+	if _f_brush != null:
+		for b: Variant in Data.get_value("waves_stage1", "banners", []):
+			if b is Dictionary and String((b as Dictionary).get("style", "")) == "act":
+				_f_brush.get_string_size(String((b as Dictionary).get("title_ko", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 32)
 
 
 ## 흑룡 등장 4단계(싸움 시작): 이름 글이 걷힌 뒤 한 번 — 어디서 싸우고 무엇을 피하는지(보스 띠 자리, 옛 '살이 낀 흑룡' 띠 대신).
@@ -455,14 +532,21 @@ func _on_dragon_entrance(stage: int, _p: Dictionary) -> void:
 func _on_dragon_phase(ph: int, _r: float) -> void:
 	if ph == 2 or ph == 3:
 		_dr_phase_pending = ph
+	elif ph == 9 and _slot_on:
+		# 처치: 남은 글을 모두 거두고 판이 끝날 때까지 새 글도 받지 않는다 — 흰 용이 오르는 자리(화면 위)에 안내가 겹치지 않게
+		_msg_shut = true
+		_dr_phase_pending = 0
+		_dr_fight_pending = false
+		_cq.clear()
+		_center_release()
 
 
 func _push_dragon_phase(ph: int) -> void:
 	_dr_phase_pending = 0
 	if ph == 2:
-		_push_banner("dragon_p2", _dr_copy("cine.p2_title_ko", "흑룡이 하늘로 올랐다"), _dr_copy("cine.p2_hint_ko", "그림자 띠를 피해 탄 고리 틈으로 빠지세요"), 2.6, -1.0, true)
+		_push_banner("dragon_p2", _dr_copy("cine.p2_title_ko", "흑룡이 하늘로 올랐다"), _dr_copy("cine.p2_hint_ko", "땅의 그림자를 피하세요"), 2.6, -1.0, true)
 	elif ph == 3:
-		_push_banner("dragon_p3", _dr_copy("cine.p3_title_ko", "흑룡이 불타오른다"), _dr_copy("cine.p3_hint_ko", "몸이 조여 오면 금빛 틈으로 빠지세요"), 2.6, -1.0, true)
+		_push_banner("dragon_p3", _dr_copy("cine.p3_title_ko", "흑룡이 불타오른다"), _dr_copy("cine.p3_hint_ko", "조이면 금빛 틈으로 가세요"), 2.6, -1.0, true)
 
 
 func _push_dragon_fight() -> void:
@@ -543,6 +627,9 @@ func _push_banner(id: String, title: String, hint: String, dur: float, fire_at: 
 		return
 	title = _s1_name(title)
 	hint = _s1_name(hint)
+	if _slot_on:
+		_slot_banner(id, title, hint, dur, fire_at)
+		return
 	# 흰 무기가 없는 판엔 '흰 무기 곁으로'가 맞지 않는다 — 고르면 풀 수 있다고 알린다(telegraph.events[id].hint_nowhite_ko)
 	var nw: String = String(((_tele.get("events", {}) as Dictionary).get(id, {}) as Dictionary).get("hint_nowhite_ko", ""))
 	if nw != "" and not _owns_white():
@@ -556,6 +643,65 @@ func _push_banner(id: String, title: String, hint: String, dur: float, fire_at: 
 	var b: Dictionary = {"kind": CQ_BANNER, "prio": _prio_of(id), "id": id, "title": title, "hint": hint, "glyph": gl,
 		"accent": _accent(id), "t0": -1.0, "dur": dur, "fire_at": fire_at, "w": int(w)}
 	_cq_push(b)
+
+
+## 예고·전환 띠를 글 칸으로. 글은 UiCopy.SLOT 의 짧은 말이 먼저(없으면 데이터 문구). 글 재기는 뜰 때 _process 에서(시뮬 틱 안 처리기 시간).
+func _slot_banner(id: String, title: String, hint: String, dur: float, fire_at: float) -> void:
+	var sh: Array = UiCopy.SLOT.get(id, [])
+	if sh.size() >= 2:
+		title = String(sh[0]) if String(sh[0]) != "" else title
+		hint = String(sh[1])
+	if id == "midboss":
+		# 이 상자가 정말 진화를 주는지 상자와 같은 규칙으로 보고 말한다(hud.box_evolves)
+		hint = UiCopy.MB_WIN_EVO if _hud_says(&"box_evolves", 2) else UiCopy.MB_WIN_BOX
+	elif id == "elite":
+		if _hud_says(&"box_evolves", 0):
+			hint = UiCopy.ELITE_EVO
+	elif id == "evt_ttemolli" and _march_from != "":
+		hint = _march_from
+	elif id == "midboss_exit":
+		hint = UiCopy.MB_LEFT_BOX if _hud_says(&"midboss_left_box", -1) else ""
+	var gl: String = String(_glyphs.get("dragon", "룡")) if (id == "boss" or id.begins_with("dragon_")) and _is_dragon() else String(_glyphs.get(id, ""))
+	_cq_push({"kind": CQ_BANNER, "prio": _slot_prio(id), "id": id, "title": title, "hint": hint, "glyph": gl, "accent": _accent(id), "t0": -1.0,
+		"dur": minf(dur, SLOT_SEC), "fire_at": fire_at, "fl": FL_OFF, "w": -1})
+
+
+## 글 칸에 한 줄 넣기(HUD 할 일·길잡이 힌트가 부른다). level: 1 힌트 · 2 알림 · 3 막 · 4 전환 · 5 지금 피할 것. 같은 id 는 하나만 줄을 선다.
+## 글 칸이 없는 판(연습 굿판)이면 false — 부른 쪽이 옛 자리에 그린다.
+func push_msg(id: String, title: String, hint: String = "", level: int = PRIO_HINT, glyph: String = "", sec: float = SLOT_SEC) -> bool:
+	if not _slot_on or title == "":
+		return _slot_on
+	_cq_push({"kind": CQ_HINT, "prio": clampi(level, PRIO_HINT, PRIO_BOSS), "id": id, "title": title, "hint": hint, "glyph": glyph,
+		"accent": K.THREAT if level >= PRIO_BOSS else (HW if level >= PRIO_EVENT else HJ2), "t0": -1.0, "dur": minf(sec, SLOT_SEC), "fl": FL_OFF, "w": -1})
+	return true
+
+
+## 이미 지난 일이 된 글을 거둔다(떠 있으면 0.2초에 사라지고, 기다리는 중이면 뺀다).
+func drop_msg(id: String) -> void:
+	for i in range(_cq.size() - 1, -1, -1):
+		if String(_cq[i].get("id", "")) != id:
+			continue
+		var t0: float = float(_cq[i]["t0"])
+		if t0 < 0.0:
+			_cq.remove_at(i)
+		else:
+			_cq[i]["dur"] = minf(float(_cq[i]["dur"]), Game.time_sec() - t0 + 0.2)
+
+
+func _hud_says(fn: StringName, arg: int) -> bool:
+	var rr: Node = Game.run_root
+	var hud: Object = rr.get("hud") if rr != null else null
+	if hud == null or not hud.has_method(fn):
+		return false
+	return bool(hud.call(fn, arg)) if arg >= 0 else bool(hud.call(fn))
+
+
+## 글 칸의 순위: 지금 피할 것(5: 떼·포위) > 전환(4: 강철이·흑룡·정리) > 막(3) > 알림(2: 정예·상자 귀신) > 힌트(1).
+func _slot_prio(id: String) -> int:
+	var p: int = _prio_of(id)
+	if p == PRIO_DANGER:
+		return PRIO_BOSS
+	return PRIO_DANGER if p == PRIO_BOSS else p
 
 
 ## 가운데 글 순위(id → PRIO_*).
@@ -573,8 +719,19 @@ func _prio_of(id: String) -> int:
 
 ## 줄 세우기: 떠 있는 글([0], t0 ≥ 0) 뒤에서 순위가 높은 것부터(같은 순위는 들어온 순). 넘치면 맨 뒤(가장 낮은 것)를 버린다.
 func _cq_push(item: Dictionary) -> void:
+	if _msg_shut:
+		return
 	item["q"] = _now()
 	item["t0"] = -1.0
+	if _slot_on:
+		# 같은 일을 말하는 글은 하나만: 떠 있으면 그대로 두고, 기다리는 중이면 새 글로 바꾼다
+		for i in range(_cq.size() - 1, -1, -1):
+			if String(_cq[i].get("id", "")) != String(item.get("id", "")):
+				continue
+			if float(_cq[i]["t0"]) >= 0.0 and String(_cq[i]["title"]) == String(item["title"]) and String(_cq[i].get("hint", "")) == String(item.get("hint", "")):
+				return
+			if float(_cq[i]["t0"]) < 0.0:
+				_cq.remove_at(i)
 	var start: int = 1 if (not _cq.is_empty() and float(_cq[0]["t0"]) >= 0.0) else 0
 	var k: int = _cq.size()
 	while k > start and int(_cq[k - 1]["prio"]) < int(item["prio"]):
@@ -589,6 +746,8 @@ func _center_take(prio: int, sec: float) -> bool:
 	if not Juice.has_method(&"claim_center"):
 		return true
 	var cur: StringName = StringName(Juice.call(&"center_current")) if Juice.has_method(&"center_current") else &""
+	if _slot_on and cur != &"" and cur != CENTER_OWNER and int(Juice.get(&"center_prio")) < PRIO_ACT:
+		return true      # 글 칸은 제자리가 따로 있다 — 붓 추임새·고리 글(0~1)과 다투지 않는다. 레벨업·용 이름 글(3~)에는 비킨다
 	if cur != &"" and cur != CENTER_OWNER and int(Juice.get(&"center_prio")) >= prio:
 		return false
 	return bool(Juice.call(&"claim_center", CENTER_OWNER, prio, sec))
@@ -618,19 +777,23 @@ func _cq_step(t: float) -> void:
 		var it: Dictionary = _cq[k]
 		if float(it["t0"]) >= 0.0:
 			continue
-		if int(it["kind"]) == CQ_BANNER:
-			var fa: float = float(it["fire_at"])
+		if int(it["kind"]) == CQ_BANNER or int(it["kind"]) == CQ_HINT:
+			var fa: float = float(it.get("fire_at", -1.0))
 			if (fa > 0.0 and t > fa + 1.0) or (fa <= 0.0 and t - float(it["q"]) > wait_max + 2.0):
 				_cq.remove_at(k)
 		elif t - float(it["q"]) > wait_max or _trial_blocks_card():
 			_cq.remove_at(k)
 	# 3) 끼어들기: 위험·보스(PRIO_DANGER 이상)가 떠 있는 낮은 글을 바로 바꾼다. 밀린 띠는 남은 시간으로 다시 줄을 선다(1초 미만·카드는 버림).
-	if _cq.size() >= 2 and float(_cq[0]["t0"]) >= 0.0 and int(_cq[1]["prio"]) >= PRIO_DANGER and int(_cq[1]["prio"]) > int(_cq[0]["prio"]):
+	var cut_in: int = PRIO_ACT if _slot_on else PRIO_DANGER      # 글 칸 판: 막 글도 힌트·알림을 바꾼다
+	if _cq.size() >= 2 and float(_cq[0]["t0"]) >= 0.0 and int(_cq[1]["prio"]) >= cut_in and int(_cq[1]["prio"]) > int(_cq[0]["prio"]) \
+			and not _lane_holds(int(_cq[1]["prio"])):
 		var cur: Dictionary = _cq.pop_front()
 		var left: float = float(cur["dur"]) - (t - float(cur["t0"]))
 		_center_release()
-		if int(cur["kind"]) == CQ_BANNER and left > 1.0:
+		if (int(cur["kind"]) == CQ_BANNER or _slot_on) and left > 1.0:
 			cur["dur"] = left
+			if _slot_on:
+				cur["fl"] = FL_OFF      # 밀린 막 글은 붓 글 없이 칸에서 잇는다
 			_cq_push(cur)
 	# 4) 다음 글 시작(카드는 min_t 이후). 예고 띠가 기다린 만큼 유지 시간을 줄인다(발동 시각에 맞춰 닫히게, 최소 1.6초).
 	if not _cq.is_empty() and float(_cq[0]["t0"]) < 0.0:
@@ -638,11 +801,17 @@ func _cq_step(t: float) -> void:
 		var can_start: bool = true
 		if int(nx["kind"]) == CQ_CARD:
 			can_start = t >= float(nx.get("min_t", Data.num("waves_stage1", "runtime.geori_card_min_time_sec", 3.0)))
+		if _slot_on and Juice.center_busy(PRIO_ACT) and Juice.center_current() != CENTER_OWNER:
+			can_start = false       # 레벨업·용 이름 글이 걷힌 뒤에 시작한다(보이지 않는 동안 시간이 흐르지 않게)
+		if _slot_on and can_start and _lane_holds(int(nx["prio"])):
+			can_start = false       # 아래 이야기 줄이 말하는 중 — 한 번에 한 목소리
 		if can_start and _center_take(int(nx["prio"]), float(nx["dur"])):
 			nx["t0"] = t
 			var waited: float = t - float(nx["q"])
 			if int(nx["kind"]) == CQ_BANNER and float(nx.get("fire_at", -1.0)) > 0.0 and waited > 0.05:
 				nx["dur"] = maxf(1.6, float(nx["dur"]) - waited)
+			if _slot_on:
+				_slot_begin(nx, t)
 	# 5) 떠 있는 동안 슬롯 유지(더 높은 주인이 있으면 숨김 — 시간은 흐른다)
 	_cq_hidden = false
 	if not _cq.is_empty() and float(_cq[0]["t0"]) >= 0.0:
@@ -674,9 +843,23 @@ func _on_warn(id: StringName, in_sec: float, p: Dictionary) -> void:
 		# 흑룡(M4): 정적 전에 짧게 — 등장(그림자·이름) 3초와 겹치지 않게 일찍 걷는다. 금줄은 금빛이라 '흰 줄' 대신 용 문구.
 		hint = _dr_copy("cine.warn_hint_ko", "용이 내려와요")
 		dur = in_sec + 0.8
+	if _slot_on and sid == "evt_ttemolli":
+		# 떼가 이어질 때(7:00 세 번) 같은 말 대신 이번에 오는 쪽을 말한다
+		_march_from = _came_from(p.get("dirs", null)) if t - _march_t < MARCH_AGAIN_SEC else ""
+		_march_t = t
 	_push_banner(sid, title, hint, dur, t + in_sec, big)
 	_warns.append({"id": id, "kind": p.get("kind", &"point"), "t0": t, "fire_at": t + in_sec, "geo": p,
 		"ang": float(p.get("ang", 0.0))})
+
+
+## 떼가 오는 쪽(첫 묶음의 진행 방향 반대)의 말. 모르면 "".
+static func _came_from(dirs: Variant) -> String:
+	if not (dirs is PackedVector2Array) or (dirs as PackedVector2Array).is_empty():
+		return ""
+	var f: Vector2 = -(dirs as PackedVector2Array)[0]
+	if absf(f.x) >= absf(f.y):
+		return UiCopy.MARCH_FROM[0] if f.x < 0.0 else UiCopy.MARCH_FROM[1]
+	return UiCopy.MARCH_FROM[2] if f.y < 0.0 else UiCopy.MARCH_FROM[3]
 
 
 func _on_event(id: StringName, p: Dictionary) -> void:
@@ -842,7 +1025,7 @@ func _process(_delta: float) -> void:
 		# 같은 말 두 줄이 위쪽에 함께 뜨지 않게 카드를 건너뛴다(M5 통합 R-N6, m5i1 0:01 캡처)
 		if Game.run_root != null and bool(Game.run_root.get_meta(&"after_prologue", false)):
 			early = true
-		if not Game.tutorial_mode and t < 6.0 and not early:
+		if not Game.tutorial_mode and t < 6.0 and not early and not _slot_on:   # 글 칸 판은 HUD 첫 할 일("10:00까지 버티세요")이 같은 말을 한다
 			_cq_push(_story_card())
 	_bn_step(t)
 	# 가운데 글 줄(예고 띠·막 카드·이야기 카드·막 배너 — 한 번에 하나)
@@ -865,13 +1048,16 @@ func _process(_delta: float) -> void:
 		_silence = {}
 	if not _vac.is_empty() and t - float(_vac["t0"]) > float(_vac["vd"]) + _pf("vac_trail_sec", 2.6):
 		_vac = {}
-	var gate_on: bool = not _rings.is_empty() or not _vac.is_empty() or _ring_warn_on()
+	_coil = _coil_now()
+	var gate_on: bool = not _rings.is_empty() or not _vac.is_empty() or _ring_warn_on() or _coil.z > 0.0
 	if gate_on or _gate_drew:
 		_gate.queue_redraw()
 	_gate_drew = gate_on
 	_ground.queue_redraw()
 	_over.queue_redraw()
 	_ui.queue_redraw()
+	if _slot_on:
+		_slot_step(t)
 
 
 ## 가시성 측정(tests/vis_probe.gd): 이번 프레임에 그린 화면 글 사각형. 키 → [Rect2(640×360 기준), 그린 프레임].
@@ -900,13 +1086,323 @@ func _owns_white() -> bool:
 
 ## 거리(막)·이야기 카드·막 배너가 지금 그려지는가(HUD 공수 레인이 같은 위 구역에 겹쳐 그리지 않게).
 func card_on() -> bool:
+	if _slot_on:
+		return false             # 글 칸은 HUD 줄과 자리를 다투지 않는다
 	var k: int = _cq_showing()
 	return k == CQ_CARD or k == CQ_ACT
 
 
 ## 위 띠(예고 띠)가 지금 떠 있는가 — HUD 공수 레인이 겹쳐 올리지 않게(읽기 전용).
 func banner_on() -> bool:
-	return _cq_showing() == CQ_BANNER
+	return not _slot_on and _cq_showing() == CQ_BANNER
+
+
+## 글 칸을 쓰는 판인가(HUD·길잡이가 할 일·힌트를 push_msg 로 보낸다).
+func slot_on() -> bool:
+	return _slot_on
+
+
+## 무당이 아직 조여드는 포위 안에 있는가(HUD 가 '금빛 틈으로' 를 되풀이할지).
+func ring_inside() -> bool:
+	var t: float = _now()
+	for r: Dictionary in _rings:
+		if _sim_player().distance_to(r["center"] as Vector2) < _ring_rad(r, t):
+			return true
+	return false
+
+
+## 지금 글 칸에 글이 떠 있는가(붓 글 포함).
+func slot_busy() -> bool:
+	return _slot_on and _cq_showing() >= 0
+
+
+## 글이 위 칸(y 60~88)에 있는가 — 흑룡 글이 아래 자리로 갔으면 false(카메라 싸움 틀이 머리를 더 내리지 않게, hud.msg_bottom).
+func slot_on_top() -> bool:
+	return slot_busy() and not _slot_low
+
+
+## 글 칸에 떠 있는 글의 순위(1~5, 없으면 0) — 아래 이야기 줄이 기다릴지·비킬지 묻는다.
+func slot_level() -> int:
+	return int(_cq[0]["prio"]) if slot_busy() else 0
+
+
+## 이야기 줄이 말하는 중이라 이 순위의 글이 기다려야 하는가.
+func _lane_holds(prio: int) -> bool:
+	if story_lane == null or not is_instance_valid(story_lane):
+		return false
+	var left: float = float(story_lane.call(&"speaking_left"))
+	return left > 0.0 and left <= LANE_WAIT[clampi(prio, 0, LANE_WAIT.size() - 1)]
+
+
+# ─── 글 칸(재설계 M5 반복 2 H) ─────────────────────────────────────────
+
+## 글이 뜨는 순간 한 번: 글 폭을 재고 넘치면 자른다(뜨는 동안 다시 재지 않는다).
+func _slot_begin(it: Dictionary, t: float) -> void:
+	_slot_cyc = 0
+	_slot_hit = false
+	_slot_a = SLOT_A
+	var room: float = float(SLOT_MAX_W) - 31.0
+	var cut: bool = false
+	var one: bool = String(it["hint"]) == ""
+	for k: String in ["title", "hint"]:
+		var src: String = it[k]
+		var f: Font = _f_bold if k == "title" else _f_body
+		if src == "" or f == null:
+			continue
+		if f.get_string_size(src, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x > room:
+			cut = true
+			var n: int = src.length()
+			while n > 1 and f.get_string_size(src.left(n) + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x > room:
+				n -= 1
+			it[k] = src.left(n).strip_edges() + "…"
+	var tw: float = _f_bold.get_string_size(String(it["title"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x if _f_bold != null else 100.0
+	var hw: float = 0.0 if (one or _f_body == null) else _f_body.get_string_size(String(it["hint"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+	it["w"] = int(ceilf(maxf(tw, hw))) + (31 if not one else 25)
+	it["bw"] = int(_f_brush.get_string_size(String(it["title"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x) if (int(it["fl"]) != FL_OFF and _f_brush != null) else 0
+	it["fl_t0"] = -1.0
+	msg_started.emit(String(it["id"]))
+	# 흑룡 글: 불투명 판을 위협 위에 — 처음 자리는 용이 덜 걸리는 쪽(같으면 위)
+	var boss: bool = String(it["id"]).begins_with("dragon_")
+	it["boss"] = boss
+	_slot_low = false
+	_slot_moved = false
+	_slot_cl.layer = SLOT_LAYER_BOSS if boss else SLOT_LAYER
+	if boss:
+		_slot_a = SLOT_A_BOSS
+		_slot_low = _boss_slot_better(it, true)
+	_slot_stat[0] += 1
+	if cut:
+		_slot_stat[4] += 1
+	if Game.autotest:
+		var r: Rect2 = _slot_rect(it, 640.0)
+		_log_q.append("[ui] slot t=%.1f id=%s prio=%d rect=%d,%d,%d,%d sec=%.1f '%s' / '%s'%s" % [t, String(it["id"]), int(it["prio"]), int(r.position.x),
+			int(r.position.y), int(r.size.x), int(r.size.y), float(it["dur"]), String(it["title"]), String(it["hint"]), " CUT" if cut else ""])
+
+
+## 글 칸 사각형(화면 px).
+func _slot_rect(it: Dictionary, vw: float) -> Rect2:
+	var w: float = float(int(it["w"]))
+	var y: float = float(SLOT_Y_LOW if _slot_low else SLOT_Y)
+	return Rect2(roundf(vw * 0.5 - w * 0.5), y, w, float(SLOT_H1 if String(it["hint"]) == "" else SLOT_H2))
+
+
+## 흑룡 글 자리 고르기: 다른 자리가 지금 자리보다 나은가(용 머리 = 4점, 마디 = 1점, 판 둘레 12px 안). first = 처음 정할 때(조금만 나아도).
+func _boss_slot_better(it: Dictionary, first: bool) -> bool:
+	var vw: float = _slot.get_viewport_rect().size.x
+	var here: int = _dragon_load(_slot_rect(it, vw))
+	if here == 0:
+		return false
+	_slot_low = not _slot_low
+	var there: int = _dragon_load(_slot_rect(it, vw))
+	_slot_low = not _slot_low
+	return there < here if first else (here >= 4 and there + 2 < here)
+
+
+func _dragon_load(sr: Rect2) -> int:
+	if _dragon == null or not is_instance_valid(_dragon):
+		_dragon = DragonBoss.active()
+	if _dragon == null:
+		return 0
+	var inv: Transform2D = _slot.get_viewport().get_canvas_transform().affine_inverse()
+	var a: Vector2 = inv * sr.position
+	var wr: Rect2 = Rect2(a, inv * sr.end - a)
+	var n: int = 4 if wr.grow(44.0).has_point(_dragon.head_pos()) else 0
+	var g: Rect2 = wr.grow(12.0)
+	for p: Vector2 in _dragon.seg_pos():
+		if g.has_point(p):
+			n += 1
+	return n
+
+
+## 막 붓 글이 덮는 사각형(글자 잉크 기준: 기준선 위 22 · 아래 11).
+func _flash_rect(it: Dictionary, vw: float) -> Rect2:
+	var w: float = float(int(it["bw"])) + 6.0
+	return Rect2(roundf(vw * 0.5 - w * 0.5), ACT_FLASH_Y - 23.0, w, 35.0)
+
+
+## 매 프레임(글이 떠 있을 때만): 칸 밑의 위협을 몇 프레임마다 묻고, 먹판을 그에 맞춰 옅게/짙게 · 막 붓 글을 켜고 끈다.
+func _slot_step(t: float) -> void:
+	if _cq_showing() < 0:
+		if _slot_drew:
+			_slot_drew = false
+			_slot.queue_redraw()
+		return
+	var it: Dictionary = _cq[0]
+	var fl: int = int(it["fl"])
+	var vw: float = _slot.get_viewport_rect().size.x
+	if bool(it.get("boss", false)):
+		# 흑룡 글: 옅어지지 않는다. 머리가 판 밑으로 들면 한 번만 반대쪽으로 옮긴다(읽을 시간이 0.9초 넘게 남았을 때)
+		_slot_cyc = (_slot_cyc + 1) % SLOT_POLL
+		if _slot_cyc == 0 and not _slot_moved and float(it["dur"]) - (t - float(it["t0"])) > 0.9 and _boss_slot_better(it, false):
+			_slot_moved = true
+			_slot_low = not _slot_low
+			if Game.autotest:
+				_log_q.append("[ui] slot_move t=%.1f id=%s y=%d" % [t, String(it["id"]), int(_slot_rect(it, vw).position.y)])
+		_slot_a = SLOT_A_BOSS
+		if Game.autotest:
+			_slot_stat[1] += 1
+		_slot_drew = true
+		_slot.queue_redraw()
+		return
+	var r: Rect2 = _flash_rect(it, vw) if fl != FL_OFF else _slot_rect(it, vw)
+	var answered: bool = _slot_probe(r, fl != FL_OFF)
+	if fl == FL_ASK and answered:
+		if _slot_hit:
+			it["fl"] = FL_OFF
+		else:
+			it["fl"] = FL_ON
+			it["fl_t0"] = t
+			_slot_stat[3] += 1
+		if Game.autotest:
+			_log_q.append("[ui] act flash=%s t=%.1f" % ["yes" if int(it["fl"]) == FL_ON else "no", t])
+		_slot_cyc = 0
+		_slot_hit = false
+	elif fl == FL_ON and (t - float(it["fl_t0"]) >= ACT_FLASH_SEC or (answered and _slot_hit)):
+		it["fl"] = FL_OFF
+		_slot_cyc = 0
+		_slot_hit = false
+	var want: float = SLOT_A_THREAT if (_slot_hit and int(it["fl"]) == FL_OFF) else SLOT_A
+	_slot_a = move_toward(_slot_a, want, 0.12 if want < _slot_a else 0.04)
+	if Game.autotest:
+		_slot_stat[1] += 1
+		if _slot_hit:
+			_slot_stat[2] += 1
+	_slot_drew = true
+	_slot.queue_redraw()
+
+
+## 화면 사각형 r 밑에 위협이 있는지 본다(SLOT_POLL 프레임마다). 자홍 예고는 위협 층이 다음 그리기에서 재 준다(ThreatLayer.watch) —
+## 답이 나온 프레임에 true. mobs = 몹 수(ACT_FLASH_MOBS 넘으면 위협으로 친다)까지.
+func _slot_probe(r: Rect2, mobs: bool) -> bool:
+	_slot_cyc += 1
+	var inv: Transform2D = _slot.get_viewport().get_canvas_transform().affine_inverse()
+	var a: Vector2 = inv * r.position
+	var wr: Rect2 = Rect2(a, inv * r.end - a)
+	if _slot_cyc == 1:
+		ThreatLayer.watch = wr
+		ThreatLayer.watch_hit = false
+		ThreatLayer.watch_on = true
+		return false
+	if _slot_cyc < 3 and ThreatLayer.watch_on:
+		return false                            # 위협 층이 아직 그리지 않았다(예고가 없으면 아예 그리지 않는다 → 다음 프레임에 '없음'으로 본다)
+	if _slot_cyc > 3:
+		if _slot_cyc >= SLOT_POLL + 2:
+			_slot_cyc = 0
+		return false
+	_slot_cyc = 3
+	var hit: bool = ThreatLayer.watch_hit
+	ThreatLayer.watch_on = false
+	if not hit:
+		hit = _shots_under(wr) or _dragon_under(wr) or (mobs and _mobs_under(wr) > ACT_FLASH_MOBS)
+	_slot_hit = hit
+	return true
+
+
+func _shots_under(wr: Rect2) -> bool:
+	var pool: ProjectilePool = Game.projectiles as ProjectilePool
+	if pool == null or pool.alive_count - pool.player_alive <= 0:
+		return false
+	var g: Rect2 = wr.grow(6.0)
+	for p: Vector2 in pool._es_pos:            # 지난 그리기에서 화면에 있던 적 탄 자리(읽기 전용)
+		if g.has_point(p):
+			return true
+	return false
+
+
+func _dragon_under(wr: Rect2) -> bool:
+	if _dragon == null or not is_instance_valid(_dragon):
+		_dragon = DragonBoss.active()
+	if _dragon == null:
+		return false
+	if wr.grow(26.0).has_point(_dragon.head_pos()):
+		return true
+	var g: Rect2 = wr.grow(10.0)
+	for p: Vector2 in _dragon.seg_pos():
+		if g.has_point(p):
+			return true
+	return false
+
+
+func _mobs_under(wr: Rect2) -> int:
+	var em: EnemyManager = Game.enemies as EnemyManager
+	if em == null:
+		return 0
+	var n: int = 0
+	var g: Rect2 = wr.grow_individual(8.0, 0.0, 8.0, 24.0)      # 몹 발 자리 → 몸이 글에 걸리는 폭(몸 높이 ~24)
+	for k in em.active_count:
+		var i: int = em.active[k]
+		if g.has_point(Vector2(em.px[i], em.py[i])):
+			n += 1
+			if n > ACT_FLASH_MOBS:
+				return n
+	return n
+
+
+## 먹 외곽 1px 글(먹판이 옅어져도 읽히게).
+func _slot_text(f: Font, pos: Vector2, s: String, col: Color) -> void:
+	var oc: Color = Color(MK, col.a)
+	for o: Vector2 in OL4:
+		_slot.draw_string(f, pos + o, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, oc)
+	_slot.draw_string(f, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col)
+
+
+## 글 칸 그리기: 먹판 + 왼쪽 인장(무슨 일인지 색·글자) + 제목(굵게) + 할 일 한 줄. 막이 시작될 때는 먼저 붓 글 0.8초(먹판 없이).
+func _draw_slot() -> void:
+	if _cq_showing() < 0 or _f_bold == null or _f_body == null:
+		return
+	var it: Dictionary = _cq[0]
+	var fl: int = int(it["fl"])
+	if fl == FL_ASK or int(it["w"]) <= 0:
+		return
+	var t: float = _now()
+	var e: float = t - float(it["t0"])
+	var vw: float = _slot.get_viewport_rect().size.x
+	if fl == FL_ON:
+		var fe: float = t - float(it["fl_t0"])
+		var fa: float = clampf(minf(fe / 0.10, (ACT_FLASH_SEC - fe) / 0.18), 0.0, 1.0)
+		var bx: float = roundf(vw * 0.5 - float(int(it["bw"])) * 0.5)
+		var ink: Color = Color(MK, fa)
+		for o: Vector2 in [Vector2(-2, 0), Vector2(2, 0), Vector2(0, -2), Vector2(0, 2)]:
+			_brush_on(_slot, Vector2(bx, ACT_FLASH_Y) + o, String(it["title"]), ink)
+		_brush_on(_slot, Vector2(bx, ACT_FLASH_Y), String(it["title"]), Color(HJ_UI, fa))
+		vis_rects["center:wave_act"] = [_flash_rect(it, vw), Engine.get_process_frames()]
+		return
+	var a: float = clampf(minf(e / 0.08, (float(it["dur"]) - e) / 0.18), 0.0, 1.0)
+	if int(it["kind"]) == CQ_ACT and float(it["fl_t0"]) >= 0.0:
+		a = minf(a, clampf((e - (float(it["fl_t0"]) - float(it["t0"])) - 0.05) / 0.12, 0.0, 1.0))
+	if a <= 0.0:
+		return
+	var r: Rect2 = _slot_rect(it, vw)
+	var one: bool = String(it["hint"]) == ""
+	var acc: Color = Color(it["accent"] as Color, a)
+	var pl: Rect2 = r
+	if bool(it.get("boss", false)):
+		pl = r.grow_individual(0.0, 2.0, 0.0, 1.0)   # 위 줄이 제목 글 꼭대기에 닿지 않게 판만 넓힌다
+	_slot.draw_rect(pl, Color(MK, _slot_a * a))
+	if pl != r:
+		_slot.draw_rect(Rect2(pl.position, Vector2(pl.size.x, 1.0)), acc)
+		_slot.draw_rect(Rect2(pl.position.x, pl.end.y - 1.0, pl.size.x, 1.0), acc)
+	_slot.draw_rect(Rect2(pl.position, Vector2(2.0, pl.size.y)), acc)
+	vis_rects["top:wave_slot"] = [r, Engine.get_process_frames()]
+	var x: float = r.position.x + 7.0
+	var gl: String = it["glyph"]
+	if one or gl == "":
+		UiKit.draw_diamond(_slot, Vector2(x + 4.0, roundf(r.get_center().y)), 3.0, acc)
+		x += 13.0 if one else 18.0
+	else:
+		var sr: Rect2 = Rect2(x - 1.0, r.position.y + 7.0, 14.0, 14.0)
+		_slot.draw_rect(sr, acc)
+		_slot.draw_string(_f_bold, sr.position + Vector2(1.0, 12.0), gl, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(HJ_UI if (it["accent"] as Color).v < 0.7 else MK, a))
+		x += 18.0
+	_slot_text(_f_bold, Vector2(x, r.position.y + 12.0), String(it["title"]), Color(HJ_UI, a))
+	if not one:
+		_slot_text(_f_body, Vector2(x, r.position.y + 25.0), String(it["hint"]), Color(HW_HI if int(it["prio"]) >= PRIO_DANGER else HJ, a))
+
+
+func _exit_tree() -> void:
+	if Game.autotest and _slot_on:
+		print("[ui] slot_stats msgs=%d frames=%d threat_frames=%d flashes=%d cut=%d max_bottom=%d" % [_slot_stat[0], _slot_stat[1], _slot_stat[2], _slot_stat[3],
+			_slot_stat[4], int(SLOT_BOTTOM)])
 
 
 # ─── 그리기 도우미(정수 픽셀) ──────────────────────────────────────────
@@ -1012,7 +1508,7 @@ func _draw_ground() -> void:
 		var jc: Color = JK1
 		jc.a = 0.55 + 0.45 * bp
 		_dashed_circle(_ground, pr, jr, jc, 6.0, 4.0, -t * 24.0, 1, view)
-	# 고리 가이드(01:30) — 백 점선: 길베 예상선
+	# 고리 가이드(0:46) — 백 점선: 길베 예상선
 	if not _guide.is_empty():
 		_draw_ring_guide(t, view)
 	# 뒷전 공물상
@@ -1267,6 +1763,9 @@ func _draw_ui() -> void:
 		mc.a = a
 		_ui.draw_rect(Rect2(Vector2.ZERO, vs), mc)
 	_draw_edges(t, vs)
+	_draw_coil_tag(vs)
+	if _slot_on:
+		return        # 글은 SLOT_LAYER 의 글 칸(_draw_slot)이 그린다
 	# 가운데 글은 줄의 맨 앞 하나만(띠 또는 카드)
 	var sk: int = _cq_showing()
 	if sk == CQ_CARD:
@@ -1466,8 +1965,12 @@ func _draw_act(it: Dictionary, t: float, vs: Vector2) -> void:
 
 ## 붓 글꼴의 가운뎃점(·)은 따옴표처럼 위로 뜬다 → 글자 높이 가운데에 먹/한지 점을 직접 찍는다(TutDraw.brush_text 와 같은 방식).
 func _brush_str(pos: Vector2, s: String, col: Color) -> void:
+	_brush_on(_ui, pos, s, col)
+
+
+func _brush_on(ci: CanvasItem, pos: Vector2, s: String, col: Color) -> void:
 	if not s.contains("·") and not s.contains("…"):
-		_ui.draw_string(_f_brush, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, col)
+		ci.draw_string(_f_brush, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, col)
 		return
 	var x: float = pos.x
 	var dw: float = _f_brush.get_string_size("·", HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
@@ -1478,16 +1981,16 @@ func _brush_str(pos: Vector2, s: String, col: Color) -> void:
 			seg += c
 			continue
 		if seg != "":
-			_ui.draw_string(_f_brush, Vector2(x, pos.y), seg, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, col)
+			ci.draw_string(_f_brush, Vector2(x, pos.y), seg, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, col)
 			x += _f_brush.get_string_size(seg, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
 			seg = ""
 		if c == "·":
-			_ui.draw_rect(Rect2(roundf(x + dw * 0.5 - 1.5), roundf(pos.y - 12.0), 3, 3), col)
+			ci.draw_rect(Rect2(roundf(x + dw * 0.5 - 1.5), roundf(pos.y - 12.0), 3, 3), col)
 			x += dw
 		elif c == "…":
 			# 말줄임: 붓 글꼴의 …은 위로 뜬다 → 바닥선에 점 셋
 			for k in 3:
-				_ui.draw_rect(Rect2(roundf(x + 3.0 + float(k) * 6.0), roundf(pos.y - 3.0), 3, 3), col)
+				ci.draw_rect(Rect2(roundf(x + 3.0 + float(k) * 6.0), roundf(pos.y - 3.0), 3, 3), col)
 			x += 22.0
 
 
@@ -1535,9 +2038,11 @@ func _edge_marker(sp: Vector2, vs: Vector2, col: Color, bp: float, urgent: bool,
 	var u: Vector2 = d.normalized()
 	var r: int = (6 if big else 4) + (1 if bp > 0.7 else 0) + (1 if urgent else 0)
 	# 위 가운데 HUD 묶음(시계·진행 바·한 줄, 가로 ±160px) 안이면 그 아래로 내린다 — 표지가 시계 숫자를 가리지 않게
-	var hb: float = _hud_bottom() + 4.0 + float(r + 1)
+	var hb: float = maxf(_hud_bottom(), SLOT_BOTTOM if _slot_on else 0.0) + 4.0 + float(r + 1)
 	if p.y < hb and absf(p.x - c.x) < 160.0 + float(r + 1):
 		p.y = roundf(hb)
+	elif _slot_on and p.y > LANE_TOP - float(r + 1) and absf(p.x - c.x) < 200.0:
+		p.y = LANE_TOP - float(r + 1)          # 아래 이야기 줄의 글을 덮지 않게
 	# 마름모(외곽 흑 + 색)
 	for yy in range(-r - 1, r + 2):
 		var span: int = r + 1 - absi(yy)
@@ -1593,6 +2098,41 @@ func _draw_gates() -> void:
 		_gate_ring(K.rndv(r["center"]), _ring_rad(r, t), r["geo"], a_out, t, bp, pr)
 	if not _vac.is_empty():
 		_draw_vacuum(t, pr)
+	# 흑룡 똬리: 무당이 고리 안이면 무당 곁에 틈을 가리키는 금 화살(포위와 같은 말 — '금빛 틈으로')
+	if _coil.z > 0.0 and pr.distance_to(Vector2(_coil.x, _coil.y)) < _coil.z - 6.0:
+		_gap_arrow(pr, Vector2(_coil.x, _coil.y) + Vector2.from_angle(_coil.w) * _coil.z, 1.0, bp, t)
+
+
+## 흑룡 똬리 (가운데 x·y, 지금 반지름, 틈 각) — 없으면 반지름 0.
+var _coil: Vector4 = Vector4.ZERO
+const COIL_TAG: String = "금빛 틈"
+
+
+func _coil_now() -> Vector4:
+	if _dragon == null or not is_instance_valid(_dragon):
+		_dragon = DragonBoss.active() if not Game.tutorial_mode and Game.time_sec() >= 600.0 else null
+	if _dragon == null:
+		return Vector4.ZERO
+	var c: Vector4 = _dragon.coil_state()
+	return c if c.x < INF else Vector4.ZERO
+
+
+## 똬리 틈 이름표(UI 층): P3 글이 말하는 '금빛 틈' 이 어디인지 — 틈 바깥쪽 24px 에 금 글 한 조각. 화면 밖이면 가장자리 안으로 당긴다.
+func _draw_coil_tag(vs: Vector2) -> void:
+	if _coil.z <= 0.0 or _f_bold == null:
+		return
+	var xf: Transform2D = _ui.get_viewport().get_canvas_transform()
+	var g: Vector2 = xf * (Vector2(_coil.x, _coil.y) + Vector2.from_angle(_coil.w) * (_coil.z + 24.0))
+	var pl: Node2D = Game.player as Node2D
+	if pl != null and (xf * pl.global_position).distance_squared_to(g) < 48.0 * 48.0:
+		return   # 무당이 틈에 닿았다 — 이름표가 무당을 덮지 않게
+	var w: float = _f_bold.get_string_size(COIL_TAG, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 10.0
+	var x: float = roundf(clampf(g.x - w * 0.5, 6.0, vs.x - w - 6.0))
+	var y: float = roundf(clampf(g.y - 8.0, SLOT_BOTTOM + 4.0, LANE_TOP - 18.0))
+	_ui.draw_rect(Rect2(x, y, w, 17.0), Color(MK, 0.9))
+	_ui.draw_rect(Rect2(x, y, w, 1.0), HW)
+	_ui.draw_rect(Rect2(x, y + 16.0, w, 1.0), HW)
+	_ui.draw_string(_f_bold, Vector2(x + 5.0, y + 12.0), COIL_TAG, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, HW_HI)
 
 
 ## 원 하나의 틈 문들 + (무당이 안에 있으면) 가장 가까운 틈 화살.
@@ -1728,8 +2268,9 @@ func _gap_edges(xf: Transform2D, c: Vector2, rad: float, g: Dictionary, vs: Vect
 	var inset: float = _pf("edge_inset_px", 14.0) + 4.0
 	# 위쪽 HUD 묶음(시계·흐름 막대·다음 줄·할 일 줄) 아래 끝 + 문 그림 높이(문 12 + 테 2 + 갈매기 ~12)보다 아래로 — 글을 덮지 않게
 	# (C 요청 R-1, M4 반복 2: 9:03 '금빛 틈으로 나가세요' 할 일 줄 위에 겹쳤다). 데이터 값(72)은 하한.
-	var top: float = maxf(_pf("gate_edge_top_px", 72.0), _hud_bottom() + 26.0)
-	var inner: Rect2 = Rect2(Vector2(inset, top), vs - Vector2(inset * 2.0, top + inset))
+	var top: float = maxf(_pf("gate_edge_top_px", 72.0), maxf(_hud_bottom(), SLOT_BOTTOM if _slot_on else 0.0) + 26.0)
+	var bot: float = LANE_TOP - 8.0 if _slot_on else vs.y - inset      # 아래 이야기 줄 위(심사 9: 금 문 표지가 '남았다' 글자를 덮었다)
+	var inner: Rect2 = Rect2(inset, top, vs.x - inset * 2.0, bot - top)
 	for i2 in gaps.size():
 		var sp: Vector2 = xf * (c + Vector2(cos(gaps[i2]), sin(gaps[i2])) * rad)
 		if inner.has_point(sp):

@@ -6,6 +6,8 @@
 - **Windows 다운로드:** [최신 릴리스](https://github.com/Sunny8197783/KoreaLike/releases/latest)에서 zip을 받아 압축을 풀고 `neokgil_haewongut.exe` 실행
 - **조작:** WASD/방향키 이동, 공격은 자동, Esc 쉼 메뉴(굿 안내서). 처음 켜면 컨셉 소개와 연습 굿판(튜토리얼)을 권한다. 타이틀의 '길잡이'에서 다시 볼 수 있다.
 
+> **스테이지 1 재설계판은 브랜치 `redesign/stage1-dragon` 에 있다**(10분 + 흑룡 보스). 위 링크의 웹·Windows 빌드는 재설계 전 원본이다. 새 판 실행법은 [`PLAY.md`](PLAY.md) §1, 바뀐 점은 [`docs/redesign/00-README.md`](docs/redesign/00-README.md).
+
 한국 무속 기반 뱀서라이크(탑다운 자동공격 서바이버 로그라이트)의 기획 저장소다. 폴더 이름은 `KoreaLike`, 내부 코드명은 `soulpath`다.
 
 > **한 줄 요약:** 붉은 무구로 귀신의 한(恨)을 **깎아 퇴치**하거나, 흰 무구로 마지막 매듭을 **풀어 해원**한다. 해원한 넋은 무당 뒤를 따르는 영가 행렬이 되고, 그 행렬로 고리를 닫으면 넋들이 한꺼번에 저승길로 떠난다.

@@ -795,8 +795,9 @@ func _draw_aura_tidy(ci: CanvasItem, o: Vector2, now: int, sf: float) -> void:
 					var f: float = 1.0 if d.y == 0.0 else 0.5
 					ray.append(K.rndv(oc + d * (re + 3.0)))
 					ray.append(K.rndv(oc + d * (re + 3.0 + ln * f)))
-				rb.ink_lines(ray, 4, hole)
-				rb.lines(ray, K.COL_HANJI, 2.0, hole)
+				if FXB.load_k < 0.5:
+					rb.ink_lines(ray, 4, hole)
+				rb.lines(ray, Color(K.COL_HANJI, snappedf(FXB.sec, 0.1)), 2.0, hole)
 			_draw_bh_crosses_tidy(rb, re, bage, ns, hole)
 		if age >= 0 and age < ns + nf and not (big and bage < ns + nf):
 			_draw_sweep_tidy(rb, o, hp, r, age, false, hole, strong)
@@ -821,12 +822,14 @@ func _draw_aura_tidy(ci: CanvasItem, o: Vector2, now: int, sf: float) -> void:
 				if ra < 6:
 					var k: float = 1.0 - pow(1.0 - float(ra) / 5.0, 2.0)
 					var rr: float = roundf(lerpf(r0, rr_end, k))
-					if strong:
+					if strong and rt_num("sweep_thin", 1.0) > 0.0:
+						rb.ring(o, rr, Color(K.COL_HANJI, snappedf(lerpf(0.6, 0.35, FXB.load_k), 0.05)), 1, false, hole)
+					elif strong:
 						rb.ring(o, rr, K.COL_HANJI, 2, true, hole)
 					else:
 						rb.ring(o, rr, weak_col(K.COL_HANJI), 1, false, hole)
 				elif strong:
-					var a: float = snappedf(0.6 * (1.0 - float(ra - 6) / 6.0), 0.05)
+					var a: float = snappedf(0.6 * FXB.sec * (1.0 - float(ra - 6) / 6.0), 0.05)
 					if a > 0.02:
 						rb.ring(o, rr_end, Color(K.COL_HANJI, a), 1, false, hole)
 	_draw_flowers(ci, nowc)
@@ -839,6 +842,18 @@ func _draw_sweep_tidy(rb: RingBatch, o: Vector2, _hp: Vector2, r_end: float, age
 	var nf: int = int(rt_num("beat_fade_ticks", 4.0))
 	var rr: float = _wave_r(age, r_end)
 	var c: Vector2 = K.rndv(o)          # M3 반복 2: 물결 띠(_draw_wave_wake)와 같은 중심·같은 반경 = 한 모양
+	if rt_num("sweep_thin", 1.0) > 0.0:
+		# M5 반복 2 V: 박마다 크림색 겹고리 2~3줄이 무당을 감싸 위협·무당보다 먼저 보였다(9:00·9:30 캡처) → 1px 한 줄, 짐이 클수록 옅게.
+		# 퍼지는 동안만 또렷하고 끝 반경에서는 바로 절반으로. 폭은 뒤따르는 옅은 물결 띠(_draw_wave_wake)가 맡는다.
+		if age >= ns + nf or (age >= ns and not strong):
+			return
+		var ta: float = lerpf(rt_num("sweep_a0", 0.7), rt_num("sweep_a1", 0.4), FXB.load_k) * (1.0 if strong else 0.5)
+		if age >= ns:
+			ta *= 0.5 * (1.0 - float(age - ns) / float(maxi(1, nf)))
+		ta = snappedf(ta * fx_alpha(), 0.05)
+		if ta > 0.02:
+			rb.ring(c, rr, Color(K.COL_HWANG if (big and kind != KIND_WEAPON and age < 3) else K.COL_HANJI, ta), 1, false, hole)
+		return
 	if age < ns:
 		if not strong:
 			rb.ring(c, rr, weak_col(K.COL_HANJI), 1, false, hole)
@@ -876,7 +891,7 @@ func _draw_sweep_tidy(rb: RingBatch, o: Vector2, _hp: Vector2, r_end: float, age
 ## 끝 반경 +3 에 2px 한지 점선(1px 점선 둘을 붙여 한 겹) — 3회차 여운(2겹·14틱)보다 짧고 한 겹. 뒤 절반은 한지_dk. 칸을 못 받으면 그리지 않는다.
 func _draw_echo_tidy(rb: RingBatch, o: Vector2, r_end: float, e: int, hole: Rect2, strong: bool) -> void:
 	var ec: int = int(rt_num("beat_echo_ticks", 10.0))
-	if e < 0 or e >= ec or not strong:
+	if e < 0 or e >= ec or not strong or rt_num("sweep_thin", 1.0) > 0.0:
 		return
 	var dc: Color = K.COL_HANJI if (e * 2 < ec or fx_crowd()) else K.COL_HANJI_DK
 	var rr: float = r_end             # M3 반복 2: 휩쓸기 고리가 멈춘 그 반경에서 여운(한 모양이 이어서 사라짐)

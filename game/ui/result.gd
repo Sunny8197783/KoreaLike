@@ -512,7 +512,7 @@ func _conv_cols() -> void:
 		if int(c["from_n"]) >= 0:
 			nw = maxf(nw, _f_bold.get_string_size(_comma(int(c["from_n"])), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BODY).x)
 		tw = maxf(tw, _f_body.get_string_size(String(c["to"]), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BODY).x)
-		vw = maxf(vw, _f_big.get_string_size("+" + _comma(int(c["to_n"])), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BIG).x)
+		vw = maxf(vw, _f_bold.get_string_size("+" + _comma(int(c["to_n"])), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BODY).x)
 	_tc1 = 11.0 + lw + 6.0 + nw
 	_tc2 = _tc1 + 21.0 + tw + 6.0 + vw
 	var room: float = PANEL_W - 28.0 - _tc2 - 14.0
@@ -1050,15 +1050,16 @@ func _draw_conversion(r: Rect2) -> void:
 			continue
 		var kt: float = UiKit.ease_out_cubic(clampf((_t - t1) / ROW_TO, 0.0, 1.0))
 		var ts: String = "+" + _comma(int(roundf(float(tn) * kt)))
-		var tw: float = _f_big.get_string_size(ts, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BIG).x
+		var tw: float = _f_bold.get_string_size(ts, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BODY).x
 		# 착지: 0.12초 동안 1px 튀고 밝게
 		var since: float = _t - (t1 + ROW_TO)
 		var bump: float = -1.0 if since >= 0.0 and since < 0.08 else 0.0
 		var land: Color = UiKit.HWANG if (since >= 0.0 and since < 0.12) else to_col
-		draw_string(_f_big, Vector2(xr - tw, p.y + 1.0 + bump), ts, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BIG, land)
-		if since >= 0.0:
+		# 큰 글(18px)은 14px 줄보다 커서 밑줄·다음 줄과 겹쳤다(M5 반복 2 리뷰 수정, 심사 12) → 굵은 본문 크기. 밑줄은 착지 순간만 긋고 걷힌다.
+		draw_string(_f_bold, Vector2(xr - tw, p.y + bump), ts, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BODY, land)
+		if since >= 0.0 and since < 0.6:
 			var sweep: float = clampf(since / 0.15, 0.0, 1.0)
-			draw_rect(Rect2(xr - tw, p.y + 3.0, roundf(tw * sweep), 1), Color(UiKit.HWANG_DK, 0.8))
+			draw_rect(Rect2(xr - tw, p.y + 2.0, roundf(tw * sweep), 1), Color(UiKit.HWANG_DK, 0.8 * clampf((0.6 - since) / 0.3, 0.0, 1.0)))
 	# 배율(마지막 줄 착지 뒤) — 표 첫 줄 오른쪽 빈칸
 	if _conv.is_empty() or _mult_line == "":
 		return

@@ -5,7 +5,7 @@ extends Control
 ## 신호(main.gd 계약): start_requested(char_id), lobby_requested, tutorial_requested(연습 굿판, design/17 §7.3).
 ## 첫 실행: flags.tutorial_offered 가 없으면 권유 창(연습 굿판 필수). 이야기는 첫 실전 앞 콜드 오픈(main.gd)이 맡는다 —
 ## 재설계 M5 N: 인트로 카드 6장은 첫 실행에 저절로 돌지 않는다('길잡이 › 이야기 다시 보기' 에서만, flags.intro_seen = 본 적 있음).
-## '길잡이' 하위 메뉴: 이야기 다시 보기(콜드 오픈 8초 → 카드 6장) · 연습 굿판 · 굿 안내서 · 뒤로. practice_done 전에는 '길잡이' 옆 황 점.
+## '길잡이' 하위 메뉴: 이야기 다시 보기(콜드 오픈 7.2초 → 카드 6장) · 연습 굿판 · 굿 안내서 · 뒤로. practice_done 전에는 '길잡이' 옆 황 점.
 ## 디버그: --intro-test(이야기 다시 보기: 콜드 오픈은 0.3초에 가짜 길게 누름으로 건너뜀 → 카드 자동 넘김 → 권유 1.5초 → 종료;
 ##   --intro-choice=practice|play 면 그 답으로 이어 감), --guidebook-test=<1..8|all>.
 

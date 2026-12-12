@@ -138,6 +138,9 @@ var _brd_vis: bool = false
 ##   왼·오른·아래 가장자리 3px 금 #f5d66b 빛만 낮은 α 로 그린다. 위 가장자리와 HUD 윗줄(y < 44)은 비운다 — HUD 글 위에 그리지 않는다.
 ##   오름 상태 표지(들어옴 0.15초·박 맥동·마지막 3초 점멸·나감 0.45초)는 그대로 = 신명 오름(장단 −15%p)을 읽는 작은 표지.
 var _brd_lean: bool = false
+const LEAN_SLAM_PX: int = 18              # 정리 모드(스테이지 1) 붓 글: 작게 · 짧게 · 셈 칩 위(R-H1)
+const LEAN_SLAM_SEC: float = 0.7
+const LEAN_SLAM_UP: float = 52.0
 const LEAN_EDGE_A: Array[float] = [0.34, 0.18, 0.08]     # 가장자리 바깥 → 안 1px 씩(가산)
 const LEAN_TOP_CLEAR: float = 44.0                         # 왼·오른 빛이 시작하는 y(HUD 윗줄 아래)
 const LEAN_GOLD: Color = Color(0.9608, 0.8392, 0.4196)     # #f5d66b
@@ -331,8 +334,8 @@ func slam(text: String, px: int, sec: float, toechi: bool, force: bool) -> void:
 		return
 	_slam_last = now
 	_bn_text = text
-	_bn_px = px
-	_bn_dur = sec
+	_bn_px = mini(px, LEAN_SLAM_PX) if _brd_lean else px
+	_bn_dur = minf(sec, LEAN_SLAM_SEC) if _brd_lean else sec
 	_bn_t = 0.0
 	_bn_toechi = toechi
 	_bn_side = 1 - _bn_side
@@ -945,6 +948,10 @@ func _draw_banner() -> void:
 	var cx: float = vs.x * (0.14 if _bn_side == 0 else 0.86)
 	var px0: float = clampf(cx - tw * 0.5, 8.0, maxf(8.0, vs.x - 8.0 - tw))
 	var pos: Vector2 = Vector2(roundf(px0), roundf(vs.y * 0.62 + sz * 0.5)) + off
+	if _brd_lean:
+		# 정리 모드(M5 반복 2 통합, R-H1): 오른쪽 아래 셈 칩('풀어 줌 ×N'·'처치 ×N', 아래에서 43px) 바로 위에 오른쪽 맞춤 —
+		# 무리·자홍 예고 위를 가로지르지 않고, 아래 이야기 줄(y 320~340, 가운데)과도 떨어진다
+		pos = Vector2(roundf(vs.x - 10.0 - tw), roundf(vs.y - LEAN_SLAM_UP)) + off
 	vis_rects["pos:brush"] = [Rect2(pos.x, pos.y - float(sz) * 0.8, tw, float(sz)), Engine.get_process_frames()]
 	var outline: Color = K.COL_JEOK if _bn_toechi else K.COL_MEOK
 	var fill: Color = K.COL_HANJI

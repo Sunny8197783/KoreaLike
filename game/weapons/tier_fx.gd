@@ -177,7 +177,7 @@ func impact(p: Vector2, dir: Vector2, n: int, col: Color, tier: int) -> void:
 	var tk: int = Game.game_tick
 	if tk != _sp_budget_tick:
 		_sp_budget_tick = tk
-		_sp_budget = 12 if WeaponBase.fx_crowd() else 24
+		_sp_budget = WeaponBase.FXB.cap(24.0, 6.0)      # M5 반복 2 V: 짐에 따라 24 → 6(예전: 군중 12)
 	if _sp_budget <= 0:
 		return
 	n = mini(n, _sp_budget)
@@ -212,6 +212,10 @@ static func _hash(x: int) -> int:
 
 # ─── 그리기 ──────────────────────────────────────────────────────────
 
+## 짐이 큰 화면(FXB.load_k > 0.45): 겹 테(흰 심 안쪽 줄·바깥 메아리)를 빼고 테는 1px — 무구마다 한 줄만 남긴다.
+var _lean: bool = false
+
+
 func _process(_d: float) -> void:
 	queue_redraw()
 
@@ -223,7 +227,8 @@ func _draw() -> void:
 	var p: Player = Game.player as Player
 	var hole: Rect2 = Rect2(K.rndv(p.render_pos if p != null else Vector2.ZERO) + Vector2(-16, -42), Vector2(32, 48))
 	var at: float = Game.anim_time()
-	var fxa: float = WeaponBase.fx_alpha()
+	var fxa: float = WeaponBase.fx_alpha() * WeaponBase.FXB.sec      # 단계 장식 = 두 번째 소리: 짐이 크면 옅게(M5 반복 2 V)
+	_lean = WeaponBase.FXB.load_k > 0.45
 	var crowd: bool = WeaponBase.fx_crowd()
 	brush_b.begin()
 	for i in c_n:
@@ -295,16 +300,19 @@ static func counts_seg(age: float, life: float, thrust: bool) -> bool:
 
 
 ## 붓 자국 동심 가닥이 덮는 안쪽 반경(측정용, _after_circle·_after_arc 와 같은 간격·고리 수 WAKE_RINGS).
-const WAKE_RINGS: int = 6
+## M5 반복 2 V: 6줄 → 4줄(간격을 넓혀 덮는 폭은 비슷) — 동심 줄무늬가 과녁처럼 무당을 둘렀다.
+const WAKE_RINGS: int = 4
+static func wake_sp(r: float, sector: bool) -> float:
+	return clampf(r / 5.0, 8.0, 12.0) if sector else clampf(r / 5.0, 9.0, 14.0)
+
+
 static func wake_r_in(r: float, sector: bool) -> float:
-	if sector:
-		return maxf(r * 0.3, r - float(WAKE_RINGS - 1) * clampf(r / 6.0, 6.0, 9.0))
-	return maxf(r * 0.2, r - float(WAKE_RINGS - 1) * clampf(r / 6.0, 7.0, 10.0))
+	return maxf(r * (0.3 if sector else 0.2), r - float(WAKE_RINGS - 1) * wake_sp(r, sector))
 
 
 ## 파동·회전 베기 잔상: 끝 반경에서 안쪽으로 동심 한지 가닥(간격 ≤10px, 군데군데 끊김) — 쓸고 간 원판이 먹 번짐처럼 남는다.
 func _after_circle(c: Vector2, r: float, a: float, age: float, hole: Rect2, idx: int) -> void:
-	var sp: float = clampf(r / 6.0, 7.0, 10.0)
+	var sp: float = wake_sp(r, false)
 	var rr: float = r
 	var k: int = 0
 	var cb: Color = _wake_col(age)
@@ -322,7 +330,7 @@ static func _wake_col(age: float) -> Color:
 
 ## 베기(부채꼴) 잔상: 부채꼴 안을 동심 한지 호 가닥으로(안쪽일수록 짧고 옅게) — 붓으로 쓸어 낸 자리.
 func _after_arc(c: Vector2, r: float, a0: float, a1: float, a: float, age: float, hole: Rect2, idx: int) -> void:
-	var sp: float = clampf(r / 6.0, 6.0, 9.0)
+	var sp: float = wake_sp(r, true)
 	var span: float = a1 - a0
 	var rr: float = r
 	var k: int = 0
@@ -380,11 +388,11 @@ func _draw_circle(c: Vector2, r: float, t: int, m: int, life: float, col: Color,
 			if al <= 0.02:
 				return
 			if t >= 2:
-				rb.ring(cc, roundf(r), qa(COL_GOLD_HI if col != K.COL_HANJI else K.COL_BAEK, al), 2 if t >= 3 else 1, false, hole)
+				rb.ring(cc, roundf(r), qa(COL_GOLD_HI if col != K.COL_HANJI else K.COL_BAEK, al), 2 if (t >= 3 and not _lean) else 1, false, hole)
 			else:
 				# 단계 0(Lv1-2, M3-G2): 같은 점선을 더 옅게 — 파동·회전 베기 자리가 여운 동안 남는 잔상
 				rb.dotted(cc, roundf(r), qa(col, (0.6 if t >= 1 else 0.35) * al), 3, at, -1, hole)
-			if t >= 3:
+			if t >= 3 and not _lean:
 				rb.ring(cc, roundf(r) - 2.0, qa(COL_CORE, 0.85 * al), 1, false, hole)
 				var nr: int = 8 if t == 3 else 12
 				var pts: PackedVector2Array = PackedVector2Array()
@@ -394,7 +402,7 @@ func _draw_circle(c: Vector2, r: float, t: int, m: int, life: float, col: Color,
 					pts.append(K.rndv(cc + u * (r + 1.0)))
 					pts.append(K.rndv(cc + u * (r + 3.0 + 4.0 * life)))
 				rb.lines(pts, qa(COL_GOLD_HI, al), 1.0, hole)
-			if t >= 4:
+			if t >= 4 and not _lean:
 				rb.ring(cc, roundf(r) + 5.0, qa(COL_CORE, 0.45 * al), 1, false, hole)
 		M_SMALL:
 			# 작은 물체: 둘레(r+2)를 도는 반짝 1~3개(단계 1: 1px 점 1개 · 2: 십자 2개 · 3+: 십자 3개 + 흰 심) — 괄호 모양 고리는 표적처럼 읽혀 뺐다.
@@ -439,7 +447,7 @@ func _draw_arc(c: Vector2, r: float, a0: float, a1: float, t: int, life: float, 
 	if t == 1:
 		rb.arc(cc, rr + 2.0, a0, a1, seg_n, qa(col, 0.7 * al), false, hole)
 		return
-	rb.arc(cc, rr + 1.0, a0, a1, seg_n, qa(COL_GOLD_HI if col != K.COL_HANJI else K.COL_BAEK, al), false, hole, false, 2.0 if t >= 3 else 1.0)
+	rb.arc(cc, rr + 1.0, a0, a1, seg_n, qa(COL_GOLD_HI if col != K.COL_HANJI else K.COL_BAEK, al), false, hole, false, 2.0 if (t >= 3 and not _lean) else 1.0)
 	if t >= 3:
 		rb.arc(cc, rr - 1.0, a0, a1, seg_n, qa(COL_CORE, 0.9 * al), false, hole)
 		var pts: PackedVector2Array = PackedVector2Array()
@@ -448,7 +456,7 @@ func _draw_arc(c: Vector2, r: float, a0: float, a1: float, t: int, life: float, 
 			pts.append(K.rndv(cc + u * (rr + 2.0)))
 			pts.append(K.rndv(cc + u * (rr + 6.0 + 4.0 * life)))
 		rb.lines(pts, qa(COL_GOLD_HI, al), 1.0, hole)
-	if t >= 4:
+	if t >= 4 and not _lean:
 		rb.arc(cc, rr + 5.0, a0, a1, seg_n, qa(COL_CORE, 0.5 * al), false, hole)
 
 
@@ -471,7 +479,7 @@ func _draw_seg(a: Vector2, b: Vector2, w: float, t: int, life: float, col: Color
 		rb.lines(PackedVector2Array([K.rndv(a + nrm * hw), K.rndv(b + nrm * hw), K.rndv(a - nrm * hw), K.rndv(b - nrm * hw)]), qa(col, 0.6 * al), 1.0, hole)
 	if t >= 2:
 		var pts: PackedVector2Array = PackedVector2Array([K.rndv(a + nrm * hw), K.rndv(b + nrm * hw), K.rndv(a - nrm * hw), K.rndv(b - nrm * hw)])
-		if t >= 4:
+		if t >= 4 and not _lean:
 			pts.append_array(PackedVector2Array([K.rndv(a + nrm * (hw + 2.0)), K.rndv(b + nrm * (hw + 2.0)), K.rndv(a - nrm * (hw + 2.0)), K.rndv(b - nrm * (hw + 2.0))]))
 		rb.lines(pts, qa(COL_GOLD_HI if col != K.COL_HANJI else K.COL_BAEK, al), 1.0, hole)
 	if t >= 3:

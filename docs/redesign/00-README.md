@@ -2,6 +2,10 @@
 
 브랜치 `redesign/stage1-dragon`. 원본은 `main`(커밋 3972cdc)에 그대로 있다.
 
+자체 채점(6개 목표, 각 10점): 원본 15 → 지금 45(`07-scorecard.md`).
+
+![왼쪽 원본, 오른쪽 재설계](shots/before_after.jpg)
+
 | 문서 | 내용 |
 |---|---|
 | [01-diagnosis.md](01-diagnosis.md) | 원본 진단(코드 근거 + 실측 캡처), 6개 목표 점수 |
@@ -14,6 +18,15 @@
 | [08-external-assets.md](08-external-assets.md) | 외부 에셋이 필요한 목록 |
 | [99-changelog.md](99-changelog.md) | 결정 기록(무엇을 왜) + 변경 기록 |
 
+## 해 보는 법
+
+```
+C:/Users/김태양/Desktop/Godot_v4.7.2-stable_win64.exe --path C:/Users/김태양/Desktop/KoreaLike/game
+```
+
+콜드 오픈은 첫 실전 앞에서 한 번만 나온다. 다시 보려면 타이틀 → 길잡이 → 이야기 다시 보기. 첫 판 경험을 처음부터 다시 하려면 명령 끝에 `-- --bg-window=0 --profile=새이름` 을 붙인다(원래 저장은 그대로).
+`--` 뒤에 인자가 있으면 자동 시험으로 보고 창을 화면 밖에 띄우므로, 눈으로 볼 때는 `--bg-window=0` 이 꼭 있어야 한다(`game/autoload/bg_window.gd`).
+
 ## 숫자 고치는 법
 
 - 스테이지 흐름·밀도·사건·전조·시간대·막·배너: `data/waves_stage1.json`
@@ -24,5 +37,6 @@
 
 ```
 bash tools/godot_check.sh                       # 스모크
+bash tools/godot_check.sh --dragon              # + 흑룡 완주 1판
 SEED=2 SPEED=10 AT=30,180,360,540,630 DUR=1 STEP=0.5 LEAD=2 bash tools/vis_capture.sh mytag   # 장면 캡처
 ```

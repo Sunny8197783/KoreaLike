@@ -108,7 +108,7 @@ var _recoil_map: Dictionary = {&"wpn_sinkal": 2, &"wpn_gakgung": 2, &"wpn_jijeon
 
 const SHADOW_W: int = 36                    # M1-C: 부드러운 먹 그림자 타원(18×5 → 36×13, 3단 알파를 텍스처에 굽는다)
 const SHADOW_H: int = 13
-const PLAYER_Z: int = 4                     # M1-C: 모든 몹(z0..1)·픽업(z3) 위(04 §3)
+const PLAYER_Z: int = 6                     # M1-C: 모든 몹(z0..1)·픽업(z3) 위(04 §3). M5 반복 2 V: 4 → 6 — 내 무구 획·처치 조각(z4·5)도 무당 몸 뒤로(내 VFX 가 무당을 덮지 않는다)
 const RIM_Z: int = 7
 const RIM_ALPHA: float = 1.0                # M1-C: 금 테 불투명(0.9 → 1.0) — 화면 대비 1위
 const COL_GOLD: Color = Color(0.9608, 0.8392, 0.4196)      # 금 #f5d66b (무당만의 표지, PLAYER_RIM)

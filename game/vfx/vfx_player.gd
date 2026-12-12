@@ -4,7 +4,7 @@ extends Node2D
 ## play(fx_id, pos, rot=0, scale=1, opts={}) -> int      play_flip(fx_id, pos, flip, additive) -> int (타격 경로용, 할당 없음)
 ##   opts: "fps_mult" 배속, "modulate" Color, "z" int(레이어 자동값 대신), "additive" bool(목록 blend 대신),
 ##         "flip" 0..3(bit0 좌우, bit1 상하), "snap" bool(목록 beat_snap 무시하려면 false), "life" 초(반복 시트 수명),
-##         "delay" 초(연출 시계 지연)
+##         "delay" 초(연출 시계 지연), "fade" bool(false = 무당 둘레·위협 위 옅어짐 거름을 받지 않는다 — 무당 자신의 사건 연출)
 ## 시트 메타 자동 적용(VfxLib ← data/art_vfx_list.json):
 ##   fps·프레임별 duration(판정 프레임 홀드) · pivot(발생점 = 앵커) · blend(normal/add/multiply)
 ##   beat_snap: 그리드 틱이 아닌 순간에 불리면 다음 그리드까지 남은 시간이 SNAP_WINDOW 이하일 때만 그 박에 맞춰 시작
@@ -36,6 +36,9 @@ var _next: int = 0
 var _per_type_cap: int = 64
 var _add_mat: CanvasItemMaterial
 var _mul_mat: CanvasItemMaterial
+## 내 VFX 거름 재질(M5 반복 2 V, vfx/fx_budget.gd): 무당 둘레·살아 있는 위협 위에서 옅게. null 이면 예전 그대로.
+var _fade_mat: ShaderMaterial = null
+var _fade_add: ShaderMaterial = null
 var active_count: int = 0                 # 디버그·계측
 var stat_played: int = 0
 var stat_recycled: int = 0                # 동시 상한으로 재사용한 횟수
@@ -78,13 +81,19 @@ func _ready() -> void:
 	add_child(moon)
 
 
+## 거름 재질을 받는다(hit_feedback 이 한 판에 한 번). 지금 재생 중인 것도 다음 재생부터 바뀐다.
+func set_fade_materials(m: ShaderMaterial, add: ShaderMaterial) -> void:
+	_fade_mat = m
+	_fade_add = add
+
+
 func play(fx_id: StringName, pos: Vector2, _rot: float = 0.0, scl: float = 1.0, opts: Dictionary = {}) -> int:
 	var blend_o: int = -1
 	if opts.has("additive"):
 		blend_o = 1 if bool(opts["additive"]) else 0
 	return _play(fx_id, pos, scl, int(opts.get("flip", 0)), opts.get("modulate", Color.WHITE), int(opts.get("z", 99999)),
 		blend_o, float(opts.get("delay", 0.0)), bool(opts.get("snap", true)), float(opts.get("life", 0.0)),
-		float(opts.get("fps_mult", 1.0)))
+		float(opts.get("fps_mult", 1.0)), bool(opts.get("fade", true)))
 
 
 ## 타격·처치 경로 전용(매 호출 Dictionary 할당 없음). additive: -1 목록 blend / 0 normal / 1 add.
@@ -98,7 +107,7 @@ func play_ex(fx_id: StringName, pos: Vector2, flip: int, additive: int, modc: Co
 
 
 func _play(fx_id: StringName, pos: Vector2, scl: float, fl: int, modc: Color, z: int, blend_o: int, delay: float,
-		snap: bool, life: float, fps_mult: float) -> int:
+		snap: bool, life: float, fps_mult: float, fade: bool = true) -> int:
 	var fx: Dictionary = VfxLib.get_fx(fx_id)
 	var regions: Array = fx["regions"]
 	if regions.is_empty():
@@ -120,7 +129,12 @@ func _play(fx_id: StringName, pos: Vector2, scl: float, fl: int, modc: Color, z:
 	var blend: StringName = fx["blend"]
 	if blend_o >= 0:
 		blend = &"add" if blend_o == 1 else &"normal"
-	s.material = _add_mat if blend == &"add" else (_mul_mat if blend == &"multiply" else null)
+	if blend == &"multiply":
+		s.material = _mul_mat
+	elif blend == &"add":
+		s.material = _fade_add if (fade and _fade_add != null) else _add_mat
+	else:
+		s.material = _fade_mat if fade else null
 	if bool(fx["beat_snap"]) and snap and Game.run_active and not Beat.is_grid_tick:
 		var now: float = Game.beat_sec()
 		var wait: float = Beat.next_grid_time(now) - now

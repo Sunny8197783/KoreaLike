@@ -10,7 +10,7 @@ extends Node2D
 ##     크기 = data body.head_px[0](96) 기준 코끝~뒤통수 약 125px(반복 1 머리의 약 1.3배). 긴 주둥이 + 코 혹 + 콧구멍, 늘 조금 벌린 입
 ##     (윗턱·아랫턱·이 · 송곳니 · 혀, 숨결·포효에 크게), 짙은 눈두덩 밑 자홍 눈 + 흰 눈빛, 사슴뿔 2(가까운 뿔 밝은 뼈색, 먼 뿔 어둡게,
 ##     가지 4), 긴 수염 2(2px, 위·아래로 흐르며 흔들림), 턱 밑 수염 다발, 볼·뒷머리 먹 갈기.
-##   몸 = 먹 관(#1b1826~#2b2638) + 기와 비늘 무늬 + 밝은 배 띠 + 등 먹 불꽃(두 마디에 하나 이하) + 목 갈기(먹, 안쪽 자홍 빛, 마디 0~3)
+##   몸 = 거의 검은 먹 관(단계마다 피부 SK_INK/SK_SKY/SK_FIRE) + 찬 테 + 기와 비늘 무늬 + 밝은 배 띠 + 등 먹 불꽃(두 마디에 하나 이하) + 목 갈기(먹, 안쪽 자홍 빛, 마디 0~3)
 ##     + 다리 4(마디 4·12: 배 쪽 다리는 몸 앞, 등 쪽 다리는 몸 뒤, 발톱 4, 헤엄치듯 젓기, 팔꿈치 먹 불꽃) + 먹 불꽃 꼬리 지느러미.
 ##   자홍(04 위협 색)은 눈 · 목 갈기 안쪽 빛 · 몸 외곽 1px 테(닿으면 아프다 — 싸움 중에만) · P2 여의주 · P3 균열 ·
 ##     숨결 예고 동안 입 안 빛 뿐(반복 1 은 등 갈기 자홍 가시가 화면에서 가장 큰 자홍 덩어리였다).
@@ -80,7 +80,7 @@ const RIM_S0: int = 7                            # 몸 자홍 테는 표본 7(�
 const TUFT_SEG: PackedInt32Array = [6, 8, 10, 14, 16]   # 등 먹 불꽃(두 마디에 하나 이하, 뒷다리 마디 12 는 비움)
 const HEAD_COVER: float = 46.0                   # 머리 그림이 덮는 반지름(px, 배율 1) — 몸 자홍 테·균열은 이 안에서 안 그림
 const MK_TOP: float = 78.0                       # 화면 밖 표지: 위쪽 안쪽 여백(HUD 보스 막대·목표 글 아래)
-const WHITE_MX: float = 110.0                    # 흰 용·빛기둥 가로 화면 여백(px) — dragon_cinematics.PILLAR_MX 와 같게
+const WHITE_MX: float = 170.0                    # 흰 용·빛기둥 가로 화면 여백(px) — dragon_cinematics.PILLAR_MX 와 같게
 const WHITE_SWAY: float = 18.0                   # 흰 용 몸 S 자 흔들림(px) — 빛기둥(바깥 띠 56px) 안
 const WHITE_TILT: float = 0.85                   # 흰 용 머리를 위·옆으로 기울임(가로 성분) — 위로만 보면 옆모습이 안 읽혔다
 const FAR: Vector2 = Vector2(-1.0e6, -1.0e6)     # 쓰지 않는 선분 자리(화면 밖)
@@ -106,25 +106,34 @@ const ML_GLOW: int = 5
 const ML_CRACK_A: int = 6
 const ML_CRACK_B: int = 7
 const ML_LOCK: int = 8                           # 목 갈기 물결 다발(반복 2-②)
+const ML_EMBER_A: int = 9                        # 균열 밑 불빛(몸 층, 주황 — P3, M5 반복 2 V)
+const ML_EMBER_B: int = 10
 
 enum { P_OUT, P_RIM, P_SHADE, P_BASE, P_BELLY, P_LINE, P_LINE_DK, P_HI, P_BONE, P_BONE_HI, P_TOOTH, P_CLAW, P_WHISK, P_SOCKET,
 	P_MOUTH, P_TONGUE, P_FAR, P_FAR_BONE, P_TUFT_O, P_TUFT_F, P_N }
-enum { SK_INK, SK_FLASH, SK_FLASH2, SK_BURN1, SK_BURN2, SK_WHITE, SK_N }
+enum { SK_INK, SK_FLASH, SK_FLASH2, SK_BURN1, SK_BURN2, SK_WHITE, SK_SKY, SK_FIRE, SK_N }
 
-## 피부(팔레트) — 순서 = P_* . 먹(04 §2: 몸 #1b1826~#2b2638, 비늘 가장자리 1px 밝은 회청, 외곽 #120e18).
+## 피부(팔레트) — 순서 = P_* .
+## M5 반복 2 V: 이름은 '흑룡'인데 몸이 먹보라 회색으로 보였다 → 몸을 거의 검게(#0e0c15) 내리고 찬 테(#7d94bd)로 윤곽을 세운다.
+##   세 단계가 한눈에 다르게: 먹(SK_INK, P1) = 검은 몸 + 찬 테 · 하늘(SK_SKY, P2) = 밝은 달빛 테 + 푸른 배 ·
+##   불(SK_FIRE, P3) = 숯 몸 + 불빛 테·배·비늘 + 자홍 균열. 콜드 오픈은 SK_INK 만 제 밤 팔레트로 바꿔 쓴다.
 const SKIN_HEX: Array = [
-	["120e18", "5b6888", "1b1826", "2b2638", "514b6b", "4a4563", "15121e", "8a98ba", "8794b4", "d2d9ec", "f2ece0", "c9cfe0", "b0bbd6", "07050b",
-		"240818", "5c1832", "1e1a2a", "4f5874", "5b6888", "1b1826"],
+	["030206", "7d94bd", "08070d", "0e0c15", "1f2032", "323752", "07060b", "a3b9de", "8da0c4", "dfe6f5", "f2ece0", "c9cfe0", "b0bbd6", "030205",
+		"240818", "5c1832", "0b0a11", "3d4864", "647aa6", "0b0a12"],
 	["120e18", "ffffff", "ffffff", "ffffff", "ffffff", "ffffff", "e8e4f0", "ffffff", "ffffff", "ffffff", "ffffff", "ffffff", "ffffff", "e8e4f0",
 		"e8e4f0", "ffffff", "ffffff", "ffffff", "ffffff", "ffffff"],
-	["120e18", "ffffff", "3a3552", "4b4566", "7e77a0", "8a98ba", "2b2638", "ffffff", "c7cfe6", "ffffff", "ffffff", "ffffff", "ffffff", "07050b",
-		"3a1028", "7a2848", "3a3552", "8a98ba", "ffffff", "3a3552"],
+	["07060b", "ffffff", "1f1c2e", "2e2a42", "565274", "8a98ba", "15121e", "ffffff", "c7cfe6", "ffffff", "ffffff", "ffffff", "ffffff", "07050b",
+		"3a1028", "7a2848", "1f1c2e", "8a98ba", "ffffff", "1f1c2e"],
 	["0b070b", "c2562a", "140e12", "231a1e", "3a2626", "ff8a3a", "3a1a14", "ffb070", "3c2c2a", "c2562a", "f2ece0", "c2562a", "c2562a", "0b070b",
 		"1a0806", "3a1a14", "140e12", "2a1e1c", "c2562a", "140e12"],
 	["3a2418", "ffd9a0", "6a4e44", "a08a7c", "d8c8b4", "fff2d8", "ff8a3a", "fffaf0", "ffb070", "fff2d8", "fffaf0", "ffd9a0", "ffd9a0", "3a2418",
 		"6a4e44", "a08a7c", "6a4e44", "c89a70", "ffd9a0", "6a4e44"],
 	["8c7f66", "fffaf0", "d8cfbe", "f2ece0", "fffaf0", "c8b994", "d8cfbe", "ffffff", "ffe9a8", "fffaf0", "ffffff", "ffe9a8", "ffe9a8", "b8a272",
 		"c8b994", "e8d0a0", "d8cfbe", "e0c47a", "c8a24a", "ffe9a8"],
+	["05060c", "cfe2fa", "0b0d17", "131724", "2c3b58", "4a6288", "0a0c14", "eef6ff", "bcd0ec", "f4f9ff", "f2ece0", "dbe6f6", "d3e2f6", "030205",
+		"240818", "5c1832", "0f1320", "5d7398", "a6c2e6", "0f1320"],
+	["040202", "cc6230", "090405", "0f0808", "42170b", "8a3616", "0a0405", "ffb070", "a8806a", "ffd9a0", "f2ece0", "e0b48c", "d99a6c", "040202",
+		"3a1008", "c2562a", "120a0a", "5a382c", "cc6230", "120909"],
 ]
 const C_EMBER: Color = Color(1.0, 138.0 / 255.0, 58.0 / 255.0)      # #ff8a3a 장식 불(자홍 아님, 04 §2)
 const C_EMBER_HI: Color = Color(1.0, 207.0 / 255.0, 122.0 / 255.0)
@@ -134,6 +143,7 @@ const C_GOLD: Color = Color(1.0, 233.0 / 255.0, 168.0 / 255.0)       # #ffe9a8 �
 const C_GOLD_DK: Color = Color(200.0 / 255.0, 162.0 / 255.0, 74.0 / 255.0)
 const C_GOLD_EYE: Color = Color(232.0 / 255.0, 185.0 / 255.0, 49.0 / 255.0)   # #e8b931 흰 용 눈
 const C_SHADOW: Color = Color(0.02, 0.01, 0.045, 1.0)
+const C_FIRE_GLOW: Color = Color(0.86, 0.34, 0.14, 1.0)              # P3 바닥 불빛(주황 숯불, 자홍 아님)
 
 
 # ─── 캐시 메시 ───────────────────────────────────────────────────────────
@@ -494,6 +504,11 @@ var _sv: PackedVector2Array = PackedVector2Array()
 var _sc: PackedColorArray = PackedColorArray()
 var _si: PackedInt32Array = PackedInt32Array()
 var _sh_on: bool = false
+# 불빛 띠(P3, 그림자 노드에 그림자보다 먼저)
+var _gv: PackedVector2Array = PackedVector2Array()
+var _gc: PackedColorArray = PackedColorArray()
+var _gi: PackedInt32Array = PackedInt32Array()
+var _gl_on: bool = false
 
 # 머리·지느러미 변환(그리기 명령)
 var _xf_head: Transform2D = Transform2D.IDENTITY
@@ -688,7 +703,7 @@ func _alloc() -> void:
 	_xb = TriBuf.new(240, 420)
 	_pb = TriBuf.new(3600, 6000)
 	_mb = MeshList.new(8)
-	_mf = MeshList.new(24)
+	_mf = MeshList.new(44)
 	_mx = MeshList.new(32)
 	_rmv.resize(RIM_N * 2)
 	_rmv.fill(FAR)
@@ -724,6 +739,20 @@ func _alloc() -> void:
 	while c < SH_I:
 		_si[c] = 0
 		c += 1
+	_gv.resize(NS_MAX * 3)
+	_gc.resize(NS_MAX * 3)
+	_gi.resize((NS_MAX - 1) * 12)
+	c = 0
+	for i in NS_MAX - 1:
+		for s in 2:
+			var g0: int = i * 3 + s
+			_gi[c] = g0
+			_gi[c + 1] = g0 + 1
+			_gi[c + 2] = g0 + 4
+			_gi[c + 3] = g0
+			_gi[c + 4] = g0 + 4
+			_gi[c + 5] = g0 + 3
+			c += 6
 	_pop_p.resize(POP_N)
 	_pop_r.resize(POP_N)
 	_pop_t.resize(POP_N)
@@ -941,7 +970,7 @@ func _build_shapes() -> void:
 ## 피부 = 몸 피부 6(SK_*) — 단, 갈기 빛·균열은 위협 피부 2(0 보통 · 1 뜨거움, TP_* 번호).
 func _build_ml() -> void:
 	_ml.clear()
-	_ml.resize(9)
+	_ml.resize(11)
 	var ts: Array[PackedColorArray] = [
 		PackedColorArray([K.THREAT_DARK, K.THREAT_DARK, K.THREAT, K.THREAT_HI, K.THREAT_MID]),
 		PackedColorArray([K.THREAT_DARK, K.THREAT_MID, K.THREAT, K.THREAT_CORE, K.THREAT]),
@@ -1024,6 +1053,13 @@ func _build_ml() -> void:
 			cm.add_poly(PackedVector2Array([src[b], src[b + 1], src[b + 2], src[b + 3]]), 2 if qd < 3 else 3)
 		cm.bake(ts)
 		_ml[ML_CRACK_A if ci == 0 else ML_CRACK_B] = cm
+		# 균열 밑 불빛: 같은 금을 넓게(폭 11px · 5px) 주황 숯불로 — 몸 층이라 자홍 금 아래로 비친다
+		var em: Mesh2 = Mesh2.new()
+		var line: PackedVector2Array = _pv([-5, -21, 2, -9, -3, 3, 5, 16]) if ci == 0 else _pv([2, -17, -4, -5, 3, 6, -3, 20])
+		em.add_stroke(line, 5.5, P_LINE)
+		em.add_stroke(line, 3.0, P_RIM)
+		em.bake(_skins)
+		_ml[ML_EMBER_A if ci == 0 else ML_EMBER_B] = em
 
 
 # ─── 찾기 ───────────────────────────────────────────────────────────────
@@ -1158,6 +1194,7 @@ func _begin() -> void:
 	_anl = 0
 	_tube_on = false
 	_sh_on = false
+	_gl_on = false
 	_head_vis = false
 	_fin_vis = false
 	_mk_on = false
@@ -1204,6 +1241,14 @@ static func _flash_lv(gt: int, f: int) -> int:
 
 
 # ─── 검은 용 ────────────────────────────────────────────────────────────
+
+## 단계 피부(M5 반복 2 V): 전환 중간(흰 테가 흐르는 가운데)에 바뀐다.
+func _fight_skin(in_tr: bool, tr_t: float, tr_to: int) -> int:
+	var p: int = _ph
+	if in_tr:
+		p = tr_to if tr_t >= 0.5 else tr_to - 1
+	return SK_SKY if p == 2 else (SK_FIRE if p == 3 else SK_INK)
+
 
 func _build_black(d: Node) -> bool:
 	_ph = int(d.call(&"phase"))
@@ -1294,9 +1339,9 @@ func _build_black(d: Node) -> bool:
 				if _white_t < 0.0 and _white_o.x == INF:
 					_white_o = _white_origin(_death_pos)
 				_white_t = (_death_t - _d_ascend_at) / _d_ascend_sec
-		_body_skin = SK_INK if _burn < 0.33 else (SK_BURN1 if _burn < 0.66 else SK_BURN2)
+		_body_skin = SK_FIRE if _burn < 0.33 else (SK_BURN1 if _burn < 0.66 else SK_BURN2)
 	else:
-		_body_skin = SK_INK
+		_body_skin = _fight_skin(in_tr, tr_t, tr_to)
 		_burn = 0.0
 		_head_gone = false
 	_pal = _skins[_body_skin]
@@ -1312,6 +1357,12 @@ func _build_black(d: Node) -> bool:
 			var pd: Vector2 = (pl - hp).normalized()
 			var ww: float = _face_w * _face_w * (3.0 - 2.0 * _face_w)
 			dd = hdir.slerp(pd, ww).normalized()
+	# 처치 자세(M5 반복 2 리뷰 수정, 심사 4): 몸 쪽으로 접힌 목이 널빤지처럼 보였다 → 0.3초에 머리를 몸 반대쪽으로 펴고 앞 마디를 고른다(렌더만)
+	_dead_w = smoothstep(0.0, 0.3, _death_t) if _ph == 9 else 0.0
+	if _dead_w > 0.0 and spc.size() > 2:
+		var away: Vector2 = hp - (spc[1] + spc[2]) * 0.5
+		if away.length_squared() > 1.0 and dd.dot(away.normalized()) < 0.75:
+			dd = dd.slerp(away.normalized(), _dead_w).normalized()
 	_dd = dd
 	_update_flip(dd)
 	# 그림 위치: 하늘이면 위로 + 크게
@@ -1329,6 +1380,10 @@ func _build_black(d: Node) -> bool:
 		_sp[k] = (spp[k].lerp(pc, a) if k < spp.size() else pc) + lv
 		_sr[k] = srd[k] if k < srd.size() else lerpf(28.0, 10.0, float(k) / 17.0)
 		n_alive += 1
+	if _dead_w > 0.0:
+		_unfold(n_alive)
+	elif _ph >= 1 and _ph <= 3:
+		_undulate(n_alive)
 	var gt: int = Game.game_tick
 	var head_fl: int = _flash_lv(gt, ft[0]) if ft.size() > 0 else 0
 	if _ph == 9 and _death_t >= _d_head_burst - 0.15 and _death_t < _d_head_burst:
@@ -1341,13 +1396,15 @@ func _build_black(d: Node) -> bool:
 	_find_vis0()
 	# 바닥 그림자(판정 자리)
 	var shk: float = 0.95 - 0.35 * hh
-	var sha: float = 0.5 * (1.0 - 0.4 * hh)
+	var sha: float = 0.5 * (1.0 - 0.4 * hh) + 0.2 * _sky_k                     # 하늘에 뜬 동안은 판정 자리가 또렷하게
 	if shadow_only:
 		shk = 0.6 + 0.8 * clampf(_et, 0.0, 1.0)
 		sha = 0.5 * clampf(_et * 1.5, 0.0, 1.0)
 	var body_vis: bool = n_alive > 0 or not _head_gone
 	if body_vis and (_ph != 9 or _death_t < _d_head_burst):
 		_emit_shadow(lift, shk, sha, hp, hdir)
+		if cracked and _crack_spread > 0.0:
+			_emit_firelight(n_alive)
 	if shadow_only:
 		_has_black = true
 		return true
@@ -1362,6 +1419,8 @@ func _build_black(d: Node) -> bool:
 			_set_fin(scw)
 		_emit_tube()
 		_emit_scales()
+		if cracked and _crack_spread > 0.0:
+			_emit_ember(n_alive)
 		_emit_tufts(n_alive)
 		_emit_legs(n_alive)
 	if not _head_gone:
@@ -1386,6 +1445,38 @@ func _build_black(d: Node) -> bool:
 		_spawn_embers(n_alive, ((30.0 if _ph != 9 else 55.0) if burning else 70.0), _ph == 9)
 	_update_marker()
 	return true
+
+
+## 죽은 목 펴기: 앞 DEAD_FOLD 마디를 이웃 평균 쪽으로 몇 번 고른다(꺾인 곳이 둥글게). 터지는 자리(시뮬)와 몇 px 만 다르다.
+const DEAD_FOLD: int = 9
+const DEAD_PASS: int = 5
+var _dead_w: float = 0.0
+
+
+func _unfold(n: int) -> void:
+	var m: int = mini(n - 1, DEAD_FOLD)
+	for _p in DEAD_PASS:
+		for k in m:
+			var a: Vector2 = _hd_pos if k == 0 else _sp[k - 1]
+			_sp[k] = _sp[k].lerp((a + _sp[k + 1]) * 0.5, 0.6 * _dead_w)
+
+
+## 몸 물결(심사 8 — 곧게 뻗은 몸이 관처럼 보였다): 마디를 몸 옆으로 판정 반지름의 UND_K 만큼(앞 7px · 꼬리 3px) 흔든다. 자홍 테도 같은
+## 표본을 쓰므로 그림과 테는 함께 움직인다. 머리 곁(0~3)은 작게.
+const UND_K: float = 0.26
+
+
+func _undulate(n: int) -> void:
+	var prev: Vector2 = _hd_pos
+	for k in n:
+		var here: Vector2 = _sp[k]
+		var tv: Vector2 = prev - here
+		prev = here
+		if tv.length_squared() < 1.0:
+			continue
+		tv = tv.normalized()
+		var amp: float = _sr[k] * UND_K * clampf(float(k) / 4.0, 0.0, 1.0)
+		_sp[k] = here + Vector2(-tv.y, tv.x) * (amp * sin(float(k) * 0.95 - _t * 2.2))
 
 
 ## 머리 뒤집기: 가는 쪽 x 부호(데드존 ±FLIP_DEAD)를 목표로 _flip_s 를 이어서 옮긴다. 세로 배율 = sin(_flip_s·π/2).
@@ -1520,18 +1611,19 @@ func _emit_tube() -> void:
 			if kk > 0.0:
 				rim = rim.lerp(rim_w, kk)
 		var b: int = i * TUBE_V
+		var top2: float = aa if _body_skin == SK_SKY and w > 5.0 else 0.0      # 하늘: 위쪽 달빛 테 2px(땅의 용과 다르게)
 		var xl: float = -wi + 2.0 * wi * fl
 		var xr: float = wi - 2.0 * wi * fr
 		_uv[b] = q - n * (w + 1.0)
 		_uv[b + 1] = q + n * (w + 1.0)
 		_uv[b + 2] = q - n * w
 		_uv[b + 3] = q + n * w
-		_uv[b + 4] = q - n * wi
+		_uv[b + 4] = q - n * (wi - (top2 if ny >= 0.0 else 0.0))
 		_uv[b + 5] = q + n * xl
 		_uv[b + 6] = _uv[b + 5]
 		_uv[b + 7] = q + n * xr
 		_uv[b + 8] = _uv[b + 7]
-		_uv[b + 9] = q + n * wi
+		_uv[b + 9] = q + n * (wi - (top2 if ny < 0.0 else 0.0))
 		var co: Color = pal[P_OUT]
 		var cb: Color = pal[P_BASE]
 		_uc[b] = co
@@ -1833,8 +1925,9 @@ func _emit_rim() -> void:
 			if _rmn >= RIM_N:
 				return
 			var col: Color = K.THREAT_MID if fl == 0 else (K.THREAT_CORE if fl == 1 else K.THREAT_HI)
-			_rmv[2 * _rmn] = (_q[i] + n0 * (w0 - 0.5)).floor() + H
-			_rmv[2 * _rmn + 1] = (_q[i + 1] + n1 * (w1 - 0.5)).floor() + H
+			# M5 반복 2 V: 먹 외곽 자리(바깥 1px)에 — 안쪽의 찬 테가 가려지지 않게(자홍 1px | 찬 테 1px | 검은 몸)
+			_rmv[2 * _rmn] = (_q[i] + n0 * (w0 + 0.5)).floor() + H
+			_rmv[2 * _rmn + 1] = (_q[i + 1] + n1 * (w1 + 0.5)).floor() + H
 			_rmc[_rmn] = col
 			_rmn += 1
 
@@ -1904,6 +1997,28 @@ func _emit_shadow(lift: float, shk: float, alpha: float, head_true: Vector2, hdi
 		_sc[hc + 1 + k] = col
 
 
+## 불빛(P3): 몸 둘레 바닥에 번지는 숯불빛(그림자 밑) — 몸 폭의 1.9배 띠, 가운데만 밝고 가장자리 0. 불의 단계가 한눈에 읽히게.
+func _emit_firelight(n_alive: int) -> void:
+	var ns: int = _ns
+	if ns < 2 or n_alive < 2:
+		return
+	_gl_on = true
+	var a: float = (0.30 + 0.05 * sin(_t * 5.0)) * _crack_spread * (1.0 - _burn)
+	var c1: Color = Color(C_FIRE_GLOW, a)
+	var c0: Color = Color(C_FIRE_GLOW, 0.0)
+	for i in NS_MAX:
+		var ii: int = mini(i, ns - 1)
+		var w: float = _qw[ii] * 1.1 + 22.0
+		var e: Vector2 = _qn[ii] * w
+		var c: Vector2 = _q[ii] + Vector2(0.0, _qw[ii] * 0.3)
+		_gv[3 * i] = c - e
+		_gv[3 * i + 1] = c
+		_gv[3 * i + 2] = c + e
+		_gc[3 * i] = c0
+		_gc[3 * i + 1] = c1
+		_gc[3 * i + 2] = c0
+
+
 # ─── 위협 층(자홍) ──────────────────────────────────────────────────────
 
 ## 균열(전환 2 부터): 마디마다 비스듬히 가로지르는 꺾인 금 하나(번짐 자홍 4px + 밝은 심 1px, 캐시 메시 2 모양 번갈아).
@@ -1925,6 +2040,25 @@ func _emit_cracks(n_alive: int, hot: bool) -> void:
 		var m: Vector2 = n if n.y >= 0.0 else -n
 		var sc: float = clampf(w / 28.0, 0.4, 1.25)
 		_mx.add(ML_CRACK_A if (k & 1) == 0 else ML_CRACK_B, sk, -_qt[si] * sc, m * sc, _q[si])
+
+
+## 균열 밑 불빛(몸 층): 균열과 같은 자리·같은 퍼짐, 숯불처럼 천천히 숨쉬는 주황(자홍 아님 — 몸 안의 불).
+func _emit_ember(n_alive: int) -> void:
+	for k in range(1, n_alive):
+		if float(k) / float(SEG_N) > _crack_spread:
+			break
+		var si: int = 2 * (1 + k)
+		if si >= _ns:
+			break
+		if si <= _i_vis0:
+			continue
+		var w: float = _qw[si]
+		if w < 6.0:
+			continue
+		var n: Vector2 = _qn[si]
+		var m: Vector2 = n if n.y >= 0.0 else -n
+		var sc: float = clampf(w / 28.0, 0.4, 1.25) * 0.86
+		_mf.add(ML_EMBER_A if (k & 1) == 0 else ML_EMBER_B, SK_FIRE, -_qt[si] * (sc * (1.25 + 0.2 * sin(_t * 3.0 - float(k) * 0.6))), m * sc, _q[si])
 
 
 ## 여의주(P2): 먹자홍 테 → 자홍 → 밝은 자홍 → 흰 심 + 둘레 불꽃 3(돎). 압박(charge)만큼 크고 빠르게 맥동.
@@ -2258,6 +2392,8 @@ func _draw_shadow() -> void:
 	if not _sh_on:
 		return
 	var t0: int = Time.get_ticks_usec()
+	if _gl_on:
+		RenderingServer.canvas_item_add_triangle_array(_shadow.get_canvas_item(), _gi, _gv, _gc)
 	RenderingServer.canvas_item_add_triangle_array(_shadow.get_canvas_item(), _si, _sv, _sc)
 	_pf_us += Time.get_ticks_usec() - t0
 

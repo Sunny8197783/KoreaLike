@@ -197,11 +197,13 @@ func _draw() -> void:
 		return
 	if _aura_dirty:
 		_refresh_aura()
+	var c: Vector2 = K.rndv(p.render_pos) + Vector2(0, 1)
+	var at: float = Game.anim_time()
+	if Game.sinmyeong_oreum:
+		_draw_oreum(c, at)
 	if _aura_n <= 0:
 		return
-	var c: Vector2 = K.rndv(p.render_pos) + Vector2(0, 1)
 	var lv: float = clampf(_aura_tier / 4.0, 0.0, 1.0)      # 0..1 밝기
-	var at: float = Game.anim_time()
 	# 점선 금 타원(24 조각 중 짝수만) — α 0.22 → 0.5
 	var seg: int = 28
 	_pts.resize(0)
@@ -230,6 +232,32 @@ func _draw() -> void:
 		draw_rect(Rect2(q - Vector2(0, 1), Vector2(1, 3)), Color(gcol, ga))
 		if lv >= 0.5:
 			draw_rect(Rect2(q, Vector2(1, 1)), Color(COL_CORE, ga))
+
+
+## 신명 오름(M5 반복 2 V): 예전엔 몸을 통째로 두르는 노란 불길 시트가 60초 내내 무당을 덮어 금 테·홍철릭이 사라졌다(9:30·흑룡 P2 캡처).
+## 이제 시작 순간만 시트(몸 뒤)로 번쩍하고, 이어지는 동안은 발밑 타원을 따라 낮은 불꽃 혀 OR_N 개만 — 허리 위는 비운다.
+const OR_N: int = 11
+const COL_FIRE: Color = Color(1.0, 138.0 / 255.0, 58.0 / 255.0)           # 장식 불 #ff8a3a(04 §2)
+var _or_pts: PackedVector2Array = PackedVector2Array()
+var _or_tip: PackedVector2Array = PackedVector2Array()
+
+
+func _draw_oreum(c: Vector2, at: float) -> void:
+	_or_pts.resize(0)
+	_or_tip.resize(0)
+	var fr: int = int(at * 12.0)
+	for k in OR_N:
+		var a: float = TAU * float(k) / float(OR_N) + 0.2
+		var h: int = 4 + (TierFx._hash(k * 131 + fr) % 5) + (3 if sin(a) < 0.0 else 0)   # 4~8px, 몸 뒤쪽은 조금 더 높이
+		var q: Vector2 = K.rndv(c + Vector2(cos(a) * (AURA_RX + 1.0), sin(a) * (AURA_RY + 1.0)))
+		for x: int in 3:
+			var hh: int = h if x == 1 else h / 2
+			_or_pts.append(q + Vector2(float(x) - 0.5, 0.5))
+			_or_pts.append(q + Vector2(float(x) - 0.5, 0.5 - float(hh)))
+		_or_tip.append(q + Vector2(0.5, 0.5))
+		_or_tip.append(q + Vector2(0.5, 0.5 - float(h) * 0.6))
+	draw_multiline(_or_pts, Color(COL_FIRE, 0.75), 1.0)
+	draw_multiline(_or_tip, Color(COL_GOLD_HI, 0.9), 1.0)
 
 
 # ─── ②③ 사건 고리 ────────────────────────────────────────────────────

@@ -490,6 +490,65 @@ func overlaps_threat(p: Vector2, r: float, skip_src: StringName) -> bool:
 	return hit
 
 
+## 공개 조회(흑룡 압박 잣대, 재설계 M5 반복 2 D — 덧붙임, 읽기만): 점 p 에서 가장 가까운 살아 있는 적 위협(예고 · 지속 부채꼴 · 해로운
+## 장판·파동)까지의 거리 px. 도형 안이면 0, 없으면 INF. 이로운 표지와 거두는 중인 예고는 뺀다. 할당 없음 · 시뮬 상태만 읽는다(결정론).
+func threat_dist(p: Vector2) -> float:
+	var best: float = INF
+	for i in _tg_n:
+		if tg_alive[i] == 1 and tg_ally[i] == 0 and tg_cancel_t[i] <= 0.0:
+			best = minf(best, tg_dist(i, p))
+			if best <= 0.0:
+				return 0.0
+	if su_count > 0:
+		for s in SU_CAP:
+			if su_alive[s] == 1:
+				best = minf(best, _cone_dist(Vector2(su_x[s], su_y[s]), Vector2(su_dx[s], su_dy[s]), su_a[s], su_b[s], p))
+	for k in _z_n:
+		if z_alive[k] == 0 or not _is_threat_zone(z_kind[k]):
+			continue
+		var d: float = p.distance_to(Vector2(z_x[k], z_y[k]))
+		best = minf(best, absf(d - z_r[k]) if z_kind[k] == ZKind.WAVE else maxf(0.0, d - z_r[k]))
+	return best
+
+
+## 예고 i 의 도형 가장자리까지 거리 px(안이면 0). 판정 도형과 같은 식에 무당 반지름을 뺀 것.
+func tg_dist(i: int, p: Vector2) -> float:
+	var c: Vector2 = Vector2(tg_x[i], tg_y[i])
+	var rel: Vector2 = p - c
+	match tg_shape[i]:
+		Shape.CONE:
+			return _cone_dist(c, Vector2(tg_dx[i], tg_dy[i]), tg_a[i], tg_b[i], p)
+		Shape.LINE:
+			var along: float = rel.x * tg_dx[i] + rel.y * tg_dy[i]
+			var side: float = absf(-rel.x * tg_dy[i] + rel.y * tg_dx[i]) - tg_b[i] * 0.5
+			var over: float = maxf(maxf(-along, along - tg_a[i]), 0.0)
+			return sqrt(over * over + maxf(side, 0.0) * maxf(side, 0.0))
+		Shape.BAND:
+			return maxf(0.0, absf(rel.length() - tg_a[i]) - tg_b[i] * 0.5)
+		Shape.RAYS:
+			return maxf(0.0, rel.length() - 34.0)      # 방사 예고가 다 자란 그림 길이(_th_tg RAYS)
+	return maxf(0.0, rel.length() - tg_a[i])
+
+
+func _cone_dist(c: Vector2, d: Vector2, ra: float, half: float, p: Vector2) -> float:
+	var rel: Vector2 = p - c
+	var l: float = rel.length()
+	var off: float = absf(d.angle_to(rel)) - half if l > 0.5 else -1.0
+	if off <= 0.0:
+		return maxf(0.0, l - ra)
+	if off >= PI * 0.5:
+		return l
+	# 가까운 쪽 옆변(길이 ra)까지
+	var al: float = l * cos(off)
+	if al <= ra:
+		return l * sin(off)
+	return sqrt(ra * ra + l * l - 2.0 * ra * l * cos(off))
+
+
+## --autotest 기록 전용(시뮬 무관): 예고가 터지는 순간마다 부른다(i, 무당 자리). 비어 있으면 아무 일 없음.
+var stat_fire_cb: Callable = Callable()
+
+
 ## 공개 조회: 지금 남은 지속 부채꼴 i(0..SU_CAP-1)가 점 p 를 덮는가(봇 회피용).
 func point_in_sustain(s: int, p: Vector2) -> bool:
 	if s < 0 or s >= SU_CAP or su_alive[s] == 0:
@@ -867,6 +926,8 @@ func _fire(i: int, pp: Vector2) -> void:
 	var act: int = tg_act[i]
 	var c: Vector2 = Vector2(tg_x[i], tg_y[i])
 	_flash_push(i)
+	if stat_fire_cb.is_valid():
+		stat_fire_cb.call(i, pp)          # 기록 전용(M5 반복 2 D, 흑룡 압박 잣대)
 	if act == Act.HIT or act == Act.HIT_ZONE:
 		if tg_dmg[i] > 0.0 and _player_inside(i, pp) and Game.player != null:
 			Game.player.call("take_hit", tg_dmg[i], &"enemy_attack" if tg_src[i] == &"" else tg_src[i])   # M4: 출처 이름(set_src)
@@ -1653,6 +1714,10 @@ func _draw_threats() -> void:
 	b.sync_hole(_threat)
 	_calc_view()
 	var tick: int = Game.anim_tick_cur
+	var pn: Node2D = Game.player
+	_far_on = pn != null and is_instance_valid(pn)
+	_far_p = pn.global_position if _far_on else Vector2.ZERO
+	_far_boss = DragonBoss.active() != null
 	for k in _z_n:
 		if z_alive[k] == 0 or not _is_threat_zone(z_kind[k]):
 			continue
@@ -1679,6 +1744,34 @@ func _draw_threats() -> void:
 	if not _fr.is_empty():
 		_th_fire_rain(b)
 	b.flush(_threat)
+
+
+# 먼 위협은 한 단계 낮춘다(M5 반복 2 리뷰 수정, 심사 2 — 8:30~9:00 화면이 자홍 원·띠로 가득해 무당 둘레의 진짜 위험이 안 튀었다).
+# 무당에서 위협 가장자리까지 FAR_NEAR px 안이면 그대로, FAR_FULL px 밖이면 채움 옅게·테두리는 어두운 자홍 1줄. 색은 여전히 자홍, 판정 무관.
+# 흑룡 싸움의 큰 기술은 늘 그대로(용의 예고는 멀어도 크다) — 불비만 예외.
+const FAR_NEAR: float = 72.0
+const FAR_FULL: float = 136.0
+var _far_on: bool = false
+var _far_p: Vector2 = Vector2.ZERO
+var _far_boss: bool = false
+
+
+## 0 = 가까움(그대로) … 1 = 멂. edge = 무당에서 위협 가장자리까지 px.
+static func _far_of(edge: float) -> float:
+	return clampf((edge - FAR_NEAR) / (FAR_FULL - FAR_NEAR), 0.0, 1.0)
+
+
+func _far_tg(i: int, c: Vector2) -> float:
+	if not _far_on or (_far_boss and tg_src[i] != &"dr_fire_rain"):
+		return 0.0
+	match tg_shape[i]:
+		Shape.CIRCLE, Shape.RING, Shape.MARK, Shape.CONE:
+			return _far_of(c.distance_to(_far_p) - tg_a[i])
+		Shape.LINE:
+			var d: Vector2 = Vector2(tg_dx[i], tg_dy[i])
+			var q: Vector2 = c + d * clampf((_far_p - c).dot(d), 0.0, tg_a[i])
+			return _far_of(q.distance_to(_far_p) - tg_b[i] * 0.5)
+	return 0.0
 
 
 ## 예고 하나. p = 진행 0..1(1 = 판정 틱). 채움 쓸기가 테두리에 닿는 순간이 곧 피해 순간 → 박자를 눈으로 읽는다.
@@ -1715,6 +1808,22 @@ func _th_tg(b: TL, i: int) -> void:
 	var c_front: Color = Color(TH_HI, 0.95)                                    # 쓸기 앞줄
 	var c_edge: Color = Color(TH_MID, fade) if cancel else (TH_HI if fin else TH)
 	var c_out: Color = Color(TH_DARK, fade)
+	var far: float = 0.0
+	if cancel:
+		# 주인이 죽어 거둔 예고: 채움 없이 옅은 테두리만 빠르게(슬로모션에서도 살아 있는 위협으로 안 읽히게 — 심사 3)
+		c_base.a = 0.0
+		c_edge.a = 0.5 * fade * fade
+		c_out.a = 0.3 * fade * fade
+	else:
+		far = _far_tg(i, c)
+		if far > 0.0:
+			c_base.a *= 1.0 - 0.6 * far
+			c_sw.a *= 1.0 - 0.6 * far
+			c_front.a *= 1.0 - 0.5 * far
+			if far >= 0.5:
+				c_edge = Color(TH_MID, 0.8)
+				c_out.a = 0.6
+				late = false
 	var d: Vector2 = Vector2(tg_dx[i], tg_dy[i])
 	match tg_shape[i]:
 		Shape.CIRCLE, Shape.RING, Shape.MARK:
@@ -1729,7 +1838,9 @@ func _th_tg(b: TL, i: int) -> void:
 				_fan_circle(b, c, rs, c_sw)
 				if rs >= 2.0 and not fin:
 					b.circle(c, rs, c_front)
-			if steady:
+			if steady and far >= 0.5:
+				b.merge(_tgc_far[i])                        # 먼 예고: 어두운 자홍 한 줄(만들어 둔 선)
+			elif steady:
 				b.merge(_tgc_edge[i])                       # 먹 자홍 r+1 · 자홍 r (+ 늦은 때 r-1) — 칸마다 한 번 만들어 둔 선
 				if late:
 					b.merge(_tgc_late[i])
@@ -1851,6 +1962,7 @@ var _tgc_sig: Array[Vector4] = []           # 칸 → (x, y, r, 모양)
 var _tgc_tri: Array[PackedVector2Array] = []
 var _tgc_edge: Array[ThreatLayer] = []
 var _tgc_late: Array[ThreatLayer] = []
+var _tgc_far: Array[ThreatLayer] = []
 var _tgc_cols: PackedColorArray = PackedColorArray()
 var _fans: Dictionary = {}                  # 분할 수 → 단위원 부채 삼각형(3n 꼭짓점)
 
@@ -1862,6 +1974,7 @@ func _tgc_fill(b: TL, i: int, c: Vector2, r: float, col: Color) -> void:
 		_tgc_tri.resize(TG_CAP)
 		_tgc_edge.resize(TG_CAP)
 		_tgc_late.resize(TG_CAP)
+		_tgc_far.resize(TG_CAP)
 	var sig: Vector4 = Vector4(c.x, c.y, r, float(tg_shape[i]))
 	if _tgc_sig[i] != sig or _tgc_edge[i] == null:
 		_tgc_sig[i] = sig
@@ -1877,6 +1990,11 @@ func _tgc_fill(b: TL, i: int, c: Vector2, r: float, col: Color) -> void:
 		l.begin()
 		l.circle(c, r - 1.0, TH)
 		_tgc_late[i] = l
+		var fr: TL = _tgc_far[i] if _tgc_far[i] != null else TL.new()
+		fr.begin()
+		fr.circle(c, r + 1.0, Color(TH_DARK, 0.6))
+		fr.circle(c, r, Color(TH_MID, 0.8))
+		_tgc_far[i] = fr
 	if col.a <= 0.003:
 		return
 	var pts: PackedVector2Array = _tgc_tri[i]
@@ -1915,10 +2033,20 @@ func _fan_circle(b: TL, c: Vector2, r: float, col: Color) -> void:
 func _th_flash(b: TL, f: int, k01: float) -> void:
 	var a: float = 1.0 - k01
 	var c: Vector2 = Vector2(fl_x[f], fl_y[f])
-	var cf: Color = Color(TH_HI, 0.5 * a)
-	var ce: Color = Color(TH_CORE, a)
-	var co: Color = Color(TH_DARK, a)
 	var d: Vector2 = Vector2(fl_dx[f], fl_dy[f])
+	# 무당이 밖에 있는 섬광은 채움을 낮춘다(M5 반복 2 리뷰 수정, 심사 2): 8:31 에 불덩이 예닐곱이 한꺼번에 떨어지면 화면이 연분홍 원으로 덮였다.
+	# 섬광은 판정이 끝난 뒤의 그림이라 피하는 데 쓰이지 않는다 — 맞은 자리(무당 쪽)만 또렷하면 된다.
+	var nk: float = 1.0
+	if _far_on and not _far_boss:
+		var q: Vector2 = c
+		var rad: float = fl_a[f]
+		if fl_shape[f] == Shape.LINE:
+			q = c + d * clampf((_far_p - c).dot(d), 0.0, fl_a[f])
+			rad = fl_b[f] * 0.5
+		nk = lerpf(1.0, 0.4, clampf((q.distance_to(_far_p) - rad - 8.0) / 32.0, 0.0, 1.0))
+	var cf: Color = Color(TH_HI, 0.5 * a * nk)
+	var ce: Color = Color(TH_CORE, a * (0.4 + 0.6 * nk))
+	var co: Color = Color(TH_DARK, a)
 	match fl_shape[f]:
 		Shape.CIRCLE, Shape.MARK:
 			var r: float = fl_a[f]
@@ -2012,6 +2140,7 @@ func _th_zone(b: TL, k: int, tick: int) -> void:
 # 칸 재사용·종류 전환·반경 변경은 서명(태어난 틱·반경·자리·종류·피해 여부)으로 알아채 다시 만든다. 퍼지는 8틱·끝 1초는 예전처럼 매 틱 새로.
 var _zc_fill: Array = []                    # 칸 → TL(채움) 또는 null
 var _zc_edge: Array = []                    # 칸 → TL(테두리)
+var _zc_far: Array = []                     # 칸 → TL(먼 장판: 어두운 자홍 테 한 줄)
 var _zc_born: PackedInt64Array = PackedInt64Array()
 var _zc_sig: Array[Vector4] = []            # (r, x, y, 종류·2 + 피해 여부)
 var _zc_hatch: Array = []                   # 칸 → Array(HATCH_PERIOD) of TL(해칭 위상별) — 서명이 바뀌면 비운다
@@ -2022,6 +2151,7 @@ func _th_zone_cached(b: TL, k: int, c: Vector2, r: float, zk: int, age: int) -> 
 	if _zc_fill.size() != Z_CAP:
 		_zc_fill.resize(Z_CAP)
 		_zc_edge.resize(Z_CAP)
+		_zc_far.resize(Z_CAP)
 		_zc_born.resize(Z_CAP)
 		_zc_born.fill(-1)
 		_zc_sig.resize(Z_CAP)
@@ -2034,6 +2164,7 @@ func _th_zone_cached(b: TL, k: int, c: Vector2, r: float, zk: int, age: int) -> 
 		ze = TL.new()
 		_zc_fill[k] = zf
 		_zc_edge[k] = ze
+		_zc_far[k] = TL.new()
 		_zc_born[k] = -1
 	if _zc_born[k] != z_born[k] or _zc_sig[k] != sig:
 		_zc_born[k] = z_born[k]
@@ -2057,7 +2188,14 @@ func _th_zone_cached(b: TL, k: int, c: Vector2, r: float, zk: int, age: int) -> 
 		else:
 			ze.circle(c, r, Color(edge, 1.0))
 			ze.circle(c, r - 1.0, Color(edge, 1.0))
+		var zr: TL = _zc_far[k]
+		zr.begin()
+		zr.circle(c, r + 1.0, Color(TH_DARK, 0.6))
+		zr.circle(c, r, Color(TH_MID, 0.8))
 	b.merge(zf)
+	if _far_on and _far_of(c.distance_to(_far_p) - r) >= 0.5:
+		b.merge(_zc_far[k])                     # 먼 장판: 해칭 없이 테 한 줄
+		return
 	if dmg:
 		# 피해 장판 = 해칭(흐름): 위상 = 나이·0.05 의 소수부 → 20틱 주기로 같은 모양. 주기 안 칸마다 한 번 만들어 둔다.
 		if _zc_hatch.size() != Z_CAP:

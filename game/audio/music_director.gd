@@ -225,6 +225,9 @@ var _span_idx: int = -2               # 막 진행 비율 캐시(같은 tier 가
 var _span_st: float = 0.0
 var _span_en: float = 0.0
 var _pre_for: int = -1                # 앞당김 스팅어(lead_sec)를 이미 예약한 거리 경계 번호
+## 막 미룸(재설계 M5 반복 2 D): 중간보스가 아직 살아 막 배너가 미뤄지면(waves banners[].after_midboss_sec, 늦어도 hold_max_sec 6:20)
+## 새 막 장단·스팅어도 배너가 뜨는 그 순간까지 앞 막 음악을 그대로 둔다. 그동안 Beat 는 이미 새 박이므로 박 맞춤은 쉬고 제 속도로 흐른다.
+var _act_hold_t0: float = -1.0        # 미뤄진 막의 시작 초(-1 = 없음)
 var _flow_prev_now: float = -1.0
 
 
@@ -648,11 +651,52 @@ func _on_geori_changed(geori_id: StringName, bpm: float, jangdan: StringName) ->
 	if String(geori_id) == "geori_myeongbu" or String(jangdan) == "boss":
 		_boss_silence()
 		return
+	_act_hold_t0 = -1.0
 	var t: String = _tier_for_geori(geori_id, jangdan)
 	if t == "" or (t == _tier_id and _cur >= 0):
 		return
 	if mode != Mode.RUN:
 		return   # 정적·보스 중의 거리 경계는 무시(보스 장단 유지)
+	var t0: float = _geori_t0()
+	if _act_banner_held(t0):
+		_act_hold_t0 = t0
+		if _cur >= 0:
+			_sync[_cur] = 0
+		_flog("act %s held (midboss) — music stays %s" % [geori_id, _tier_id])
+		return
+	_enter_act(geori_id, t, bpm)
+
+
+## 지금 Beat 거리의 시작 초.
+func _geori_t0() -> float:
+	var i: int = Beat.geori_idx
+	if i < 0 or i >= Beat.geori_list.size():
+		return -1.0
+	var st: Variant = Beat.geori_list[i].get("start_sec", null)
+	return float(st) if st != null else -1.0
+
+
+func _act_banner_held(t0: float) -> bool:
+	if t0 < 0.0 or Game.run_root == null:
+		return false
+	var sd: Variant = Game.run_root.get(&"spawn")     # 자동 로드(Audio)가 Run 타입을 끌어오지 않게 동적으로
+	return sd is Object and (sd as Object).has_method(&"act_banner_held") and bool((sd as Object).call(&"act_banner_held", t0))
+
+
+## 미뤄진 막을 지금 시작한다(배너 순간). 앞당김 스팅어는 이미 지난 일이라 그냥 스팅어만.
+func _release_act() -> void:
+	var t0: float = _act_hold_t0
+	_act_hold_t0 = -1.0
+	if mode != Mode.RUN:
+		return
+	var t: String = _tier_for_geori(Beat.geori_id, Beat.jangdan)
+	if t == "" or (t == _tier_id and _cur >= 0):
+		return
+	_flog("act released with banner +%.1fs" % (Game.time_sec() - t0))
+	_enter_act(Beat.geori_id, t, Beat.bpm)
+
+
+func _enter_act(geori_id: StringName, t: String, bpm: float) -> void:
 	# 막 전환: 새 장단은 박 위치에 맞춰 짧게 들어오고(fade_in) 앞 장단은 조금 길게 빠진다 + 막별 스팅어
 	_start(t, _can_sync(t), _fn("act_change.fade_in_sec", 0.0), _fn("act_change.fade_out_sec", 0.45))
 	var names: String = _play_list(_act_stingers(t, false))
@@ -1029,6 +1073,7 @@ func _flow_reset() -> void:
 	_duck_cur = 0.0
 	_boss_fallback_done = false
 	_pre_for = -1
+	_act_hold_t0 = -1.0
 	_lpf_sweep(LPF_OPEN_HZ, 0.0)
 	_tension_fb_t = _boss_time - _fn("tension.fallback_before_boss_sec", 30.0)
 	# 전조 대체 시각: waves_stage1.omens[] 가 있으면 그것(조건부 항목 after·condition·trigger 는 시각이 정해지지 않아 뺀다),
@@ -1135,6 +1180,8 @@ func _prestinger_logic(t: float) -> void:
 		if lst.is_empty() or rem > lead_max + 0.05:
 			return
 		_pre_for = k
+		if _act_banner_held(st):
+			return                        # 막이 미뤄질 참 — 경계에 맞춘 역재생 놋쇠를 울리지 않는다
 		var names: PackedStringArray = PackedStringArray()
 		for e: Dictionary in lst:
 			var d: int = Audio.def_of(StringName(String(e.get("id", ""))))
@@ -1218,6 +1265,8 @@ func _act_frac() -> float:
 	var i: int = Beat.geori_idx
 	if i < 0 or i >= gl.size():
 		return 0.0
+	if _act_hold_t0 >= 0.0:
+		return 1.0                        # 미뤄진 동안 앞 막은 끝 단계(모든 층) 그대로
 	if i != _span_idx:
 		_span_idx = i
 		var tier: String = _tier_at(i)
@@ -1274,6 +1323,8 @@ func _on_wave_event(id: StringName, p: Dictionary) -> void:
 
 ## 막 배너(waves_stage1.banners[] → Events.stage_banner). style 'dread'(9:30 '무언가 다가온다')도 긴장 시작으로 본다.
 func _on_stage_banner(_title: String, _sub: String, style: StringName, _sec: float) -> void:
+	if _act_hold_t0 >= 0.0 and not _act_banner_held(_act_hold_t0):
+		_release_act()
 	if Game.run_active and _flow_ok and _is_kind(String(style), "tension.trigger_banner_styles"):
 		_begin_tension("banner:" + String(style))
 
@@ -1657,6 +1708,8 @@ func _bridge_logic() -> void:
 		var rem: float = st - t
 		if rem <= 3.0 and _bridge_for != k and rem > 0.6:
 			_bridge_for = k
+			if _act_banner_held(st):
+				return                    # 중간보스 싸움이 막 경계를 넘긴다 — 굴림 브리지 없이 지금 장단 그대로
 			var d: int = Audio.def_of(&"stg_bridge_gullim")
 			if d >= 0:
 				var s: AudioStream = Audio.bank.pick_take(d, Audio.rng())

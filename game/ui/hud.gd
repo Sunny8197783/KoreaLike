@@ -90,6 +90,33 @@ var _settle: bool = false            # 저승사자 정산(읍·살 거둠) 중
 var _boss_form: StringName = &""
 var _box_goal_until: float = -1.0    # 첫 강한 귀신 상자(게임 시각까지 목표 줄)
 var _box_goal_said: bool = false
+# ── 글 칸으로 보내는 할 일(재설계 M5 반복 2 H, 스테이지 1). 할 일 줄·공수 레인은 그리지 않고 waves 의 글 칸(presenter.push_msg)으로 보낸다.
+const GS_DANGER_AGAIN: float = 9.0    # 위험이 이어지면 다시 말하는 간격(초) — 사이사이 칸을 비워 예고가 보이게
+const GS_DANGER_QUIET: float = 7.0    # 위험이 꺼졌다 켜져도 이 안에는 다시 말하지 않는다
+const GS_DANGER_FORGET: float = 45.0   # 이만큼 위험 글이 없었으면 세던 것을 잊는다(M5 반복 2 통합: 이어질수록 간격 ×2·×4 — 싸움 내내 같은 말 8번이던 것)
+const GS_RING_AGAIN: float = 4.5      # 포위 안에 아직 있으면 다시 말하는 간격
+var _gs_id: String = ""
+var _gs_t: float = -100.0
+var _gs_danger_t: float = -100.0
+var _gs_danger_n: int = 0
+# ── 진화 약속(재설계 M5 반복 2 H): 상자와 같은 규칙(box_rules · growth_guard)으로만 말한다
+var _ev_min_sub: int = 0
+var _ev_any_t: float = 0.0
+var _ev_until: int = 0
+var _ev_steps: PackedInt32Array = PackedInt32Array()
+var _ev_mb_t: float = 300.0
+var _ev_elites: PackedFloat32Array = PackedFloat32Array()   # 상자가 나오는 정예·상자 귀신 시각
+var _ev_elite_h: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
+var _ev_elite_k: int = 0
+var _ev_mb_seen: bool = false
+var _ev_said: Dictionary = {}         # 진화 준비를 말한 무구 id
+var _ev_tag: String = ""              # 무구 칸 오른쪽 표 둘째 줄("" = 표 없음)
+var _ev_tag_w: float = 0.0
+var _ev_ver: int = 0
+var _ev_mb_go: bool = false           # 강철이 상자가 진화를 준다고 말할 차례(처치 다음 프레임)
+var _mb_left_s: String = ""           # 강철이 남은 시간 글(초마다)
+var _mb_left_sec: int = -1
+var _hud_a: float = 1.0               # 흰 용이 오르는 동안 HUD 전체를 걷는다(머리를 시계·무구 칸이 가리지 않게)
 var _first_run: bool = false         # Save.runs_done() == 0(첫 판: 5:00 전 공수 인용 끔)
 var _bonus_s: String = ""            # Save.run_start_bonus_lines()(분할 E) — 있을 때만
 var _next_goal_s: String = ""        # Save.next_goal_line()(분할 E) — 있을 때만
@@ -211,7 +238,7 @@ const EDGE_W: float = 176.0       # 기운 바 왼쪽 라벨('풀어 줌 ○ N',
 const EDGE_Y: float = 49.0        # 아이템 칸(y31~44 + 레벨 점 y46) 아래
 ## waves 가운데 글이 떠 있으면 비키는 할 일 줄(같은 사건을 두 번 말하지 않게)
 const GOAL_YIELD: Array[String] = ["ring_out", "midboss", "boss_han", "boss_sal", "settle", "box_first"]
-const INK_A: float = 0.72         # 글 받침 먹 α(재설계 M3 H: 밝은 금·붉은·흰 효과 위에서도 읽히게)
+const INK_A: float = 0.88         # 글 받침 먹 α(재설계 M3 H: 밝은 금·붉은·흰 효과 위에서도 읽히게)
 const OL4: Array[Vector2] = [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]   # 먹 외곽 1px(같은 글꼴 텍스처 — 묶음이 안 끊긴다)
 # 연속 굿
 var _streak: PackedInt32Array = PackedInt32Array([0, 0])          # 0 해원 1 퇴치
@@ -251,6 +278,7 @@ const BAR_W: float = 260.0            # 진행 바 폭(hud.bar_w)
 const BAR_H: float = 6.0              # 진행 바 높이(hud.bar_h)
 const BAR_Y: float = 31.0             # 진행 바 위 끝
 const ROW_Y: float = 42.0             # 한 줄(목표·다음) 위 끝
+const EVO_TAG_X: float = 129.0        # 진화 준비 표(무구 6칸 오른쪽)
 const SLOT_GAP: float = 4.0           # 위 가운데 칸 사이('다음' 줄 · 중간보스 바 · 할 일 줄, 재설계 M4 반복 2 C)
 ## 급한 할 일(위험·포위·중간보스): 이 줄이 걸린 동안 '다음' 줄은 그 사건이 임박(_pulse_sec 안)할 때만 — 위 글은 하나(9:02 캡처:
 ## '다음 · 흑룡 0:59' 가 '금빛 틈으로 나가세요' 바로 위에 붙어 두 줄이 다퉜다). 진행 바 표지는 그대로라 '다음'은 바에서 읽힌다.
@@ -427,6 +455,9 @@ func _ready() -> void:
 	Events.player_damaged.connect(_on_player_damaged)
 	Events.gongsu_spoken.connect(_on_gongsu)
 	Events.box_opened.connect(_on_box_opened)
+	Events.elite_spawned.connect(func(h: int, _sp: StringName) -> void:
+		_ev_elite_h[_ev_elite_k] = h
+		_ev_elite_k = (_ev_elite_k + 1) % _ev_elite_h.size())
 	Events.boss_spawned.connect(_on_boss_spawned)
 	Events.boss_resolved.connect(func(_h: int, _k: StringName, _n: float) -> void: _boss_handle = -1)
 	Events.dragon_entrance.connect(_on_dragon_entrance)
@@ -558,6 +589,7 @@ func _setup_time_hud() -> void:
 	_edge_cut = Data.num("waves_stage1", "hud.edge_cut_shown_sec", EDGE_CUT_SHOWN)
 	_tl = HudTL.new()
 	_tl.load_marks(_boss_time)
+	_setup_evo_rule()
 	# 끝 용 머리가 늘 맥박치는 시각: hud.dragon_pulse_from_sec → omens 의 마지막 그림자(shadow_pass, 03 §5 9:00) → 보스 60초 전
 	_dragon_from = Data.num("waves_stage1", "hud.dragon_pulse_from_sec", -1.0)
 	if _dragon_from < 0.0:
@@ -576,6 +608,161 @@ func _setup_time_hud() -> void:
 				Events.connect(sn, _on_omen_pulse.unbind(n))
 			else:
 				Events.connect(sn, _on_omen_pulse)
+
+
+# ─── 진화 약속(재설계 M5 반복 2 H) ─────────────────────────────────────
+## 3:19 정예 상자에서 "주우면 무기가 진화해요"라 하고 강화만 줬다 → 말하기 전에 상자가 쓰는 규칙(pickup_manager._open_box)을 그대로 본다.
+
+func _setup_evo_rule() -> void:
+	_ev_min_sub = int(Data.num("waves_stage1", "box_rules.evolve_min_sub", 0.0))
+	_ev_any_t = Data.num("waves_stage1", "box_rules.evolve_any_after_sec", 0.0)
+	_ev_until = int(Data.num("waves_stage1", "growth_guard.until_evos", 0.0))
+	var fs: Variant = Data.get_value("waves_stage1", "growth_guard.finish_steps_by_sub", [])
+	if fs is Array:
+		for v: Variant in fs:
+			_ev_steps.append(int(v))
+	_ev_mb_t = Data.num("waves_stage1", "midboss.time_sec", _boss_time * 0.5)
+	var el: Variant = Data.get_value("waves_stage1", "elites", [])
+	if el is Array:
+		for e: Variant in el:
+			if e is Dictionary:
+				_ev_elites.append(float((e as Dictionary).get("time_sec", -1.0)))
+
+
+## 상자 등급 번호 sub(0 정예 · 1 원귀 · 2 중간보스 · 3 보스)가 지금 열리면 진화를 주는가.
+func box_evolves(sub: int) -> bool:
+	if sub < _ev_min_sub and Game.time_sec() < _ev_any_t:
+		return false
+	var wm: WeaponManager = Game.weapons as WeaponManager
+	if wm == null:
+		return false
+	if not wm.evolvable_ids().is_empty():
+		return true
+	if _ev_steps.is_empty() or wm.evolution_count() >= _ev_until:
+		return false
+	var need: int = wm.evo_steps(wm.evo_target())
+	return need > 0 and need <= _ev_steps[clampi(sub, 0, _ev_steps.size() - 1)]
+
+
+## 강철이가 물러가며 상자를 두고 갔는가(진화가 하나도 없을 때만 — spawn_director._midboss_exit_box 와 같은 규칙).
+func midboss_left_box() -> bool:
+	var wm: WeaponManager = Game.weapons as WeaponManager
+	return wm != null and wm.evolution_count() == 0 and bool(Data.get_value("waves_stage1", "growth_guard.midboss_exit_box", false))
+
+
+## 진화 준비 표 둘째 줄(1초마다): 어느 상자에서 열리는지 — 강철이 예정 시각 · 강철이 잡기 · 상자 줍기 · 다음 강한 귀신. 줄 상자가 없으면 "".
+func _evo_where(t: float) -> String:
+	if _dr_down or _settle:
+		return ""                                     # 흑룡이 내려온 뒤에는 열 상자가 없다
+	if _mb_handle >= 0:
+		return UiCopy.EVO_TAG_FIGHT
+	var pk: PickupManager = Game.pickups as PickupManager
+	var boxes: int = (pk._kind_n[PickupManager.Pk.BOX_GIL] + pk._kind_n[PickupManager.Pk.BOX_NEOK]) if pk != null else 0
+	if boxes > 0 and (t >= _ev_any_t or _ev_mb_seen):
+		return UiCopy.EVO_TAG_PICK
+	if t < _ev_mb_t:
+		var l: int = int(ceilf(_ev_mb_t - t))
+		return UiCopy.EVO_TAG_MB % [l / 60, l % 60]
+	if not _ev_mb_seen and t < _ev_mb_t + 5.0:
+		return UiCopy.EVO_TAG_FIGHT
+	var em: EnemyManager = Game.enemies as EnemyManager
+	if em != null:
+		for h: int in _ev_elite_h:
+			if h >= 0 and em.is_alive(em.slot_of(h)):
+				return UiCopy.EVO_TAG_ELITE_FIGHT
+	for et: float in _ev_elites:
+		if et > t and et >= _ev_any_t:
+			var l2: int = int(ceilf(et - t))
+			return UiCopy.EVO_TAG_ELITE % [l2 / 60, l2 % 60]
+	return ""
+
+
+## 진화를 열 상자가 앞으로 있거나 지금 있나 — 점지 카드가 진화를 약속해도 되는지 묻는다(ui/levelup.gd). 스테이지 1 밖에서는 늘 그렇다.
+func evo_box_ahead() -> bool:
+	return not _s1 or _evo_where(Game.time_sec()) != ""
+
+
+## 1초마다: 무구 칸의 진화 준비 표시 + 준비된 순간 글 칸에 한 번.
+func _evo_step(wm: WeaponManager) -> void:
+	var any: bool = false
+	var t: float = Game.time_sec()
+	var where: String = ""
+	for i in 6:
+		if _slot_evo[i] != 0:
+			any = true
+	if any:
+		where = _evo_where(t)
+	if where == "" and any:
+		_slot_evo.fill(0)            # 더 열 상자가 없다 — 지키지 못할 약속(금 맥박)도 끈다
+	if where != _ev_tag:
+		_ev_tag = where
+		_ev_tag_w = maxf(_f_small.get_string_size(where, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_SMALL).x,
+			_f_small.get_string_size(UiCopy.EVO_TAG, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_SMALL).x) if where != "" else 0.0
+		_ev_ver += 1
+	if where == "" or wm == null:
+		return
+	for i in 6:
+		if _slot_evo[i] == 0:
+			continue
+		var w: WeaponBase = wm.weapon_at(i)
+		if w == null or _ev_said.has(w.id):
+			continue
+		_ev_said[w.id] = true
+		if Game.autotest:
+			print("[ui] evo_ready t=%.1f wpn=%s where=%s" % [t, w.id, where])
+		var c: Array[String] = UiCopy.EVO_READY_SLOT if (t < _ev_any_t and (not _ev_mb_seen or _mb_handle >= 0)) else UiCopy.EVO_READY_SLOT_BOX
+		_msg("evo_ready", c[0] % UiKit.weapon_name(String(w.id)), c[1], 2, "진")
+		break
+
+
+## waves 의 글 칸에 한 줄(없으면 false).
+func _msg(id: String, title: String, hint: String, level: int, glyph: String = "") -> bool:
+	var pr: Node = _presenter()
+	return pr != null and pr.has_method(&"push_msg") and bool(pr.call(&"push_msg", id, title, hint, level, glyph))
+
+
+## 할 일(_pick_goal_s1 이 고른 것)을 글 칸으로: 바뀔 때 한 번, 위험·포위는 이어지는 동안 사이를 두고 되풀이.
+func _goal_to_slot(id: String, txt: String, t: float) -> void:
+	var fresh: bool = id != _gs_id
+	_gs_id = id
+	if id == "":
+		return
+	var danger: bool = id == "danger" or id == "danger_long"
+	if danger and t - _gs_danger_t > GS_DANGER_FORGET:
+		_gs_danger_n = 0                     # 한참 괜찮았다 — 다시 처음부터
+	var wait_k: float = float(1 << clampi(_gs_danger_n - 1, 0, 2))
+	if fresh:
+		if id == "ring_out":
+			_gs_t = t - 2.0                # 예고 띠가 방금 같은 말을 했다 — 2.5초 뒤에도 안에 있으면 다시
+			return
+		if danger and t - _gs_danger_t < GS_DANGER_QUIET * wait_k:
+			return
+	elif not (danger and t - _gs_t >= GS_DANGER_AGAIN * wait_k) and not (id == "ring_out" and t - _gs_t >= GS_RING_AGAIN):
+		return
+	var key: String = id + "_dragon" if (danger and _dr_down and not _settle) else id
+	if not UiCopy.GOAL_SLOT.has(key):
+		return
+	if id == "goal" and _lane_says("promise"):
+		return                               # 0:12 어머니가 같은 말을 한다("용은 10분 뒤 다시 내려온다" · "그때까지 버텨 다오") — 한 번만
+	if id == "ring_out":
+		var pr: Node = _presenter()
+		if pr == null or not pr.has_method(&"ring_inside") or not bool(pr.call(&"ring_inside")):
+			return                           # 이미 빠져나왔다
+	var c: Array = UiCopy.GOAL_SLOT[key]
+	_gs_t = t
+	if danger:
+		_gs_danger_t = t
+		_gs_danger_n += 1
+	var lv: int = 5 if (danger or id == "ring_out") else (4 if id == "settle" else (3 if id == "goal" else (2 if id.begins_with("box_") or id.begins_with("boss") else 1)))
+	var title: String = String(c[0])
+	_msg(id, title % txt if title.contains("%s") else title, String(c[1]), lv, "!" if danger else ("포" if id == "ring_out" else ""))
+
+
+## 아래 이야기 줄(ui/story_lane)이 이번 판에 그 줄을 말하는가.
+func _lane_says(line_id: String) -> bool:
+	var pr: Node = _presenter()
+	var lane: Control = pr.get("story_lane") as Control if pr != null else null
+	return lane != null and lane.has_method(&"has_line") and bool(lane.call(&"has_line", line_id))
 
 
 ## 신호 인자 수(없으면 -1).
@@ -676,6 +863,8 @@ func _dr_open_bar() -> void:
 ## 읽기 전용 화면 칸(640×360 내부 px, 재설계 M5 통합 R-Q1) — 흑룡 등장 포효 틀(dragon_cinematics)이 머리를 비켜 둘 자리.
 ## 왼쪽 위 무구 6칸(6 + i×20, 7, 18×18) + 아이템 줄(y 31~47).
 func top_left_rect() -> Rect2:
+	if _ev_tag != "":
+		return Rect2(5.0, 6.0, EVO_TAG_X + _ev_tag_w + 8.0 - 5.0, 42.0)
 	return Rect2(5.0, 6.0, 121.0, 42.0)
 
 
@@ -684,10 +873,23 @@ func clock_rect() -> Rect2:
 	return Rect2(roundf(size.x * 0.5) - 45.0, CLOCK_Y - 24.0, 90.0, 28.0)
 
 
+## 글 칸 판인가(스테이지 1: 위 가운데 글은 waves 의 글 칸 하나로 — 재설계 M5 반복 2 H).
+func slot_mode() -> bool:
+	return _s1
+
+
+## 글 칸에 글이 떠 있으면 그 아래 끝, 아니면 top_bottom(). 싸움 카메라가 용 머리를 글 밑에 두지 않게(dragon_cinematics).
+func msg_bottom() -> float:
+	var pr: Node = _presenter()
+	return 88.0 if (_s1 and pr != null and pr.has_method(&"slot_on_top") and bool(pr.call(&"slot_on_top"))) else top_bottom()
+
+
 ## 상단 가운데 묶음(시계·진행 바·한 줄·중간보스 바)의 아래 끝 y(640×360 기준). waves 의 예고 띠·막 배너가 이 아래에 앉는다.
 func top_bottom() -> float:
 	if not _lean or Game.tutorial_mode:
 		return 60.0
+	if _s1:
+		return ROW_Y + 14.0      # 글 칸 판(M5 반복 2 H): 시계 · 진행 바 · 한 줄('다음' 또는 강철이 바) — 고정. 그 아래 y 60~88 이 글 칸
 	var b: float = maxf(ROW_Y + 14.0, _rows_bottom())     # 중간보스 바 칸은 _rows_bottom 에 들어 있다(재설계 M4 반복 2 C)
 	# 띠·배너가 떠 있는 동안은 줄이지 않는다(할 일 줄이 사라져도 띠가 위로 튀지 않게). 늘 때는 바로.
 	if b < _tb_last and _pres_up:
@@ -721,6 +923,8 @@ func _mb_bar_vis() -> bool:
 
 ## 중간보스 바 사각형(160×4, 가운데) — 칸 위 끝 + 2(자홍 테 2px). 칸 높이 = 테 2 + 바 4 + 남은 시간 줄 4.
 func _mb_bar_rect() -> Rect2:
+	if _s1:
+		return Rect2(roundf(size.x * 0.5) - 80.0, ROW_Y + 4.0, 160.0, 5.0)     # '다음' 줄 자리를 대신 쓴다(이름 · 체력 · 남은 시간)
 	return Rect2(roundf(size.x * 0.5) - 80.0, _slot_after_next() + 2.0, 160.0, 4.0)
 
 
@@ -802,6 +1006,8 @@ func _on_oreum(on: bool) -> void:
 func _on_killed(_h: int, _sp: StringName, _pos: Vector2, kind: StringName, _cause: StringName, tier: StringName) -> void:
 	var k: int = 0 if kind == K.KIND_HAEWON else 1
 	var now: float = Game.time_sec()
+	if _s1 and tier == K.TIER_MBOSS and not Game.tutorial_mode:
+		_ev_mb_go = true                 # 강철이 상자: 정말 진화를 주는지는 다음 _process 에서 본다(시뮬 틱 안 처리기 시간)
 	if not _box_goal_said and _first_run and String(tier) == "elite" and not Game.tutorial_mode:
 		_box_goal_said = true
 		_box_goal_until = now + 5.0
@@ -843,6 +1049,11 @@ func _on_weapon_leveled(id: StringName, _lv: int) -> void:
 
 func _on_weapon_evolved(_from: StringName, to_id: StringName) -> void:
 	_icon_of(to_id)
+	# 상자를 이미 주웠다 — '주우면 진화해요'가 남아 있으면 거둔다
+	var pr: Node = _presenter()
+	if pr != null and pr.has_method(&"drop_msg"):
+		pr.call(&"drop_msg", "box_mb")
+		pr.call(&"drop_msg", "evo_ready")
 
 
 func _on_player_damaged(_amount: float, _src: StringName, _hp: float, _hp_max: float) -> void:
@@ -1054,6 +1265,8 @@ func _on_box_opened(_box: StringName, grade: int, results: Array, _bonus: float,
 
 
 func _push_lane(s: String, gold: bool, dur: float = LANE_SEC) -> void:
+	if _s1 and _msg("lane", s, "", 2 if gold else 1):
+		return                           # 글 칸 판: 공수 레인 자리(위 가운데)는 글 칸 하나로 합쳤다
 	if _lane_t > 0.0:
 		if _lane_queue.size() < LANE_QUEUE:
 			_lane_queue.append(s)
@@ -1114,6 +1327,7 @@ func _on_wave_event(id: StringName, p: Dictionary) -> void:
 	_mb_t0 = Game.time_sec()
 	_mb_name = UiKit.enemy_name(String(p.get("species", "")))
 	_mb_name_w = -1.0
+	_ev_mb_seen = true
 
 
 func _on_boss_spawned(handle: int, species: StringName, form: StringName) -> void:
@@ -1158,6 +1372,21 @@ func _process(delta: float) -> void:
 	if ts != _clock_last:
 		_clock_last = ts
 		_clock_s = "연습" if Game.tutorial_mode else K.fmt_time(float(ts))
+		if _s1 and _mb_handle >= 0:
+			var ml: int = maxi(0, int(ceilf(_mb_limit - (Game.time_sec() - _mb_t0))))
+			if ml != _mb_left_sec:
+				_mb_left_sec = ml
+				_mb_left_s = "%d:%02d" % [ml / 60, ml % 60]
+	if _ev_mb_go:
+		_ev_mb_go = false
+		var bk0: String = "box_evo" if box_evolves(2) else "box_first"
+		_msg("box_mb", String(UiCopy.GOAL_SLOT[bk0][0]), String(UiCopy.GOAL_SLOT[bk0][1]), 4, "상")
+	if _s1:
+		# 흰 용이 오르는 동안(처치 → 결과) HUD 를 걷는다: 머리가 시계·무구 칸 밑으로 지나간다
+		var ha: float = 0.0 if _dr_dead else 1.0
+		if _hud_a != ha:
+			_hud_a = move_toward(_hud_a, ha, delta / 0.5)
+			modulate.a = _hud_a
 	# 수치 따라가기(실시간)
 	var xk: float = Game.xp / maxf(Game.xp_next, 1.0)
 	_xp_show = xk if xk < _xp_show else lerpf(_xp_show, xk, minf(1.0, delta * 12.0))
@@ -1247,6 +1476,8 @@ func _process(delta: float) -> void:
 		for i in 6:
 			var w: WeaponBase = wm.weapon_at(i) if wm != null and i < wm.slot_count() else null
 			_slot_evo[i] = 1 if (w != null and wm.can_evolve(w.id)) else 0
+		if _s1:
+			_evo_step(wm)
 		if _lean:
 			_poll_passives(wm)
 	# 처치 수(바뀔 때만 문자열) · 보스 바 자취
@@ -1327,6 +1558,8 @@ func _update_goal() -> void:
 	var id: String = String(pick[0])
 	var txt: String = String(pick[1])
 	var icon: int = int(pick[2])
+	if _s1:
+		_goal_to_slot(id, txt, t)
 	if txt == _goal_s:
 		_goal_id = id
 		_goal_yield = GOAL_YIELD.has(id)
@@ -1349,7 +1582,7 @@ func _update_goal() -> void:
 	_goal_id = id
 	_goal_s = txt
 	_goal_icon = icon
-	if not first and not quiet:
+	if not first and not quiet and not _s1:
 		_goal_flash = 0.3
 		Audio.play_sfx(&"sfx_ui_card_hover", &"UI", -8.0)
 	if Game.autotest:
@@ -1498,7 +1731,8 @@ func _pick_goal_s1(t: float) -> Array:
 	if t < 13.0 and _next_goal_s != "":
 		return ["next_goal", String(G["next_goal"]) % _next_goal_s, 3]
 	if t < _box_goal_until:
-		return ["box_first", String(G["box_first"]), 4]
+		# 정예 상자(sub 0)가 지금 진화를 주는지 상자 규칙으로 보고 말한다(3:19 '진화해요' 거짓 약속)
+		return ["box_evo", String(G["box_evo"]), 4] if (_goal_id == "box_evo" or (_goal_id != "box_first" and box_evolves(0))) else ["box_first", String(G["box_first"]), 4]
 	if t < _goal_intro_sec:
 		return ["walk", String(G["walk"]), 0]
 	return ["", "", 0]
@@ -1740,6 +1974,12 @@ func _s1_prep() -> void:
 	var quiet: bool = want and URGENT_GOALS.has(_goal_id) and _tl.time_at(_next_i) - t > _pulse_sec
 	_nv = want and not dup and not quiet
 	_gv = _goal_s != "" and not (_pres_up and _goal_yield)
+	if _s1:
+		# 글 칸 판: '다음' 줄은 늘 보인다(강철이가 있는 동안만 그 자리에 강철이 바). 할 일 줄은 없다 — 글 칸이 말한다.
+		dup = false
+		quiet = false
+		_nv = want and not _mb_bar_vis()
+		_gv = false
 	if Game.autotest and want:
 		stat_next_want += 1
 		if _nv:
@@ -1763,6 +2003,8 @@ func _next_dup() -> bool:
 
 ## 블록마다 서명을 만들어 바뀐 블록만 queue_redraw. 안 바뀐 블록은 지난 그림을 그대로 쓴다(엔진이 명령 목록을 들고 있다).
 func _redraw_s1() -> void:
+	if _hud_a <= 0.0:
+		return
 	var t: float = Game.time_sec()
 	var now: float = Time.get_ticks_msec() / 1000.0
 	var fr: int = Engine.get_process_frames()
@@ -1807,7 +2049,8 @@ func _sig_block(i: int, t: float, now: float) -> int:
 				var fl: int = 1 if (_slot_flash[k] > 0.0 and fposmod(_slot_flash[k], 0.2) > 0.1) else 0
 				var nw: int = int(ceilf(_slot_new[k] * 8.0))
 				var ev: int = int(_beat_k * 6.0) + 1 if (_slot_evo[k] != 0 and _beat_k > 0.3) else 0
-				h = (h * 1031 + fl + nw * 2 + ev * 32) & SIG_M
+				h = (h * 1031 + fl + nw * 2 + ev * 32 + (512 if _slot_evo[k] != 0 else 0)) & SIG_M
+			h = (h * 4096 + _ev_ver) & SIG_M
 		B_TR:
 			h = h * 4096 + _lv_ver
 			h = (h * 4096 + _kills_ver) & SIG_M
@@ -1929,7 +2172,7 @@ func _overlap_check() -> void:
 		var vr: Variant = pr.get("vis_rects") if pr != null else null
 		if not hit and _pres_up and vr is Dictionary:
 			var fr: int = Engine.get_process_frames()
-			for key: String in ["top:wave_band", "center:wave_card", "center:wave_act"]:
+			for key: String in ["top:wave_band", "center:wave_card", "center:wave_act", "top:wave_slot"]:
 				var e: Variant = (vr as Dictionary).get(key)
 				if e is Array and fr - int((e as Array)[1]) <= 1 and ((e as Array)[0] as Rect2).intersects(_next_rect):
 					hit = true
@@ -1995,10 +2238,20 @@ func _draw_tlfx_s1(ci: Control) -> void:
 		var flash: float = _slot_flash[i]
 		if flash > 0.0 and fposmod(flash, 0.2) > 0.1:
 			_slot_border(ci, r, w.is_white(), UiKit.HWANG_HI)
-		if _slot_evo[i] != 0 and _beat_k > 0.3:
-			ci.draw_rect(r.grow(1.0), Color(UiKit.HWANG_HI, _beat_k), false, 1.0)
+		if _slot_evo[i] != 0:
+			# 진화 준비: 늘 금 테(1px) + 박마다 한 겹 더
+			ci.draw_rect(r.grow(1.0), UiKit.HWANG, false, 1.0)
+			if _beat_k > 0.3:
+				ci.draw_rect(r.grow(2.0), Color(UiKit.HWANG_HI, _beat_k), false, 1.0)
 		if _slot_new[i] > 0.0:
 			ci.draw_rect(r.grow(2.0), Color(UiKit.HWANG, _slot_new[i]), false, 1.0)
+	if _ev_tag != "":
+		# 무구 줄 오른쪽 작은 표: "진화 준비" / 어느 상자에서 열리는지(남은 시간)
+		var er: Rect2 = Rect2(EVO_TAG_X, 5.0, _ev_tag_w + 8.0, 23.0)
+		ci.draw_rect(er, Color(UiKit.MEOK, INK_A))
+		ci.draw_rect(Rect2(er.position, Vector2(1.0, er.size.y)), UiKit.HWANG)
+		_ink_text(ci, _f_small, UiKit.SZ_SMALL, Vector2(er.position.x + 5.0, 15.0), UiCopy.EVO_TAG, UiKit.HWANG_HI)
+		_ink_text(ci, _f_small, UiKit.SZ_SMALL, Vector2(er.position.x + 5.0, 26.0), _ev_tag, UiKit.HANJI)
 
 
 ## 오른쪽 위: 먹 받침 + Lv(굵게 12) · 처치 수(작게 10, ◆) — 둘 다 먹 외곽 1px.
@@ -2008,7 +2261,7 @@ func _draw_tr_s1(ci: Control) -> void:
 	var ly: float = 17.0 - (2.0 if _lv_pop > 0.25 else 0.0)
 	var bw: float = roundf(maxf(_lv_w, _kills_w + 8.0) + 9.0)
 	var plate: Rect2 = Rect2(w - 3.0 - bw, 4, bw, 30)
-	ci.draw_rect(plate, Color(UiKit.MEOK, INK_A * 0.85))
+	ci.draw_rect(plate, Color(UiKit.MEOK, INK_A))
 	UiKit.draw_kind_mark(ci, Vector2(roundf(w - 6.0 - _kills_w - 6.0), 26.0), 2.0, false)
 	_ink_text(ci, _f_bold, UiKit.SZ_BODY, Vector2(w - 6.0, ly), _lv_s, lv_col, 2, _lv_w)
 	_ink_text(ci, _f_small, UiKit.SZ_SMALL, Vector2(w - 6.0, 30.0), _kills_s, UiKit.HANJI, 2, _kills_w)
@@ -2172,6 +2425,8 @@ func _draw_midboss_s1(ci: Control, cx: float) -> void:
 	# 이름표 먹 받침(왼쪽, 진행 바 이름표와 같은 꼴 — 할 일 줄이 waves 글에 비켜도 이 자홍 바가 누구인지 읽히게). 글은 _draw_midboss_label.
 	if _mb_name != "":
 		ci.draw_rect(_mb_label_rect(br), Color(UiKit.MEOK, INK_A))
+	if _s1:
+		ci.draw_rect(Rect2(br.end.x + 4.0, br.position.y - 3.0, 28.0, 11.0), Color(UiKit.MEOK, INK_A))
 	ci.draw_rect(br.grow(2.0), K.THREAT_DARK)
 	ci.draw_rect(br.grow(1.0), K.THREAT)
 	ci.draw_rect(br, UiKit.MEOK_1)
@@ -2201,6 +2456,8 @@ func _draw_midboss_label(ci: Control) -> void:
 	var br: Rect2 = _mb_bar_rect()
 	var lr: Rect2 = _mb_label_rect(br)
 	_ink_text(ci, _f_small, UiKit.SZ_SMALL, Vector2(lr.end.x - 3.0, lr.end.y - 2.0), _mb_name, UiKit.HANJI_2, 2, _mb_name_w)
+	if _s1 and _mb_left_s != "":
+		_ink_text(ci, _f_small, UiKit.SZ_SMALL, Vector2(br.end.x + 8.0, lr.end.y - 2.0), _mb_left_s, UiKit.HWANG_HI if _mb_left_sec <= 15 else UiKit.HANJI_UI)
 
 
 ## 스테이지 1 잡글 블록: 공수 레인(한 줄 자리 또는 그 아래) · 가장자리 알림(왼쪽 위 한 줄) · 추임새 슬램 · 디버그 줄.
@@ -2323,7 +2580,7 @@ func _slot_border(ci: CanvasItem, r: Rect2, white: bool, border: Color) -> void:
 func _draw_weapon_slot(ci: Control, r: Rect2, w: WeaponBase, i: int, fx: bool = true) -> void:
 	if w == null:
 		# 빈칸: 점선 테
-		ci.draw_rect(r, Color(UiKit.MEOK_1, 0.55))
+		ci.draw_rect(r, Color(UiKit.MEOK_1, 0.75))
 		for k in range(0, int(r.size.x), 3):
 			ci.draw_rect(Rect2(r.position.x + k, r.position.y, 1, 1), UiKit.MEOK_5)
 			ci.draw_rect(Rect2(r.position.x + k, r.end.y - 1.0, 1, 1), UiKit.MEOK_5)

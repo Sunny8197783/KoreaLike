@@ -20,7 +20,35 @@ static func touchify(s: String) -> String:
 	return String(TOUCH_SWAP.get(s, s)) if TouchUi.touch_mode else s
 
 
-const STEPS: Dictionary = {
+## 단계 문구. 시험·성난 귀신의 마침 줄은 스테이지 깃발(waves_stage1.trials_enabled·wongwi_return_enabled)에 맞춰
+## 그때그때 만든다 — 예전엔 '첫 굿판에는 오지 않습니다'가 글로 박혀 있어 깃발을 켜면 거짓말이 됐다(재설계 M5 반복 2 S).
+static var STEPS: Dictionary:
+	get:
+		return _steps()
+
+
+static func _steps() -> Dictionary:
+	var out: Dictionary = RAW.duplicate()               # 얕은 사본(단계 사전 둘만 바꿔 끼운다). 단계가 바뀔 때만 불린다
+	var tr: Dictionary = (RAW[&"trial"] as Dictionary).duplicate()
+	tr["after"] = AFTER_TRIAL_ON if _flag("trials_enabled") else AFTER_TRIAL_OFF
+	out[&"trial"] = tr
+	var sal: Dictionary = (RAW[&"sal"] as Dictionary).duplicate()
+	sal["after"] = AFTER_SAL_ON if _flag("wongwi_return_enabled") else AFTER_SAL_OFF
+	out[&"sal"] = sal
+	return out
+
+
+static func _flag(key: String) -> bool:
+	var v: Variant = Data.get_value("waves_stage1", key, true)
+	return bool(v) if v != null else true
+
+
+const AFTER_TRIAL_ON: String = "신령의 시험은 ◆ 싸워 이기거나 ○ 모셔 드리거나 — 굿판에서도 이렇게 옵니다"
+const AFTER_TRIAL_OFF: String = "신령의 시험은 ◆ 싸워 이기거나 ○ 모셔 드리거나. 첫 굿판에는 오지 않습니다"
+const AFTER_SAL_ON: String = "원한이 쌓이면 굿판에도 성난 귀신이 옵니다 — 베어도 풀어 줘도 끝까지 갈 수 있습니다"
+const AFTER_SAL_OFF: String = "성난 귀신은 첫 굿판에는 오지 않습니다 — 베어도 풀어 줘도 끝까지 갈 수 있습니다"
+
+const RAW: Dictionary = {
 	&"move": {
 		"goal": "걸어 보세요",
 		"sub": "WASD·방향키 / 왼쪽 스틱 — 하는 일은 걷기 하나뿐입니다",
@@ -91,7 +119,7 @@ const STEPS: Dictionary = {
 		"label_gaho": "○ 모셔 드림", "hanja_gaho": "가호",
 		"label": "◆ 싸워 이김", "hanja": "위엄",
 		# 재설계 M5 O: 스테이지 1(흑룡 판)은 시련이 꺼져 있다 — '실전에서는 네 번 옵니다'는 틀린 약속이라 뺐다
-		"after": "신령의 시험은 ◆ 싸워 이기거나 ○ 모셔 드리거나. 첫 굿판에는 오지 않습니다",
+		"after": "",                     # _steps() 가 깃발에 맞춰 채운다
 	},
 	&"sal": {
 		"goal": "귀신 무리를 붉은 칼로 처치하세요",
@@ -101,7 +129,7 @@ const STEPS: Dictionary = {
 		"help": {1: "화살표 쪽 성난 귀신에게 다가가세요", 3: "성난 귀신이 물러갔습니다"},
 		"label": "원한 · 성난 귀신", "hanja": "살 · 원귀",
 		# 재설계 M5 O: 스테이지 1 은 성난 귀신(원귀 회귀)·기운 바가 꺼져 있다(waves_stage1.wongwi_return_enabled) — 옛 '20:00 역려의 얼굴' 줄을 바꿈
-		"after": "성난 귀신은 첫 굿판에는 오지 않습니다 — 베어도 풀어 줘도 끝까지 갈 수 있습니다",
+		"after": "",                     # _steps() 가 깃발에 맞춰 채운다
 	},
 	&"settle": {
 		"goal": "굿의 끝 — 얻은 것과 신당",

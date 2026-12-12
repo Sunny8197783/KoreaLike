@@ -1264,7 +1264,15 @@ func _open_box(k: int, pos: Vector2, bonus: float, sub: int) -> void:
 		# 키가 없으면 0 → 언제나 허용(옛 동작). 03 §2 '첫 진화 ~5:45 = 강철이 상자'.
 		var allow_special: bool = sub >= int(Data.num("waves_stage1", "box_rules.evolve_min_sub", 0.0)) \
 			or Game.time_sec() >= Data.num("waves_stage1", "box_rules.evolve_any_after_sec", 0.0)
-		var rv: Variant = (wm as Object).call("open_box", KIND_IDS[k], items, allow_special)
+		# 진화 보장(waves_stage1.growth_guard, M5 반복 2 D): 아직 진화가 until_evos 보다 적으면 상자 등급 번호(sub)마다 정한 수까지 빠진 조각을 채워 진화시킨다.
+		var fin: int = 0
+		var fs: Variant = Data.get_value("waves_stage1", "growth_guard.finish_steps_by_sub", [])
+		if allow_special and fs is Array and not (fs as Array).is_empty() and (wm as Object).has_method("evolution_count") \
+			and int((wm as Object).call("evolution_count")) < int(Data.num("waves_stage1", "growth_guard.until_evos", 0.0)):
+			fin = int((fs as Array)[clampi(sub, 0, (fs as Array).size() - 1)])
+			if Game.time_sec() >= Data.num("waves_stage1", "growth_guard.late_sec", 1.0e9):
+				fin = maxi(fin, int(Data.num("waves_stage1", "growth_guard.late_steps", 0.0)))   # 10:00 앞 마지막 상자들: 조각 카드를 계속 안 골랐어도 두 번째 진화까지
+		var rv: Variant = (wm as Object).call("open_box", KIND_IDS[k], items, allow_special, fin)
 		if rv is Array:
 			results = rv
 	var extra: float = 0.0

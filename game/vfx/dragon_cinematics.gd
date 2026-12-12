@@ -26,13 +26,30 @@ const TOD = preload("res://vfx/time_of_day.gd")
 const TBL: String = "boss_heukryong"
 const TR_PULL_W: float = 0.6               # 전환 1(P1 → P2) 카메라 끌림 세기(리뷰 수정, 렌더 전용)
 const TR_PULL_CAP: Vector2 = Vector2(176.0, 83.0)   # 전환 1 끌림 상한(px) — 반복 1 의 5.5u·2.6u 그대로(세기 0.6 → 105·50px)
-const PILLAR_MX: float = 110.0             # 빛기둥 가로 화면 여백(px) — dragon_renderer.WHITE_MX(흰 용 출발 자리)와 같게(리뷰 수정)
+const PILLAR_MX: float = 170.0             # 빛기둥 가로 화면 여백(px) — dragon_renderer.WHITE_MX(흰 용 출발 자리)와 같게(리뷰 수정)
+const CAM_KEEP: float = -1000.0            # _cam_drive margin 기본값: 카메라 원래 여백(focus_margin)을 쓴다
 const FRAME_FLOOR: float = 40.0            # 처치 틀: 무당·머리가 한 화면에 여백째 안 들 때 무당 여백을 여기까지 줄인다(무당 그림 반높이 23 + 틈)
+# 흰 용 틀(재설계 M5 반복 2 H): 흰 용 머리 그림이 그리는 점(white_head_pos)에서 뻗는 px(크기 1 — 수염·사슴뿔 포함)
+const WH_TOP: float = 84.0
+const WH_BOT: float = 34.0
+const WH_HW: float = 78.0
+const WH_GAP: float = 12.0                 # 머리 그림과 화면 가장자리 사이
+const WH_PL_OUT: float = 96.0              # 머리를 화면에 두려고 무당이 화면 밖으로 나가도 되는 px(오르는 1초 남짓 — 적도 위협도 없다)
+const WH_RELEASE: float = 0.55             # 어머니 빛(mother_at) 이만큼 앞에서 세로가 무당에게 돌아가기 시작해 0.2초 뒤에 닿는다(빛을 따라 내려오는 눈길)
+const WH_HOLD: float = 0.7                 # 가로는 어머니 말 첫 이만큼 더 흰 용 쪽에 둔다 — 무당이 걷는 동안 말이 뜨자마자 흰 용이 화면 가장자리로 밀렸다(M5 반복 2 리뷰 수정)
+const NAME_MIN_SEC: float = 1.0            # 이름·둘째 줄을 읽을 최소 시간(머리가 띠에 닿아도 이만큼은 둔다)
+const NAME_TOP: float = -6.0               # 이름 띠 위 끝 = _top_y() + 이것(등장 중에는 '다음' 칸이 비어 있다 — 띠가 10px 높아진 만큼 올려 아래 끝 152 를 지킨다)
+const NAME_BH: float = 90.0                # 이름 띠 세로(둘째 줄 있음): 붓글씨 먹 11~63 · 둘째 줄 70~82(띠 위에서)
+const NAME_TY: float = 46.0                # 이름 붓글씨 기준선(띠 위에서, 56px 먹 범위 −35..+17)
+const HEAD_MARGIN: float = 92.0              # 처치 틀: 죽은 머리(그림 반높이 ≈ 85px)가 잘리지 않게 초점 쪽 여백(M5 반복 2 리뷰 수정)
+const DEATH_SNAP_SEC: float = 0.4          # 처치 첫 순간(흰 섬광 밑)에는 끌림을 빠르게 — 0.2초 캡처에서 무당이 모서리, 머리가 화면 밖이었다
+const DEATH_SNAP_RATE: float = 34.0
+const WHITE_BIAS: float = 0.72             # 흰 용이 오를 때 화면 가운데를 무당(0) ↔ 흰 용(1) 사이 어디에 두나
 const FRAME_MARGIN: float = 60.0           # 처치 틀: 머리·무당이 화면 가장자리에서 떨어질 최소 px(640×360 내부 px)
 const SGN2: Array[float] = [-1.0, 1.0]       # 좌우 두 번 도는 고리(프레임마다 새 배열 리터럴을 만들지 않게 — M4 반복 2 리뷰)
 const FIGHT_TOP_GAP: float = 30.0          # 싸움 틀(심사 3): 머리 그림 가운데가 HUD 위 묶음 아래 끝 + 이만큼보다 위에 있으면 화면을 끈다
 const FIGHT_CAP_Y: float = 44.0            # 싸움 틀 세로 상한(px, 640×360) — 무당은 화면 가운데에서 이만큼만 내려간다(아래 여백 ≥ 130px)
-const NAME_CUT_SEC: float = 0.35           # 싸움이 시작된 머리가 이름 띠 밑에 들면 이름 글을 이만큼에 거둔다(심사 1 — 10:05 이름과 머리가 겹침)
+const NAME_CUT_SEC: float = 0.2           # 싸움이 시작된 머리가 이름 띠 밑에 들면 이름 글을 이만큼에 거둔다(심사 1 — 10:05 이름과 머리가 겹침)
 const ENT_BAND_GAP: float = 2.0            # 등장 틀: 이름 띠 아래 끝과 무당 머리 꼭대기 사이 최소 px(화면을 아래로 끌어 무당이 띠 밑에 들지 않게)
 const D_FLASH_A: float = 0.45              # 처치 흰 섬광 알파(설정 flash_scale 을 곱한다) — 반복 1 의 Juice.flash(0.3·0.2초 계단)는 캡처에 안 잡혔다
 const D_FLASH_HOLD: float = 0.26           # 처치 흰 섬광 유지(실초, 알파 그대로) — 뒤 D_FLASH_FADE 동안 사그라든다(합 0.56초, 한 번뿐)
@@ -56,8 +73,8 @@ const HW1: Color = Color("a97c1b")
 const GOLD_HI: Color = Color("ffe9a8")
 const WHITE: Color = Color("fffaf0")
 const BAEK: Color = Color("f2ece0")
-const SCALE0: Color = Color("1b1826")
-const SCALE1: Color = Color("2b2638")
+const SCALE0: Color = Color("0e0c15")      # 떨어지는 비늘 = 새 몸 색(먹·찬 테, M5 반복 2 V-h)
+const SCALE1: Color = Color("1f2032")
 const SCALE_EDGE: Color = Color("5d6a80")
 const ORB_S: Color = Color("4fe3c1")
 const ORB_M: Color = Color("ffd75a")
@@ -486,6 +503,23 @@ func _ready() -> void:
 	_hi.z_index = 6
 	add_child(_hi)
 	_hi.draw.connect(_draw_hi)
+	# 어머니의 넋(M5 반복 2 리뷰 수정, 심사 5): 콜드 오픈에서 몸을 떠나던 그 흰 모습(같은 그림·같은 셰이더)이 딸 곁에 선다
+	var gs: Shader = Shader.new()
+	gs.code = COLD_OPEN.GHOST_CODE
+	_mom_mat = ShaderMaterial.new()
+	_mom_mat.shader = gs
+	_mom_mat.set_shader_parameter("show", 0.0)
+	for k in 4:
+		_mom_tex.append(load(COLD_OPEN.MOTHER_DIR + "idle_south_%d.png" % k) as Texture2D)
+	_mom = Sprite2D.new()
+	_mom.name = "MotherSoul"
+	_mom.centered = false
+	_mom.offset = Vector2(-32.0, -58.0)
+	_mom.material = _mom_mat
+	_mom.texture = _mom_tex[0]
+	_mom.show_behind_parent = true
+	_mom.visible = false
+	_hi.add_child(_mom)
 	_ui_layer = CanvasLayer.new()
 	_ui_layer.name = "DragonCineUI"
 	_ui_layer.layer = 11
@@ -538,7 +572,7 @@ func _prewarm_text() -> void:
 		_f_brush.get_string_size(_d_banner_ko, HORIZONTAL_ALIGNMENT_LEFT, -1, 36)
 	if _f_body != null:
 		_f_body.get_string_size(_name_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
-		_f_body.get_string_size(_d_mother_ko, HORIZONTAL_ALIGNMENT_LEFT, -1, 14)
+		UiKit.bold().get_string_size(_d_mother_ko, HORIZONTAL_ALIGNMENT_LEFT, -1, MOTHER_SZ)
 		_f_body.get_string_size(_d_banner_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
 
 
@@ -579,7 +613,7 @@ func _load() -> void:
 	_d_dawn_at = _num("death.dawn_at", 2.65)
 	_d_mother_at = _num("death.mother_at", 4.4)
 	_d_mother_sec = _num("death.mother_sec", 1.3)
-	_d_mother_ko = _str("death.mother_line_ko", _d_mother_ko)
+	_d_mother_ko = "“%s”" % _str("death.mother_line_ko", _d_mother_ko)
 	_d_banner_at = _num("death.banner_at", 5.7)
 	_d_banner_sec = _num("death.banner_sec", 0.9)
 	_d_banner_ko = _str("death.banner_ko", _d_banner_ko)
@@ -614,6 +648,9 @@ func _reset() -> void:
 	_stage_t0.fill(-100.0)
 	_phase = 0
 	_name_t0 = -100.0
+	_name_set = false
+	if _mom != null:
+		_mom.visible = false
 	_ring_t0 = -100.0
 	_fire_k = 0.0
 	_storm = 0.0
@@ -736,9 +773,12 @@ func _view() -> Rect2:
 func _death_frame(d: Node, bt: float) -> void:
 	var w: float = 0.0
 	if bt >= 0.0 and bt < _d_total:
-		w = 1.0 - smoothstep(_d_mother_at - 0.75, _d_mother_at - 0.05, bt)
+		w = 1.0 - smoothstep(_d_mother_at + WH_HOLD, _d_mother_at + WH_HOLD + 0.9, bt)
 	if w <= 0.0:
 		_cam_off()
+		if Game.autotest and _wh_full >= 0.0 and bt > _d_mother_at + WH_HOLD:
+			_log("white head full=%.2fs need>=1.0 top_min=%.0f pl_out_max=%.0f" % [_wh_full, _wh_top_min, _wh_pl_out])
+			_wh_full = -1.0
 		return
 	var cam: Camera2D = Game.camera
 	if cam == null or not is_instance_valid(cam) or not cam.has_method(&"view_half"):
@@ -749,6 +789,9 @@ func _death_frame(d: Node, bt: float) -> void:
 	var box: Rect2 = Rect2(focus, Vector2.ZERO)
 	var aim: Vector2 = focus
 	var wo: Vector2 = _white_origin_now()
+	if bt >= _d_head + 0.3 and wo.x < INF:
+		_white_frame(cam, bt, w, pf, wo)
+		return
 	if bt >= _d_ascend_at and wo.x < INF:
 		focus = wo
 		box = Rect2(wo, Vector2.ZERO)
@@ -776,13 +819,84 @@ func _death_frame(d: Node, bt: float) -> void:
 			if av is Vector2 and (av as Vector2).x < INF:
 				aim = av
 	var half: Vector2 = cam.call(&"view_half")
-	var c: Vector2 = _frame_center(pf, focus, box, aim, half, FRAME_MARGIN, FRAME_MARGIN)
-	_cam_drive(c, w, 1.0, Vector2.ZERO, FRAME_FLOOR)   # 카메라 상한은 FRAME_FLOOR 까지 — 틀 가운데가 무당 60px 을 지키는 건 _frame_center 몫
+	var c: Vector2 = _frame_center(pf, focus, box, aim, half, FRAME_MARGIN, HEAD_MARGIN)
+	_cam_drive(c, w, 1.0, Vector2.ZERO, FRAME_FLOOR, DEATH_SNAP_RATE if bt < DEATH_SNAP_SEC else -1.0)   # 카메라 상한은 FRAME_FLOOR 까지 — 틀 가운데가 무당 60px 을 지키는 건 _frame_center 몫
 	var ct: Transform2D = get_viewport().get_canvas_transform()
 	stat_frame_pf = ct * pf
 	stat_frame_hd = ct * focus
 	if Game.autotest:
 		_frame_log(bt, ct, pf, focus, aim, box)
+
+
+## 흰 용이 오르는 틀(M5 반복 2 H, 렌더 전용): 옛 틀은 출발 자리에 카메라를 세워 머리가 0.3초 만에 위로 잘려 나갔다(m5i1_1214).
+## 이제 카메라가 오르는 머리를 따라간다 — 머리 그림 전체(수염·뿔)가 화면 안에 들고, 되는 만큼 무당도 함께(FRAME_FLOOR 여백).
+## 둘이 함께 안 들면: 승천 앞에는 무당 먼저, 오르는 동안에는 머리 먼저(무당은 WH_PL_OUT 까지 화면 밖에 나가도 된다 — 적도 위협도 없는 때).
+## 카메라 끌림은 지수 평활이라 움직이는 목표를 속도/rate 만큼 뒤쫓는다 → 머리 속도만큼 앞을 겨눈다. 돌아오기 시작하면 목표를 세워 둔다.
+var _wh_prev: Vector2 = Vector2.INF
+var _wh_c: Vector2 = Vector2.INF
+var _wh_full: float = -1.0            # (검사용) 머리 그림이 화면 안에 다 든 박 초
+var _wh_bt: float = -1.0
+var _wh_top_min: float = 999.0
+var _wh_pl_out: float = 0.0
+
+
+func _white_frame(cam: Camera2D, bt: float, w: float, pf: Vector2, wo: Vector2) -> void:
+	var up: bool = bt >= _d_ascend_at
+	var hd: Vector2 = wo + Vector2(0.0, -8.0)
+	var r: Node = _renderer()
+	if up and r != null and r.has_method(&"white_head_pos"):
+		var hv: Vector2 = r.call(&"white_head_pos")
+		if hv.x < INF:
+			hd = hv
+	var k: float = clampf(1.0 - 0.35 * maxf(0.0, bt - _d_ascend_at) / maxf(_d_ascend_sec, 0.1), 0.45, 1.0)
+	if w >= 1.0 or _wh_c.x == INF:
+		var half: Vector2 = cam.call(&"view_half")
+		var aim: Vector2 = hd
+		var dt: float = get_process_delta_time()
+		if up and _wh_prev.x < INF and dt > 0.0:
+			var rate: float = maxf(1.0, float(cam.get(&"focus_rate"))) if &"focus_rate" in cam else 12.0
+			aim.y += clampf((hd.y - _wh_prev.y) / dt / rate, -48.0, 0.0)
+		_wh_prev = hd if up else Vector2.INF
+		var bx: Rect2 = Rect2(aim.x - WH_HW * k, aim.y - WH_TOP * k, WH_HW * 2.0 * k, (WH_TOP + WH_BOT) * k)
+		# 가로: 흰 용을 화면 가운데 쪽에(무당은 FRAME_MARGIN 안에 남는다) — 옛 가운데 맞춤은 멀리서 죽으면 흰 용이 왼쪽 가장자리에서 올랐다
+		_wh_c.x = clampf(lerpf(pf.x, aim.x, WHITE_BIAS), pf.x - half.x + FRAME_MARGIN, pf.x + half.x - FRAME_MARGIN)
+		var h_lo: float = bx.end.y + WH_GAP - half.y
+		var h_hi: float = bx.position.y - WH_GAP + half.y
+		var p_lo: float = pf.y - half.y + FRAME_FLOOR
+		var p_hi: float = pf.y + half.y - FRAME_FLOOR
+		var lo: float = maxf(h_lo, p_lo)
+		var hi: float = minf(h_hi, p_hi)
+		if lo <= hi:
+			_wh_c.y = clampf((minf(bx.position.y, pf.y) + maxf(bx.end.y, pf.y)) * 0.5, lo, hi)
+		elif up:
+			_wh_c.y = clampf(pf.y, h_lo, h_hi)
+		else:
+			_wh_c.y = clampf(hd.y, p_lo, p_hi)
+	# 세로만 먼저 무당에게 돌아온다(가로는 w 가 WH_HOLD 뒤에 푼다) — 어머니 말 · 무당 · 떠나는 흰 용이 한 장에
+	var dn: float = smoothstep(_d_mother_at - WH_RELEASE, _d_mother_at + 0.2, bt)
+	var wc: Vector2 = _wh_c
+	if dn > 0.0:
+		wc.y = lerpf(_wh_c.y, pf.y, dn)
+	_cam_drive(wc, w, 1.0, Vector2.ZERO, -WH_PL_OUT if up else FRAME_FLOOR)
+	var ct: Transform2D = get_viewport().get_canvas_transform()
+	stat_frame_pf = ct * pf
+	stat_frame_hd = ct * hd
+	if not Game.autotest:
+		return
+	_frame_log(bt, ct, pf, hd, hd, Rect2(hd, Vector2.ZERO))
+	if not up:
+		return
+	var vs: Vector2 = get_viewport().get_visible_rect().size
+	var sh: Vector2 = stat_frame_hd
+	if _wh_full < 0.0:
+		_wh_full = 0.0
+		_wh_bt = bt
+	var top: float = sh.y - WH_TOP * k
+	if top >= 0.0 and sh.y + WH_BOT * k <= vs.y and sh.x - WH_HW * k >= 0.0 and sh.x + WH_HW * k <= vs.x:
+		_wh_full += bt - _wh_bt
+		_wh_top_min = minf(_wh_top_min, top)
+	_wh_bt = bt
+	_wh_pl_out = maxf(_wh_pl_out, stat_frame_pf.y - vs.y)
 
 
 ## 축마다 카메라 가운데 구간을 좁혀 간다: ① 무당이 여백 안 ∩ 초점(머리)이 여백 안 → ② 그 안에서 지금 터지는 자리(aim)도 여백 안이면
@@ -861,6 +975,8 @@ func _fight_frame(on: bool) -> void:
 			var s0: float = hs.y + cur.y                     # 틀이 없을 때의 머리 화면 y(되먹임 없이)
 			var hud: Object = _hud()
 			var hb: float = float(hud.call(&"top_bottom")) if hud != null and hud.has_method(&"top_bottom") else 56.0
+			if hud != null and hud.has_method(&"msg_bottom"):
+				hb = maxf(hb, float(hud.call(&"msg_bottom")))     # 글 칸이 떠 있으면 그 아래로(M5 반복 2 H)
 			var safe: float = hb + FIGHT_TOP_GAP
 			if hs.x > -24.0 and hs.x < vs.x + 24.0 and s0 > -40.0 and s0 < safe:
 				want.y = -clampf(safe - s0, 0.0, FIGHT_CAP_Y)
@@ -1004,8 +1120,24 @@ func _name_rect(vs: Vector2) -> Rect2:
 	var tw: float = _f_brush.get_string_size(_name_ko, HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x if _f_brush != null else 120.0
 	var sw: float = _f_body.get_string_size(_name_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x if (_name_sub != "" and _f_body != null) else 0.0
 	var bw: float = maxf(maxf(tw, sw) + 120.0, 250.0)
-	var bh: float = 80.0 if _name_sub != "" else 62.0
-	return Rect2(roundf(roundf(vs.x * 0.5) - bw * 0.5), _top_y() + 4.0, bw, bh)
+	var bh: float = NAME_BH if _name_sub != "" else 72.0
+	return Rect2(roundf(roundf(vs.x * 0.5) + _name_dx - bw * 0.5), _top_y() + NAME_TOP, bw, bh)
+
+
+## 이름 띠 가로 자리(M5 반복 2 리뷰 수정, 심사 7): 화면 가운데 띠가 용의 목을 덮었다 → 머리 반대쪽으로 NAME_SHIFT 만큼 비켜 앉는다.
+## 등장 2단계(시뮬이 포효 자리를 정한 뒤)에 한 번 정한다 — 포효 틀(_rf_solve)과 글이 같은 자리를 본다.
+const NAME_SHIFT: float = 150.0
+var _name_dx: float = 0.0
+var _name_set: bool = false
+
+
+func _name_side(d: Node) -> void:
+	var hx: float = _head_px(d).x
+	if d != null and d.has_method(&"roar_head_end"):
+		var e: Vector2 = _dv2(d, &"roar_head_end", Vector2.INF)
+		if e.x < INF:
+			hx = e.x
+	_name_dx = NAME_SHIFT if hx <= _player_px().x else -NAME_SHIFT
 
 
 ## 피할 화면 칸(640×360 내부 px — hud.gd 스테이지 1 배치): 0 왼쪽 위 무기 6칸(6 + i×20, 7, 18×18)·아이템 칸(y 31~47) + RF_HUD_GAP,
@@ -1137,9 +1269,9 @@ func _cam_target(_cam: Camera2D) -> Vector2:
 
 
 ## GameCamera 끌림 구동(M4 반복 2 API: focus_k·focus_cap). 옛 카메라(속성 없음)면 옛 길.
-## margin ≥ 0 이면 카메라의 무당 여백 상한(focus_margin)을 그 값으로 — 처치 틀이 FRAME_FLOOR 로 내려갈 때. _cam_off 가 되돌린다.
+## margin 을 주면(CAM_KEEP 이 아니면 — 음수면 무당이 화면 밖으로 그만큼 나가도 된다, 흰 용 틀) 카메라의 무당 여백 상한(focus_margin)을 그 값으로 — 처치 틀이 FRAME_FLOOR 로 내려갈 때. _cam_off 가 되돌린다.
 ## rate > 0 이면 끌림 평활 빠르기(focus_rate, 1/s)를 그 값으로 — 포효 틀이 걷는 무당·도는 머리를 덜 늦게 쫓게. _cam_off 가 되돌린다.
-func _cam_drive(pt: Vector2, w: float, k: float, cap: Vector2, margin: float = -1.0, rate: float = -1.0) -> void:
+func _cam_drive(pt: Vector2, w: float, k: float, cap: Vector2, margin: float = CAM_KEEP, rate: float = -1.0) -> void:
 	var cam: Camera2D = Game.camera
 	if cam == null or not is_instance_valid(cam) or not (&"focus_w" in cam):
 		return
@@ -1147,7 +1279,7 @@ func _cam_drive(pt: Vector2, w: float, k: float, cap: Vector2, margin: float = -
 		_cam_focus_legacy(pt, w)
 		return
 	if &"focus_margin" in cam:
-		if margin >= 0.0:
+		if margin != CAM_KEEP:
 			if _cam_m0 < 0.0:
 				_cam_m0 = float(cam.get(&"focus_margin"))
 			cam.set(&"focus_margin", margin)
@@ -1467,6 +1599,11 @@ func _on_died(pos: Vector2) -> void:
 	_pop_snd_next = -1.0
 	_white_o = Vector2.INF
 	_frame_log_i = 0
+	_wh_prev = Vector2.INF
+	_wh_c = Vector2.INF
+	_wh_full = -1.0
+	_wh_top_min = 999.0
+	_wh_pl_out = 0.0
 	_sfx(&"sfx_dragon_thud", 1.0)
 	var hud: Object = _hud()
 	if hud != null and hud.has_method(&"set_boss_bar"):
@@ -1558,15 +1695,13 @@ func _process(delta: float) -> void:
 		var hud: Object = _hud()
 		if hud != null and hud.has_method(&"set_boss_bar"):
 			hud.call(&"set_boss_bar", _name_ko, _df(d, &"hp_ratio", 1.0), d.call(&"phase_ticks"))
-	# 이름 띠 밑에 (이제 해로운) 머리가 들면 띠를 옅게 — 위협을 덮지 않는다
+	# 이름 띠 밑에 머리 그림이 들면(포효가 끝나 움직이기 시작한 뒤) 글을 거둔다 — 위협을 덮지 않는다(M5 반복 2 H: 머리 한 점이 아니라 그림 상자로)
 	_head_under_band = false
 	if d != null and _name_t0 > -50.0 and Game.time_sec() - _name_t0 <= _name_sec:
-		var hs: Vector2 = get_viewport().get_canvas_transform() * (d.call(&"head_pos") as Vector2)
-		var vsz: Vector2 = get_viewport().get_visible_rect().size
-		var top: float = _top_y() + 4.0
-		_head_under_band = absf(hs.x - vsz.x * 0.5) < 165.0 and hs.y > top - 30.0 and hs.y < top + 110.0
-		if _head_under_band and _phase >= 1 and _name_cut < 0.0:
-			_name_cut = Game.time_sec() - _name_t0
+		_head_under_band = (_phase >= 1 or _stage >= 4) and (get_viewport().get_canvas_transform() * _roar_head_box(d)).intersects(
+			_name_rect(get_viewport().get_visible_rect().size))
+		if _head_under_band and _name_cut < 0.0:
+			_name_cut = maxf(Game.time_sec() - _name_t0, NAME_MIN_SEC)
 	# 3 하늘(먹구름·불·새벽·번개)
 	_sky_step(d, ph, delta, paused, bt)
 	# 4 금줄(셰이더) — 싸움 시작부터, 처치 0.5초까지
@@ -1576,6 +1711,7 @@ func _process(delta: float) -> void:
 		_flash_step(delta)
 		_death_step(bt, delta)
 		_death_lights(bt)
+		_mother_figure(bt)
 		_death_frame(d, bt)
 	elif d != null and ph == 2 and _db(d, &"in_transition") and _di(d, &"transition_to", 0) == 2:
 		_trans_pull(d)
@@ -1583,6 +1719,9 @@ func _process(delta: float) -> void:
 		_tr_pull_on = false
 		_cam_off()
 	elif _stage >= 2 and _stage <= 4 and ph <= 1:
+		if not _name_set and (_stage >= 3 or _df(d, &"entrance_t", 0.0) >= 0.3):
+			_name_set = true
+			_name_side(d)
 		_entrance_frame(d)
 	elif _ent_pull_on:
 		_ent_pull_on = false
@@ -2443,8 +2582,8 @@ func _mother_at(bt: float) -> Vector3:
 	if e < 0.0 or e > _d_mother_sec + 0.5:
 		return Vector3.ZERO
 	var pl: Vector2 = _player_px()
-	var dst: Vector2 = pl + Vector2(-18.0, -30.0)
-	var src: Vector2 = pl + Vector2(-34.0, -170.0)
+	var dst: Vector2 = pl + MOM_AT + Vector2(0.0, -25.0)      # 어머니 가슴 자리 — 빛이 먼저 내려와 모습이 피어난다
+	var src: Vector2 = pl + Vector2(-44.0, -170.0)
 	var u: float = clampf(e / 0.6, 0.0, 1.0)
 	var ue: float = 1.0 - (1.0 - u) * (1.0 - u)
 	var p: Vector2 = src.lerp(dst, ue) + Vector2(0.0, roundf(sin(e * 4.0) * 1.5 * u))
@@ -2462,7 +2601,41 @@ func _death_lights(bt: float) -> void:
 		Juice.light_frame(Vector2(_pillar_x(), _pillar_base_y() - 24.0), 120.0 * k, 0.8 * k, 1)
 	var m: Vector3 = _mother_at(bt)
 	if m.z > 0.0:
-		Juice.light_frame(Vector2(m.x, m.y + 8.0), 46.0, 0.7 * m.z, 1)
+		Juice.light_frame(Vector2(m.x, m.y + 8.0), 60.0, 0.8 * m.z, 1)
+
+
+## 어머니 넋의 모습: 내려온 빛(가슴 자리)에서 0.4초에 피어나 딸 왼쪽에 서 있다가, 말이 끝나면 빛과 함께 떠오르며 흩어진다.
+## 셰이더는 처치 첫 순간(흰 섬광 밑)에 show 0 으로 한 번 그려 미리 짓는다.
+const MOM_AT: Vector2 = Vector2(-30.0, 1.0)      # 무당 발에서 어머니 발까지 px
+var _mom: Sprite2D = null
+var _mom_mat: ShaderMaterial = null
+var _mom_tex: Array[Texture2D] = []
+
+
+func _mother_figure(bt: float) -> void:
+	if _mom == null:
+		return
+	if bt < 0.0 or bt > _d_mother_at + _d_mother_sec + 0.6:
+		_mom.visible = false
+		return
+	var e: float = bt - _d_mother_at
+	if e < 0.0:
+		_mom.visible = bt < 0.4
+		if _mom.visible:
+			_mom.position = _player_px().round()
+			_mom_mat.set_shader_parameter("show", 0.0)
+		return
+	var show: float = clampf((e - 0.35) / 0.4, 0.0, 1.0)
+	var up: float = 0.0
+	if e > _d_mother_sec:
+		show *= clampf(1.0 - (e - _d_mother_sec) / 0.5, 0.0, 1.0)
+		up = (e - _d_mother_sec) * 40.0
+	_mom.visible = show > 0.0
+	if not _mom.visible:
+		return
+	_mom.texture = _mom_tex[int(e * 5.0) % 4]
+	_mom.position = (_player_px() + MOM_AT + Vector2(0.0, -2.0 - sin(e * 3.0) * 1.2 - up)).round()
+	_mom_mat.set_shader_parameter("show", show)
 
 
 func _draw_mother() -> void:
@@ -2475,6 +2648,7 @@ func _draw_mother() -> void:
 	var fade: float = m.z
 	var p: Vector2 = Vector2(m.x, m.y)
 	var pulse: float = 0.85 + 0.15 * sin(e * 6.0)
+	fade *= 1.0 - 0.65 * clampf((e - 0.45) / 0.4, 0.0, 1.0)      # 모습이 피어나면 빛은 가슴의 작은 불씨로
 	_hi.draw_rect(Rect2(p.x - 8.0, p.y - 6.0, 17.0, 13.0), Color(BAEK, 0.08 * fade * pulse))
 	_hi.draw_rect(Rect2(p.x - 5.0, p.y - 5.0, 11.0, 11.0), Color(BAEK, 0.16 * fade * pulse))
 	# 넋 빛살 십자(가로 9 · 세로 7, 1px) — 작은 빛이 '별'로 읽히게
@@ -2548,18 +2722,18 @@ func _top_y() -> float:
 ## 띠 = 가로 획 10줄(줄마다 시작·끝이 들쭉날쭉, 오른쪽 끝은 마른 붓처럼 갈라짐). 금 1px 줄 + 끝 마름모.
 func _draw_name(e: float, vs: Vector2) -> void:
 	var a: float = clampf(minf(e / 0.18, (_name_end() - e) / (0.45 if _name_cut < 0.0 else NAME_CUT_SEC)), 0.0, 1.0)
-	var band_k: float = 0.86
-	if _phase >= 1 and _head_under_band:
-		band_k = 0.4
+	# 글자 뒤로 귀신·바닥 무늬가 비치지 않게 거의 꽉 찬 먹(M5 반복 2 H — 옛 0.86·가장자리 0.56). 싸움 머리가 띠 밑에 들면 옅게 두지 않고
+	# 글째 NAME_CUT_SEC 에 거둔다(_name_end).
+	var band_k: float = 0.97
 	var sp: float = clampf(e / 0.16, 0.0, 1.0)
 	sp = 1.0 - (1.0 - sp) * (1.0 - sp)
-	var cx: float = roundf(vs.x * 0.5)
-	var top: float = _top_y() + 4.0
+	var cx: float = roundf(vs.x * 0.5) + _name_dx
+	var top: float = _top_y() + NAME_TOP
 	var size: int = 56
 	var tw: float = _f_brush.get_string_size(_name_ko, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var sw: float = _f_body.get_string_size(_name_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x if _name_sub != "" else 0.0
 	var bw: float = maxf(maxf(tw, sw) + 120.0, 250.0)
-	var bh: float = 80.0 if _name_sub != "" else 62.0
+	var bh: float = NAME_BH if _name_sub != "" else 72.0
 	var x0: float = roundf(cx - bw * 0.5)
 	var rows: int = 10
 	var hrow: float = ceilf(bh / float(rows))
@@ -2571,7 +2745,7 @@ func _draw_name(e: float, vs: Vector2) -> void:
 		var inset: float = 14.0 * edge * edge + 6.0 * (j0 + 1.0)
 		var l0: float = x0 + roundf(inset)
 		var l1: float = x0 + roundf((bw - inset * 0.7 + 10.0 * j1) * sp)
-		var ra: float = band_k * a * (1.0 - 0.35 * edge * edge)
+		var ra: float = band_k * a * (1.0 - 0.1 * edge * edge)
 		if l1 <= l0:
 			continue
 		# 마른 붓 끝: 셋에 한 줄은 오른쪽 끝 가까이에서 끊긴다(같은 줄 두 토막)
@@ -2586,7 +2760,7 @@ func _draw_name(e: float, vs: Vector2) -> void:
 	if e < 0.08:
 		return
 	var drop: float = roundf((1.0 - clampf((e - 0.08) / 0.2, 0.0, 1.0)) * -6.0)
-	var ty: float = top + 50.0 + drop
+	var ty: float = top + NAME_TY + drop
 	var tx: float = roundf(cx - tw * 0.5)
 	_ui.draw_string_outline(_f_brush, Vector2(tx, ty), _name_ko, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 4, Color(MK, a))
 	_ui.draw_string(_f_brush, Vector2(tx + 1.0, ty + 1.0), _name_ko, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(HW1, a * 0.8))
@@ -2594,7 +2768,7 @@ func _draw_name(e: float, vs: Vector2) -> void:
 	# 금 1px 줄 + 끝 마름모(이름 좌우)
 	var gc: Color = Color(HW, a)
 	var lw: float = roundf(40.0 * sp)
-	var ly: float = top + 32.0
+	var ly: float = top + NAME_TY - 9.0
 	for sgn: float in SGN2:
 		var lx: float = cx + sgn * (tw * 0.5 + 12.0)
 		var x_a: float = lx if sgn > 0.0 else lx - lw
@@ -2605,45 +2779,57 @@ func _draw_name(e: float, vs: Vector2) -> void:
 	if _name_sub != "" and e > 0.3:
 		var sa: float = a * clampf((e - 0.3) / 0.25, 0.0, 1.0)
 		var sx: float = roundf(cx - sw * 0.5)
-		var sy: float = top + bh - 10.0
+		var sy: float = top + bh - 10.0          # 글 위 끝 = 띠 위 + 70 — 붓글씨 먹 아래 끝(+63)과 7px 사이
 		_ui.draw_string(_f_body, Vector2(sx + 1.0, sy + 1.0), _name_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(MK, sa))
 		_ui.draw_string(_f_body, Vector2(sx, sy), _name_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(HJ2, sa))
 
 
 ## 어머니 한 줄: 테 없는 옅은 먹 띠 + 한지 글(느린 페이드, 전조 자막 결).
+const COLD_OPEN := preload("res://ui/intro/cold_open.gd")      # 넋 빛 표(draw_soul_mark)
+const MOTHER_SZ: int = 15
+const MOTHER_MARK: float = 17.0
+const C_MOTHER: Color = Color("fff4dc")       # 콜드 오픈·이야기 줄의 어머니 글 빛
+
+
 func _draw_caption(e: float, dur: float, vs: Vector2, s: String) -> void:
 	var a: float = clampf(minf(e / 0.35, (dur - e) / 0.4), 0.0, 1.0)
 	a = a * a * (3.0 - 2.0 * a)
 	if a <= 0.0:
 		return
-	var size: int = 14
-	var tw: float = _f_body.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	# 콜드 오픈·판 안 이야기 줄과 같은 목소리로 읽히게 굵은 15 + 앞의 넋 빛 표(M5 반복 2 통합) — 배 속에서 부르던 어머니가 이제 풀려났다
+	var size: int = MOTHER_SZ
+	var f: Font = UiKit.bold()
+	var tw: float = f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + MOTHER_MARK
 	var bw: float = tw + 80.0
 	var cx: float = _caption_cx(vs, bw)
 	var top: float = _top_y() + 10.0
 	var bh: float = 28.0
 	var x0: float = roundf(cx - bw * 0.5)
-	_ui.draw_rect(Rect2(x0 + 20.0, top, bw - 40.0, bh), Color(MK, 0.55 * a))
+	# 먹판을 짙게(M5 반복 2 통합, 옛 0.55): 카메라가 무당에게 돌아오는 동안 흰 용 몸이 글 뒤로 지나가 첫 글자가 흰 몸에 묻혔다
+	_ui.draw_rect(Rect2(x0 + 20.0, top, bw - 40.0, bh), Color(MK, CAPTION_PLATE_A * a))
 	for i in 5:
-		var aa: float = 0.55 * a * float(i + 1) / 6.0
+		var aa: float = CAPTION_PLATE_A * a * float(i + 1) / 6.0
 		_ui.draw_rect(Rect2(x0 + float(i) * 4.0, top, 4.0, bh), Color(MK, aa))
 		_ui.draw_rect(Rect2(x0 + bw - float(i + 1) * 4.0, top, 4.0, bh), Color(MK, aa))
 	var drift: float = roundf(-2.0 * clampf(e / dur, 0.0, 1.0))
 	var tx: float = roundf(cx - tw * 0.5)
-	_ui.draw_string(_f_body, Vector2(tx + 1.0, top + 19.0 + drift + 1.0), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(MK, a))
-	_ui.draw_string(_f_body, Vector2(tx, top + 19.0 + drift), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(HJ_UI, a))
+	COLD_OPEN.draw_soul_mark(_ui, Vector2(tx + 5.0, top + 13.0 + drift), a, e)
+	tx += MOTHER_MARK
+	_ui.draw_string(f, Vector2(tx + 1.0, top + 19.0 + drift + 1.0), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(MK, a))
+	_ui.draw_string(f, Vector2(tx, top + 19.0 + drift), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(C_MOTHER, a))
 
 
 ## 어머니 한 줄 가로 가운데(화면 px): 빛기둥(흰 용 S 자 ±42px)이 아직 서 있고 글 띠와 겹치면 기둥에서 먼 쪽 빈 곳 가운데로 옮긴다
 ## (M4 반복 2 심사 7 — '서리야, 잘 보내 주었구나.' 위로 흰 용 몸이 지나갔다). 기둥이 없거나 안 겹치면 화면 가운데.
-## 자리는 글이 처음 그려질 때 한 번 정하고 글이 끝날 때까지 둔다(기둥이 사라져도 글이 튀지 않게).
+## 자리는 글이 처음 그려질 때 한 번 정하고, 카메라가 무당에게 돌아올 때(WH_HOLD 뒤 0.9초) 함께 가운데로 온다(M5 반복 2 리뷰 수정 — 무당은 가운데인데 글만 옆에 남았다).
+const CAPTION_PLATE_A: float = 0.9
 const CAPTION_PILLAR_HW: float = 46.0
 var _cap_cx: float = -1.0
 
 
 func _caption_cx(vs: Vector2, bw: float) -> float:
 	if _cap_cx >= 0.0:
-		return _cap_cx
+		return roundf(lerpf(_cap_cx, vs.x * 0.5, smoothstep(_d_mother_at + WH_HOLD, _d_mother_at + WH_HOLD + 0.9, _now_beat())))
 	var cx: float = roundf(vs.x * 0.5)
 	if _pillar_k(_now_beat()) > 0.0:
 		var px: float = (get_viewport().get_canvas_transform() * Vector2(_pillar_x(), 0.0)).x

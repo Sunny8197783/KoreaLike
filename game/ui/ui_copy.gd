@@ -140,7 +140,64 @@ const GOAL: Dictionary = {
 	"hapil_solo": "홀로 마지막 공세를 버티세요",
 	"gongmul": "차린 상(공물상)을 흰 길로 감싸세요",
 	"boss_soon": "곧 %s 내려와요 — 준비하세요",
-	"box_first": "상자를 주우면 무기가 진화해요",
+	"box_first": "상자를 주우면 무기가 강해져요",
+	"box_evo": "상자를 주우면 무기가 진화해요",
+}
+
+## 글 칸(재설계 M5 반복 2 H, waves/wave_presenter 슬롯) 문구: 사건 id → [제목(빈 글이면 데이터 제목), 할 일 한 마디]. 한 문장, 쉬운 말, 14자까지.
+## 데이터(waves_stage1.telegraph)의 긴 글은 옛 배치(연습 굿판)가 쓴다. 제목은 시계 밑 '다음' 칸의 이름과 같은 말로 맞춘다.
+const SLOT: Dictionary = {
+	"evt_ttemolli": ["귀신 떼", "옆으로 비켜서세요"],
+	"evt_ewossagi": ["포위", "금빛 틈으로 나가세요"],
+	"elite": ["강한 귀신", "잡으면 상자가 나와요"],
+	"chest_ghost": ["빛나는 귀신", "잡으면 상자가 나와요"],
+	"midboss": ["용이 보낸 강철이", ""],
+	"midboss_exit": ["강철이가 물러났다", ""],
+	# 9:30 이야기 줄이 이미 "용이 온다"고 했다 — 9:45 에는 지금 화면에 벌어지는 일(넋이 모두 모여듦)과 할 일만
+	"pre_clear": ["남은 넋이 모여든다", "흑룡과 싸울 채비를 하세요"],
+}
+## 떼몰이가 이어질 때(7:00 세 번) 오는 쪽: 왼·오·위·아래
+const MARCH_FROM: Array[String] = ["이번엔 왼쪽에서 와요", "이번엔 오른쪽에서 와요", "이번엔 위에서 와요", "이번엔 아래에서 와요"]
+## 강철이 예고의 할 일 한 마디: 그 상자가 정말 진화를 주는가(hud.box_evolves)에 따라
+const MB_WIN_EVO: String = "이기면 무기가 진화해요"
+const ELITE_EVO: String = "잡으면 무기가 진화해요"      # 8:00 강한 귀신 — 그 상자가 정말 진화를 줄 때만
+const MB_WIN_BOX: String = "이기면 큰 상자가 나와요"
+const MB_LEFT_BOX: String = "두고 간 상자를 주우세요"
+## HUD 할 일(GOAL id) → 글 칸 [제목, 할 일]. "%s" = 그때의 할 일 글(시각·이름이 든 것). 없는 id 는 칸에 올리지 않는다.
+const GOAL_SLOT: Dictionary = {
+	"goal": ["%s", "그때 검은 용이 내려와요"],
+	"bonus": ["%s", ""],
+	"next_goal": ["%s", ""],
+	"danger": ["위험!", "무리에서 빠져나가세요"],
+	"danger_long": ["위험!", "귀신 적은 쪽으로 가세요"],
+	"danger_dragon": ["위험!", "자홍빛 밖으로 나가세요"],
+	"danger_long_dragon": ["위험!", "용 몸에서 떨어지세요"],
+	"settle": ["저승사자가 와요", "끝까지 버티세요"],
+	"ring_out": ["포위", "금빛 틈으로 나가세요"],
+	"boss_han": ["%s", ""],
+	"box_first": ["상자가 나왔다", "주우면 무기가 강해져요"],
+	"box_evo": ["상자가 나왔다", "주우면 무기가 진화해요"],
+}
+## 진화 준비(Lv8 + 짝): 준비된 순간 칸에 한 번 + 무기 칸 오른쪽 작은 표(EVO_TAG)가 진화할 때까지 남는다.
+const EVO_READY_SLOT: Array[String] = ["%s 진화 준비", "강철이를 이기면 진화해요"]
+const EVO_READY_SLOT_BOX: Array[String] = ["%s 진화 준비", "다음 상자를 열면 진화해요"]
+const EVO_TAG: String = "진화 준비"
+const EVO_TAG_MB: String = "강철이 %d:%02d"
+const EVO_TAG_FIGHT: String = "강철이 잡기"
+const EVO_TAG_PICK: String = "상자 줍기"
+const EVO_TAG_ELITE: String = "강한 귀신 %d:%02d"
+const EVO_TAG_ELITE_FIGHT: String = "강한 귀신 잡기"
+## 길잡이 힌트(HINT id) → 글 칸 [제목, 할 일]. 긴 HINT 글은 연습 굿판·옛 배치가 쓴다.
+const HINT_SLOT: Dictionary = {
+	"move": ["WASD·방향키로 걸으세요", "무기는 저절로 싸워요"],
+	"move_touch": ["눌러 끌면 걸어요", "무기는 저절로 싸워요"],
+	"white_grant": ["새 무기 %s", "흰 테두리 귀신을 풀어요"],
+	"pullil": ["흰 테두리 귀신", "방울 곁에 두면 풀려요"],
+	"need_white": ["흰 무기가 필요해요", "새 힘에서 ○를 고르세요"],
+	"ring": ["흰 길 감싸기", "점선 끝 매듭을 밟으세요"],
+	"ring_walk": ["흰 길 감싸기", "귀신 둘레를 빙 도세요"],
+	"ring_retry": ["흰 길 감싸기", "처음 흰 길로 돌아오세요"],
+	"ring_done": ["한꺼번에 풀림", "감싼 귀신이 모두 풀려요"],
 }
 
 ## 스테이지 1 보스 이름(데이터 waves_stage1.boss.name_ko · hud.boss_name_ko 가 없을 때).

@@ -1459,12 +1459,30 @@ func _run_midboss(t: float, em: EnemyManager) -> void:
 				_restore_geori_music()
 			elif t >= _mb_time + _mb_limit:
 				# 미해결: 화면 밖으로 퇴장(보상·살기 변화 없음). despawn 지원 전에는 남겨 두고 웨이브만 정상화.
+				# 진화 보장(growth_guard.midboss_exit_box): 아직 진화가 하나도 없으면 물러가며 상자는 두고 간다 — 첫 진화 길이 8:00 까지 끊기지 않게.
+				_midboss_exit_box(em)
 				_vanish(em, em.slot_of(_mb_h))
 				_mb_state = 3
 				_mb_end_t = t
 				Events.wave_event.emit(&"midboss_exit", {"species": _mb_species, "line_key": String(Data.get_value("waves_stage1", "midboss.unresolved.line_key", ""))})
 				_restore_geori_music()
 				_log("midboss unresolved exit")
+
+
+## 중간보스가 제한 시간까지 버티고 물러갈 때: 진화가 하나도 없는 사람에게만 상자(sub 2)를 남긴다. 엽전 정산은 정예 상자 값.
+func _midboss_exit_box(em: EnemyManager) -> void:
+	if not bool(Data.get_value("waves_stage1", "growth_guard.midboss_exit_box", false)):
+		return
+	var wm: WeaponManager = Game.weapons as WeaponManager
+	var pk: PickupManager = Game.pickups as PickupManager
+	var s: int = em.slot_of(_mb_h)
+	if wm == null or pk == null or s < 0 or wm.evolution_count() > 0:
+		return
+	# 무당 곁(중간보스 쪽 3u)으로 던져 두고 간다 — 멀리 떨어져 1분 뒤에 줍던 것(무작위 봇 7번 7:07)
+	var pp: Vector2 = Game.player.global_position
+	var pos: Vector2 = pp + (Vector2(em.px[s], em.py[s]) - pp).limit_length(3.0 * K.UNIT_PX)
+	pk.spawn_box(&"box_gilhyung", pos, Data.num("meta_economy", "income.yeopjeon_sources.box_gilhyung_elite", 330.0), 2)
+	_log("midboss left a box (no evolution yet)")
 
 
 ## 보상·신호 없이 조용히 없앤다(퇴송·중간보스 이탈). EnemyManager.vanish(07) 우선. 없으면 false.
@@ -1568,6 +1586,23 @@ func _run_banners(t: float) -> void:
 		b["st"] = 2
 		Events.stage_banner.emit(String(b["title"]), String(b["sub"]), StringName(b["style"]), float(b["sec"]))
 		_log("banner %s" % b["title"])
+
+
+## 시각 t0 의 막 배너가 중간보스 때문에 미뤄져 있는가(M5 반복 2 D) — 음악 감독이 막 장단·스팅어를 배너와 같은 순간에 바꾸려고 묻는다(읽기 전용).
+## _run_banners 와 같은 규칙. 배너가 뜨는 틱에는 st 가 먼저 2 가 되므로 stage_banner 신호 안에서 물으면 false.
+func act_banner_held(t0: float) -> bool:
+	var t: float = Game.time_sec()
+	for b: Dictionary in _banners:
+		if int(b["st"]) != 0 or absf(float(b["t"]) - t0) > 0.5:
+			continue
+		var amb: float = float(b.get("after_mb", -1.0))
+		if amb < 0.0:
+			continue
+		var cap: float = float(b.get("hold_max", -1.0))
+		if cap >= 0.0 and t >= cap:
+			return false
+		return _mb_state == 1 or _mb_state == 2 or (_mb_end_t >= float(b["t"]) - amb and t < _mb_end_t + amb)
+	return false
 
 
 # ─── 용의 전조(M3-I, waves_stage1.omens[]) ──────────────────────────────

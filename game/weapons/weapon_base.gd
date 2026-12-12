@@ -229,6 +229,8 @@ func linger_s() -> float:
 ## 획은 무구 층마다 한 묶음(WeaponManager.brush_main — 본 층 맨 아래, 한 번에 그림). 측정은 같은 나이 곡선에서 보이는 토막만.
 ## (예전 M3-G2 taper_* 는 알파를 ⅓ 단위로 올려 자른 색(TierFx.qa)으로 꽉 찬 띠를 그려, α0.06 바탕이 0.33 붉은 쐐기 면이 됐다.)
 const BrushBatch = preload("res://weapons/brush_batch.gd")
+## 내 VFX 예산(M5 반복 2 V): load_k 0..1 · sec(두 번째 소리 배율) — 원형 그리기가 읽는다.
+const FXB = preload("res://vfx/fx_budget.gd")
 
 
 ## 이 무구 층의 붓 묶음(본 층 = WeaponManager.brush_main, 바닥 층 = brush_ground). 그 밖의 ci 면 null.

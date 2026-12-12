@@ -90,7 +90,7 @@ var _rings_closed: int = 0
 var _ready_ext: bool = false       # haewon 모듈의 gilbe_ready(true) — 예상선·매듭·zone 은 ring_closure 가 그린다
 var _ring_said_ready: bool = false # '점선 끝을 밟으세요' 문장을 이미 보였나
 var _quiet: float = 0.0            # waves 예고 띠가 같은 내용을 말하는 동안 힌트 줄 대기(실시간)
-var _waves_ring_until: float = -1.0  # waves 고리 가이드 원(01:30)이 보이는 동안(게임 시각) 걷기 원 생략
+var _waves_ring_until: float = -1.0  # waves 고리 가이드 원(0:46)이 보이는 동안(게임 시각) 걷기 원 생략
 var _white_owned: bool = false
 var _sal_hint: bool = false
 var _need_white_checked: bool = false
@@ -115,6 +115,7 @@ var _off_boss: PackedByteArray = PackedByteArray()
 ##   뒤 스테이지에서 그대로 나오게). 무당 곁 이름표('넋 동무 N', 무기 이름)도 줄인다.
 const STAGE1_HINTS: PackedStringArray = ["move", "pullil", "need_white", "ring", "ring_ready", "ring_done"]
 var _lean: bool = false
+var _hint_slot: bool = false         # 지금 문장을 글 칸(waves)이 그리는가(M5 반복 2 H)
 var _yg_named: bool = false          # 정리 모드: '넋 동무 N' 이름표를 처음 한 번 보였나
 var _yg_full_named: bool = false     # 정리 모드: '가득 참' 이름표를 이번 판에 보였나(정원 근처에서 들락날락해도 한 번만)
 
@@ -174,6 +175,25 @@ func _ready() -> void:
 ## 정리 모드(스테이지 1)에서 이 길잡이 문장을 낼 수 있는가.
 func _hint_allowed(id: String) -> bool:
 	return not _lean or STAGE1_HINTS.has(id)
+
+
+## 정리 모드(스테이지 1, 재설계 M5 반복 2 H): 길잡이 문장은 왼쪽 아래가 아니라 waves 의 글 칸(위 가운데 한 칸)에 짧은 말로 뜬다.
+## 글 칸이 차례·시간(≤ 2.6초)을 맡는다. 칸이 없으면 false — 옛 자리에 그린다.
+func _to_slot(id: String, arg: String = "") -> bool:
+	if not _lean:
+		return false
+	var rr: Node = Game.run_root
+	var sd: Node = rr.get("spawn") as Node if rr != null else null
+	var pr: Node = sd.get("presenter") as Node if sd != null else null
+	if pr == null or not pr.has_method(&"push_msg"):
+		return false
+	if pr.has_signal(&"msg_started") and not pr.is_connected(&"msg_started", _on_msg_started):
+		pr.connect(&"msg_started", _on_msg_started)
+	var c: Array = UiCopy.HINT_SLOT.get(id, [])
+	if c.size() < 2:
+		return false
+	var title: String = String(c[0])
+	return bool(pr.call(&"push_msg", "hint_" + id, title % arg if title.contains("%s") else title, String(c[1]), 2 if id == "white_grant" else 1))
 
 
 func _make_arc(a0_deg: float, a1_deg: float) -> PackedVector2Array:
@@ -274,6 +294,24 @@ func _mark_seen(id: String) -> void:
 	if _seen.has(id):
 		return
 	_seen[id] = true
+	_save_seen(id)
+
+
+## 글 칸에 보낸 힌트: 이번 판에는 다시 내지 않지만, '본 것' 저장은 칸에 실제로 떠오른 순간(presenter.msg_started)에 한다 —
+## 칸의 줄에서 밀려 버려진 힌트는 다음 판에 다시 나온다(M5 반복 2 리뷰 수정).
+var _slot_wait: Dictionary = {}          # "hint_<칸 열쇠>" → 저장할 힌트 id
+
+
+func _on_msg_started(mid: String) -> void:
+	var id: String = String(_slot_wait.get(mid, ""))
+	if id != "":
+		_slot_wait.erase(mid)
+		_save_seen(id)
+
+
+func _save_seen(id: String) -> void:
+	if Game.tutorial_mode:
+		return   # 연습 굿판은 실전 기록을 바꾸지 않는다(흰 무기 안내도 — godot_check 3p·3q 의 save_same)
 	if not Game.autotest or DebugTools.arg("ui-save") == "1":
 		Save.set_value("ui.hints_seen." + id, true)    # 키 하나만(점지 levelup 이 같은 사전에 쓰는 jeomji 를 덮지 않게)
 
@@ -281,7 +319,6 @@ func _mark_seen(id: String) -> void:
 func _show_now(id: String, text: String, dur: float, prio: int) -> void:
 	if Game.tutorial_mode or not _hint_allowed(id):
 		return   # 연습 굿판: 문장 힌트·이름표·본 힌트 저장은 tutorial_hud 몫(design/17 §7.3) · 정리 모드 밖 문장
-	_mark_seen(id)
 	if Game.autotest:
 		print("[ui] hint t=%.1f id=%s" % [Game.time_sec(), id])
 	_hint_id = id
@@ -291,6 +328,29 @@ func _show_now(id: String, text: String, dur: float, prio: int) -> void:
 	_hint_t = dur
 	_hint_in = 0.0
 	_hint_prio = prio
+	_hint_slot = _to_slot(_slot_key(id, text))
+	if _hint_slot and not _seen.has(id):
+		_seen[id] = true
+		_slot_wait["hint_" + _slot_key(id, text)] = id
+	elif not _hint_slot:
+		_mark_seen(id)
+	if _hint_slot:
+		_hint_t = 2.6        # 글 칸이 그린다 — 여기서는 다음 문장까지 사이만 잰다
+
+
+## 힌트 id → 글 칸 문구 열쇠(같은 id 로 다른 단계 글을 내는 고리 안내 · 터치).
+func _slot_key(id: String, text: String) -> String:
+	match id:
+		"move":
+			return "move" if text == String(UiCopy.HINT["move"]) else "move_touch"
+		"ring_ready":
+			return "ring"
+		"ring":
+			if text == String(UiCopy.HINT["ring_walk"]):
+				return "ring_walk"
+			if text == String(UiCopy.HINT["ring_retry"]):
+				return "ring_retry"
+	return id
 
 
 ## 현재 힌트를 닫는다(조건 충족). 다음 대기 힌트는 짧은 간격 뒤
@@ -400,13 +460,17 @@ func _on_weapon_added(id: StringName, _slot: int) -> void:
 		return
 	# 몸주 신령이 내린 시작 흰 무구(at_s > 0): 공수 레인 금색 한 줄 + 머리 위 이름표 + 풀릴 기색 화살표 10초 더
 	if _white_owned and not had and Game.time_sec() > 1.0 and _is_start_white(String(id)) and not _seen.has("white_grant"):
-		_mark_seen("white_grant")
+		_seen["white_grant"] = true           # 저장은 글 칸에 떠오를 때(_on_msg_started) 또는 옛 레인에 낼 때
 		var nm: String = UiKit.weapon_name(String(id))
 		if Game.autotest:   # 재설계 M5 통합 R-N3: 첫 흰 무기 안내 줄을 로그로 확인(godot_check)
 			print("[ui] lane t=%.1f id=white_grant wpn=%s" % [Game.time_sec(), String(id)])
 		var hud: Node = get_parent()
 		if hud != null and hud.has_method("push_lane"):
-			hud.call("push_lane", String(UiCopy.HINT["white_grant"]) % UiCopy.eul(nm), true, 3.0)
+			if _to_slot("white_grant", nm):
+				_slot_wait["hint_white_grant"] = "white_grant"
+			else:
+				_save_seen("white_grant")
+				hud.call("push_lane", String(UiCopy.HINT["white_grant"]) % UiCopy.eul(nm), true, 3.0)
 		var p: Player = Game.player as Player
 		if p != null and not _lean:   # 정리 모드: 위 레인 한 줄이 이미 이름을 말한다 — 무당 머리 위 이름표는 생략
 			_tag(nm, p.global_position)
@@ -495,7 +559,7 @@ func _on_killed(_h: int, _sp: StringName, pos: Vector2, kind: StringName, cause:
 			_first_by_ring = true
 		else:
 			_hint("first_haewon", UiCopy.HINT["first_haewon"], 4.5, 1)
-	# 흰 길 감싸기 안내는 1:30 부터(design/19 §3) — 첫 풀어 줌이 일러도 앞당기지 않는다(_guide_steps)
+	# 흰 길 감싸기 안내는 waves 의 고리 가이드(0:46)부터(design/19 §3) — 첫 풀어 줌이 일러도 앞당기지 않는다(_guide_steps)
 
 
 func _on_ring_closed(_area: int, n: int, centroid: Vector2) -> void:
@@ -557,7 +621,7 @@ func _process(delta_real: float) -> void:
 	# waves 예고 띠가 떠 있는 동안(_quiet) 보던 문장은 잠시 숨기고 시간도 멈춘다(프라이오 3 생존 문장은 예외)
 	_trial_busy = _trial_phase_busy()
 	_busy = _screen_busy()
-	var held: bool = (_quiet > 0.0 and _hint_prio < 3) or (_trial_busy and _hint_prio < 2) or (_busy and _hint_prio < 3)
+	var held: bool = not _hint_slot and ((_quiet > 0.0 and _hint_prio < 3) or (_trial_busy and _hint_prio < 2) or (_busy and _hint_prio < 3))
 	if _busy and _hint_prio >= 3 and _hint_t > 1.5:
 		_hint_t = 1.5                    # 바쁜 화면: 생존 문장도 1.5초만
 	_hint_fade = move_toward(_hint_fade, 0.0 if held else 1.0, delta_real * 6.0)
@@ -586,8 +650,8 @@ func _process(delta_real: float) -> void:
 ## 화면이 바쁜가(design/18 §2.3): 가운데 슬롯 사용 중(prio≥1) · 피해 숫자 군중 모드 · 화면 잡귀 ≥60 · 합일 중.
 ## (붓 추임새 prio 0 은 가장자리에 뜨므로 힌트를 막지 않는다)
 func _screen_busy() -> bool:
-	if Juice.has_method(&"center_busy") and bool(Juice.call(&"center_busy", 1)):
-		return true
+	if Juice.has_method(&"center_busy") and bool(Juice.call(&"center_busy", 3 if _lean else 1)):
+		return true              # 정리 모드: 글 칸의 다른 글(2 아래)은 칸이 차례를 세운다
 	if Juice.number_crowd:
 		return true
 	var vfx: Node = Game.vfx as Node
@@ -910,6 +974,8 @@ func _draw_offscreen() -> void:
 		var tx: float = ((inner.end.x - ctr.x) if d.x > 0.0 else (ctr.x - inner.position.x)) / maxf(absf(d.x), 0.001)
 		var ty: float = ((inner.end.y - ctr.y) if d.y > 0.0 else (ctr.y - inner.position.y)) / maxf(absf(d.y), 0.001)
 		var q: Vector2 = (ctr + d * minf(tx, ty)).round()
+		if _lean and q.y < 100.0 and absf(q.x - ctr.x) < 145.0:
+			q.y = 100.0          # 위 가운데 글 칸(y 60~88, 폭 ≤ 260) 아래로
 		var col: Color = UiKit.JEOK_HI if _off_boss[i] == 1 else UiKit.HWANG
 		UiKit.draw_diamond(self, q, 5.0, UiKit.MEOK)
 		UiKit.draw_diamond(self, q, 4.0, col)
@@ -984,7 +1050,7 @@ func _draw_tags() -> void:
 
 
 func _draw_hint() -> void:
-	if _hint_t <= 0.0 or _hint_text == "":
+	if _hint_t <= 0.0 or _hint_text == "" or _hint_slot:
 		return
 	var a: float = clampf(_hint_in / 0.15, 0.0, 1.0) * clampf(_hint_t / 0.35, 0.0, 1.0) * _hint_fade
 	if a <= 0.0:

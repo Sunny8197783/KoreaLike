@@ -344,6 +344,7 @@
         "added": "growth 2026-11-24: full bot run had 6 evolutions but 0 unions (partner evolutions came too late for a box)"
       }
     ],
+    "growth_guard_note": "G8 (redesign M5 it2, rule in weapon_manager._guard_pick, numbers in waves_stage1.growth_guard): from 2:30 until 2 evolutions, when no owned weapon is ready to evolve, 1 card of every general jeomji is the missing piece (pair passive or weapon level, alternating) of the weapon closest to evolving. Replaces G2/G7 on that screen, so forced cards stay at most 1. Passive slots for the pairs of owned weapons stay reserved. Boxes that may evolve finish up to finish_steps_by_sub missing steps.",
     "guarantee_pre_order": [
       "G2",
       "G7",
