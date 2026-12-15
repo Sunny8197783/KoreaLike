@@ -221,8 +221,30 @@ static func parse_aseprite(d: Dictionary, tex: Texture2D) -> Dictionary:
 		pivot = Vector2(float(pv[0]), float(pv[1]))
 	elif pv is Dictionary:
 		pivot = Vector2(float(pv.get("x", pivot.x)), float(pv.get("y", pivot.y)))
+	# M7 재제작 시트: 16 방향 줄(dirs) — regions 는 0번 방향(동쪽) 줄만 두어 옛 호출부와 맞추고, 줄 전체는 dir_rows 에.
+	var dirs: int = int(pfx.get("dirs", 1))
+	var nper: int = int(pfx.get("frames", regions.size()))
+	var dir_rows: Array = []
+	if dirs > 1 and nper > 0 and nper * dirs == regions.size():
+		for di in dirs:
+			dir_rows.append(regions.slice(di * nper, (di + 1) * nper))
+		regions = dir_rows[0]
+		durations = durations.slice(0, nper)
 	var out: Dictionary = {"texture": tex, "regions": regions, "fps": fps, "loop": bool(pfx.get("loop", false)),
 		"pivot": pivot, "size": size, "placeholder": false}
+	if not dir_rows.is_empty():
+		out["dir_rows"] = dir_rows
+		out["dirs"] = dirs
+	# M7 크기 사다리(ladder): 판정 반경·길이마다 1배로 따로 그린 시트 id 목록 — variant() 가 가장 가까운 것을 고른다.
+	var lad: Variant = pfx.get("ladder", null)
+	if lad is Dictionary and (lad as Dictionary).get("ids", []) is Array:
+		var lv: PackedFloat32Array = PackedFloat32Array()
+		var li: Array[StringName] = []
+		for k in ((lad as Dictionary)["ids"] as Array).size():
+			li.append(StringName(String((lad as Dictionary)["ids"][k])))
+			lv.append(float(((lad as Dictionary).get("values", []) as Array)[k]))
+		out["ladder_ids"] = li
+		out["ladder_values"] = lv
 	# 프레임별 duration(ms → 초). 시트가 fps 로만 지정됐고 duration 이 전부 같으면 fps 가 정본(B15).
 	var kl: Dictionary = meta.get("korealike", {})
 	var imp: int = int(kl.get("impact_frame", pfx.get("impact_frame", -1)))
@@ -243,6 +265,44 @@ static func parse_aseprite(d: Dictionary, tex: Texture2D) -> Dictionary:
 	if bl != "":
 		out["blend"] = StringName(bl)
 	return out
+
+
+## M7 크기 사다리: fx_id 시트가 사다리를 가지면 value(판정 반경·길이 px)에 가장 가까운 칸의 id. 없으면 fx_id 그대로.
+## 가까움은 비율로 잰다(작은 쪽으로 넘치지 않게 value 의 1.04배까지는 큰 칸을 피한다). 결과는 정수 value 마다 캐시.
+static var _variant_cache: Dictionary = {}
+
+
+static func variant(fx_id: StringName, value: float) -> StringName:
+	if value <= 0.0 or fx_id == &"":
+		return fx_id
+	var key: String = "%s@%d" % [fx_id, roundi(value)]
+	var c: Variant = _variant_cache.get(key, null)
+	if c != null:
+		return c
+	var fx: Dictionary = get_fx(fx_id)
+	var out: StringName = fx_id
+	if fx.has("ladder_ids"):
+		var ids: Array = fx["ladder_ids"]
+		var vals: PackedFloat32Array = fx["ladder_values"]
+		var best: float = INF
+		for k in vals.size():
+			var d: float = absf(log(maxf(vals[k], 1.0) / value))
+			if vals[k] > value * 1.04:
+				d += 0.02                               # 판정보다 큰 그림은 살짝 덜 반긴다
+			if d < best:
+				best = d
+				out = ids[k]
+	_variant_cache[key] = out
+	return out
+
+
+## M7 방향 줄: 각도(라디안, 0 = 동쪽, 시계 방향 +)에 맞는 프레임 줄. 방향 시트가 아니면 regions 그대로.
+static func regions_for(fx: Dictionary, ang: float) -> Array:
+	if is_finite(ang) and fx.has("dir_rows"):
+		var n: int = int(fx["dirs"])
+		var di: int = posmod(roundi(ang / TAU * float(n)), n)
+		return (fx["dir_rows"] as Array)[di]
+	return fx["regions"]
 
 
 ## 절차적 플레이스홀더: ID 로 색·모양 추정. 퇴치(toechi/burst/hit) = 적 방사형 파열, 해원(haewon/cheondo) = 백 상승 빛줄기,

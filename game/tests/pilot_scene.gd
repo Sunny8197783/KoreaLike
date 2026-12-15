@@ -10,6 +10,7 @@ extends Node2D
 ##   - 신칼 kb = --pilot-kb (기본 0.3u = combat_core.knockback.grades_u.light). weapons.json 신칼 레벨 행에는 kb 가 없다(0 → 1px 넛지만)
 ## 실행: godot --path game -- --pilot [--pilot-legacy] [--seed=7] [--pilot-sec=8] [--pilot-kb=0.3] [--pilot-hud] [--pilot-count=100]
 ##   --pilot-count=N: 군중 가독성 판정(ART_STYLE 6.5 기준 5). 달걀귀신 N마리를 화면 안 고리(r 40~300px)에 깔고 N 유지.
+##   --pilot-weapons=wpn_woldo:5,psv_jeonggi:3 (M7 VFX 확인): 시작 신칼을 빼고 무구·아이템을 그 레벨까지 준다(evo_/union_ 도 가능).
 ##   --pilot-legacy: SpriteLib/VfxLib 의 파일럿 에셋 우선을 끈다(기존 에셋으로 같은 장면). 모션 코드는 현재 코드 그대로.
 ## 로그: "[pilot] f=<프레임> t=<게임초> ..." — f 는 이 노드 _process 호출 횟수(--write-movie 프레임 번호와 맞춤 확인용).
 
@@ -32,6 +33,8 @@ var _refill_cd: int = 0
 var _kb_set: bool = false
 var _quit: bool = false
 var _count: int = 0
+var _loadout_done: bool = false
+var _loadout_tick: int = 0
 
 
 func _ready() -> void:
@@ -99,6 +102,10 @@ func _physics_process(_delta: float) -> void:
 	if run == null or _quit:
 		return
 	Game.hp = Game.hp_max
+	_loadout_tick += 1
+	if not _loadout_done and _loadout_tick >= 6:          # 시작 무구는 런이 몇 틱 뒤에 준다 — 그 뒤에 바꾼다
+		_loadout_done = true
+		_apply_loadout()
 	if not _kb_set:
 		var wm: WeaponManager = run.weapons
 		for w: WeaponBase in wm.slots:
@@ -143,3 +150,31 @@ func _on_pullil(h: int, _s: StringName, pos: Vector2) -> void:
 
 func _on_player_damaged(amount: float, src: StringName, _hp: float, _hpm: float) -> void:
 	_log("player_damaged %.1f src=%s" % [amount, src])
+
+
+## --pilot-weapons=id[:lvl],... — 시작 무구를 비우고 목록대로 준다(M7 VFX 캡처). 목록에 신칼이 있으면 그대로 레벨만 올린다.
+func _apply_loadout() -> void:
+	var spec: String = DebugTools.arg("pilot-weapons", "")
+	if spec == "":
+		return
+	var wm: WeaponManager = run.weapons
+	var want: Dictionary = {}
+	for part: String in spec.split(",", false):
+		var bits: PackedStringArray = part.split(":")
+		want[StringName(bits[0])] = int(bits[1]) if bits.size() > 1 else 1
+	var pp: ProjectilePool = Game.projectiles as ProjectilePool
+	for k in range(wm.slots.size() - 1, -1, -1):
+		var w: WeaponBase = wm.slots[k]
+		if not want.has(w.id):
+			if pp != null:
+				pp.clear_slot(k)
+			w.dispose()
+			wm.slots.remove_at(k)
+	for id: StringName in want:
+		var have: int = 0
+		for w: WeaponBase in wm.slots:
+			if w.id == id:
+				have = w.level
+		for k in maxi(0, int(want[id]) - have):
+			wm.add_or_level(id)
+	print("[pilot] loadout %s" % spec)

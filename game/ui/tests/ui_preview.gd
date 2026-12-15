@@ -63,6 +63,26 @@ func _ready() -> void:
 				{"kind": "weapon", "id": &"wpn_gakgung", "level": 1, "title": "각궁", "desc": ""},
 				{"kind": "weapon", "id": &"wpn_bangul", "level": 3, "title": "방울", "desc": "반경 +0.3"},
 				{"kind": "weapon", "id": &"wpn_buchae", "level": 1, "title": "부채", "desc": ""}]
+			# --ui-cards=wpn_sinkal,wpn_bangul:3,psv_obangkkeun,pwr_sansin_horyeong@deity_sansin — 카드 보기 그림 캡처용
+			var want: String = DebugTools.arg("ui-cards", "")
+			if want != "":
+				c.clear()
+				for tok: String in want.split(","):
+					var lvl: int = int(tok.get_slice(":", 1)) if tok.contains(":") else 1
+					var id0: String = tok.get_slice(":", 0)
+					var deity: String = id0.get_slice("@", 1) if id0.contains("@") else ""
+					id0 = id0.get_slice("@", 0)
+					var kind: String = "weapon"
+					var title: String = String(Data.weapon(id0).get("name_ko", id0))
+					var col: String = String(Data.weapon(id0).get("color", "red"))
+					if id0.begins_with("psv_"):
+						kind = "passive"
+						title = String(Data.passive(id0).get("name_ko", id0))
+						col = String(Data.passive(id0).get("tilt", "neutral"))
+					elif id0.begins_with("pwr_"):
+						kind = "deity_power"
+						title = id0
+					c.append({"kind": kind, "id": StringName(id0), "level": lvl, "title": title, "desc": "", "color": col, "deity": deity})
 			lv.call("open_with", c)
 		"tut", "tut_card", "tut_end", "tut_jeomji", "tut_pause":
 			# 연습 굿판 HUD(design/17): tutorial_hud + 가짜 tutorial_* 신호. 시뮬레이션은 돌지 않는다.

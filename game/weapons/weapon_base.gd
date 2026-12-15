@@ -1084,13 +1084,21 @@ func render_origin() -> Vector2:
 
 ## 시트 한 프레임 그리기. d4: 0 E(원본), 1 S(+90°), 2 W(좌우 반전), 3 N(−90°). t: 재생 시각(초).
 ## 반환 false = 비루프 시트가 끝났거나 시트 없음.
-func draw_sheet(ci: CanvasItem, fx_id: StringName, pos: Vector2, t: float, d4: int = 0, tint: Color = Color.WHITE, force_loop: bool = false) -> bool:
+## M7: value > 0 이면 크기 사다리에서 판정 크기(px)에 맞는 칸을, dir_ang 이 유한하면 16 방향 줄을 골라 1배로 그린다(회전·배율 없음).
+func draw_sheet(ci: CanvasItem, fx_id: StringName, pos: Vector2, t: float, d4: int = 0, tint: Color = Color.WHITE, force_loop: bool = false,
+		value: float = -1.0, dir_ang: float = INF) -> bool:
 	if fx_id == &"":
 		return false
+	if value > 0.0:
+		fx_id = VfxLib.variant(fx_id, value)
 	var fx: Dictionary = VfxLib.get_fx(fx_id)
 	if bool(fx.get("placeholder", true)):
 		return false
-	var regions: Array = fx["regions"]
+	var regions: Array = VfxLib.regions_for(fx, dir_ang)
+	var m7: bool = value > 0.0 or fx.has("dir_rows")
+	if fx.has("dir_rows") and is_finite(dir_ang):
+		d4 = 0
+	_ov_ang = dir_ang
 	if regions.is_empty():
 		return false
 	var n: int = regions.size()
@@ -1114,8 +1122,10 @@ func draw_sheet(ci: CanvasItem, fx_id: StringName, pos: Vector2, t: float, d4: i
 	var big_side: float = maxf(r.size.x, r.size.y)
 	var scl: int = 2 if (one_shot and kind != KIND_WEAPON and big_side <= 32.0) else 1
 	# M2-F 시각 단계: 원형이 그리기 직전에 sheet_mul(단계 배율)을 걸면 그만큼 키운다 — 한 변 SHEET_MUL_MAX_PX 상한.
+	if m7:
+		scl = 1                                  # M7 시트는 판정 크기·방향마다 따로 그렸다 — 키우지 않는다(1배 픽셀)
 	var sclf: float = float(scl)
-	if sheet_mul > 1.0:
+	if sheet_mul > 1.0 and not m7:
 		sclf = maxf(sclf, minf(sheet_mul, SHEET_MUL_MAX_PX / maxf(big_side, 1.0)))
 	# 64px 넘는 원샷 시트 동시 4장(군중 3) — 넘치면 이번 프레임은 그리지 않는다(재생은 계속: true).
 	var wm: WeaponManager = mgr as WeaponManager
@@ -1238,6 +1248,9 @@ func _draw_holed(ci: CanvasItem, tex: Texture2D, dst: Rect2, r: Rect2, xf: Trans
 ## 첫 프레임 겹침(design/19 §5.0 ② '강한 한 장'): 시트의 frame 번째 그림을 단색 가산으로 한 번 더(배율 정수).
 ## 본 층(_draw) 안에서만 부른다. alpha 0.6 기본. hole(월드 사각형)이 있으면 그 안은 비운다(회전·반전·배율 모두 —
 ## 구멍을 시트 로컬 좌표로 되돌려 위·아래·좌·우 네 조각으로 나눈다).
+var _ov_ang: float = INF                 # 지금 그리는 draw_sheet 의 방향(겹침 층이 같은 방향 줄을 쓰게)
+
+
 func add_overlay(fx_id: StringName, pos: Vector2, frame: int = 0, d4: int = 0, alpha: float = 0.6, scl: float = 1.0, hole: Rect2 = Rect2()) -> void:
 	var wm: WeaponManager = mgr as WeaponManager
 	if wm == null or fx_id == &"":
@@ -1245,7 +1258,7 @@ func add_overlay(fx_id: StringName, pos: Vector2, frame: int = 0, d4: int = 0, a
 	var fx: Dictionary = VfxLib.get_fx(fx_id)
 	if bool(fx.get("placeholder", true)):
 		return
-	var regions: Array = fx["regions"]
+	var regions: Array = VfxLib.regions_for(fx, _ov_ang)
 	if regions.is_empty():
 		return
 	var r: Rect2 = regions[clampi(frame, 0, regions.size() - 1)]

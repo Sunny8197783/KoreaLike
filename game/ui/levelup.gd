@@ -9,7 +9,10 @@ extends Control
 const CARD_W: float = 160.0
 const CARD_H: float = 196.0
 const CARD_GAP: float = 16.0
-const FIRST_NOTE: String = "하나를 고르세요 · ◆ 붉은 무기는 베어 처치, ○ 흰 무기는 풀어 줌"
+const FIRST_NOTE: String = "하나를 고르세요 · ◆ 붉은 무기는 베어서 구슬, ○ 흰 무기는 풀어서 넋 동무"
+const DEMO := preload("res://ui/card_demo.gd")
+const DEMO_Y: float = 21.0                # 보기 그림 칸(카드 위 띠 바로 아래, 이름 위)
+const DEMO_H: float = 52.0
 
 var _choices: Array[Dictionary] = []
 var _cards: Array[Dictionary] = []       # 표시용 사전(열 때 한 번 만든다)
@@ -45,6 +48,7 @@ var _f_tiny: Font
 var _f_big: Font
 var _f_brush: Font
 var _paper: Texture2D
+var _demo: RefCounted = null              # 카드 보기 그림(ui/card_demo.gd) — 무엇을 하는지 움직여 보인다
 
 
 func _ready() -> void:
@@ -59,6 +63,7 @@ func _ready() -> void:
 	_f_big = UiKit.big()
 	_f_brush = UiKit.brush()
 	_paper = UiKit.skin("tile_hanji_paper.png")
+	_demo = DEMO.new()
 	_stagger = Data.num("combat_core", "jeomji.card_stagger", 0.06)
 	_anim = Data.num("combat_core", "jeomji.card_anim", 0.22)
 	_enter = Data.num("combat_core", "jeomji.enter_time_real", 0.25)
@@ -187,6 +192,9 @@ func _build_cards() -> void:
 			d = _power_card(c, id, lv)
 		else:
 			d = _weapon_card(c, id, lv)
+		d["kind"] = kind
+		if not d.has("demo_white"):
+			d["demo_white"] = bool(d.get("white", false))
 		var big_s: String = String(d.get("big", ""))
 		var num_s: String = String(d.get("num", ""))
 		# 아이템: '공격력 +8%' + 쉬운 문장이 두 줄을 넘으면 문장만 크게, 수치는 숫자 줄로 내린다
@@ -294,7 +302,10 @@ func _diff_line(a: Dictionary, b: Dictionary) -> String:
 func _side_card(c: Dictionary, id: String, lv: int, kind: String) -> Dictionary:
 	var pd: Dictionary = Data.passive(id) if kind == "passive" else {}
 	var tilt0: String = String(c.get("color", "neutral"))
-	var d: Dictionary = {"id": id, "white": tilt0 != "red", "lv": lv}
+	var d: Dictionary = {"id": id, "white": tilt0 != "red", "lv": lv, "demo_white": tilt0 == "white"}
+	var mods0: Variant = pd.get("modifiers", [])
+	if mods0 is Array and not (mods0 as Array).is_empty() and (mods0 as Array)[0] is Dictionary:
+		d["demo_stat"] = String(((mods0 as Array)[0] as Dictionary).get("stat", ""))
 	d["name"] = String(c.get("title", pd.get("name_ko", id)))
 	if kind == "filler":
 		d["band"] = "보너스"
@@ -509,10 +520,9 @@ func _process(delta: float) -> void:
 	if lock != _lock_was:
 		_lock_was = lock
 		_dirty = true
-	# 등장 연출(≈0.6초)·닫힘 중에만 매 프레임, 그 뒤엔 포커스가 바뀔 때만 다시 그린다
-	if _t < 0.7 or _closing or _dirty:
-		_dirty = false
-		queue_redraw()
+	# 보기 그림이 움직이므로 열려 있는 동안 매 프레임 다시 그린다(시뮬은 멈춰 있어 값싸다)
+	_dirty = false
+	queue_redraw()
 
 
 func _card_rect(i: int) -> Rect2:
@@ -616,6 +626,20 @@ func _draw_lesson_band(cx: float, by: float, a: float) -> float:
 	return 40.0
 
 
+## 이름 왼쪽의 작은 아이콘 판(18px). 18px 를 넘는 그림은 반으로 줄인다. 그림이 없으면 이름 첫 글자.
+func _draw_small_icon(plate: Rect2, d: Dictionary, a: float) -> void:
+	var tx: Texture2D = d.get("icon")
+	draw_rect(plate, Color(UiKit.MEOK_1, 0.85 * a))
+	draw_rect(plate, Color(UiKit.HANJI_4, a), false, 1.0)
+	if tx == null:
+		UiKit.text_outline(self, _f_small, UiKit.SZ_SMALL, plate.get_center() + Vector2(0, 4), String(d.get("name", "")).left(1), Color(UiKit.HANJI_UI, a), 1, 1)
+		return
+	var reg: Rect2 = UiKit.icon_region(tx)
+	var z: float = 0.5 if maxf(reg.size.x, reg.size.y) > 18.0 else 1.0
+	var ds: Vector2 = (reg.size * z).round()
+	draw_texture_rect_region(tx, Rect2((plate.get_center() - ds * 0.5).round(), ds), reg, Color(1, 1, 1, a))
+
+
 ## 현재 무구(딤 위로 끌어올린 슬롯): 좌상단
 func _draw_build(a: float) -> void:
 	var wm: WeaponManager = Game.weapons as WeaponManager
@@ -686,26 +710,17 @@ func _draw_card(i: int, fade_out: float) -> void:
 	var br: Rect2 = Rect2(band.end.x - bw - 2.0, band.position.y + 3.0, bw, 10)
 	draw_rect(br, Color(UiKit.MEOK_1, a))
 	draw_string(_f_tiny, br.position + Vector2(3, 8), badge, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_TINY, Color(UiKit.HWANG_HI, a))
-	# 아이콘(원 = 흰 / 마름모 = 붉은 바탕 이중 표기)
-	var ic: Vector2 = Vector2(r.get_center().x, r.position.y + 44.0)
-	if white:
-		draw_circle(ic, 22.0, Color(UiKit.HANJI_2, a))
-		draw_arc(ic, 22.0, 0.0, TAU, 32, Color(UiKit.HANJI_4, a), 1.0)
-	else:
-		UiKit.draw_diamond(self, ic, 25.0, Color(UiKit.HANJI_2, a))
-		UiKit.draw_diamond(self, ic, 25.0, Color(UiKit.JEOK_DK, a), false)
-	var t: Texture2D = d["icon"]
-	if t != null:
-		var reg: Rect2 = UiKit.icon_region(t)
-		var dst: Rect2 = Rect2((ic - reg.size * 0.5).round(), reg.size)
-		draw_texture_rect_region(t, dst, reg, mod)
-	else:
-		UiKit.text_outline(self, _f_brush, 32, ic + Vector2(0, 10), String(d["name"]).left(1), Color(UiKit.HANJI_UI, a), 1, 2)
+	# 보기 그림: 무당·귀신·무구 효과가 되풀이된다(붉은 = 베면 구슬, 흰 = 풀면 넋 동무). 왼쪽 위에 작은 아이콘.
+	var box: Rect2 = Rect2(r.position + Vector2(5.0, DEMO_Y), Vector2(r.size.x - 10.0, DEMO_H))
+	if _demo != null:
+		_demo.call(&"draw", self, box, d, _t + 0.37 * float(i), a)
 	# 이름(Bold 12) — 한자는 화면에서 뺐다(도감·안내서에만)
 	var ny: float = r.position.y + 86.0
 	var nm: String = String(d["name"])
 	var nw: float = _f_bold.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BODY).x
-	draw_string(_f_bold, Vector2(roundf(r.get_center().x - nw * 0.5), ny), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BODY, ink)
+	var nx: float = roundf(r.get_center().x - nw * 0.5 + 10.0)      # 이름 왼쪽에 작은 아이콘(18px 판)
+	_draw_small_icon(Rect2(nx - 22.0, ny - 14.0, 18.0, 18.0), d, a)
+	draw_string(_f_bold, Vector2(nx, ny), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BODY, ink)
 	var ly: float = ny + 5.0
 	draw_rect(Rect2(r.position.x + 20, ly, r.size.x - 40, 1), Color(UiKit.HANJI_4, a))
 	# 큰 효과 한 줄(T3 12, 최대 2줄)

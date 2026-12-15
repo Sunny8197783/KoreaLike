@@ -24,6 +24,7 @@ const Z_GROUND: int = -8                  # 지면 레이어(L02~L05) 상대 z (
 var _sprites: Array[Sprite2D] = []
 var _fx: Array[Dictionary] = []
 var _ids: Array[StringName] = []
+var _rows: Array = []                    # M7: 슬롯마다 재생 중인 프레임 줄(방향 시트면 그 방향 줄)
 var _t: PackedFloat32Array = PackedFloat32Array()
 var _fps_mult: PackedFloat32Array = PackedFloat32Array()
 var _delay: PackedFloat32Array = PackedFloat32Array()
@@ -72,6 +73,7 @@ func _ready() -> void:
 		add_child(s)
 		_sprites.append(s)
 		_fx.append({})
+		_rows.append([])
 		_ids.append(&"")
 	Events.vfx_request.connect(func(id: StringName, pos: Vector2, rot: float) -> void: play(id, pos, rot))
 	# 분위기 층(조명 소품·한지 재·향 연기·밀도 감광): vfx 소유 노드 하위에 둔다(run.tscn 무변경).
@@ -97,9 +99,18 @@ func play(fx_id: StringName, pos: Vector2, _rot: float = 0.0, scl: float = 1.0, 
 	var blend_o: int = -1
 	if opts.has("additive"):
 		blend_o = 1 if bool(opts["additive"]) else 0
-	return _play(fx_id, pos, scl, int(opts.get("flip", 0)), opts.get("modulate", Color.WHITE), int(opts.get("z", 99999)),
+	# M7: value(판정 크기 px) → 크기 사다리 칸, angle(라디안) → 16 방향 줄
+	if float(opts.get("value", -1.0)) > 0.0:
+		fx_id = VfxLib.variant(fx_id, float(opts["value"]))
+	_next_ang = float(opts.get("angle", INF))
+	var slot: int = _play(fx_id, pos, scl, int(opts.get("flip", 0)), opts.get("modulate", Color.WHITE), int(opts.get("z", 99999)),
 		blend_o, float(opts.get("delay", 0.0)), bool(opts.get("snap", true)), float(opts.get("life", 0.0)),
 		float(opts.get("fps_mult", 1.0)), bool(opts.get("fade", true)))
+	_next_ang = INF
+	return slot
+
+
+var _next_ang: float = INF
 
 
 ## 타격·처치 경로 전용(매 호출 Dictionary 할당 없음). additive: -1 목록 blend / 0 normal / 1 add.
@@ -115,7 +126,7 @@ func play_ex(fx_id: StringName, pos: Vector2, flip: int, additive: int, modc: Co
 func _play(fx_id: StringName, pos: Vector2, scl: float, fl: int, modc: Color, z: int, blend_o: int, delay: float,
 		snap: bool, life: float, fps_mult: float, fade: bool = true) -> int:
 	var fx: Dictionary = VfxLib.get_fx(fx_id)
-	var regions: Array = fx["regions"]
+	var regions: Array = VfxLib.regions_for(fx, _next_ang)
 	if regions.is_empty():
 		return -1
 	var i: int = _find_slot(fx_id, int(fx["max_concurrent"]))
@@ -154,6 +165,7 @@ func _play(fx_id: StringName, pos: Vector2, scl: float, fl: int, modc: Color, z:
 		_type_dec(_ids[i])
 	_type_n[fx_id] = int(_type_n.get(fx_id, 0)) + 1
 	_fx[i] = fx
+	_rows[i] = regions
 	_ids[i] = fx_id
 	_t[i] = 0.0
 	_frame[i] = 0
@@ -255,7 +267,7 @@ func _process(delta: float) -> void:
 		_fnext[i] = _edge(fx, f, _t[i])
 		if f != _frame[i]:
 			_frame[i] = f
-			_sprites[i].region_rect = (fx["regions"] as Array)[f]
+			_sprites[i].region_rect = (_rows[i] as Array)[f]
 
 
 ## 프레임 f 가 끝나는 시각(재생 시계, VfxLib.frame_at 과 같은 규칙: 균일 = (f+1)/fps, 아니면 t_end[f], 반복은 바퀴 시작 더함).

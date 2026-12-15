@@ -1,0 +1,249 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_woldo_spin_r092 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 230,
+    "h": 230
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 230,
+    "h": 230
+   },
+   "sourceSize": {
+    "w": 230,
+    "h": 230
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_woldo_spin_r092 1",
+   "frame": {
+    "x": 230,
+    "y": 0,
+    "w": 230,
+    "h": 230
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 230,
+    "h": 230
+   },
+   "sourceSize": {
+    "w": 230,
+    "h": 230
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_woldo_spin_r092 2",
+   "frame": {
+    "x": 460,
+    "y": 0,
+    "w": 230,
+    "h": 230
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 230,
+    "h": 230
+   },
+   "sourceSize": {
+    "w": 230,
+    "h": 230
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_woldo_spin_r092 3",
+   "frame": {
+    "x": 690,
+    "y": 0,
+    "w": 230,
+    "h": 230
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 230,
+    "h": 230
+   },
+   "sourceSize": {
+    "w": 230,
+    "h": 230
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_woldo_spin_r092 4",
+   "frame": {
+    "x": 920,
+    "y": 0,
+    "w": 230,
+    "h": 230
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 230,
+    "h": 230
+   },
+   "sourceSize": {
+    "w": 230,
+    "h": 230
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_woldo_spin_r092 5",
+   "frame": {
+    "x": 1150,
+    "y": 0,
+    "w": 230,
+    "h": 230
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 230,
+    "h": 230
+   },
+   "sourceSize": {
+    "w": 230,
+    "h": 230
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_woldo_spin_r092 6",
+   "frame": {
+    "x": 1380,
+    "y": 0,
+    "w": 230,
+    "h": 230
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 230,
+    "h": 230
+   },
+   "sourceSize": {
+    "w": 230,
+    "h": 230
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_woldo_spin_r092 7",
+   "frame": {
+    "x": 1610,
+    "y": 0,
+    "w": 230,
+    "h": 230
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 230,
+    "h": 230
+   },
+   "sourceSize": {
+    "w": 230,
+    "h": 230
+   },
+   "duration": 50
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_woldo_spin_r092.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1840,
+   "h": 230
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_woldo_spin_r092",
+    "from": 0,
+    "to": 7,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_woldo_spin_r092",
+   "name": "Woldo spin (M7)",
+   "fps": 20,
+   "loop": false,
+   "frames": 8,
+   "frameSize": [
+    230,
+    230
+   ],
+   "frameWidth": 230,
+   "frameHeight": 230,
+   "pivot": [
+    115,
+    115
+   ],
+   "columns": 8,
+   "blend": "normal",
+   "layer": null,
+   "src": "woldo_spin",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     48,
+     58,
+     68,
+     80,
+     92,
+     106,
+     122,
+     140
+    ],
+    "ids": [
+     "vfx_woldo_spin_r048",
+     "vfx_woldo_spin_r058",
+     "vfx_woldo_spin_r068",
+     "vfx_woldo_spin_r080",
+     "vfx_woldo_spin_r092",
+     "vfx_woldo_spin_r106",
+     "vfx_woldo_spin_r122",
+     "vfx_woldo_spin_r140"
+    ]
+   },
+   "ladder_value": 92
+  },
+  "korealike": {
+   "impact_frame": 1,
+   "impact_hold": 2
+  }
+ }
+}

@@ -581,7 +581,8 @@ func _draw_swing(ci: CanvasItem, body: Vector2, d: Vector2, r: float, age: float
 	var fx: StringName = fx_name("fx_cast")
 	var d4: int = dir4_of(d)
 	if _shape() == "spin":
-		if not draw_sheet_t(ci, fx, body, age, 2 if flip else 0, Color.WHITE, false, tier_scale_half()):
+		# M7: 판정 원 중심(발, body+14)에 판정 반경 r 크기 사다리 칸을 1배로
+		if not draw_sheet(ci, fx, body + Vector2(0, 14), age, 2 if flip else 0, Color.WHITE, false, r):
 			if age < hold + recovery_s():
 				draw_ring(ci, body, r, col_main(), 2.0)
 		# 판정 원: 타격 홀드 동안 2px 테(바깥 jk-hi + 안 한지, 먹 받침 — design/19 §5.2 A ③). 군중이면 1px.
