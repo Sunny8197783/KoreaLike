@@ -23,6 +23,7 @@ var _closing: bool = false
 var _close_t: float = 0.0
 var _picked: int = -1
 var _first_note: bool = false
+var _lesson_card: PackedStringArray = PackedStringArray()   # 첫 판 수업 '새 힘 고르기'(제목·한 줄) — 이미 멈춘 화면이라 따로 멈추지 않는다
 var _dirty: bool = true
 var _lock_was: bool = true
 var _box_seen: bool = false           # 이번 판 첫 상자를 열었나(쉬운 카드: 진화 줄을 이때 연다)
@@ -135,6 +136,12 @@ func _open_with(cands: Array[Dictionary], wm: WeaponManager) -> void:
 	_first_note = UiSettings.guide_on() and not bool(Save.get_value("ui.hints_seen.jeomji", false)) and not Game.tutorial_mode
 	if _first_note and (not Game.autotest or DebugTools.arg("ui-save") == "1"):
 		Save.set_value("ui.hints_seen.jeomji", true)
+	# 첫 판 수업(ui/lesson): 이번이 카드 수업이면 첫 점지 안내 줄 대신 수업 띠(뒤이어 열리는 카드에도 남는다)
+	var ls: Node = Game.run_root.get(&"lessons") as Node if Game.run_root != null else null
+	if ls != null and _lesson_card.is_empty():
+		_lesson_card = ls.call(&"take_card")
+	if not _lesson_card.is_empty():
+		_first_note = false
 	Events.levelup_offer.emit(_choices)
 	Audio.play_sfx(&"sfx_ui_jeomji_open", &"UI")
 	if Game.autotest:
@@ -467,6 +474,11 @@ func _finish_close() -> void:
 	if _pending > 0:
 		_pending -= 1
 		_open_now.call_deferred()
+	elif not _lesson_card.is_empty():
+		_lesson_card = PackedStringArray()
+		var ls: Node = Game.run_root.get(&"lessons") as Node if Game.run_root != null else null
+		if ls != null:
+			ls.call(&"card_closed")
 
 
 func _process(delta: float) -> void:
@@ -582,8 +594,26 @@ func _draw() -> void:
 	if _first_note:
 		UiKit.text(self, _f_body, UiKit.SZ_BODY, Vector2(cx, by + 20.0), FIRST_NOTE, Color(UiKit.HWANG_HI, ha), 1)
 		by += 16.0
+	elif not _lesson_card.is_empty():
+		by += _draw_lesson_band(cx, by, ha)
 	UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(cx, by + 22.0), hint,
 		Color(UiKit.HANJI_3 if lock else UiKit.HANJI_2, ha * (0.5 if lock else 1.0)), 1)
+
+
+## 첫 판 수업 띠(카드 아래): 금 테 먹 판 + 제목 + 한 줄. 붉은·흰 낱말은 카드 띠와 같은 빛. 반환 = 차지한 높이.
+func _draw_lesson_band(cx: float, by: float, a: float) -> float:
+	var title: String = _lesson_card[0]
+	var line: String = _lesson_card[1] if _lesson_card.size() > 1 else ""
+	var fb: Font = UiKit.font_sz(UiKit.SZ_BIG, true)
+	var w: float = maxf(fb.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BIG).x,
+		_f_body.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BODY).x) + 40.0
+	var r: Rect2 = Rect2(roundf(cx - w * 0.5), roundf(by + 7.0), roundf(w), 38.0)
+	UiKit.draw_meok_panel(self, r, 0.94 * a, false, Color(UiKit.HWANG_DK, a))
+	draw_rect(Rect2(r.position.x + 1.0, r.position.y + 1.0, r.size.x - 2.0, 1.0), Color(UiKit.HWANG, a))
+	UiKit.draw_corners(self, r, Color(UiKit.HWANG_HI, a))
+	UiKit.text(self, fb, UiKit.SZ_BIG, Vector2(cx, r.position.y + 16.0), title, Color(UiKit.HWANG_HI, a), 1)
+	UiKit.text(self, _f_body, UiKit.SZ_BODY, Vector2(cx, r.position.y + 32.0), line, Color(UiKit.HANJI_UI, a), 1)
+	return 40.0
 
 
 ## 현재 무구(딤 위로 끌어올린 슬롯): 좌상단

@@ -155,7 +155,9 @@ func _ready() -> void:
 	Events.ring_closed.connect(_on_ring_closed)
 	Events.gilbe_ready.connect(func(c: bool) -> void: _ready_ext = c)
 	# 시련: 할 일 안내판은 deities(trial_hud, y82~)가 그린다 — 여기서는 첫 시련에 시선만 위로 보낸다
-	Events.trial_warn.connect(func(_s: int, _d: StringName, _in: float) -> void: _hint("trial_warn", UiCopy.HINT["trial_warn"], 3.5, 3))
+	Events.trial_warn.connect(func(_s: int, _d: StringName, _in: float) -> void:
+		if not _lesson_covers(&"trial"):
+			_hint("trial_warn", UiCopy.HINT["trial_warn"], 3.5, 3))
 	Events.wongwi_return.connect(func(_t: int) -> void: _hint("wongwi", UiCopy.HINT["wongwi"], 4.5, 3))
 	Events.wave_event.connect(_on_wave_event)
 	Events.hint_requested.connect(_on_hint_requested)
@@ -175,6 +177,14 @@ func _ready() -> void:
 	_white_owned = _has_white()
 	_lean = not Game.tutorial_mode and not TrialDirector.stage_flag("trials_enabled", true)
 	_orbs_due = _lean and not _seen.has("orbs") and not Save.flag("practice_done")
+
+
+## 첫 판 수업(ui/lesson)이 이번 판에 이 일을 가르치는가 — 그러면 같은 말을 하는 예전 글은 쉰다.
+## 수업이 끝내 못 나오면(때를 놓침·흰 길 포기) covers 가 false 로 바뀌어 예전 글이 이어받는다. 수업이 없는 판(연습을 마친 사람·길잡이 끔)은 예전 그대로.
+func _lesson_covers(id: StringName) -> bool:
+	var rr: Node = Game.run_root
+	var ls: Node = rr.get(&"lessons") as Node if rr != null else null
+	return ls != null and bool(ls.call(&"covers", id))
 
 
 ## 정리 모드(스테이지 1)에서 이 길잡이 문장을 낼 수 있는가.
@@ -399,7 +409,7 @@ func _on_wave_event(id: StringName, p: Dictionary) -> void:
 			_quiet = maxf(_quiet, 5.2)
 			_waves_ring_until = Game.time_sec() + Data.num("waves_stage1", "telegraph.presenter.ring_guide_sec", 8.0)
 			# 띠가 '길닦음' 을 이미 말했다 — 고리 단계로 바로 넘어가되 같은 문장은 반복하지 않는다
-			if _ring_step < 2 and guide_on:
+			if _ring_step < 2 and guide_on and not _lesson_covers(&"ring"):
 				_ring_step = 2
 				_seen["ring"] = true
 				_ring_hint_again = 30.0
@@ -472,6 +482,8 @@ func _on_weapon_added(id: StringName, _slot: int) -> void:
 		if Game.autotest:   # 재설계 M5 통합 R-N3: 첫 흰 무기 안내 줄을 로그로 확인(godot_check)
 			print("[ui] lane t=%.1f id=white_grant wpn=%s" % [Game.time_sec(), String(id)])
 		var hud: Node = get_parent()
+		if _lesson_covers(&"white"):
+			hud = null                     # 흰 테두리 수업이 그 귀신을 비추며 말한다 — 화살표만 켠다
 		if hud != null and hud.has_method("push_lane"):
 			if _to_slot("white_grant", nm):
 				_slot_wait["hint_white_grant"] = "white_grant"
@@ -546,7 +558,8 @@ func _on_pullil(h: int, _sp: StringName, _pos: Vector2) -> void:
 		return
 	_arrows_on = true
 	_arrows_t = 0.0
-	_hint("pullil", UiCopy.HINT["pullil"], 7.0, 1)
+	if not _lesson_covers(&"white"):
+		_hint("pullil", UiCopy.HINT["pullil"], 7.0, 1)
 
 
 func _on_killed(_h: int, _sp: StringName, pos: Vector2, kind: StringName, cause: StringName, _tier: StringName) -> void:
@@ -676,7 +689,7 @@ func _guide_steps(delta: float) -> void:
 		return
 	var t: float = Game.stage_sec()
 	# 1) 이동
-	if _step_move == 0 and t >= 1.0 and not _seen.has("move"):
+	if _step_move == 0 and t >= 1.0 and not _seen.has("move") and not _lesson_covers(&"move"):
 		_step_move = 1
 		_move_from = p.global_position
 		_hint("move", TouchUi.pick(UiCopy.HINT["move"], "화면을 누른 채 끌어 걸으며 귀신을 피해요"), 6.0, 3)
@@ -688,7 +701,7 @@ func _guide_steps(delta: float) -> void:
 	# 1-2) 구슬 = 새 힘(스테이지 1, 한 번)
 	if _orbs_due and t >= ORBS_AT:
 		_orbs_due = false
-		if t <= ORBS_UNTIL:
+		if t <= ORBS_UNTIL and not _lesson_covers(&"orb"):
 			_hint("orbs", UiCopy.HINT["orbs"], 3.0, 1)
 	# 2) 풀릴 기색 화살표: 첫 해원까지(최대 30초)
 	if _arrows_on:
@@ -699,7 +712,7 @@ func _guide_steps(delta: float) -> void:
 		_collect_arrows(p)
 	# 4) 고리: 1:30 부터 대기 → gilbe_ready(닫을 후보, haewon 이 예상선을 그림) 시 '흰 길을 이어 고리를 닫으세요'
 	#    후보가 10초 안에 안 생기면 '동그랗게 걸어 보세요' + 걸어 볼 원(풀릴 기색 둘레). 첫 고리 닫힘까지.
-	if _ring_step == 0 and t >= 90.0 and not _seen.has("ring"):
+	if _ring_step == 0 and t >= 90.0 and not _seen.has("ring") and not _lesson_covers(&"ring"):
 		_ring_step = 1
 	if _ring_step == 1:
 		_ring_wait += delta

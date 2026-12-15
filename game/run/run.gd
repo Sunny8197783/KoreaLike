@@ -58,6 +58,7 @@ const JEOMJI_HOLD_MAX_SEC: float = 90.0
 const BOSS_INTRO_SEC: float = 6.0
 const DRAGON_RENDERER := preload("res://vfx/dragon_renderer.gd")   # 재설계 M4 흑룡 그리기(통합)
 const STORY_LANE := preload("res://ui/story_lane.gd")               # 판 안 이야기 줄(재설계 M5 반복 2 S)
+const LESSONS := preload("res://ui/lesson/lesson_director.gd")      # 첫 판 수업(재설계 M6, docs/redesign/09 §2)
 var _lv_hold: int = 0
 var _lv_hold_since: float = -1.0
 var _jeomji_last_open: float = -1000.0
@@ -84,6 +85,7 @@ var _st_revives: int = 0
 var _st_first_revive: float = -1.0
 ## 연습 굿판(design/17 §7.3): false 면 레벨업을 쌓아만 두고 점지 창을 열지 않는다. TutorialDirector 가 연다.
 var jeomji_gate: bool = true
+var lessons: LESSONS = null         # 첫 판 수업 감독(없으면 null — 그 판은 예전과 같다)
 
 
 func _ready() -> void:
@@ -137,6 +139,8 @@ func _ready() -> void:
 		var lane: Control = STORY_LANE.new() as Control
 		hud.get_parent().add_child(lane)
 		lane.call(&"setup", levelup, spawn.get("presenter") if spawn != null else null)
+		# 첫 판 수업: 가르칠 것이 없으면(길잡이 끔·다 봄·자동 시험) 만들지 않는다
+		lessons = LESSONS.create(self) as LESSONS
 
 
 func setup(p_char_id: StringName) -> void:
@@ -208,6 +212,8 @@ func _physics_process(_delta: float) -> void:
 	for i in Game.sim_speed:
 		if _levelup_ready():
 			break           # 점지 카드가 이번 프레임에 열린다(levelup._process) — 이 틱에서 멈춘다(배속·프레임 수와 무관하게 같은 틱, 재설계 M4 반복 2 B)
+		if lessons != null and lessons.step():
+			break           # 첫 판 수업이 멈췄다(같은 틱 경계 — 배속과 무관)
 		if Game.advance_tick():
 			# 보간 기준점(GAME_FEEL 1.2): 시뮬이 진행된 틱의 시작에서 prev = cur. 적·투사체는 각자 sim 루프 시작에서 복사.
 			player.store_prev()
@@ -275,6 +281,8 @@ func _sim_step(dt: float) -> void:
 	player.crowd_touching = enemies.sim_contact_player(dt)  # 16 접촉 피해
 	pickups.sim_step(dt)                      # 17 픽업
 	haewon.sim_thresholds(dt)                 # 18 문턱(살기·신명)
+	if lessons != null:
+		lessons.sim_step(dt)                  # 19 첫 판 수업(해 보기·줄 세우기)
 	if Game.autotest:
 		if _st_last_pos != Vector2.INF:
 			_st_dist += player.global_position.distance_to(_st_last_pos)
@@ -344,6 +352,8 @@ func _sim_step_timed(dt: float) -> void:
 	t2 = Time.get_ticks_usec()
 	DebugTools.perf_add(&"s_haewon", t2 - t)
 	t = t2
+	if lessons != null:
+		lessons.sim_step(dt)
 	if Game.autotest:
 		if _st_last_pos != Vector2.INF:
 			_st_dist += player.global_position.distance_to(_st_last_pos)
@@ -471,6 +481,8 @@ func _jeomji_flush() -> void:
 	if waited < JEOMJI_HOLD_MAX_SEC:
 		if _jeomji_busy():
 			return
+		if lessons != null and lessons.holds_cards():
+			return                            # 수업이 열리는 중·해 보는 중: 카드는 끝난 뒤에(보류 한도는 그대로)
 		var gap: float = 0.0
 		if now >= JEOMJI_LATE_FROM:
 			gap = JEOMJI_GAP_LATE_SEC

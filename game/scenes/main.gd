@@ -79,6 +79,9 @@ func _log_flow() -> bool:
 
 
 func _start_run(char_id: StringName, after_prologue: bool) -> void:
+	# 자동 시험 전용: --ui-guide=0 이면 이 판을 '길잡이 끔'으로(저장하지 않음) — 첫 판 수업·길잡이가 없는 길을 시험한다
+	if Game.autotest and DebugTools.arg("ui-guide") != "":
+		Save.set_value("settings.ui.guide", int(DebugTools.arg("ui-guide")))
 	var r: Run = RUN_SCENE.instantiate() as Run
 	r.setup(char_id)
 	# 콜드 오픈 바로 뒤 판 표시(연출 전용, 저장 안 함) — wave_presenter 가 00:01 이야기 카드를 건너뛴다(M5 통합 R-N6)
@@ -183,8 +186,9 @@ func _on_tutorial_exit(next: StringName) -> void:
 		return
 	Game.end_run(false, {"ending": &"tutorial"})
 	Game.tutorial_mode = false
-	for reason: StringName in [&"menu", &"levelup", &"bingui_jeomji", &"tutorial_card", &"tutorial_end"]:
+	for reason: StringName in [&"menu", &"levelup", &"bingui_jeomji", &"tutorial_card", &"tutorial_end", &"lesson"]:
 		Game.pop_pause(reason)
+	Game.stage_hold_end(&"lesson")
 	_tutorial_route.call_deferred(next)
 
 
