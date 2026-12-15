@@ -12,6 +12,12 @@ const DIM_A: float = 0.74
 const OUT: Color = Color("1a1a1a")
 const HUD_TOP: float = 64.0                  # 이 위는 시계·무기 칸 — 글 판을 두지 않는다
 const ICON: float = 40.0
+const DEMO := preload("res://ui/card_demo.gd")
+## 베기·풀기·흰 길 감싸기 비교 그림을 붙이는 수업(사용자 요청: "흰길로 감싸면 뭐가 좋고 그냥 죽이면 뭐가 좋은지도 알기 쉽게")
+const COMPARE_IDS: Array[StringName] = [&"soul", &"ring"]
+const CMP_H: float = 66.0                    # 비교 그림 줄 높이(칸 3개, 그림 52 + 글 한 줄)
+const CMP_W: float = 104.0                   # 칸 하나 너비
+var _demo: RefCounted = null
 const R_FROM: float = 330.0                  # 빛이 이만큼에서 좁아든다
 const HOLD_KEYS: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]
 
@@ -425,6 +431,9 @@ func _place() -> void:
 		tw = maxf(tw, UiKit.small().get_string_size(_keys, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_SMALL).x)
 	var w: float = roundf(clampf(tw + ICON + 42.0, 226.0, _ui.size.x - 40.0))
 	var h: float = 56.0 + (13.0 if _keys != "" else 0.0)
+	if COMPARE_IDS.has(_id):
+		w = maxf(w, CMP_W * 3.0 + 4.0 * 2.0 + 16.0)
+		h += CMP_H + 4.0
 	_pr = Rect2(0, 0, w, h)
 	_below = true
 	_place_at(true)
@@ -653,6 +662,8 @@ func _draw_panel() -> void:
 	UiKit.text(_ui, UiKit.font_sz(hs), hs, Vector2(x, r.position.y + 43.0), _text, Color(UiKit.HANJI_UI, a))
 	if _keys != "":
 		UiKit.text(_ui, UiKit.small(), UiKit.SZ_SMALL, Vector2(x, r.position.y + 58.0), _keys, Color(UiKit.HANJI_2, a))
+	if COMPARE_IDS.has(_id):
+		_draw_compare(Rect2(r.position.x + 8.0, r.end.y - CMP_H - 6.0, r.size.x - 16.0, CMP_H), a)
 	# 계속: 잠긴 동안은 아래 금 줄이 차오르고, 풀리면 글이 깜박인다
 	var lk: float = clampf(_t / maxf(_lock, 0.01), 0.0, 1.0)
 	_ui.draw_rect(Rect2(r.position.x + 1.0, r.end.y - 2.0, roundf((r.size.x - 2.0) * lk), 1.0), Color(UiKit.HWANG, a))
@@ -743,3 +754,75 @@ func _draw_toast() -> void:
 	UiKit.text(_ui, fb, UiKit.SZ_BIG, Vector2(r.get_center().x, r.position.y + 18.0), _toast_title, Color(UiKit.HWANG_HI if _toast_gold else UiKit.HANJI_UI, a), 1)
 	if _toast_text != "":
 		UiKit.text(_ui, f, hs, Vector2(r.get_center().x, r.position.y + 34.0), _toast_text, Color(UiKit.HANJI_UI, a), 1)
+
+
+# ─── 베기 · 풀기 · 흰 길 감싸기 비교 ────────────────────────────────────
+
+## 세 칸이 같은 2.4초를 되풀이한다: ◆ 베기 → 구슬 하나 / ○ 풀기 → 넋 동무 하나 / 흰 길 한 바퀴 → 셋이 한꺼번에(구슬 + 넋 동무 셋).
+## 무당·귀신·넋은 게임 속 1배 스프라이트(CardDemo), 흰 길은 게임처럼 한지 점선 + 금 매듭.
+func _draw_compare(area: Rect2, a: float) -> void:
+	if _demo == null:
+		_demo = DEMO.new()
+	var gap: float = roundf((area.size.x - CMP_W * 3.0) * 0.5)
+	var caps: Array[String] = ["◆ 베기 → 구슬", "○ 풀기 → 넋 동무", "감싸기 → 한꺼번에!"]
+	for i in 3:
+		var cell: Rect2 = Rect2(area.position.x + float(i) * (CMP_W + gap), area.position.y, CMP_W, CMP_H)
+		var box: Rect2 = Rect2(cell.position, Vector2(CMP_W, 52.0))
+		_ui.draw_rect(box, Color(UiKit.MEOK_3, a))
+		_ui.draw_rect(box, Color(UiKit.HWANG if i == 2 else UiKit.HWANG_DK, a), false, 1.0)
+		_cmp_cell(i, box, a)
+		var col: Color = UiKit.JEOK_HI if i == 0 else (UiKit.HANJI_UI if i == 1 else UiKit.HWANG_HI)
+		UiKit.text(_ui, UiKit.small(), UiKit.SZ_SMALL, Vector2(roundf(cell.get_center().x), cell.end.y - 2.0), caps[i], Color(col, a), 1)
+
+
+func _cmp_cell(i: int, box: Rect2, alpha: float) -> void:
+	var d: Object = _demo
+	var loop: float = 2.4
+	var t: float = fmod(_t, loop)
+	d.set(&"ci", _ui)
+	d.set(&"o", box.position)
+	d.set(&"t", t)
+	d.set(&"bw", box.size.x)
+	d.set(&"_followers", 0)
+	var fade: float = clampf((loop - t) / 0.2, 0.0, 1.0) * clampf(t / 0.12, 0.0, 1.0)
+	d.set(&"a", alpha * fade)
+	var P: Vector2 = box.position + Vector2(24, box.size.y - 3.0)
+	d.set(&"P", P)
+	d.set(&"white", i != 0)
+	match i:
+		0:
+			# 붉은 칼이 휙 — 맞은 귀신이 터지고 구슬 하나가 무당에게
+			if t > 0.35 and t < 0.6:
+				var k: float = (t - 0.35) / 0.25
+				_ui.draw_arc((P + Vector2(8, -20)).round(), 26.0, -1.1 + 1.6 * k - 0.7, -1.1 + 1.6 * k, 10, Color(UiKit.JEOK_HI, alpha * fade), 2.0)
+			d.call(&"foe", P + Vector2(52, -2), 0.5, 0)
+		1:
+			# 흰 방울 소리 고리 — 흰 테두리 귀신이 풀려 넋이 되어 무당 뒤를 따른다
+			if t > 0.25 and t < 0.75:
+				var k2: float = (t - 0.25) / 0.5
+				_ui.draw_arc((P + Vector2(0, -6)).round(), roundf(8.0 + 52.0 * k2), 0.0, TAU, 40, Color(UiKit.HANJI_UI, alpha * fade * (1.0 - k2)), 1.0)
+			d.call(&"foe", P + Vector2(56, -2), 0.5, 1)
+		2:
+			# 흰 길로 세 귀신 둘레를 한 바퀴 → 금 매듭 → 셋이 한꺼번에 풀리고 구슬도 모인다
+			var cc: Vector2 = box.position + Vector2(58, box.size.y - 15.0)
+			var walk: float = clampf((t - 0.1) / 0.9, 0.0, 1.0)
+			var ang: float = -PI * 0.5 + TAU * walk
+			var me: Vector2 = cc + Vector2(cos(ang) * 32.0, sin(ang) * 14.0 + 12.0)
+			if t < 1.25:
+				var n: int = int(48.0 * walk)
+				for s in n:
+					if s % 2 == 1:
+						continue
+					var aa: float = -PI * 0.5 + TAU * float(s) / 48.0
+					_ui.draw_rect(Rect2((cc + Vector2(cos(aa) * 32.0, sin(aa) * 14.0)).round(), Vector2(2, 1)), Color(UiKit.HANJI_UI, alpha * fade))
+				if walk >= 1.0 and fmod(t, 0.12) < 0.08:
+					_ui.draw_rect(Rect2((cc + Vector2(0, -14)).round() - Vector2(2, 2), Vector2(5, 5)), Color(UiKit.HWANG_HI, alpha * fade))
+			d.set(&"P", me)
+			for g in 3:
+				var gp: Vector2 = cc + Vector2(-12.0 + 12.0 * float(g), 4.0 - 4.0 * float(g % 2))
+				d.call(&"foe", gp, 1.05 + 0.04 * float(g), 1)
+				if t > 1.05:
+					d.call(&"orb_fly", gp + Vector2(0, -8), t - 1.15 - 0.05 * float(g), 0.5)
+			P = me
+	d.call(&"_draw_followers")
+	d.call(&"_player", P)
