@@ -275,7 +275,8 @@ static func uiroe_record_x2(id: String) -> Dictionary:
 
 
 ## 의뢰 한 장을 사람이 읽을 문장으로: {sayeon, mods: [String], reward: String}
-static func uiroe_text(id: String) -> Dictionary:
+## p(프로필)를 주면 신령이 정해진 의뢰가 그 신령의 시험 문이 열렸는지까지 보고 참말만 적는다.
+static func uiroe_text(id: String, p: Dictionary = {}) -> Dictionary:
 	var d: Dictionary = uiroe_def(id)
 	var mods: Array[String] = []
 	var m: Variant = d.get("mods", {})
@@ -288,6 +289,14 @@ static func uiroe_text(id: String) -> Dictionary:
 		# 시련이 꺼진 판(스테이지 1)에는 신령의 시험이 오지 않으니 신령 보장 줄은 쓰지 않는다(효과도 없다).
 		if md.has("deity_guarantee") and TrialDirector.stage_flag("trials_enabled", true):
 			mods.append("%s 신령의 시험: %s" % [String(Data.get_value("meta_economy", "uiroe.deity_guarantee_slot", "06:30")), deity_ko(String(md["deity_guarantee"]))])
+		elif md.has("deity_guarantee") and stage_trial_on():
+			# 재설계 M6: 판에 한 번 오는 시험의 신령을 이 의뢰가 정한다(시험 문이 열려 있을 때만 — Save.trial_deity)
+			var gd: String = String(md["deity_guarantee"])
+			var gn: String = trial_name(gd)
+			if trial_unlocked(p, gd):
+				mods.append("%s 신령의 시험: %s" % [K.fmt_time(stage_trial_sec()), gn])
+			else:
+				mods.append("%s의 시험 문을 열면 %s 내려온다" % [gn, gn + josa(gn, "이", "가")])
 		if md.has("mboss_fixed"):
 			mods.append("%s 큰 귀신: %s" % [K.fmt_time(Data.num("waves_stage1", "midboss.time_sec", 300.0)), enemy_ko(String(md["mboss_fixed"]))])
 		if md.has("neok_sumyeong_add_s"):
@@ -442,6 +451,124 @@ static func timeout_knots(run: Dictionary) -> int:
 ## 시간 초과 공덕 배율 = 기본(×1.0) + 매듭당 가산(+0.05).
 static func timeout_gongdeok_mult(knots: int) -> float:
 	return num("income.settlement.timeout_gongdeok_mult", 1.0) + num("income.settlement.timeout_gongdeok_per_knot", 0.05) * float(maxi(knots, 0))
+
+
+# ─── 시험 문 열기 (shrines.trial_unlock, 재설계 M6 docs/redesign/09 §4) ──────────
+## 열림 = 무료(free_at_start) 또는 shrines.<id>.level ≥ 1. 고른 신령 = cheongbae_mark.
+## 둘 다 옛 세이브에서는 빈 값({}·null)이고 _repair 가 속까지 고치지 않으므로, 읽을 때마다 타입을 본다.
+
+## 시험이 있는 신령(v1 만, 데이터 순서).
+static func trial_ids() -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	var arr: Variant = econ("shrines.deities", [])
+	if arr is Array:
+		for d: Variant in arr:
+			var def: Dictionary = Data.deity(String(d))
+			if not def.is_empty() and String(def.get("scope", "v1")) == "v1":
+				out.append(String(d))
+	return out
+
+
+## 처음부터 열린 신령인가. 세이브가 아니라 데이터가 정본(무료 신령을 바꿔도 옛 세이브가 따라온다).
+static func trial_free(id: String) -> bool:
+	var arr: Variant = econ("shrines.free_at_start", [])
+	if arr is Array:
+		for e: Variant in arr:
+			if e is Dictionary and String((e as Dictionary).get("deity", "")) == id and int((e as Dictionary).get("level", 0)) >= 1:
+				return true
+	return false
+
+
+static func trial_free_id() -> String:
+	for id: String in trial_ids():
+		if trial_free(id):
+			return id
+	return "deity_sansin"
+
+
+## shrines.<id> 기록(없거나 사전이 아니면 빈 사전).
+static func shrine_of(p: Dictionary, id: String) -> Dictionary:
+	var sh: Variant = p.get("shrines", {})
+	if not (sh is Dictionary):
+		return {}
+	var e: Variant = (sh as Dictionary).get(id, {})
+	return e if e is Dictionary else {}
+
+
+static func _shrine_int(p: Dictionary, id: String, key: String) -> int:
+	var v: Variant = shrine_of(p, id).get(key, 0)
+	return maxi(0, int(v)) if v is int or v is float else 0
+
+
+static func trial_unlocked(p: Dictionary, id: String) -> bool:
+	return trial_ids().has(id) and (trial_free(id) or _shrine_int(p, id, "level") >= 1)
+
+
+## 재화로 연 문의 수(무료 신령은 세지 않는다).
+static func trials_opened_n(p: Dictionary) -> int:
+	var n: int = 0
+	for id: String in trial_ids():
+		if not trial_free(id) and trial_unlocked(p, id):
+			n += 1
+	return n
+
+
+## 이 신령의 시험을 이긴 횟수 / 어느 신령이든 이긴 적이 있는가.
+static func trial_wins(p: Dictionary, id: String) -> int:
+	return _shrine_int(p, id, "bingui")
+
+
+static func trial_ever_won(p: Dictionary) -> bool:
+	for id: String in trial_ids():
+		if trial_wins(p, id) > 0:
+			return true
+	return false
+
+
+static func trial_currency() -> StringName:
+	return StringName(String(econ("shrines.trial_unlock.currency", "cur_gongdeok")))
+
+
+## n 번째 문의 표시가(n = 0 이 첫 유료 문). 값표보다 많으면 마지막 값.
+static func trial_cost(n: int) -> int:
+	var c: Variant = econ("shrines.trial_unlock.costs", [])
+	if not (c is Array) or (c as Array).is_empty():
+		return 0
+	return price(float((c as Array)[clampi(n, 0, (c as Array).size() - 1)]))
+
+
+## 다음 문의 값. 모두 열었으면 -1.
+static func trial_next_cost(p: Dictionary) -> int:
+	for id: String in trial_ids():
+		if not trial_unlocked(p, id):
+			return trial_cost(trials_opened_n(p))
+	return -1
+
+
+## 신당에서 고른 신령. 없거나 잠겼으면 무료 신령.
+static func trial_chosen(p: Dictionary) -> String:
+	var m: Variant = p.get("cheongbae_mark", null)
+	if (m is String or m is StringName) and trial_unlocked(p, String(m)):
+		return String(m)
+	return trial_free_id()
+
+
+static func trial_place(id: String) -> String:
+	return String(econ("shrines.trial_unlock.place_ko." + id, ""))
+
+
+## 화면 이름: "장군·오방신장" → "장군"(시험 화면 trial_hud 와 같은 짧은 이름).
+static func trial_name(id: String) -> String:
+	return deity_ko(id).get_slice("·", 0)
+
+
+## 이 판에 스테이지 1 시험이 있는가 / 언제(굿판 시계 초).
+static func stage_trial_on() -> bool:
+	return not bool(Data.get_value("waves_stage1", "trials_enabled", true)) and bool(Data.get_value("waves_stage1", "stage_trial.enabled", false))
+
+
+static func stage_trial_sec() -> float:
+	return Data.num("waves_stage1", "stage_trial.time_sec", 140.0)
 
 
 # ─── 무구 해금 (meta_economy.weapons, 09 §6) ─────────────────────────────

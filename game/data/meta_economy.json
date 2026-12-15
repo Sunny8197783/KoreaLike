@@ -23,7 +23,7 @@
       "mboss_haewon_neokham": 300,
       "boss_han_neokham_total": 1500,
       "boss_han_neokham_count": 2,
-      "trial_gaho": 40,
+      "trial_gaho": 300,
       "trial_incomplete_mult": 0.5,
       "elite_haewon_direct": 0
     },
@@ -33,7 +33,7 @@
       "box_gilhyung_mboss": 1000,
       "box_gilhyung_boss_sal_total": 1800,
       "box_gilhyung_boss_sal_count": 2,
-      "trial_wieom": 40,
+      "trial_wieom": 1000,
       "trial_incomplete_mult": 0.5,
       "mboss_dokkaebi_haewon_rain": 400,
       "box_fallback_per_slot": 20,
@@ -519,6 +519,19 @@
         "level": 1
       }
     ],
+    "trial_unlock": {
+      "doc": "재설계 M6(docs/redesign/09 §4) 시험 문 열기: 신령을 사는 게 아니라 그 신령의 시험을 볼 문을 연다. 값은 신령이 아니라 몇 번째로 여는가로 정한다(costs = 기준가, 표시가 = ×econ_price_scale: 4,200 / 10,500 / 18,900 / 31,500 / 42,000). 세이브: shrines.<id>.level ≥ 1 = 열림, cheongbae_mark = 고른 신령. 무료 신령은 저장하지 않고 free_at_start 에서 읽는다. levels 표(청신·청배·대접)는 옛 설계로, 쓰는 곳이 없다.",
+      "currency": "cur_gongdeok",
+      "costs": [2000, 5000, 9000, 15000, 20000],
+      "place_ko": {
+        "deity_sansin": "깊은 산 솔숲",
+        "deity_yongwang": "바닷속 용궁",
+        "deity_chilseong": "밤하늘 별밭",
+        "deity_janggun": "오방기 진영",
+        "deity_barigongju": "서천꽃밭",
+        "deity_jeseok_daegam": "굿상 마당"
+      }
+    },
     "offering_ui": "가격표 대신 '정성 그릇'(누적 바). 부분 봉헌 가능, 환불 없음"
   },
   "myeongdu": {
@@ -1896,6 +1909,7 @@
     "first_run_note": "첫 실행은 타이틀 → 바로 초굿(첫 굿판). 첫 굿판이 끝나면(사망·클리어·물리기) 그때부터 타이틀 → 신당(11 3.1).",
     "weapon_offering_open_after_runs": 1,
     "danjang_open_after_runs": 1,
+    "trial_unlock_open_after_runs": 1,
     "singirok_open_after_runs": 1,
     "uiroe_open_after_runs": 3,
     "uiroe_v1_pool": [

@@ -1,6 +1,7 @@
 extends Control
 ## 신당 로비(한 화면 신당 + 시설 메뉴, meta_economy.sindang_v1). 소유: meta.
-## 왼쪽 한지 표찰 메뉴 → 오른쪽 패널(출발·무당·신당 강화·무기 상점·특별 의뢰·도감·목표). 쉬운 말: design/19 §2.5.
+## 왼쪽 한지 표찰 메뉴 → 오른쪽 패널(출발·신령의 시험·신당 강화·무기 상점·무당·특별 의뢰·도감). 쉬운 말: design/19 §2.5.
+## '목표'는 '출발'의 '다음 목표' 칸을 눌러 연다(재설계 M6: 메뉴 여덟 칸이 꽉 차 '신령의 시험'에 자리를 내주었다 — 두 칸의 글이 같았다).
 ## 메타 루프(design/19 §7): 들어오면 이야기 비트(B01·B02, 화자 서리·명부 서기) → 살 수 있는 칸에 포커스·주색 점 배지 →
 ## '출발' 패널 맨 위 '다음 목표'. 한글 글자는 10px 이상(대사 12px, 화자 Bold 10).
 ## 강화·무기·새 무당은 0.6초 길게 눌러 확정(09 §5.3 CONFIRM). 결과는 Save 트랜잭션(원자 저장, 실패 시 롤백).
@@ -11,6 +12,7 @@ signal back_requested
 signal start_requested(char_id: StringName)
 
 const Backdrop: GDScript = preload("res://meta/sindang_backdrop.gd")
+const Defs: GDScript = preload("res://deities/deity_defs.gd")
 
 const HOLD_S: float = 0.6
 const PANEL_W: float = 268.0
@@ -43,6 +45,21 @@ const C_HWANG: Color = Color("e8b931")
 const C_HWANG_HI: Color = Color("f5d66b")
 const C_HWANG_DK: Color = Color("a97c1b")
 const C_NOK: Color = Color("55b8aa")
+
+# '신령의 시험' 여섯 칸(3 × 2) + 바닥 설명 카드
+const TR_COLS: int = 3
+const TR_W: float = 84.0
+const TR_H: float = 79.0
+const TR_GAP: float = 2.0
+const TR_PIC_H: float = 43.0
+const TR_CARD_H: float = 68.0
+const TR_UNLOCK_S: float = 0.9            # 자물쇠가 풀리는 연출
+const TR_HINT_KEY: String = "ui.hints_seen.lobby_trial"   # 첫 안내 한 번(설정 '길잡이 처음부터'가 다시 켠다)
+## 신령 그림에서 얼굴이 오는 자리(가운데 x, 위 y) — 캔버스 크기가 신령마다 달라 칸 안에 얼굴을 맞춘다.
+const TR_FACE: Dictionary = {
+	"deity_sansin": Vector2i(64, 60), "deity_yongwang": Vector2i(64, 7), "deity_chilseong": Vector2i(48, 4),
+	"deity_janggun": Vector2i(22, 3), "deity_barigongju": Vector2i(78, 32), "deity_jeseok_daegam": Vector2i(64, 28),
+}
 
 var backdrop: Node2D
 var _ui: Control
@@ -93,6 +110,12 @@ var _flash_t: float = 0.0
 var _aff_dj: int = 0                   # 살 수 있는 신당 강화 칸 수(배지)
 var _aff_wp: int = 0                   # 살 수 있는 무기 수
 var _aff_ch: int = 0                   # 열 수 있는 무당 수
+var _aff_tr: int = 0                   # 지금 시험 문을 열 수 있으면 1
+var _menu_flash: String = ""           # 금 모서리로 깜박일 메뉴 id(새로 열린 '신령의 시험' 첫 안내)
+var _menu_flash_t: float = 0.0
+var _menu_flash_cue: String = ""       # 이 대사 쪽이 화면에 오르면 깜박이기 시작한다(앞 대사를 읽는 동안 다 지나가지 않게)
+var _unlock_id: String = ""            # 자물쇠가 풀리는 중인 신령 칸
+var _unlock_t: float = 0.0
 var _slam_text: String = ""            # 화면 가운데 붓 글씨(내림굿 등)
 var _slam_t: float = 0.0
 var _screen_flash: float = 0.0
@@ -171,30 +194,47 @@ func _ready() -> void:
 	Save.pending_notices.clear()
 	if not Save.last_error.is_empty():
 		_toasts.append(Save.last_error)
+	_focus_affordable()       # _greet 가 첫 안내 표시를 적기 전에 본다
 	_greet()
-	_focus_affordable()
 	Audio.play_music(&"jd_gutgeori_mix")
 	if not Save.flag("lobby_seen"):
 		Save.set_flag("lobby_seen", true)
-	print("[meta] lobby enter beat=%s upgrades=%d weapons=%d chars=%d menu=%s panel=%s goal=%s" % [
-		_beat_id, _aff_dj, _aff_wp, _aff_ch, String(_menu[_menu_i]["id"]), _panel, Save.next_goal_line()])
+	print("[meta] lobby enter beat=%s upgrades=%d weapons=%d chars=%d trials=%d menu=%s panel=%s goal=%s" % [
+		_beat_id, _aff_dj, _aff_wp, _aff_ch, _aff_tr, String(_menu[_menu_i]["id"]), _panel, Save.next_goal_line()])
+
+
+## 안내가 앞세울 '살 수 있는 것' 하나. 시험을 치러 봤는데 아직 문을 하나도 안 열었고 지금 열 수 있으면 시험 문,
+## 아니면 살 수 있는 것 중 첫째(신당 강화 → 무기 → 무당 → 시험 문).
+func _lead_affordable() -> Dictionary:
+	var aff: Array[Dictionary] = Save.affordable()
+	if aff.is_empty():
+		return {}
+	var last: Dictionary = aff[aff.size() - 1]
+	if String(last["kind"]) == "trial" and MetaRules.trials_opened_n(Save.profile) == 0 and _met_trial():
+		return last
+	return aff[0]
+
+
+## 신령의 시험을 한 번이라도 치렀는가(방금 판에서 이기거나 졌거나, 이긴 기록이 있거나).
+func _met_trial() -> bool:
+	var t: Variant = Save.last_settlement.get("trial", {})
+	return (t is Dictionary and not (t as Dictionary).is_empty()) or MetaRules.trial_ever_won(Save.profile)
 
 
 ## 살 수 있는 칸이 있으면 그 메뉴에 포커스. 첫 굿 뒤 첫 방문이면 '신당 강화'를 열고 그 칸을 1초 금 모서리로 깜박인다.
 func _focus_affordable() -> void:
-	var first: Dictionary = {}
-	for a: Dictionary in Save.affordable():
-		first = a
-		break
+	var first: Dictionary = _lead_affordable()
 	if first.is_empty():
 		return
-	var mid: String = {"danjang": "danjang", "weapon": "weapons", "char": "char"}.get(String(first["kind"]), "")
+	var mid: String = {"danjang": "danjang", "weapon": "weapons", "char": "char", "trial": "trials"}.get(String(first["kind"]), "")
 	for i in _menu.size():
 		if String(_menu[i]["id"]) == mid:
 			_menu_i = i
 	var s: Dictionary = Save.last_settlement
-	if not Save.flag("lobby_upgrade_hint") and not s.is_empty() and mid != "":
-		Save.set_flag("lobby_upgrade_hint", true)
+	var fresh: bool = not bool(Save.get_value(TR_HINT_KEY, false)) if mid == "trials" else not Save.flag("lobby_upgrade_hint")
+	if fresh and not s.is_empty() and mid != "":
+		if mid != "trials":
+			Save.set_flag("lobby_upgrade_hint", true)      # 시험 쪽 첫 안내 표시는 _greet 가 적는다
 		open_panel(mid)
 		_flash_item = String(first["id"])
 		_flash_t = 1.2
@@ -208,21 +248,26 @@ func _build_menu() -> void:
 	_aff_dj = 0
 	_aff_wp = 0
 	_aff_ch = 0
+	_aff_tr = 0
 	for a: Dictionary in Save.affordable():
 		match String(a["kind"]):
 			"danjang": _aff_dj += 1
 			"weapon": _aff_wp += 1
 			"char": _aff_ch += 1
+			"trial": _aff_tr += 1
+	var tr_open: bool = Save.facility_open("trial_unlock_open_after_runs")
 	_menu = [
 		{"id": "depart", "label": "출발", "sub": "다음: " + Save.next_goal_tiny(), "on": true, "badge": ""},   # 강화를 사고 나오는 길에 다음 목표가 보이게
+		{"id": "trials", "label": "신령의 시험", "sub": ("이번 판: " + MetaRules.trial_name(String(Save.trial_deity()))) if tr_open else "첫 굿 뒤 열림", "on": tr_open, "badge": "새 문" if _aff_tr > 0 else ""},
 		{"id": "danjang", "label": "신당 강화", "sub": "다음 판을 더 강하게" if Save.facility_open("danjang_open_after_runs") else "첫 굿 뒤 열림", "on": Save.facility_open("danjang_open_after_runs"), "badge": ("강화 %d" % _aff_dj) if _aff_dj > 0 else ""},
 		{"id": "weapons", "label": "무기 상점", "sub": "새 무기 사기" if Save.facility_open("weapon_offering_open_after_runs") else "첫 굿 뒤 열림", "on": Save.facility_open("weapon_offering_open_after_runs"), "badge": ("%d" % _aff_wp) if _aff_wp > 0 else ""},
 		{"id": "char", "label": "무당", "sub": _char_menu_sub(), "on": true, "badge": "새" if _aff_ch > 0 else ""},
 		{"id": "uiroe", "label": "특별 의뢰", "sub": _uiroe_menu_sub(runs, u_need), "on": true, "badge": ""},
 		{"id": "singirok", "label": "도감", "sub": "만난 귀신·사연" if Save.facility_open("singirok_open_after_runs") else "첫 굿 뒤 열림", "on": Save.facility_open("singirok_open_after_runs"), "badge": ""},
-		{"id": "goals", "label": "목표", "sub": Save.next_goal_tiny(), "on": true, "badge": ""},
 		{"id": "title", "label": "타이틀로", "sub": "처음 화면", "on": true, "badge": ""},
 	]
+	if not MetaRules.stage_trial_on():       # 데이터에서 시험을 끈 판: 그 자리에 예전 '목표'
+		_menu[1] = {"id": "goals", "label": "목표", "sub": Save.next_goal_tiny(), "on": true, "badge": ""}
 	for m: Dictionary in _menu:
 		m["fit"] = _fit(String(m["sub"]), _f_small, 10, MENU_W - 14.0)
 	_menu_i = clampi(_menu_i, 0, _menu.size() - 1)
@@ -270,26 +315,37 @@ func _greet() -> void:
 				var sp: String = String((ln as Dictionary).get("speaker", ""))
 				_queue_bark(String((ln as Dictionary).get("ko", "")), String(SPEAKER_KO.get(sp, UiKit.char_name(sp))))
 		Save.mark_beat_done(_beat_id)   # 한 번만(틀기 시작하면 끝난 것으로 적는다)
-	_queue_bark(_guide_line(), "명부 서기")
+	# '신령의 시험' 첫 안내(한 번): 무엇을 하는 칸인지 말하고 메뉴를 금 모서리로 깜박인다
+	var tr_hint: bool = MetaRules.stage_trial_on() and Save.facility_open("trial_unlock_open_after_runs") and not bool(Save.get_value(TR_HINT_KEY, false))
+	if not tr_hint or String(_lead_affordable().get("kind", "")) != "trial":
+		_queue_bark(_guide_line(), "명부 서기")             # 안내가 시험 문이면 아래 첫 안내와 같은 말이라 하나만
+	if tr_hint:
+		Save.set_value(TR_HINT_KEY, true)
+		Save.save_profile()
+		var hint: String = "판마다 %s에 신령이 시험하러 내려오오. 누가 올지는 '신령의 시험'에서 고르시오." % K.fmt_time(MetaRules.stage_trial_sec())
+		_menu_flash = "trials"
+		_menu_flash_cue = _bark_pages(hint)[0]
+		_queue_bark(hint, "명부 서기")
+		_queue_bark("다른 신령의 시험 문은 공덕으로 여오.", "명부 서기")
 	_next_bark()
 
 
 ## 신당 안내 한 줄(명부 서기): 살 수 있는 것 > 의뢰 마침 > 다음까지 남은 것 > 다음 목표.
 func _guide_line() -> String:
 	var s: Dictionary = Save.last_settlement
-	var aff: Array[Dictionary] = Save.affordable()
-	if not aff.is_empty():
-		var a: Dictionary = aff[0]
+	var a: Dictionary = _lead_affordable()
+	if not a.is_empty():
 		var nm: String = String(a["name"])
 		match String(a["kind"]):
 			"danjang": return "공덕이 모였소. '신당 강화'에서 %s%s 올리면 다음 판에 %s." % [nm, MetaRules.josa(nm, "을", "를"), String(a["effect"])]
 			"weapon": return "'무기 상점'에서 %s%s 살 수 있소. 사 두면 굿판에서 고를 수 있소." % [nm, MetaRules.josa(nm, "을", "를")]
 			"char": return "새 무당 %s%s 인연이 닿았소. '무당'에서 열어 보시오." % [nm, MetaRules.josa(nm, "과", "와")]
+			"trial": return "공덕이 모였소. '신령의 시험'에서 새 시험 문을 열면 다른 신령이 내려와 다른 힘을 주오."
 	if not s.is_empty() and bool(s.get("uiroe_done", false)):
 		return "재가집에서 고맙다는 기별이 왔소. \"%s\"" % String(s.get("uiroe_thanks", ""))
 	var np: Dictionary = Save.nearest_purchase()
 	if not np.is_empty() and not s.is_empty():
-		return "%s까지 %s %s 남았소. 한 판 더 다녀오시오." % [String(np["name"]), String(np["cur_ko"]), _fmt(int(np["need"]))]
+		return "%s까지 %s %s 남았소. 한 판 더 다녀오시오." % ["새 시험 문을 열기" if String(np.get("kind", "")) == "trial" else String(np["name"]), String(np["cur_ko"]), _fmt(int(np["need"]))]
 	return "다음 목표: %s. '출발'에서 굿판으로 가시오." % Save.next_goal_line()
 
 
@@ -297,15 +353,22 @@ func _guide_line() -> String:
 func _queue_bark(s: String, speaker: String) -> void:
 	if s.strip_edges() == "":
 		return
+	for page: String in _bark_pages(s):
+		_bark_queue.append([speaker, page])
+
+
+## 대사 한 줄을 대사 칸 쪽(두 줄씩)으로 나눈다.
+func _bark_pages(s: String) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
 	var lines: PackedStringArray = UiKit.wrap(_f_body, 12, s, BARK_TEXT_W, 12)
 	var i: int = 0
 	while i < lines.size():
 		var page: String = lines[i]
 		if i + 1 < lines.size():
-			page += "
-" + lines[i + 1]
-		_bark_queue.append([speaker, page])
+			page += "\n" + lines[i + 1]
+		out.append(page)
 		i += 2
+	return out
 
 
 func _next_bark() -> void:
@@ -323,6 +386,9 @@ func _say(s: String, speaker: String = "명부 서기") -> void:
 
 
 func _set_bark(s: String, speaker: String = "명부 서기") -> void:
+	if _menu_flash_cue != "" and s == _menu_flash_cue:
+		_menu_flash_cue = ""
+		_menu_flash_t = 6.0
 	_bark_full = s
 	_bark_speaker = speaker
 	_bark_n = 0.0
@@ -346,17 +412,22 @@ func open_panel(id: String) -> void:
 			if String(_items[i].get("id", "")) == String(Save.selected_char()):
 				_item_i = i
 	elif fresh:
-		# 살 수 있는 칸에 먼저 포커스(신당 강화·무기 상점·무당)
+		# 살 수 있는 칸에 먼저 포커스(신당 강화·무기 상점·무당·시험 문). 시험은 살 수 없으면 이번 판 신령 칸.
 		for i in _items.size():
 			if bool(_items[i].get("afford_now", false)):
 				_item_i = i
 				break
+			if bool(_items[i].get("today", false)) or String(_items[i].get("id", "")) == "start":
+				_item_i = i
 	Audio.play_sfx(&"sfx_ui_card_select", &"UI")
 	_ensure_visible()
 
 
 func close_panel() -> void:
 	if _panel == "":
+		return
+	if _panel == "goals" and MetaRules.stage_trial_on():
+		open_panel("depart")     # '출발'의 '다음 목표' 칸에서 들어온 자리 → 그 칸으로 되돌아간다
 		return
 	_panel = ""
 	_zone = 0
@@ -376,6 +447,7 @@ func _build_panel() -> void:
 		"singirok": _build_singirok()
 		"weapons": _build_weapons()
 		"goals": _build_goals()
+		"trials": _build_trials()
 	_content_h = 0.0
 	for it: Dictionary in _items:
 		var r: Rect2 = it["rect"]
@@ -413,17 +485,27 @@ func _build_depart() -> void:
 	var y: float = _y0()
 	# 다음 목표(최고 기록 사다리) — 맨 위
 	var ng: Dictionary = Save.next_goal()
-	_items.append({"kind": "goal_box", "rect": Rect2(8, y, PANEL_W - 16, 44), "sel": false,
+	_items.append({"kind": "goal_box", "id": "goto_goals", "rect": Rect2(8, y, PANEL_W - 16, 44), "sel": true, "hold": false, "on": true,
 		"lines": _wrap(String(ng.get("long", "")), PANEL_W - 40.0, _f_body, 12, 2)})
-	y += 50.0
+	y += 49.0
 	var req: String = Save.current_request_line()
 	var bonus: String = Save.run_start_bonus_text(2)
-	var guide: Dictionary = {"kind": "guide", "rect": Rect2(8, y, PANEL_W - 16, 104), "sel": false,
-		"l1": _wrap("◆ 붉은 무기는 저절로 휘두른다 — 걸어 다니며 버티기", PANEL_W - 52.0),
-		"l2": _wrap("○ 흰 테두리 귀신은 흰 무기로 풀어 준다 — 넋 동무가 된다", PANEL_W - 52.0),
-		"l3": _wrap(bonus if bonus != "" else "판이 끝나면 공덕·엽전으로 신당을 강화한다", PANEL_W - 52.0)}
-	_items.append(guide)
-	y += 110.0
+	if MetaRules.stage_trial_on():
+		# 이번 판에 내려올 신령(누르면 '신령의 시험')
+		var did: String = String(Save.trial_deity())
+		var dnm: String = MetaRules.trial_name(did)
+		_items.append({"kind": "trial_today", "id": "goto_trials", "rect": Rect2(8, y, PANEL_W - 16, 45), "sel": Save.facility_open("trial_unlock_open_after_runs"),
+			"hold": false, "on": true, "deity": did, "tex": _deity_tex(did),
+			"cap": "%s 신령의 시험" % K.fmt_time(MetaRules.stage_trial_sec()),
+			"title": _fit("%s%s 내려온다 · %s" % [dnm, MetaRules.josa(dnm, "이", "가"), MetaRules.trial_place(did)], _f_bold, 12, PANEL_W - 84.0),
+			"note": _fit("특별 의뢰가 정한 신령이다" if Save.trial_by_uiroe() != "" else "이기면 판이 끝날 때까지 신령의 힘", _f_small, 10, PANEL_W - 84.0)})
+		y += 50.0
+	var gh: float = 61.0 if MetaRules.stage_trial_on() else 111.0
+	_items.append({"kind": "guide", "rect": Rect2(8, y, PANEL_W - 16, gh - 1.0), "sel": false, "lh": 14.0 if gh < 100.0 else 28.0,
+		"l1": _fit("붉은 무기는 저절로 벤다 — 걸으며 버틴다", _f_small, 10, PANEL_W - 52.0),
+		"l2": _fit("흰 무기는 흰 테두리 귀신을 풀어 준다", _f_small, 10, PANEL_W - 52.0),
+		"l3": _fit(bonus if bonus != "" else "판이 끝나면 신당을 더 강하게 만든다", _f_small, 10, PANEL_W - 52.0)})
+	y += gh + 4.0
 	var cid: String = String(Save.selected_char())
 	_items.append({"kind": "button", "id": "start", "rect": Rect2(8, y, PANEL_W - 16, 38), "sel": true,
 		"title": "굿판 열기", "sub": _fit("%s · %s" % [UiKit.char_name(cid), _start_weapons_text(cid)], _f_small, 10, PANEL_W - 30.0), "hold": false, "on": true})
@@ -523,7 +605,7 @@ func _build_uiroe() -> void:
 		return
 	for id: Variant in Save.uiroe_offers():
 		var sid: String = String(id)
-		var tx: Dictionary = MetaRules.uiroe_text(sid)
+		var tx: Dictionary = MetaRules.uiroe_text(sid, Save.profile)
 		var mods: PackedStringArray = PackedStringArray()
 		for m: String in (tx["mods"] as Array):
 			mods.append(_fit("· " + m, _f_small, 10, PANEL_W - 60.0))
@@ -625,7 +707,55 @@ func _build_singirok() -> void:
 			"hold": false, "on": true})
 
 
-## 목표: 다음 목표 사다리 한 칸 + 업적 목표 목록(achievements.json goal_v1, counters 로 판정).
+func _deity_tex(id: String) -> Texture2D:
+	var ent: String = Defs.avatar_entity(StringName(id))
+	var fr: Array[Texture2D] = SpriteLib.anim_frames_any(ent, "idle", "south")
+	return fr[0] if not fr.is_empty() else SpriteLib.dir_tex(ent, "south", 48)
+
+
+## 신령의 시험(재설계 M6): 여섯 칸(3 × 2). 열린 칸을 누르면 다음 판에 그 신령이 내려오고, 잠긴 칸은 길게 눌러 시험 문을 연다.
+func _build_trials() -> void:
+	_header = "신령의 시험"
+	var by: String = Save.trial_by_uiroe()
+	var sub: String = "고른 신령이 다음 판 %s에 내려온다" % K.fmt_time(MetaRules.stage_trial_sec())
+	if by != "":
+		sub = "특별 의뢰를 받아 이번 판은 %s%s 내려온다" % [MetaRules.trial_name(by), MetaRules.josa(MetaRules.trial_name(by), "이", "가")]
+	_header_sub = _wrap(sub, PANEL_W - 24.0, _f_small, 10, 1)
+	var y0: float = _y0() - 5.0
+	var i: int = 0
+	for t: Dictionary in Save.trial_list():
+		var id: String = String(t["id"])
+		var did: StringName = StringName(id)
+		var locked: bool = not bool(t["unlocked"])
+		var afford: bool = locked and bool(t["afford"])
+		var wins: int = int(t["wins"])
+		var cur_ko: String = MetaRules.currency_name(t["cur"])
+		# 칸 아래 글 = 문의 상태(이번 판은 그림 위 붉은 표로 따로 보인다), 바닥 카드 오른쪽 = 누르면 무엇이 되는가
+		var state: String = "처음부터 열림" if bool(t["free"]) else "열림"
+		var info: String = "눌러 고르기"
+		if bool(t["today"]):
+			info = "이번 판에 내려온다"
+		elif bool(t["chosen"]):
+			state = "그다음 판"       # 골라 두었지만 이번 판은 특별 의뢰가 정한 신령이 내려온다
+			info = "그다음 판에 내려온다"
+		if wins > 0:
+			info = "%d번 이김 · %s" % [wins, info]
+		if locked:
+			state = "%s %s" % [cur_ko, _fmt(int(t["cost"]))]
+			info = "길게 눌러 문 열기" if afford else "%s %s 모자람" % [cur_ko, _fmt(int(t["cost"]) - Save.wallet(t["cur"]))]
+		var dw: float = PANEL_W - 24.0
+		_items.append({"kind": "trial", "id": id, "sel": true, "on": true, "hold": afford, "afford_now": afford,
+			"rect": Rect2(6.0 + float(i % TR_COLS) * (TR_W + TR_GAP), y0 + float(i / TR_COLS) * (TR_H + TR_GAP), TR_W, TR_H),
+			"title": String(t["name"]), "place": _fit(String(t["place"]), _f_small, 10, TR_W - 6.0), "tex": _deity_tex(id), "tint": Defs.color(did),
+			"locked": locked, "afford": afford, "today": bool(t["today"]), "state": _fit(state, _f_small, 10, TR_W - 4.0), "faces": t["faces"],
+			"head": "%s의 시험" % String(t["name"]), "info": _fit(info, _f_small, 10, 140.0),
+			"task": _fit("%s — %s" % [String(t["place"]), Defs.task_name(did)], _f_small, 10, dw),
+			"w": _fit("싸워 이기면: " + Defs.face_short(did, &"wieom"), _f_small, 10, dw - 11.0),
+			"g": _fit("모셔 이기면: " + Defs.face_short(did, &"gaho"), _f_small, 10, dw - 11.0)})
+		i += 1
+
+
+## 목표: 다음 목표 사다리 한 칸 + 업적 목표 목록(achievements.json goal_v1, counters 로 판정). '출발'의 '다음 목표' 칸에서 연다.
 func _build_goals() -> void:
 	_header = "목표"
 	_header_sub = _wrap("굿판을 하다 보면 저절로 채워진다.", PANEL_W - 24.0, _f_small, 10, 1)
@@ -674,6 +804,9 @@ func _activate_item(i: int) -> void:
 					Save.accept_uiroe("")
 					Audio.play_sfx(&"sfx_ui_confirm", &"UI")
 					_say("이번엔 특별 의뢰 없이 가오. 그것도 괜찮소.")
+		"goal_box": open_panel("goals")
+		"trial_today": open_panel("trials")
+		"trial": _activate_trial(i, it)
 		"char":
 			var cid: StringName = StringName(String(it["id"]))
 			if bool(it["unlocked"]):
@@ -742,6 +875,45 @@ func _activate_item(i: int) -> void:
 				_say("\"%s\" — 그 집의 사연을 품고 가시오." % String(it["title"]))
 		_:
 			pass
+
+
+## 시험 칸: 열린 칸 = 다음 판 신령으로 고르기, 잠긴 칸 = 시험 문 열기(연 신령이 바로 다음 판 신령이 된다).
+func _activate_trial(i: int, it: Dictionary) -> void:
+	var id: StringName = StringName(String(it["id"]))
+	var nm: String = String(it["title"])
+	var nm_i: String = nm + MetaRules.josa(nm, "이", "가")
+	var opened: bool = bool(it["locked"])
+	if opened:
+		var r: Dictionary = Save.unlock_trial(id)
+		if not bool(r["ok"]):
+			_reject(i, String(r["reason"]))
+			return
+		_unlock_id = String(id)
+		_unlock_t = TR_UNLOCK_S
+		backdrop.call("burst", Vector2(250, 170), 40)
+		backdrop.set("shake", 1.0)
+		_slam("시험 문이 열렸다")
+		_screen_flash = 0.5
+		_wallet_bump = 1.0
+		Audio.play_sfx(&"sfx_ui_unlock", &"UI")
+		Audio.play_sfx(&"sfx_trl_bingui", &"SFX", -6.0)
+	else:
+		if String(id) == MetaRules.trial_chosen(Save.profile) and Save.trial_by_uiroe() == "":
+			_say("%s%s 이미 골랐소. '출발'에서 굿판으로 가시오." % [nm, MetaRules.josa(nm, "을", "를")])
+			return
+		if not Save.choose_trial(id):
+			_reject(i, Save.last_error)
+			return
+		Audio.play_sfx(&"sfx_ui_confirm", &"UI")
+	_pulse_item(i)
+	var by: String = Save.trial_by_uiroe()
+	if by != "" and by != String(id):
+		var bn: String = MetaRules.trial_name(by)
+		_say("%s%s 골라 두었소. 다만 이번 판은 특별 의뢰대로 %s%s 내려오오." % [nm, MetaRules.josa(nm, "을", "를"), bn, MetaRules.josa(bn, "이", "가")])
+	elif opened:
+		_say("%s의 시험 문이 열렸소. 다음 판에는 %s 내려오오." % [nm, nm_i])
+	else:
+		_say("다음 판에는 %s 내려오오. 싸우거나 모셔서 막대를 채우시오." % nm_i)
 
 
 func _char_bark(cid: String) -> String:
@@ -912,15 +1084,16 @@ func _move(dx: int, dy: int) -> void:
 			_menu_i = wrapi(_menu_i + dy, 0, _menu.size())
 		Audio.play_sfx(&"sfx_ui_nav", &"UI", -6.0)
 		return
-	if dx < 0 and (_panel != "singirok" or _item_i % 4 == 0):
+	var cols: int = 4 if _panel == "singirok" else (TR_COLS if _panel == "trials" else 1)
+	if dx < 0 and _item_i % cols == 0:
 		_zone = 0
 		Audio.play_sfx(&"sfx_ui_nav", &"UI", -6.0)
 		return
 	var n: int = _items.size()
 	if n == 0:
 		return
-	if _panel == "singirok":
-		var ni: int = _item_i + dx + dy * 4
+	if cols > 1:
+		var ni: int = _item_i + dx + dy * cols
 		if ni >= 0 and ni < n:
 			_item_i = ni
 	else:
@@ -971,7 +1144,7 @@ func _accept_up() -> void:
 	if _hold_on:
 		_hold_on = false
 		if _hold_t < HOLD_S:
-			_push_toast("길게 눌러 올린다")
+			_push_toast("길게 눌러 문을 연다" if _panel == "trials" else "길게 눌러 올린다")
 
 
 # ═══ 진행 ═════════════════════════════════════════════════════════════
@@ -1026,6 +1199,8 @@ func _process(delta: float) -> void:
 		if _bark_hold <= 0.0:
 			_next_bark()
 	_flash_t = maxf(0.0, _flash_t - delta)
+	_menu_flash_t = maxf(0.0, _menu_flash_t - delta)
+	_unlock_t = maxf(0.0, _unlock_t - delta)
 	# 알림
 	if _toast_t > 0.0:
 		_toast_t -= delta
@@ -1142,7 +1317,7 @@ func _draw_menu_item(c: CanvasItem, i: int) -> void:
 	var m: Dictionary = _menu[i]
 	var r: Rect2 = _menu_rect(i)
 	var focus: bool = _zone == 0 and i == _menu_i
-	var open: bool = _panel == String(m["id"])
+	var open: bool = _panel == String(m["id"]) or (_panel == "goals" and String(m["id"]) == "depart" and String(_menu[1]["id"]) != "goals")
 	var on: bool = bool(m["on"])
 	if focus:
 		r.position.x += 4.0
@@ -1157,6 +1332,8 @@ func _draw_menu_item(c: CanvasItem, i: int) -> void:
 		c.draw_rect(Rect2(r.position + Vector2(-4, 0), Vector2(3, r.size.y)), C_JEOK)
 	if focus:
 		UiKit.draw_corners(c, r.grow(2.0), C_JEOK)
+	elif _menu_flash_t > 0.0 and String(m["id"]) == _menu_flash and fposmod(_t, 0.6) < 0.4:
+		UiKit.draw_corners(c, r.grow(2.0), C_HWANG_HI)
 	var tc: Color = C_MEOK if on else C_MEOK3
 	UiKit.text(c, _f_bold, 12, r.position + Vector2(8, 12), String(m["label"]), tc, 0, false)
 	UiKit.text(c, _f_small, 10, r.position + Vector2(8, 23), String(m["fit"]), C_HANJI5 if on else C_MEOK4, 0, false)
@@ -1202,7 +1379,9 @@ func _draw_panel() -> void:
 			"uiroe": _draw_uiroe_card(c, r, it, focus)
 			"species": _draw_species(c, r, it, focus)
 			"weapon": _draw_weapon_row(c, r, it, focus)
-			"goal_box": _draw_goal_box(c, r, it)
+			"goal_box": _draw_goal_box(c, r, it, focus)
+			"trial": _draw_trial_slot(c, r, it, focus)
+			"trial_today": _draw_trial_today(c, r, it, focus)
 			"goal": _draw_goal_row(c, r, it, focus)
 			"note":
 				UiKit.draw_hanji_panel(c, r)
@@ -1221,6 +1400,8 @@ func _draw_panel() -> void:
 		if _flash_t > 0.0 and String(it.get("id", "")) == _flash_item and _flash_item != "":
 			if int(_flash_t * 8.0) % 2 == 0:
 				UiKit.draw_corners(c, r.grow(4.0), C_HWANG_HI)
+	if _panel == "trials" and _item_i >= 0 and _item_i < _items.size():
+		_draw_trial_card(c, _items[_item_i])
 	# 넋기록: 초점 종 설명(바닥 고정)
 	if _panel == "singirok" and _item_i >= 0 and _item_i < _items.size():
 		var it2: Dictionary = _items[_item_i]
@@ -1252,14 +1433,15 @@ func _draw_focus(c: CanvasItem, r: Rect2, focus: bool) -> void:
 func _draw_guide(c: CanvasItem, r: Rect2, it: Dictionary) -> void:
 	UiKit.draw_hanji_panel(c, r)
 	UiKit.text(c, _f_bold, 12, r.position + Vector2(8, 14), "굿 길잡이", C_JEOK_DK, 0, false)
-	var y: float = r.position.y + 22.0
+	var lh: float = float(it["lh"])
+	var rr: float = 5.0 if lh < 20.0 else 8.0          # 흰 길 고리 그림 반지름(줄이 좁으면 작게)
+	var y: float = r.position.y + 16.0
 	var keys: Array[String] = ["l1", "l2", "l3"]
 	for k in 3:
-		var ls: PackedStringArray = it[keys[k]]
-		var icon_c: Vector2 = Vector2(r.position.x + 16, y + 7)
+		var icon_c: Vector2 = Vector2(r.position.x + 16, y + roundf(lh * 0.5))
 		match k:
 			0:  # 붉은 무구 ◆ + 귀신
-				UiKit.draw_diamond(c, icon_c, 5.0, C_JEOK)
+				UiKit.draw_diamond(c, icon_c, minf(5.0, rr), C_JEOK)
 				c.draw_rect(Rect2(icon_c + Vector2(-1, -1), Vector2(2, 2)), C_HANJI_UI)
 			1:  # 고리 닫기(길베 점선이 돌아 닫힌다)
 				var ph: float = fmod(_t * 0.8, 1.0)
@@ -1268,16 +1450,15 @@ func _draw_guide(c: CanvasItem, r: Rect2, it: Dictionary) -> void:
 				for s in mini(shown, n):
 					var a0: float = TAU * float(s) / float(n)
 					var a1: float = TAU * float(s + 1) / float(n)
-					c.draw_line((icon_c + Vector2(cos(a0), sin(a0)) * 8.0).round(), (icon_c + Vector2(cos(a1), sin(a1)) * 8.0).round(), C_HANJI4, 1.0)
-				c.draw_circle(icon_c, 2.5, C_HANJI5 if shown < n else C_HWANG)
-				if shown >= n:
-					c.draw_circle(icon_c, 9.5 + 2.0 * fmod(_t * 3.0, 1.0), Color(C_HWANG, 0.4), false, 1.0)
+					c.draw_line((icon_c + Vector2(cos(a0), sin(a0)) * rr).round(), (icon_c + Vector2(cos(a1), sin(a1)) * rr).round(), C_HANJI4, 1.0)
+				c.draw_circle(icon_c, 2.5 if rr > 5.0 else 1.5, C_HANJI5 if shown < n else C_HWANG)
+				if shown >= n and rr > 5.0:
+					c.draw_circle(icon_c, rr + 1.5 + 2.0 * fmod(_t * 3.0, 1.0), Color(C_HWANG, 0.4), false, 1.0)
 			2:  # 넋 → 공덕
 				c.draw_rect(Rect2(icon_c - Vector2(4, 4), Vector2(8, 8)), C_HANJI_UI)
 				c.draw_rect(Rect2(icon_c + Vector2(-1, -3), Vector2(1, 7)), C_JEOK)
-		for li in ls.size():
-			UiKit.text(c, _f_small, 10, Vector2(r.position.x + 32, y + 9 + li * 11), ls[li], C_MEOK, 0, false)
-		y += 6.0 + 11.0 * float(maxi(2, ls.size()))
+		UiKit.text(c, _f_small, 10, Vector2(r.position.x + 32, icon_c.y + 4), String(it[keys[k]]), C_MEOK, 0, false)
+		y += lh
 
 
 func _draw_button(c: CanvasItem, r: Rect2, it: Dictionary, focus: bool) -> void:
@@ -1301,16 +1482,143 @@ func _draw_button(c: CanvasItem, r: Rect2, it: Dictionary, focus: bool) -> void:
 		UiKit.text(c, _f_small, 10, Vector2(r.position.x + r.size.x * 0.5, r.position.y + 16), String(it["title"]), tc, 1)
 
 
-## '다음 목표' 칸(출발·목표 패널 맨 위): 주 마름모 + 본문 12px 두 줄.
-func _draw_goal_box(c: CanvasItem, r: Rect2, it: Dictionary) -> void:
+## '다음 목표' 칸(출발·목표 패널 맨 위): 본문 12px 두 줄. '출발'에서는 누르면 목표 목록이 열린다(오른쪽 위 '모두 보기').
+func _draw_goal_box(c: CanvasItem, r: Rect2, it: Dictionary, focus: bool = false) -> void:
 	c.draw_rect(r.grow(1.0), C_MEOK)
-	c.draw_rect(r, C_MEOK1)
+	c.draw_rect(r, C_MEOK3 if focus else C_MEOK1)
 	c.draw_rect(r, C_HWANG_DK, false, 1.0)
 	UiKit.text(c, _f_bold, 10, r.position + Vector2(8, 12), "다음 목표", C_HWANG_HI, 0)
-	UiKit.draw_diamond(c, r.position + Vector2(r.size.x - 10, 8), 3.5, C_JEOK)
+	if bool(it.get("sel", false)):
+		_draw_focus(c, r, focus)
+		_draw_more(c, r.position + Vector2(r.size.x - 8, 12), "모두 보기", focus)
+	else:
+		UiKit.draw_diamond(c, r.position + Vector2(r.size.x - 10, 8), 3.5, C_JEOK)
 	var ls: PackedStringArray = it["lines"]
 	for li in ls.size():
 		UiKit.text(c, _f_body, 12, r.position + Vector2(8, 26 + li * 14), ls[li], C_HANJI_UI, 0)
+
+
+## 오른쪽 맞춤 '모두 보기 ▶'(다른 패널로 가는 칸 표시). p = 글 기준선 오른쪽 끝.
+func _draw_more(c: CanvasItem, p: Vector2, s: String, focus: bool) -> void:
+	var col: Color = C_HWANG_HI if focus else C_HANJI3
+	UiKit.text(c, _f_small, 10, p - Vector2(8, 0), s, col, 2)
+	c.draw_colored_polygon(PackedVector2Array([p + Vector2(-5, -8), p + Vector2(-5, 0), p + Vector2(-1, -4)]), col)
+
+
+# ─── 신령의 시험 ───
+
+## 신령 그림 칸: 신령 빛깔을 옅게 깐 바탕에 얼굴을 맞춰 잘라 그린다. lit 0 = 먹 그림자(잠김) .. 1 = 제 빛깔.
+func _draw_deity_pic(c: CanvasItem, r: Rect2, id: String, tex: Texture2D, tint: Color, lit: float) -> void:
+	c.draw_rect(r, C_MEOK1.lerp(tint, 0.16 + 0.14 * lit))
+	c.draw_rect(Rect2(r.position + Vector2(0, r.size.y - 10), Vector2(r.size.x, 10)), Color(C_MEOK, 0.35))
+	if tex == null:
+		UiKit.text(c, _f_big, 15, r.get_center() + Vector2(0, 6), MetaRules.trial_name(id).left(1), C_HANJI if lit > 0.5 else C_MEOK4, 1, false)
+		return
+	var f: Vector2i = TR_FACE.get(id, Vector2i(tex.get_width() / 2, 0))
+	var src: Rect2 = Rect2(float(f.x) - r.size.x * 0.5, float(f.y) - 2.0, r.size.x, r.size.y)
+	var clip: Rect2 = src.intersection(Rect2(Vector2.ZERO, tex.get_size()))
+	c.draw_texture_rect_region(tex, Rect2(r.position + clip.position - src.position, clip.size), clip, Color(0.13, 0.11, 0.20).lerp(Color.WHITE, lit))
+
+
+## 놋쇠 자물쇠(옛 ㄷ자 자물쇠: 긴 몸통 + 위 빗장). k 0 = 잠김 .. 1 = 빗장이 빠지고 몸통이 떨어짐.
+func _draw_lock(c: CanvasItem, p: Vector2, k: float, gold: bool) -> void:
+	var a: float = 1.0 - k * k
+	var hi: Color = Color(C_HWANG_HI if gold else C_HANJI3, a)
+	var md: Color = Color(C_HWANG if gold else C_HANJI4, a)
+	var dk: Color = Color(C_HWANG_DK if gold else C_HANJI5, a)
+	var up: Vector2 = (p + Vector2(roundf(5.0 * k), roundf(-12.0 * k))).round()
+	var dn: Vector2 = (p + Vector2(0, roundf(16.0 * k * k))).round()
+	var ol: Color = Color(C_MEOK, a)
+	# 빗장(위 막대 + 두 기둥)
+	c.draw_rect(Rect2(up + Vector2(-10, -8), Vector2(20, 4)), ol)
+	c.draw_rect(Rect2(up + Vector2(-10, -8), Vector2(4, 9)), ol)
+	c.draw_rect(Rect2(up + Vector2(6, -8), Vector2(4, 9)), ol)
+	c.draw_rect(Rect2(up + Vector2(-9, -7), Vector2(18, 2)), md)
+	c.draw_rect(Rect2(up + Vector2(-9, -7), Vector2(2, 7)), md)
+	c.draw_rect(Rect2(up + Vector2(7, -7), Vector2(2, 7)), md)
+	# 몸통
+	c.draw_rect(Rect2(dn + Vector2(-13, -1), Vector2(26, 10)), ol)
+	c.draw_rect(Rect2(dn + Vector2(-12, 0), Vector2(24, 8)), md)
+	c.draw_rect(Rect2(dn + Vector2(-12, 0), Vector2(24, 1)), hi)
+	c.draw_rect(Rect2(dn + Vector2(-12, 7), Vector2(24, 1)), dk)
+	c.draw_rect(Rect2(dn + Vector2(-9, 0), Vector2(1, 8)), dk)
+	c.draw_rect(Rect2(dn + Vector2(8, 0), Vector2(1, 8)), dk)
+	c.draw_rect(Rect2(dn + Vector2(-1, 2), Vector2(2, 4)), ol)
+
+
+func _draw_trial_slot(c: CanvasItem, r: Rect2, it: Dictionary, focus: bool) -> void:
+	var locked: bool = bool(it["locked"])
+	var today: bool = bool(it["today"])
+	var id: String = String(it["id"])
+	var uk: float = 1.0                                  # 자물쇠가 풀리는 연출 0 → 1(끝났거나 아니면 1)
+	if id == _unlock_id and _unlock_t > 0.0:
+		uk = 1.0 - _unlock_t / TR_UNLOCK_S
+	c.draw_rect(r.grow(1.0), C_MEOK)
+	c.draw_rect(r, C_MEOK1 if locked else (C_MEOK3 if focus else C_MEOK2))
+	var pic: Rect2 = Rect2(r.position + Vector2(1, 1), Vector2(r.size.x - 2, TR_PIC_H))
+	var lit: float = 0.0 if locked else clampf(uk * 2.0 - 0.6, 0.0, 1.0)
+	_draw_deity_pic(c, pic, id, it["tex"], it["tint"], lit)
+	var cx: float = r.position.x + r.size.x * 0.5
+	var lock_p: Vector2 = Vector2(cx, r.position.y + 24.0).round()
+	if locked:
+		_draw_lock(c, lock_p, 0.0, bool(it["afford"]))
+	elif uk < 1.0:
+		_draw_lock(c, lock_p, clampf(uk * 1.4, 0.0, 1.0), true)
+		for q in 8:                                      # 금빛이 사방으로
+			var dv: Vector2 = Vector2.from_angle(TAU * float(q) / 8.0 + 0.2)
+			var d0: float = 8.0 + 34.0 * UiKit.ease_out_cubic(uk)
+			c.draw_line((lock_p + dv * d0).round(), (lock_p + dv * (d0 + 7.0 * (1.0 - uk))).round(), Color(C_HWANG_HI, 1.0 - uk), 1.0)
+	# 이긴 길 표지(◆ 싸움 · ○ 모심)
+	var mx: float = pic.end.x - 6.0
+	for fc: Variant in it["faces"]:
+		c.draw_circle(Vector2(mx, pic.position.y + 6.0), 4.5, Color(C_MEOK, 0.8))
+		UiKit.draw_kind_mark(c, Vector2(mx, pic.position.y + 6.0), 2.5, String(fc) == "face_gaho")
+		mx -= 11.0
+	_draw_focus(c, r, focus)
+	if today:
+		if not focus:
+			c.draw_rect(r, C_HWANG, false, 1.0)
+		var tw: float = _f_small.get_string_size("이번 판", HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 6.0
+		c.draw_rect(Rect2(pic.position, Vector2(tw + 1, 13)), C_MEOK)
+		c.draw_rect(Rect2(pic.position, Vector2(tw, 12)), C_JEOK)
+		UiKit.text(c, _f_small, 10, pic.position + Vector2(3, 10), "이번 판", C_HANJI_UI, 0, false)
+	UiKit.text(c, _f_bold, 12, Vector2(cx, r.position.y + 55), String(it["title"]), C_HANJI3 if locked else C_HANJI_UI, 1)
+	UiKit.text(c, _f_small, 10, Vector2(cx, r.position.y + 65), String(it["place"]), C_HANJI3 if locked else C_HANJI2, 1)
+	var sc: Color = C_HWANG if today else C_NOK
+	if locked:
+		sc = C_HWANG_HI if bool(it["afford"]) else C_HANJI3
+	UiKit.text(c, _f_small, 10, Vector2(cx, r.position.y + 76), String(it["state"]), sc, 1)
+
+
+## 초점 칸 설명(바닥 고정 한지 카드): 시험 이름 · 이긴 횟수/모자란 공덕 · 무대와 할 일 · 이기면 받는 힘 두 줄.
+func _draw_trial_card(c: CanvasItem, it: Dictionary) -> void:
+	var dr: Rect2 = Rect2(4, PANEL_H - TR_CARD_H - 3.0, PANEL_W - 8, TR_CARD_H)
+	var x: float = dr.position.x + 8.0
+	UiKit.draw_hanji_panel(c, dr)
+	UiKit.text(c, _f_bold, 12, Vector2(x, dr.position.y + 15), String(it["head"]), C_MEOK, 0, false)
+	UiKit.text(c, _f_small, 10, Vector2(dr.end.x - 8, dr.position.y + 14), String(it["info"]), C_JEOK_DK if bool(it["locked"]) else C_HANJI5, 2, false)
+	UiKit.text(c, _f_small, 10, Vector2(x, dr.position.y + 30), String(it["task"]), C_HANJI5, 0, false)
+	UiKit.draw_diamond(c, Vector2(x + 4, dr.position.y + 40), 3.0, C_JEOK)
+	UiKit.text(c, _f_small, 10, Vector2(x + 11, dr.position.y + 44), String(it["w"]), C_MEOK, 0, false)
+	UiKit.draw_kind_mark(c, Vector2(x + 4, dr.position.y + 54), 3.0, true)
+	UiKit.text(c, _f_small, 10, Vector2(x + 11, dr.position.y + 58), String(it["g"]), C_MEOK, 0, false)
+
+
+## '출발' 패널의 이번 판 신령 칸(누르면 '신령의 시험').
+func _draw_trial_today(c: CanvasItem, r: Rect2, it: Dictionary, focus: bool) -> void:
+	var did: String = String(it["deity"])
+	var tint: Color = Defs.color(StringName(did))
+	c.draw_rect(r.grow(1.0), C_MEOK)
+	c.draw_rect(r, C_MEOK3 if focus else C_MEOK1)
+	_draw_deity_pic(c, Rect2(r.position + Vector2(1, 1), Vector2(52, r.size.y - 2)), did, it["tex"], tint, 1.0)
+	c.draw_rect(r, tint.darkened(0.25), false, 1.0)
+	_draw_focus(c, r, focus)
+	var x: float = r.position.x + 60.0
+	UiKit.text(c, _f_bold, 10, Vector2(x, r.position.y + 12), String(it["cap"]), C_HWANG_HI, 0)
+	if bool(it["sel"]):
+		_draw_more(c, Vector2(r.end.x - 8, r.position.y + 12), "고르기", focus)
+	UiKit.text(c, _f_bold, 12, Vector2(x, r.position.y + 26), String(it["title"]), C_HANJI_UI, 0)
+	UiKit.text(c, _f_small, 10, Vector2(x, r.position.y + 39), String(it["note"]), C_HANJI2, 0)
 
 
 func _draw_goal_row(c: CanvasItem, r: Rect2, it: Dictionary, focus: bool) -> void:

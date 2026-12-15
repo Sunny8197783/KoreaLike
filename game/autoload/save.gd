@@ -50,6 +50,7 @@ func _ready() -> void:
 	Events.run_ended.connect(_on_run_ended)
 	Events.enemy_killed.connect(_on_enemy_killed)
 	Events.trial_resolved.connect(_on_trial_resolved)
+	Events.trial_end.connect(_on_trial_end)
 	Events.ring_closed.connect(_on_ring_closed)
 	Events.wongwi_return.connect(_on_wongwi_return)
 	Events.boss_resolved.connect(_on_boss_resolved)
@@ -750,6 +751,80 @@ func buy_weapon(id: String) -> Dictionary:
 	return {"ok": true, "reason": ""}
 
 
+# ═══ 시험 문 열기(재설계 M6, docs/redesign/09 §4) ═══════════════════════════
+## 신령을 사는 게 아니라 그 신령의 시험을 볼 문을 연다. 있던 빈 칸만 쓴다: shrines.<id>.level ≥ 1 = 열림, cheongbae_mark = 고른 신령.
+
+func trial_unlocked(id: StringName) -> bool:
+	return MetaRules.trial_unlocked(profile, String(id))
+
+
+## 다음 시험 문 열기(값은 몇 번째로 여는가로 정한다). 연 신령은 바로 고른 신령이 된다. 반환 {ok, reason}
+func unlock_trial(id: StringName) -> Dictionary:
+	var sid: String = String(id)
+	if not facility_open("trial_unlock_open_after_runs"):
+		return {"ok": false, "reason": "첫 굿을 마친 뒤 열립니다"}
+	if not MetaRules.trial_ids().has(sid):
+		return {"ok": false, "reason": "없는 시험입니다"}
+	if MetaRules.trial_unlocked(profile, sid):
+		return {"ok": false, "reason": "이미 열린 시험입니다"}
+	var cost: int = MetaRules.trial_next_cost(profile)
+	var cur: StringName = MetaRules.trial_currency()
+	if wallet(cur) < cost:
+		return {"ok": false, "reason": "%s이 %s 모자랍니다" % [MetaRules.currency_name(cur), _comma(cost - wallet(cur))]}
+	var ok: bool = _transact(func() -> void:
+		_wallet_add(cur, -cost)
+		set_value("shrines.%s.level" % sid, 1)
+		profile["cheongbae_mark"] = sid)
+	if not ok:
+		return {"ok": false, "reason": last_error}
+	_emit_wallet()
+	Events.unlock_gained.emit(StringName("trial_" + sid))
+	print("[meta] 시험 문 %s cost=%d %s=%d opened=%d" % [sid, cost, cur, wallet(cur), MetaRules.trials_opened_n(profile)])
+	return {"ok": true, "reason": ""}
+
+
+## 다음 판에 내려올 신령 고르기. 잠긴 신령이거나 저장하지 못하면 false(고른 것은 그대로).
+func choose_trial(id: StringName) -> bool:
+	var sid: String = String(id)
+	if not MetaRules.trial_unlocked(profile, sid):
+		return false
+	if MetaRules.trial_chosen(profile) == sid:
+		return true
+	var ok: bool = _transact(func() -> void: profile["cheongbae_mark"] = sid)
+	if ok:
+		print("[meta] 시험 고름 %s" % sid)
+	return ok
+
+
+## 이번 판에 내려올 신령: 특별 의뢰가 정한 신령(시험 문이 열려 있을 때만) → 고른 신령 → 무료 신령.
+func trial_deity() -> StringName:
+	var g: String = trial_by_uiroe()
+	return StringName(g if g != "" else MetaRules.trial_chosen(profile))
+
+
+## 받은 특별 의뢰가 이번 판 신령을 정했으면 그 신령, 아니면 "".
+func trial_by_uiroe() -> String:
+	var g: String = String(active_uiroe_mods().get("deity_guarantee", ""))
+	return g if g != "" and MetaRules.trial_unlocked(profile, g) else ""
+
+
+## 신당 '신령의 시험' 여섯 칸(데이터 순서).
+## [{id, name, place, free, unlocked, chosen(고름), today(이번 판에 내려옴), wins, faces: [face_wieom|face_gaho], cost(다음 문 값), cur, afford}]
+func trial_list() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var cost: int = MetaRules.trial_next_cost(profile)
+	var cur: StringName = MetaRules.trial_currency()
+	var today: String = String(trial_deity())
+	var chosen: String = MetaRules.trial_chosen(profile)
+	for id: String in MetaRules.trial_ids():
+		var faces: Variant = MetaRules.shrine_of(profile, id).get("faces", [])
+		out.append({"id": id, "name": MetaRules.trial_name(id), "place": MetaRules.trial_place(id),
+			"free": MetaRules.trial_free(id), "unlocked": MetaRules.trial_unlocked(profile, id), "chosen": id == chosen, "today": id == today,
+			"wins": MetaRules.trial_wins(profile, id), "faces": (faces as Array).duplicate() if faces is Array else [],
+			"cost": cost, "cur": cur, "afford": wallet(cur) >= cost})
+	return out
+
+
 # ═══ 런 추적 ══════════════════════════════════════════════════════════
 
 func _on_run_started(char_id: StringName) -> void:
@@ -761,7 +836,8 @@ func _on_run_started(char_id: StringName) -> void:
 		"elite_toechi": 0, "mboss_toechi": 0, "boss_toechi": 0,
 		"trial_gaho": 0, "trial_wieom": 0, "trial_gaho_half": 0, "trial_wieom_half": 0,
 		"rings": 0, "wongwi": 0, "n_final": -1.0, "geodum_p": 1.0, "boss_knots": 0,
-		"uiroe": uiroe_accepted(), "danjang": {}}
+		"uiroe": uiroe_accepted(), "danjang": {},
+		"trial_log": []}                      # 이번 판 신령의 시험 결과 [{deity, face(&"wieom"|&"gaho"|"" = 짐), why}]
 	_sp_haewon.clear()
 	_sp_toechi.clear()
 	_boss_h = -1
@@ -775,7 +851,7 @@ func _on_run_started(char_id: StringName) -> void:
 		_run_root_ref = weakref(Game.run_root)
 		if not Game.run_root.tree_exiting.is_connected(_on_run_root_exiting):
 			Game.run_root.tree_exiting.connect(_on_run_root_exiting, CONNECT_ONE_SHOT)
-	print("[meta] run_started uid=%s char=%s uiroe=%s danjang=%s" % [uid, char_id, _run["uiroe"], str(_run["danjang"])])
+	print("[meta] run_started uid=%s char=%s uiroe=%s trial=%s danjang=%s" % [uid, char_id, _run["uiroe"], trial_deity(), str(_run["danjang"])])
 
 
 ## 신당 단장 영구 강화 + 의뢰 넋 수명 보정을 Game.stats 에 더한다(sindang_danjang.doc: run_started).
@@ -813,13 +889,42 @@ func _on_enemy_killed(_h: int, species: StringName, _p: Vector2, kind: StringNam
 		K.TIER_BOSS: _run["boss" + pre] = int(_run["boss" + pre]) + 1
 
 
-func _on_trial_resolved(_slot: int, _deity: StringName, face: StringName, complete: bool) -> void:
+func _on_trial_resolved(_slot: int, deity: StringName, face: StringName, complete: bool) -> void:
 	if not _run_live:
 		return
 	var key: String = "trial_wieom" if face == &"wieom" else "trial_gaho"
-	if not complete:
+	if complete:
+		(_run["trial_log"] as Array).append({"deity": String(deity), "face": "wieom" if face == &"wieom" else "gaho", "why": ""})
+	else:
 		key += "_half"
 	_run[key] = int(_run[key]) + 1
+
+
+## 시험에 짐(winner = none, 스테이지 1 시험만). 이긴 시험은 trial_resolved 로 센다(힘을 받는 때).
+func _on_trial_end(_slot: int, deity: StringName, winner: StringName) -> void:
+	if not _run_live or winner != &"none":
+		return
+	var td: Object = Game.run_root.get("trials") as Object if Game.run_root != null else null
+	var why: Variant = td.get("trial_fail_why") if td != null else null
+	(_run["trial_log"] as Array).append({"deity": String(deity), "face": "", "why": String(why) if why != null else ""})
+
+
+## 이번 판 시험 기록을 신령별 칸에 적는다: 이긴 횟수 bingui, 이긴 길 faces(중복 없이).
+## level 은 건드리지 않는다 — 이겼다고 시험 문이 공짜로 열리면 안 된다(무료 신령은 데이터에서 읽는다).
+func _record_trials(log: Variant) -> void:
+	if not (log is Array):
+		return
+	for e: Variant in log:
+		var d: String = String((e as Dictionary).get("deity", ""))
+		var face: String = String((e as Dictionary).get("face", ""))
+		if face == "" or not MetaRules.trial_ids().has(d):
+			continue
+		set_value("shrines.%s.bingui" % d, MetaRules.trial_wins(profile, d) + 1)
+		var fv: Variant = MetaRules.shrine_of(profile, d).get("faces", [])
+		var faces: Array = (fv as Array).duplicate() if fv is Array else []
+		if not faces.has("face_" + face):
+			faces.append("face_" + face)
+		set_value("shrines.%s.faces" % d, faces)
 
 
 func _on_ring_closed(_a: int, _n: int, _c: Vector2) -> void:
@@ -925,7 +1030,7 @@ func settle_run(kind: String, result: Dictionary) -> Dictionary:
 	var notices: Array[String] = []
 	var clear: bool = kind == MetaRules.R_CLEAR_BOW or kind == MetaRules.R_CLEAR_SAL
 	var was_open: Dictionary = {}
-	for key: String in ["danjang_open_after_runs", "singirok_open_after_runs", "uiroe_open_after_runs"]:
+	for key: String in ["danjang_open_after_runs", "trial_unlock_open_after_runs", "singirok_open_after_runs", "uiroe_open_after_runs"]:
 		was_open[key] = facility_open(key)
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = hash(uid)
@@ -936,6 +1041,7 @@ func settle_run(kind: String, result: Dictionary) -> Dictionary:
 	# 결과 화면 진행 막대(design/19 §7): 넘긴 시험 수·큰 귀신·이전 최고 기록(이번 판 넣기 전)
 	var n_trials: int = int(run.get("trial_gaho", 0)) + int(run.get("trial_wieom", 0)) + int(run.get("trial_gaho_half", 0)) + int(run.get("trial_wieom_half", 0))
 	var n_mboss: int = int(run.get("mboss_haewon", 0)) + int(run.get("mboss_toechi", 0))
+	var tlog: Array = run.get("trial_log", []) if run.get("trial_log") is Array else []
 	var best_before: int = best_time_s()
 	var sy_pick: Dictionary = _pick_sayeon_line(uid)
 	var ok: bool = _transact(func() -> void:
@@ -949,6 +1055,7 @@ func settle_run(kind: String, result: Dictionary) -> Dictionary:
 		cn["cnt_box_gilhyung_opened"] = int(cn.get("cnt_box_gilhyung_opened", 0)) + int(run["elite_toechi"]) + int(run["mboss_toechi"]) + int(run["boss_toechi"])
 		cn["cnt_gildakkeum"] = int(cn.get("cnt_gildakkeum", 0)) + int(run["rings"])
 		cn["cnt_wongwi_return"] = int(cn.get("cnt_wongwi_return", 0)) + int(run["wongwi"])
+		_record_trials(tlog)
 		# 넋기록
 		var res: Vector2i = _apply_singirok(x2, notices, cacc)
 		acc["pg"] = res.x
@@ -996,6 +1103,7 @@ func settle_run(kind: String, result: Dictionary) -> Dictionary:
 			opened.append(key)
 			match key:
 				"danjang_open_after_runs": notices.append("신당 강화가 열렸습니다 — 공덕과 엽전으로 다음 판을 더 강하게")
+				"trial_unlock_open_after_runs": notices.append("신령의 시험이 열렸습니다 — 공덕으로 다른 신령의 시험 문을 열 수 있습니다")
 				"singirok_open_after_runs": notices.append("도감이 열렸습니다 — 풀어 준 넋과 처치한 귀신이 여기 적힙니다")
 				"uiroe_open_after_runs": notices.append("특별 의뢰가 들어왔습니다 — '특별 의뢰'에서 하나 골라 받을 수 있습니다")
 	last_settlement = {"run_uid": uid, "result": kind, "saved": ok, "error": "" if ok else last_error,
@@ -1005,6 +1113,7 @@ func settle_run(kind: String, result: Dictionary) -> Dictionary:
 		"first_run": before_runs == 0, "wallet_G": wallet(MetaRules.CUR_G), "wallet_B": wallet(MetaRules.CUR_B),
 		"cards": _build_cards(cacc if ok else {}, opened, piece_g, tier_b),
 		"time_s": int(float(result.get("time_sec", 0.0))), "trials": n_trials, "mboss": n_mboss, "best_before": best_before,
+		"trial": (tlog[tlog.size() - 1] as Dictionary).duplicate() if not tlog.is_empty() else {},
 		"sayeon_line": _sayeon_for_result(cacc if ok else {}, sy_pick), "jinogi_done": bool(cacc.get("jinogi", false))}
 	if ok:
 		_rotate_auto_backup()
@@ -1036,6 +1145,7 @@ func _build_cards(cacc: Dictionary, opened: Array[String], piece_g: int, tier_b:
 	for key: String in opened:
 		match key:
 			"danjang_open_after_runs": cards.append({"kind": "open", "seal": "강", "title": "신당 강화", "body": "열렸다 — 공덕·엽전으로 다음 판을 더 강하게", "reward": ""})
+			"trial_unlock_open_after_runs": cards.append({"kind": "open", "seal": "신", "title": "신령의 시험", "body": "열렸다 — 공덕으로 다른 신령의 시험 문을 연다", "reward": ""})
 			"singirok_open_after_runs": cards.append({"kind": "open", "seal": "도", "title": "도감", "body": "열렸다 — 풀어 준 넋의 사연이 여기 적힌다", "reward": ""})
 			"uiroe_open_after_runs": cards.append({"kind": "open", "seal": "의", "title": "특별 의뢰", "body": "들어왔다 — 신당에서 사연을 골라 받는다", "reward": ""})
 	if bool(cacc.get("uiroe", false)):
@@ -1153,6 +1263,7 @@ func _settle_uiroe(accepted: String, done: bool, rng: RandomNumberGenerator, not
 ##  mults: Array[String] — 배율 줄("어울림 ×1.15" 등), notices: Array[String] — 해금·사연 등,
 ##  cards: [{kind, seal, title, body, reward}] — 3막 한지 카드(묶음, 최대 4장),
 ##  progress: {time_s, trials, mboss, boss, best_s, new_best} — 진행 막대(design/19 §7),
+##  trial: {deity, name, won, face, why, reward_n, reward_ko} — 이번 판 신령의 시험(치르지 않았으면 빈 사전),
 ##  affordable: [{kind, id, name, effect, cost, cur, cur_ko}] — 지금 신당에서 살 수 있는 것(싼 순),
 ##  upgrades_n: int — 살 수 있는 신당 강화 칸 수, nearest: {name, effect, need, cur_ko} — 없으면 가장 가까운 것,
 ##  next_goal: {id, short, long}, sayeon: {quote, who, species} — 사연 한 줄}
@@ -1200,8 +1311,22 @@ func settlement_view() -> Dictionary:
 		"progress": {"time_s": ts, "trials": int(s.get("trials", 0)), "mboss": int(s.get("mboss", 0)) > 0,
 			"boss": kind == MetaRules.R_CLEAR_BOW or kind == MetaRules.R_CLEAR_SAL, "result": kind,
 			"best_s": maxi(best_before, ts), "new_best": ts > best_before and best_before > 0},
+		"trial": _trial_view(s.get("trial", {})),
 		"affordable": aff, "upgrades_n": up_n, "nearest": nearest_purchase(), "next_goal": next_goal(),
 		"sayeon": (s.get("sayeon_line", {}) as Dictionary).duplicate() if s.get("sayeon_line") is Dictionary else {}}
+
+
+## 이번 판 시험 한 줄의 재료. 상은 정산표(income)의 값 그대로(배율 전 — '모은 엽전 N' 줄과 같은 셈).
+func _trial_view(t: Variant) -> Dictionary:
+	if not (t is Dictionary) or (t as Dictionary).is_empty():
+		return {}
+	var d: String = String((t as Dictionary).get("deity", ""))
+	var face: String = String((t as Dictionary).get("face", ""))
+	var won: bool = face != ""
+	var by_fight: bool = face == "wieom"
+	return {"deity": d, "name": MetaRules.trial_name(d), "won": won, "face": face, "why": String((t as Dictionary).get("why", "")),
+		"reward_n": int(MetaRules.num("income.yeopjeon_sources.trial_wieom" if by_fight else "income.neok_sources.trial_gaho")) if won else 0,
+		"reward_ko": "엽전" if by_fight else "넋"}
 
 
 # ═══ 메타 루프 표시(design/19 §7) — 결과 화면·신당·HUD(목표 줄) 공용 ═══════════════
@@ -1209,6 +1334,8 @@ const JINOGI_FLAG: String = "jinogi_done"
 const JINOGI_TITLE: String = "어머니(은실)를 보내는 진오기굿"
 ## 다음 목표 사다리 시각(초). 스테이지 1 흑룡 판(재설계 M3·M4): 중간보스 강철이 5:00, 흑룡 10:00.
 ## 시험 3:00·6:30·신령 모두 내림 18:00 은 옛 20분 판 칸(스테이지 1 에서는 꺼져 건너뜀). 글에 쓰는 시각은 판 데이터(waves_stage1)가 정본.
+## 스테이지 1 시험(재설계 M6, stage_trial)은 이 표에 없다 — 이긴 적이 있는가를 신령별 기록(shrines.<id>.bingui)으로 본다.
+## 판 기록의 trials 나 버틴 시각으로 짐작하지 않는다: 옛 시험은 시간이 다 돼도 넘어간 것으로 쳤다.
 const LADDER_T: Dictionary = {"trial1": 180, "trial2": 390, "mboss": 300, "hapil": 1080, "boss": 600}
 
 
@@ -1254,6 +1381,17 @@ func _ladder_done() -> Dictionary:
 	return d
 
 
+## 문이 열렸는데 아직 못 이긴 신령의 시험 목표. 잠겼거나 이겼거나 시험이 없는 판이면 빈 사전.
+func _trial_goal(td: String) -> Dictionary:
+	if not MetaRules.stage_trial_on() or not MetaRules.trial_unlocked(profile, td) or MetaRules.trial_wins(profile, td) > 0:
+		return {}
+	var tr_s: String = K.fmt_time(MetaRules.stage_trial_sec())
+	var tn: String = MetaRules.trial_name(td)
+	var how: String = "다음 판에 %s%s 내려온다" % [tn, MetaRules.josa(tn, "이", "가")] if td == String(trial_deity()) else "신당 '신령의 시험'에서 고르기"
+	return {"id": "trial_one", "short": "%s %s의 시험 이기기" % [tr_s, tn], "tiny": "%s의 시험" % tn,
+		"long": "%s %s의 시험 이기기 — %s" % [tr_s, tn, how]}
+
+
 ## 다음 목표 하나(최고 기록 사다리에서 처음 못 넘은 것). {id, short, long}
 ## short 는 HUD 목표 줄용(22자 이내), long 은 결과 화면·신당 '출발' 패널용.
 func next_goal() -> Dictionary:
@@ -1278,6 +1416,12 @@ func next_goal() -> Dictionary:
 	var mbn_eul: String = mbn + MetaRules.josa(mbn, "을", "를")
 	var bn: String = String(Data.get_value("waves_stage1", "boss.name_ko", UiCopy.BOSS_NAME))
 	var bn_eul: String = bn + MetaRules.josa(bn, "을", "를")
+	# 신령의 시험(재설계 M6): 한 번도 못 이겼으면 첫 칸. 흑룡을 이미 보낸 옛 세이브도 같다 — 질 수 있는 새 시험은 아직 못 이긴 것이다.
+	var tr_s: String = K.fmt_time(MetaRules.stage_trial_sec())
+	if MetaRules.stage_trial_on() and not MetaRules.trial_ever_won(profile):
+		return {"id": "trial", "short": "%s 신령의 시험 이기기" % tr_s, "tiny": "%s 시험" % tr_s,
+			"mid": "%s 신령의 시험 이기기 — 막대 하나 채우기" % tr_s,
+			"long": "%s 신령의 시험 이기기 — 싸우거나 모셔서 막대 채우기" % tr_s}
 	# 흑룡을 이미 보냈으면 중간보스는 뒤로 미룬다(재설계 M4 반복 2 심사 4: 흑룡 승리 결과 화면의 다음 목표가 강철이로 되돌아갔다)
 	var mb_goal: Dictionary = {"id": "mboss", "short": "%s %s 이기기" % [mb_s, mbn], "tiny": "%s %s" % [mb_s, mbn], "long": "%s %s 쓰러뜨리거나 풀어 주기" % [mb_s, mbn_eul]}
 	if not bool(d["mboss"]) and not bool(d["boss"]):
@@ -1316,13 +1460,24 @@ func next_goal() -> Dictionary:
 			return {"id": "char_open", "short": "신당에서 새 무당 %s 열기" % nm, "tiny": "%s 열기" % nm,
 				"mid": "새 무당 %s — 신당 '무당'에서 열기" % nm,
 				"long": "새 무당 %s%s 인연이 닿았다 — 신당 '무당'에서 열기" % [nm, MetaRules.josa(nm, "과", "와")]}
+		# 새로 문을 열어 골라 둔 신령을 아직 못 이겼으면 그 시험(한 판이면 되는 목표)이 무당 인연(여러 판)보다 먼저
+		var today_goal: Dictionary = _trial_goal(String(trial_deity()))
+		if not today_goal.is_empty():
+			return today_goal
 		# mid = 결과 화면 한 줄 폭에 long 이 안 들 때(재설계 M5 통합 R-9: '…인연 맺기 — 굿판 다섯 번 치르기 (…' 잘림)
 		return {"id": "char", "short": "새 무당: %s (%d/%d)" % [nm, pr2.x, pr2.y],
 			"mid": "새 무당 %s — %s (%d/%d)" % [nm, _cond_text(best_cid), pr2.x, pr2.y],
 			"long": "새 무당 %s%s 인연 맺기 — %s (%d/%d)" % [nm, MetaRules.josa(nm, "과", "와"), _cond_text(best_cid), pr2.x, pr2.y]}
 	if not bool(d["mboss"]):
 		return mb_goal
+	# 문은 열었는데 아직 못 이긴 시험(고른 신령 먼저)
+	for td: String in ([String(trial_deity())] + Array(MetaRules.trial_ids())):
+		var one: Dictionary = _trial_goal(td)
+		if not one.is_empty():
+			return one
 	var np: Dictionary = nearest_purchase(true)
+	if String(np.get("kind", "")) == "trial":
+		return {"id": "trial_open", "short": "새 시험 문 열기", "long": "새 시험 문 열기 — %s %s 남음" % [String(np["cur_ko"]), _comma(int(np["need"]))]}
 	if not np.is_empty():
 		return {"id": "shop", "short": "%s 갖추기" % String(np["name"]), "long": "%s 갖추기 — %s %s 남음" % [String(np["name"]), String(np["cur_ko"]), _comma(int(np["need"]))]}
 	return {"id": "more", "short": "더 많이 풀어 주기", "long": "더 많은 넋을 풀어 도감을 채우기"}
@@ -1380,7 +1535,8 @@ func current_request_line() -> String:
 	return ""
 
 
-## 지금 지갑으로 살 수 있는 것(신당 강화 → 무기 → 새 무당), 칸마다 싼 순. [{kind, id, name, effect, cost, cur, cur_ko}]
+## 지금 지갑으로 살 수 있는 것(신당 강화 → 무기 → 새 무당 → 시험 문), 칸마다 싼 순. [{kind, id, name, effect, cost, cur, cur_ko}]
+## 시험 문은 어느 신령이든 값이 같고 하나를 열면 값이 오르므로 한 줄로만 센다(id = 잠긴 첫 신령).
 func affordable() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if facility_open("danjang_open_after_runs"):
@@ -1417,10 +1573,19 @@ func affordable() -> Array[Dictionary]:
 		if wallet(MetaRules.CUR_G) >= cc:
 			out.append({"kind": "char", "id": cid, "name": String((c as Dictionary).get("name_ko", cid)),
 				"effect": "새 무당", "cost": cc, "cur": MetaRules.CUR_G, "cur_ko": MetaRules.currency_name(MetaRules.CUR_G)})
+	if facility_open("trial_unlock_open_after_runs") and MetaRules.stage_trial_on():
+		var tc: int = MetaRules.trial_next_cost(profile)
+		var tcur: StringName = MetaRules.trial_currency()
+		if tc >= 0 and wallet(tcur) >= tc:
+			for tid: String in MetaRules.trial_ids():
+				if not MetaRules.trial_unlocked(profile, tid):
+					out.append({"kind": "trial", "id": tid, "name": "신령의 시험", "effect": "새 시험 문 열기",
+						"cost": tc, "cur": tcur, "cur_ko": MetaRules.currency_name(tcur)})
+					break
 	return out
 
 
-## 아직 못 사는 것 중 가장 적게 모자란 신당 강화(any=true 면 무기도). {name, effect, need, cur_ko} 또는 빈 사전.
+## 아직 못 사는 것 중 가장 적게 모자란 신당 강화·시험 문(any=true 면 무기도). {kind, name, effect, need, cur_ko} 또는 빈 사전.
 func nearest_purchase(any: bool = false) -> Dictionary:
 	var best: Dictionary = {}
 	var best_need: int = 0x7fffffff
@@ -1431,8 +1596,13 @@ func nearest_purchase(any: bool = false) -> Dictionary:
 		var need: int = cost - wallet(cur)
 		if cost >= 0 and need > 0 and need < best_need:
 			best_need = need
-			best = {"name": String((it as Dictionary).get("name_ko", id)), "effect": MetaRules.danjang_effect_easy(id),
+			best = {"kind": "danjang", "name": String((it as Dictionary).get("name_ko", id)), "effect": MetaRules.danjang_effect_easy(id),
 				"need": need, "cur_ko": MetaRules.currency_name(cur)}
+	var tc: int = MetaRules.trial_next_cost(profile) if MetaRules.stage_trial_on() else -1
+	var tneed: int = tc - wallet(MetaRules.trial_currency())
+	if tc >= 0 and tneed > 0 and tneed < best_need:
+		best_need = tneed
+		best = {"kind": "trial", "name": "새 시험 문 열기", "effect": "다른 신령의 시험", "need": tneed, "cur_ko": MetaRules.currency_name(MetaRules.trial_currency())}
 	if any or best.is_empty():
 		for w: Variant in MetaRules.weapon_defs():
 			var wid: String = String((w as Dictionary).get("id", ""))
@@ -1442,7 +1612,7 @@ func nearest_purchase(any: bool = false) -> Dictionary:
 			var need2: int = MetaRules.weapon_cost(wid) - wallet(wcur)
 			if need2 > 0 and need2 < best_need:
 				best_need = need2
-				best = {"name": String((w as Dictionary).get("name_ko", wid)), "effect": "새 무기", "need": need2, "cur_ko": MetaRules.currency_name(wcur)}
+				best = {"kind": "weapon", "name": String((w as Dictionary).get("name_ko", wid)), "effect": "새 무기", "need": need2, "cur_ko": MetaRules.currency_name(wcur)}
 	return best
 
 

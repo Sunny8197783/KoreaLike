@@ -5,7 +5,7 @@ extends Control
 ##    풀어 줌/처치 같은 크기, 요약 줄(흑룡과 싸운 시간·레벨·연속 처치 최고), 무기(진화한 무기는 금 '진화' + 별))
 ## → 환산(풀어 준 넋 → 공덕, 모은 엽전 → 엽전: 숫자 카운트업, 줄마다 '딸깍' — 열을 맞춘 표, 덧붙임(사연·처치 기록)은
 ##    들어가면 오른쪽 열, 아니면 아래 줄) → 사연 한 줄 → '신당에서 지금 할 수 있는 것' → 다음 목표
-## → 3막 한지 카드(해금·사연) → 버튼 [신당으로 (살 것 N)] [다시 굿판]. 살 수 있는 게 있으면 신당이 기본 포커스.
+## → 3막 한지 카드(해금·사연) → 버튼 [신당으로 (할 것 N)] [다시 굿판]. 살 수 있는 게 있으면 신당이 기본 포커스.
 ## 장부는 줄이 나타날 때마다 아래로 펼쳐진다(재설계 M4 반복 2 C — 처음부터 다 큰 빈 장부가 아니게).
 ## 입력: setup(result)(main.gd) + 세이브 ui.last_run(RunLedger 보충 통계) + Save.settlement_view()(메타 정산 묶음)
 ##   + HudTimeline.fight(이번 판 흑룡 싸움 — HUD 가 메모리에만 남긴 것) + Juice.kill_streak_best(이번 판 연속 처치 최고). 새 세이브 키 없음.
@@ -38,6 +38,7 @@ const W_PITCH: float = 22.0         # 무기 칸 간격(칸 18 + '진화' 글 �
 const CONV_LH: float = 14.0         # 환산 줄 높이
 const Y_CONV: float = 106.0         # 환산 첫 줄 기준선(장부 안 y)
 const Y_TOP_END: float = 96.0       # 머리 묶음(결말·막대·수·무기·요약) 아래 끝 — 장부가 처음 펼쳐지는 높이
+const PANEL_H_MAX: float = 257.0    # 장부가 아래 단추를 덮지 않는 가장 큰 높이(넘으면 사연 → 할 일 둘째 줄 → 도움말 순으로 뺀다)
 const DRAGON_TIP_TIMEOUT: String = "흑룡은 몸 어디를 때려도 체력이 깎여요 — 자홍빛만 피하고 계속 때리세요"
 
 var result: Dictionary = {}
@@ -87,6 +88,9 @@ var _mult_line: String = ""
 var _wallet_line: String = ""
 var _err_line: String = ""
 var _sayeon: String = ""
+var _trial: String = ""               # 신령의 시험 한 줄(치르지 않은 판은 빈 글)
+var _trial_note: String = ""          # 그 줄 오른쪽 작은 글(받은 상 / 진 까닭)
+var _trial_face: String = ""          # "wieom" 싸워 이김 · "gaho" 모셔 이김 · "" 짐
 var _can: Array[String] = []          # '신당에서 지금 할 수 있는 것' 줄(최대 2)
 var _can_ok: bool = false             # 살 수 있는 게 있다(아니면 '○○까지 N 남음')
 var _goal: String = ""
@@ -98,6 +102,7 @@ var _cue_done: int = 0                # 이미 울린 소리 비트(줄 시작·
 var _cards_marked: bool = false
 # 세로 배치(패널 안 y, _build 에서 정함)
 var _y_conv: float = 0.0
+var _y_trial: float = 0.0
 var _y_say: float = 0.0
 var _y_can: float = 0.0
 var _y_goal: float = 0.0
@@ -127,8 +132,9 @@ func _ready() -> void:
 	_last = lr if lr is Dictionary else {}
 	_build()
 	Audio.play_sfx(&"sfx_ui_result", &"UI")
-	print("[result] focus=%s affordable=%d next_goal=%s sayeon=%s cards=%d" % [
-		"sindang" if _focus == 0 else "retry", _can.size() if _can_ok else 0, _goal, "yes" if _sayeon != "" else "no", _cards.size()])
+	print("[result] focus=%s affordable=%d next_goal=%s sayeon=%s cards=%d trial=%s" % [
+		"sindang" if _focus == 0 else "retry", _can.size() if _can_ok else 0, _goal, "yes" if _sayeon != "" else "no", _cards.size(),
+		(_trial + " / " + _trial_note) if _trial != "" else "-"])
 
 
 func _g(key: String, default: Variant = 0) -> Variant:
@@ -360,6 +366,12 @@ func _build_settlement() -> void:
 		var t1: float = float((tr[0] as Dictionary).get("time_sec", 180)) if (tr is Array and not (tr as Array).is_empty() and tr[0] is Dictionary) else 180.0
 		if t1 < _boss_t:
 			_marks.append({"label": "첫 시험", "done": trials >= 1, "t": t1})
+	# 신령의 시험(재설계 M6): 시각은 판 데이터, ✓ = 이번 판에 이김
+	var tv: Dictionary = sv.get("trial", {}) if sv.get("trial") is Dictionary else {}
+	var st_sec: float = MetaRules.stage_trial_sec() if MetaRules.stage_trial_on() else -1.0
+	if st_sec > 0.0 and st_sec < _boss_t:
+		_marks.append({"label": "신령의 시험", "done": bool(tv.get("won", false)), "t": st_sec})
+	_build_trial(tv)
 	var mi: int = _tl.first_of(HudTL.K_MIDBOSS)
 	if mi >= 0:
 		_mb_t = _tl.time_at(mi)
@@ -409,7 +421,10 @@ func _build_settlement() -> void:
 				_sayeon = _fit(_f_body, UiKit.SZ_BODY, "「%s」" % String(sy["quote"]), PANEL_W - 28.0 - ww) + who
 			# 신당에서 지금 할 수 있는 것
 			var aff: Array = sv.get("affordable", []) if sv.get("affordable") is Array else []
-			for a: Variant in aff:
+			var pick: Array = aff.duplicate()
+			if not aff.is_empty() and String((aff[aff.size() - 1] as Dictionary).get("kind", "")) == "trial":
+				pick.push_front(pick.pop_back())     # 시험 문은 목록 맨 끝이라 두 줄에서 잘린다 — 열 수 있으면 첫 줄로
+			for a: Variant in pick:
 				if _can.size() >= 2 or not (a is Dictionary):
 					continue
 				var ad: Dictionary = a
@@ -439,12 +454,12 @@ func _build_settlement() -> void:
 						gl = alt
 						break
 			_goal = _fit(_f_bold, UiKit.SZ_BODY, "다음 목표: " + gl, PANEL_W - 44.0) if not ng.is_empty() and gl != "" else ""
-			# 다음 목표가 막대 위 표지 하나면 깜박(중간보스 = 그 표지, 보스 = 끝 용 머리). 시련 목표는 스테이지 1 막대에 없다.
-			_next_tick_s = float({"mboss": _mb_t, "boss": _end_t}.get(String(ng.get("id", "")), -1.0))
+			# 다음 목표가 막대 위 표지 하나면 깜박(시험·중간보스 = 그 표지, 보스 = 끝 용 머리).
+			_next_tick_s = float({"mboss": _mb_t, "boss": _end_t, "trial": st_sec, "trial_one": st_sec}.get(String(ng.get("id", "")), -1.0))
 			_primary = _can_ok
 			# 단추 숫자 = 지금 살 수 있는 것 수(위 목록과 같은 셈). 강화 칸 총수(up_n)는 살 수 없는 것까지 세어 어긋나 보였다.
 			if _can_ok:
-				_btn_labels[0] = "신당으로 (살 것 %d)" % aff.size()
+				_btn_labels[0] = "신당으로 (할 것 %d)" % aff.size()
 			elif up_n > 0:
 				_btn_labels[0] = "신당으로"
 	if not Save.lobby_route():
@@ -472,9 +487,37 @@ func _build_settlement() -> void:
 	_t_end = maxf(2.6, (_t_cards + float(_cards.size() - 1) * CARD_GAP + 0.45) if not _cards.is_empty() else _t_cards + 0.3)
 
 
-## 패널 안 세로 배치(있는 칸만 쌓는다). y = 지금까지 그린 것의 아래 끝(장부 안 y).
-## 재설계 M4 반복 2 C: 환산은 한 열 표(최대 4줄), 지갑 줄은 '신당에서 지금 할 수 있는 것' 제목 줄 오른쪽(없으면 표 아래 한 줄).
+## 신령의 시험 한 줄(이겼든 졌든, 치른 판만). 상 = 정산표 값(배율 전 — '모은 엽전' 줄에 이미 든 것).
+func _build_trial(tv: Dictionary) -> void:
+	if tv.is_empty():
+		return
+	var nm: String = String(tv.get("name", "신령"))
+	_trial_face = String(tv.get("face", ""))
+	if bool(tv.get("won", false)):
+		_trial = "%s의 시험을 %s 이겼다" % [nm, "싸워" if _trial_face == "wieom" else "모셔"]
+		_trial_note = "%s %s을 받았다" % [String(tv.get("reward_ko", "")), _comma(int(tv.get("reward_n", 0)))]
+	else:
+		_trial = "%s의 시험에 졌다" % nm
+		_trial_note = {"timeout": "시간이 다 되었다", "down": "시험 중에 쓰러졌다"}.get(String(tv.get("why", "")), "다음 판에 다시 온다")
+
+
+## 패널 안 세로 배치. 다 담으면 단추를 덮을 때만 덜 급한 줄부터 뺀다: 사연 → '할 수 있는 것' 둘째 줄 → 도움말.
 func _layout() -> void:
+	_stack()
+	if _panel_h > PANEL_H_MAX and _sayeon != "":
+		_sayeon = ""
+		_stack()
+	if _panel_h > PANEL_H_MAX and _can.size() > 1:
+		_can.resize(1)
+		_stack()
+	if _panel_h > PANEL_H_MAX and not _tip.is_empty():
+		_tip = PackedStringArray()
+		_stack()
+
+
+## 있는 칸만 쌓는다. y = 지금까지 그린 것의 아래 끝(장부 안 y).
+## 재설계 M4 반복 2 C: 환산은 한 열 표(최대 4줄), 지갑 줄은 '신당에서 지금 할 수 있는 것' 제목 줄 오른쪽(없으면 표 아래 한 줄).
+func _stack() -> void:
 	_conv_cols()
 	_y_conv = Y_CONV
 	var y: float = Y_TOP_END
@@ -483,6 +526,9 @@ func _layout() -> void:
 		y = Y_CONV + CONV_LH * float(nrow - 1) + 4.0
 	_wallet_own = _wallet_line != "" and not _wallet_beside()
 	if _wallet_own:
+		y += 14.0
+	_y_trial = y + 11.0
+	if _trial != "":
 		y += 14.0
 	_y_say = y + 7.0
 	if _sayeon != "":
@@ -755,6 +801,16 @@ func _draw() -> void:
 			var yw: float = py + Y_CONV + CONV_LH * float(maxi(1, _conv.size()) - 1) + 16.0
 			var ww: float = _f_small.get_string_size(_wallet_line, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_SMALL).x
 			draw_string(_f_small, Vector2(x0 + iw - ww, yw), _wallet_line, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_SMALL, Color(UiKit.INK, a4))
+		if _trial != "":
+			var won: bool = _trial_face != ""
+			var yt: float = py + _y_trial + 1.0
+			if won:
+				UiKit.draw_kind_mark(self, Vector2(x0 + 5, yt - 4), 3.5, _trial_face == "gaho")
+			else:
+				draw_arc(Vector2(x0 + 5, yt - 4), 3.5, 0.0, TAU, 16, Color(UiKit.HANJI_5, a4), 1.0)
+			draw_string(_f_bold, Vector2(x0 + 14, yt), _trial, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BODY, Color(ink if won else UiKit.JEOK_DK, a4))
+			var tnw: float = _f_small.get_string_size(_trial_note, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_SMALL).x
+			draw_string(_f_small, Vector2(x0 + iw - tnw, yt), _trial_note, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_SMALL, Color(UiKit.INK, a4))
 		if _sayeon != "":
 			draw_string(_f_body, Vector2(x0, py + _y_say + 8), _sayeon, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BODY, Color(UiKit.HANJI_5, a4))
 		elif not _tip.is_empty():
