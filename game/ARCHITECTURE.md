@@ -97,6 +97,9 @@ var state: State; var run_active: bool; var char_id: StringName; var hitstop_rem
 var level, xp, xp_next, hp, hp_max, kills_toechi, kills_haewon, salgi, sinmyeong, sinmyeong_oreum, cur_neok, stats, pullil_threshold
 var debug_invuln: bool; var autotest: bool; var autotest_quit_sec: float
 var player_dead: bool  # run.gd 사망 연출 중 true → add_xp 무시(사망 애니 위 점지 방지). reset_run 에서 false, sim_speed 도 1 로
+# 재설계 M6 굿판 시계: time_sec() = 싸움 시계(늘 흐름) · stage_sec() = 굿판 시계(일정·난이도·HUD 시계·음악 막, 멈출 수 있음)
+func stage_sec() -> float; func is_stage_held() -> bool; func stage_hold_begin(reason: StringName) -> void; func stage_hold_end(reason: StringName) -> void; func has_stage_hold(reason) -> bool  # 시뮬 단계에서만
+const SLOWMO_TIER_LESSON = 9  # 첫 판 수업 슬로모션(레벨업 슬로 예산에 안 셈) · end_slowmo(tier)
 # 서비스 참조(run.gd 가 채움, 런 밖에서는 null): run_root, world, player, enemies, projectiles, weapons, pickups, vfx, camera
 func time_sec() -> float ; func beat_sec() -> float
 func is_sim_paused() -> bool ; func is_hitstop() -> bool
@@ -224,8 +227,8 @@ func chance(name, p) -> bool ; func pick_weighted_index(name, items: Array, weig
 | enemies | `pickup_collected(kind, value, pos)`, `enemy_pattern(handle, species, pattern, pos, telegraph_s)`, `box_opened(box_id, grade, results, bonus, pos)`, `enemy_spawned(handle, species, tier)`, `enemy_killed(handle, species, pos, kind, cause, tier)` — kind `&"toechi"｜&"haewon"`, cause `han_pa gyeoldan elite_last white ring saja debug`; `pullil_entered(handle, species, pos)`, `maetim_returned(handle, species, pos)`, `elite_spawned(handle, species)`, `boss_spawned(handle, species, form)`, `xp_collected(amount)`, `level_up(new_level)` |
 | waves | `minute_changed(minute)`, `wave_event(event_id, params)`, `midboss_incoming(species)`, `boss_incoming(species)`, `wave_warn(event_id, in_sec, params)`, `ambient_changed(ambient, fade_sec)`, `daehaewon(bound, bonus_mult, centroid, haewon_count)`, `boss_resolved(handle, kind, n_final)`, `settlement_started(route, params)`, `settlement_progress(route, done, total, progress)`, **`stage_finished(result)`**(→ run.gd 종료) |
 | haewon | `yeongga_joined(count, species)`, `yeongga_cheondo(count, reason)`, `gilbe_ready(closable)`, `ring_closed(area_tiles, haewon_count, centroid)`, `salgi_changed(value, delta)`, `wongwi_return(threshold)` (25/50/75), `sinmyeong_changed(value)`, `sinmyeong_oreum(active)` |
-| deities | `trial_warn(slot, deity_id, in_sec)`, `trial_start(slot, deity_id)`, `trial_gauge_changed(slot, wieom, gaho)`, `trial_end(slot, deity_id, winner)` — winner `wieom｜gaho｜none`; `hapil_start(deity_ids)`, `possession_changed(deity_id, active)`, `debug_trial_now()`, `trial_phase_changed(slot, deity_id, phase)`, `trial_candidates(slot, left_id, right_id)`, `trial_resolved(slot, deity_id, face, complete)`, `gongsu_spoken(deity_id, trigger, text)`, `deity_power_gained(deity_id, power_id, level, grade)`, `hapil_call(deity_id, word, index)`, `hapil_complete(form_id, deity_ids)` |
-| ui | `levelup_offer(choices)`, `levelup_chosen(choice)`, `hint_requested(hint_id)` |
+| deities | `trial_warn(slot, deity_id, in_sec)`, `trial_start(slot, deity_id)`, `trial_gauge_changed(slot, wieom, gaho)`, `trial_end(slot, deity_id, winner)` — winner `wieom｜gaho｜none`; `trial_arena(on, deity_id, center, radius_px)`(재설계 M6 신령의 무대);  `hapil_start(deity_ids)`, `possession_changed(deity_id, active)`, `debug_trial_now()`, `trial_phase_changed(slot, deity_id, phase)`, `trial_candidates(slot, left_id, right_id)`, `trial_resolved(slot, deity_id, face, complete)`, `gongsu_spoken(deity_id, trigger, text)`, `deity_power_gained(deity_id, power_id, level, grade)`, `hapil_call(deity_id, word, index)`, `hapil_complete(form_id, deity_ids)` |
+| ui | `levelup_offer(choices)`, `levelup_chosen(choice)`, `hint_requested(hint_id)`, `lesson_changed(lesson_id, state)` — state `start｜show｜do｜end`(재설계 M6 첫 판 수업) |
 | meta | `currency_changed(currency_id, value)`, `unlock_gained(unlock_id)`, `save_written(ok)` |
 | audio | `music_cue(cue_id)` |
 | vfx | `vfx_request(fx_id, pos, rot)` |
@@ -250,7 +253,7 @@ func chance(name, p) -> bool ; func pick_weighted_index(name, items: Array, weig
 | 4 | `gilbe.sim_record` 길베 샘플(4초 궤적) | haewon |
 | 5 | `ring.sim_check` 길닦음 닫힘(1.5u 스냅, ≥9타일², 래스터+플러드필 일괄 해원) | haewon |
 | 6 | `spawn.sim_step` 스폰 | waves |
-| 6b | `trials.sim_step` 시련(03:00/06:30/12:30/15:30, 30초, 위엄/가호) · 18:00 합일 | deities |
+| 6b | `trials.sim_step` 스테이지 1 신령의 시험(굿판 시계 2:20, 무대·45초·실패 있음 — 재설계 M6) · 옛 시련(`trials_enabled`, 꺼짐) | deities |
 | 7·8 | `enemies.sim_think_move` 사고·이동·분리 | enemies |
 | 9 | `enemies.rebuild_hash` 공간 해시(셀 2u) | enemies |
 | 10·12 | `weapons.sim_step` 무구 발사(Beat.try_fire)·오라·장판 | combat |
@@ -260,6 +263,7 @@ func chance(name, p) -> bool ; func pick_weighted_index(name, items: Array, weig
 | 16 | `enemies.sim_contact_player` 접촉 피해 | enemies |
 | 17 | `pickups.sim_step` 구슬 흡인·획득 | enemies |
 | 18 | `haewon.sim_thresholds` 살기·원귀 회귀(25/50/75)·신명 | haewon |
+| 19 | `lessons.sim_step` 첫 판 수업(해 보기·줄 세우기). 수업이 꺼진 판은 null. 멈춤 판단 `lessons.step()` 은 틱 고리 맨 위(레벨업 검사 옆) | ui/lesson |
 
 피해 경로: 무구 `deal()` → `DamageCalc.roll()` → `EnemyManager.queue_hit()` → (틱 13) `resolve_hits()` → `Events.enemy_hit / enemy_killed / pullil_entered` → `HitFeedback`(vfx) 가 `Juice.feedback/damage_number/VfxPlayer.play` 호출.
 무구 추가: `weapons.json` 레벨 테이블 + `archetype_registry.gd MAP` 한 줄. 원형 추가는 `archetypes/arch_<key>.gd`(WeaponBase 상속: `fire()`, `tick(dt)`, `draw(ci)`, 선택 `on_projectile_hit`).

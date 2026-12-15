@@ -38,6 +38,10 @@ C:/Users/김태양/Desktop/Godot_v4.7.2-stable_win64.exe --path C:/Users/김태�
 **두 번째부터** 타이틀 → '굿판 열기' 또는 '신당' → 신당 로비(무당 고르기·내림굿 해금·신당 단장·재가집 의뢰·무구 진열장·넋기록) → 굿판 문 → 런.
 런 중 Esc → 일시정지(설정·타이틀로). 사망 또는 굿 완료(흑룡 처치) → 정산 화면 → (신당 개방 뒤) 신당 / 다시 하기.
 
+**첫 판 수업**(재설계 M6, `docs/redesign/09-lessons-and-trials.md`): 처음 세 판 동안 새로운 것(첫 구슬 · 흰 테두리 귀신 · 넋 동무 · 상자 · 귀신 떼 · 신령의 시험 · 강철이 · 흑룡 …)이 처음 나오면 잠깐 느려지다 멈추고, 그것만 밝혀 한 줄로 알려 준다. Space · 클릭 · 탭 · 패드 A = 계속, Esc = 이 수업 건너뛰기. 걷기와 흰 길 감싸기는 그 자리에서 해 본다(굿판 시계가 기다린다). 길잡이를 끄면 나오지 않고, 설정 '길잡이 처음부터'로 다시 본다.
+**신령의 시험**(2:20): 주변 귀신이 사라지고 그 신령의 무대가 된다. 45초 안에 ◆ 싸움(가까이서 치기) 또는 ○ 모심(할 일) 막대 하나를 채우면 통과 — 그 신령이 판 끝까지 돕고 정산 때 엽전 1,000 또는 넋 300. 시간이 다 되거나 쓰러지면 실패하지만 판은 이어진다(체력 30%). 시험 동안 굿판 시계는 멈춘다.
+**신당 '신령의 시험'**(첫 판 뒤 열림): 산신은 처음부터 열려 있다. 나머지 다섯 신령의 시험 문은 공덕으로 연다(여는 순서대로 4,200 → 10,500 → 18,900 → 31,500 → 42,000). 열린 칸을 누르면 다음 판에 그 신령이 내려온다. '목표'는 '출발' 패널의 '다음 목표' 칸으로 옮겼다.
+
 ---
 
 ## 2. 조작
@@ -102,7 +106,11 @@ C:/Users/김태양/Desktop/Godot_v4.7.2-stable_win64.exe --path C:/Users/김태�
 | `--autotest-die=<s>\|settle` | 봇: 그 시각(또는 보스 해결 뒤 정산 단계)에 정기 0 → 사망 정산 / '굿판 거둠' 경로 시험 |
 | `--bot-pick=greedy\|random\|pair` | 봇 점지 정책(pair = 짝 패시브 > 빈 칸 새 무구 > 진화 짝 패시브 > 강화) |
 | `--result-hold=<s>` · `--autotest-lobby` | 봇: 정산 화면 유지 시간 · 정산 뒤 신당 로비도 띄워 보기 |
-| `--trial-at=<s>` · `--deity-test=wieom\|gaho\|mix` | 시련을 해당 시각에 강제 · 6신 면 효과·권능 전부 켜기(스모크) |
+| `--trial-at=<s>` · `--deity-test=wieom\|gaho\|mix` | 신령의 시험을 그 굿판 시각에(기본 2:20) · 6신 면 효과·권능 전부 켜기(스모크) |
+| `--st-deity=deity_<id>` · `--st-hp=<0..1>` | (재설계 M6) 이번 판 시험 신령 강제(sansin · yongwang · chilseong · janggun · barigongju · jeseok_daegam) · 예고 때 체력 비율 강제 |
+| `--bot-trial=fight\|task\|idle` · `--bot-react=<s>` | (재설계 M6) 시험 봇: 싸움 · 모심(할 일만) · 가만히(신령에게서 멀리) · 피하기 반응 늦춤(9 = 안 피함, 기본 0.25) |
+| `--lessons` · `--lesson-log` · `--ui-guide=0` | (재설계 M6) 봇 판에서 첫 판 수업 켜기(0.5초 뒤 스스로 넘김, `--ui-save=1` 이 아니면 저장 안 함) · 수업 상태마다 `[lesson]` 한 줄 · 길잡이 끈 판 |
+| `--no-arena-look` | (재설계 M6, 디버그 빌드) 신령의 무대 모습 끄기 — 성능 A/B 용 |
 | `--boss-form=han\|sal` | 보스 역려 형태 강제(역려는 스테이지 1 에 더 나오지 않는다) |
 | `--cold-open-test` · `--no-cold-open` · `--cold-open-skip-at=<s>` | 봇 판에서 콜드 오픈을 끝까지 돌림 · 끔 · 그 시각에 길게 누른 것처럼 건너뜀 |
 | `--q-set="표:경로=JSON;…"` | 데이터 값을 그 판에서만 바꿔 시험. 예 `--q-set="boss_heukryong:hp.base=48000"` |
@@ -133,6 +141,7 @@ bash tools/godot_check.sh                       # 임포트 + 타이틀 600프�
 bash tools/godot_check.sh --dragon              # + 흑룡 완주 1판(예고 시간·단계·처치 연출·이야기 줄 검사)
 bash tools/godot_check.sh --geodum              # + 정산 중 사망 → '굿판 거둠'(클리어 유지)
 bash tools/godot_check.sh --builds              # + 빌드 행렬(시드 3 × 무당 2, 병렬) 한 줄 요약
+bash tools/godot_check.sh --m6                  # + 재설계 M6 검사기 다섯: 시험 규칙 · 무대 · 시험 화면 · 첫 판 수업 · 시험 문(약 20분)
 bash tools/godot_check.sh --full                # + 봇 완주(보스 → 저승사자 정산 → 정산 화면, ×10)
 bash tools/godot_check.sh --movie               # + 화면 캡처(captures/frame*.png)
 LOG_TAG=<모듈> bash tools/godot_check.sh        # 동시 실행 시: captures/godot_check_<모듈>.log, captures/<모듈>/
