@@ -1,0 +1,229 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_neokjeon_cast_r115 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 254,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 254,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 254,
+    "h": 254
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokjeon_cast_r115 1",
+   "frame": {
+    "x": 254,
+    "y": 0,
+    "w": 254,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 254,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 254,
+    "h": 254
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokjeon_cast_r115 2",
+   "frame": {
+    "x": 508,
+    "y": 0,
+    "w": 254,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 254,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 254,
+    "h": 254
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokjeon_cast_r115 3",
+   "frame": {
+    "x": 762,
+    "y": 0,
+    "w": 254,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 254,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 254,
+    "h": 254
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokjeon_cast_r115 4",
+   "frame": {
+    "x": 1016,
+    "y": 0,
+    "w": 254,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 254,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 254,
+    "h": 254
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokjeon_cast_r115 5",
+   "frame": {
+    "x": 1270,
+    "y": 0,
+    "w": 254,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 254,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 254,
+    "h": 254
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokjeon_cast_r115 6",
+   "frame": {
+    "x": 1524,
+    "y": 0,
+    "w": 254,
+    "h": 254
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 254,
+    "h": 254
+   },
+   "sourceSize": {
+    "w": 254,
+    "h": 254
+   },
+   "duration": 63
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_neokjeon_cast_r115.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1778,
+   "h": 254
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_neokjeon_cast_r115",
+    "from": 0,
+    "to": 6,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_neokjeon_cast_r115",
+   "name": "Neokjeon cast (M7)",
+   "fps": 16,
+   "loop": false,
+   "frames": 7,
+   "frameSize": [
+    254,
+    254
+   ],
+   "frameWidth": 254,
+   "frameHeight": 254,
+   "pivot": [
+    127,
+    127
+   ],
+   "columns": 7,
+   "blend": "normal",
+   "layer": null,
+   "src": "neokjeon_cast",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     58,
+     66,
+     76,
+     87,
+     100,
+     115,
+     132,
+     152,
+     165
+    ],
+    "ids": [
+     "vfx_neokjeon_cast_r058",
+     "vfx_neokjeon_cast_r066",
+     "vfx_neokjeon_cast_r076",
+     "vfx_neokjeon_cast_r087",
+     "vfx_neokjeon_cast_r100",
+     "vfx_neokjeon_cast_r115",
+     "vfx_neokjeon_cast_r132",
+     "vfx_neokjeon_cast_r152",
+     "vfx_neokjeon_cast_r165"
+    ]
+   },
+   "ladder_value": 115
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 1
+  }
+ }
+}

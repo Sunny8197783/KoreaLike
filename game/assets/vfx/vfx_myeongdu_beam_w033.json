@@ -1,0 +1,5000 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_myeongdu_beam_w033 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 1",
+   "frame": {
+    "x": 62,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 2",
+   "frame": {
+    "x": 124,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 3",
+   "frame": {
+    "x": 186,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 4",
+   "frame": {
+    "x": 248,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 5",
+   "frame": {
+    "x": 310,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 6",
+   "frame": {
+    "x": 372,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 7",
+   "frame": {
+    "x": 0,
+    "y": 62,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 8",
+   "frame": {
+    "x": 62,
+    "y": 62,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 9",
+   "frame": {
+    "x": 124,
+    "y": 62,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 10",
+   "frame": {
+    "x": 186,
+    "y": 62,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 11",
+   "frame": {
+    "x": 248,
+    "y": 62,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 12",
+   "frame": {
+    "x": 310,
+    "y": 62,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 13",
+   "frame": {
+    "x": 372,
+    "y": 62,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 14",
+   "frame": {
+    "x": 0,
+    "y": 124,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 15",
+   "frame": {
+    "x": 62,
+    "y": 124,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 16",
+   "frame": {
+    "x": 124,
+    "y": 124,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 17",
+   "frame": {
+    "x": 186,
+    "y": 124,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 18",
+   "frame": {
+    "x": 248,
+    "y": 124,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 19",
+   "frame": {
+    "x": 310,
+    "y": 124,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 20",
+   "frame": {
+    "x": 372,
+    "y": 124,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 21",
+   "frame": {
+    "x": 0,
+    "y": 186,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 22",
+   "frame": {
+    "x": 62,
+    "y": 186,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 23",
+   "frame": {
+    "x": 124,
+    "y": 186,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 24",
+   "frame": {
+    "x": 186,
+    "y": 186,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 25",
+   "frame": {
+    "x": 248,
+    "y": 186,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 26",
+   "frame": {
+    "x": 310,
+    "y": 186,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 27",
+   "frame": {
+    "x": 372,
+    "y": 186,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 28",
+   "frame": {
+    "x": 0,
+    "y": 248,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 29",
+   "frame": {
+    "x": 62,
+    "y": 248,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 30",
+   "frame": {
+    "x": 124,
+    "y": 248,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 31",
+   "frame": {
+    "x": 186,
+    "y": 248,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 32",
+   "frame": {
+    "x": 248,
+    "y": 248,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 33",
+   "frame": {
+    "x": 310,
+    "y": 248,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 34",
+   "frame": {
+    "x": 372,
+    "y": 248,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 35",
+   "frame": {
+    "x": 0,
+    "y": 310,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 36",
+   "frame": {
+    "x": 62,
+    "y": 310,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 37",
+   "frame": {
+    "x": 124,
+    "y": 310,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 38",
+   "frame": {
+    "x": 186,
+    "y": 310,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 39",
+   "frame": {
+    "x": 248,
+    "y": 310,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 40",
+   "frame": {
+    "x": 310,
+    "y": 310,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 41",
+   "frame": {
+    "x": 372,
+    "y": 310,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 42",
+   "frame": {
+    "x": 0,
+    "y": 372,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 43",
+   "frame": {
+    "x": 62,
+    "y": 372,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 44",
+   "frame": {
+    "x": 124,
+    "y": 372,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 45",
+   "frame": {
+    "x": 186,
+    "y": 372,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 46",
+   "frame": {
+    "x": 248,
+    "y": 372,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 47",
+   "frame": {
+    "x": 310,
+    "y": 372,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 48",
+   "frame": {
+    "x": 372,
+    "y": 372,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 49",
+   "frame": {
+    "x": 0,
+    "y": 434,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 50",
+   "frame": {
+    "x": 62,
+    "y": 434,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 51",
+   "frame": {
+    "x": 124,
+    "y": 434,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 52",
+   "frame": {
+    "x": 186,
+    "y": 434,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 53",
+   "frame": {
+    "x": 248,
+    "y": 434,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 54",
+   "frame": {
+    "x": 310,
+    "y": 434,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 55",
+   "frame": {
+    "x": 372,
+    "y": 434,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 56",
+   "frame": {
+    "x": 0,
+    "y": 496,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 57",
+   "frame": {
+    "x": 62,
+    "y": 496,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 58",
+   "frame": {
+    "x": 124,
+    "y": 496,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 59",
+   "frame": {
+    "x": 186,
+    "y": 496,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 60",
+   "frame": {
+    "x": 248,
+    "y": 496,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 61",
+   "frame": {
+    "x": 310,
+    "y": 496,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 62",
+   "frame": {
+    "x": 372,
+    "y": 496,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 63",
+   "frame": {
+    "x": 0,
+    "y": 558,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 64",
+   "frame": {
+    "x": 62,
+    "y": 558,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 65",
+   "frame": {
+    "x": 124,
+    "y": 558,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 66",
+   "frame": {
+    "x": 186,
+    "y": 558,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 67",
+   "frame": {
+    "x": 248,
+    "y": 558,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 68",
+   "frame": {
+    "x": 310,
+    "y": 558,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 69",
+   "frame": {
+    "x": 372,
+    "y": 558,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 70",
+   "frame": {
+    "x": 0,
+    "y": 620,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 71",
+   "frame": {
+    "x": 62,
+    "y": 620,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 72",
+   "frame": {
+    "x": 124,
+    "y": 620,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 73",
+   "frame": {
+    "x": 186,
+    "y": 620,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 74",
+   "frame": {
+    "x": 248,
+    "y": 620,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 75",
+   "frame": {
+    "x": 310,
+    "y": 620,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 76",
+   "frame": {
+    "x": 372,
+    "y": 620,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 77",
+   "frame": {
+    "x": 0,
+    "y": 682,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 78",
+   "frame": {
+    "x": 62,
+    "y": 682,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 79",
+   "frame": {
+    "x": 124,
+    "y": 682,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 80",
+   "frame": {
+    "x": 186,
+    "y": 682,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 81",
+   "frame": {
+    "x": 248,
+    "y": 682,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 82",
+   "frame": {
+    "x": 310,
+    "y": 682,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 83",
+   "frame": {
+    "x": 372,
+    "y": 682,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 84",
+   "frame": {
+    "x": 0,
+    "y": 744,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 85",
+   "frame": {
+    "x": 62,
+    "y": 744,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 86",
+   "frame": {
+    "x": 124,
+    "y": 744,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 87",
+   "frame": {
+    "x": 186,
+    "y": 744,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 88",
+   "frame": {
+    "x": 248,
+    "y": 744,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 89",
+   "frame": {
+    "x": 310,
+    "y": 744,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 90",
+   "frame": {
+    "x": 372,
+    "y": 744,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 91",
+   "frame": {
+    "x": 0,
+    "y": 806,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 92",
+   "frame": {
+    "x": 62,
+    "y": 806,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 93",
+   "frame": {
+    "x": 124,
+    "y": 806,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 94",
+   "frame": {
+    "x": 186,
+    "y": 806,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 95",
+   "frame": {
+    "x": 248,
+    "y": 806,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 96",
+   "frame": {
+    "x": 310,
+    "y": 806,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 97",
+   "frame": {
+    "x": 372,
+    "y": 806,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 98",
+   "frame": {
+    "x": 0,
+    "y": 868,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 99",
+   "frame": {
+    "x": 62,
+    "y": 868,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 100",
+   "frame": {
+    "x": 124,
+    "y": 868,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 101",
+   "frame": {
+    "x": 186,
+    "y": 868,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 102",
+   "frame": {
+    "x": 248,
+    "y": 868,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 103",
+   "frame": {
+    "x": 310,
+    "y": 868,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 104",
+   "frame": {
+    "x": 372,
+    "y": 868,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 105",
+   "frame": {
+    "x": 0,
+    "y": 930,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 106",
+   "frame": {
+    "x": 62,
+    "y": 930,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 107",
+   "frame": {
+    "x": 124,
+    "y": 930,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 108",
+   "frame": {
+    "x": 186,
+    "y": 930,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 109",
+   "frame": {
+    "x": 248,
+    "y": 930,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 110",
+   "frame": {
+    "x": 310,
+    "y": 930,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 111",
+   "frame": {
+    "x": 372,
+    "y": 930,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 112",
+   "frame": {
+    "x": 0,
+    "y": 992,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 113",
+   "frame": {
+    "x": 62,
+    "y": 992,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 114",
+   "frame": {
+    "x": 124,
+    "y": 992,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 115",
+   "frame": {
+    "x": 186,
+    "y": 992,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 116",
+   "frame": {
+    "x": 248,
+    "y": 992,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 117",
+   "frame": {
+    "x": 310,
+    "y": 992,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 118",
+   "frame": {
+    "x": 372,
+    "y": 992,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 119",
+   "frame": {
+    "x": 0,
+    "y": 1054,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 120",
+   "frame": {
+    "x": 62,
+    "y": 1054,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 121",
+   "frame": {
+    "x": 124,
+    "y": 1054,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 122",
+   "frame": {
+    "x": 186,
+    "y": 1054,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 123",
+   "frame": {
+    "x": 248,
+    "y": 1054,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 124",
+   "frame": {
+    "x": 310,
+    "y": 1054,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 125",
+   "frame": {
+    "x": 372,
+    "y": 1054,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 126",
+   "frame": {
+    "x": 0,
+    "y": 1116,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 127",
+   "frame": {
+    "x": 62,
+    "y": 1116,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 128",
+   "frame": {
+    "x": 124,
+    "y": 1116,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 129",
+   "frame": {
+    "x": 186,
+    "y": 1116,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 130",
+   "frame": {
+    "x": 248,
+    "y": 1116,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 131",
+   "frame": {
+    "x": 310,
+    "y": 1116,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 132",
+   "frame": {
+    "x": 372,
+    "y": 1116,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 133",
+   "frame": {
+    "x": 0,
+    "y": 1178,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 134",
+   "frame": {
+    "x": 62,
+    "y": 1178,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 135",
+   "frame": {
+    "x": 124,
+    "y": 1178,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 136",
+   "frame": {
+    "x": 186,
+    "y": 1178,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 137",
+   "frame": {
+    "x": 248,
+    "y": 1178,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 138",
+   "frame": {
+    "x": 310,
+    "y": 1178,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 139",
+   "frame": {
+    "x": 372,
+    "y": 1178,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 140",
+   "frame": {
+    "x": 0,
+    "y": 1240,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 141",
+   "frame": {
+    "x": 62,
+    "y": 1240,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 142",
+   "frame": {
+    "x": 124,
+    "y": 1240,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 143",
+   "frame": {
+    "x": 186,
+    "y": 1240,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 144",
+   "frame": {
+    "x": 248,
+    "y": 1240,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 145",
+   "frame": {
+    "x": 310,
+    "y": 1240,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 146",
+   "frame": {
+    "x": 372,
+    "y": 1240,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 147",
+   "frame": {
+    "x": 0,
+    "y": 1302,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 148",
+   "frame": {
+    "x": 62,
+    "y": 1302,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 149",
+   "frame": {
+    "x": 124,
+    "y": 1302,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 150",
+   "frame": {
+    "x": 186,
+    "y": 1302,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 151",
+   "frame": {
+    "x": 248,
+    "y": 1302,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 152",
+   "frame": {
+    "x": 310,
+    "y": 1302,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 153",
+   "frame": {
+    "x": 372,
+    "y": 1302,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 154",
+   "frame": {
+    "x": 0,
+    "y": 1364,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 155",
+   "frame": {
+    "x": 62,
+    "y": 1364,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 156",
+   "frame": {
+    "x": 124,
+    "y": 1364,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 157",
+   "frame": {
+    "x": 186,
+    "y": 1364,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 158",
+   "frame": {
+    "x": 248,
+    "y": 1364,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 159",
+   "frame": {
+    "x": 310,
+    "y": 1364,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 160",
+   "frame": {
+    "x": 372,
+    "y": 1364,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 161",
+   "frame": {
+    "x": 0,
+    "y": 1426,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 162",
+   "frame": {
+    "x": 62,
+    "y": 1426,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 163",
+   "frame": {
+    "x": 124,
+    "y": 1426,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 164",
+   "frame": {
+    "x": 186,
+    "y": 1426,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 165",
+   "frame": {
+    "x": 248,
+    "y": 1426,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 166",
+   "frame": {
+    "x": 310,
+    "y": 1426,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 167",
+   "frame": {
+    "x": 372,
+    "y": 1426,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 168",
+   "frame": {
+    "x": 0,
+    "y": 1488,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 169",
+   "frame": {
+    "x": 62,
+    "y": 1488,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 170",
+   "frame": {
+    "x": 124,
+    "y": 1488,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 171",
+   "frame": {
+    "x": 186,
+    "y": 1488,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 172",
+   "frame": {
+    "x": 248,
+    "y": 1488,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 173",
+   "frame": {
+    "x": 310,
+    "y": 1488,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 174",
+   "frame": {
+    "x": 372,
+    "y": 1488,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 175",
+   "frame": {
+    "x": 0,
+    "y": 1550,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 176",
+   "frame": {
+    "x": 62,
+    "y": 1550,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 177",
+   "frame": {
+    "x": 124,
+    "y": 1550,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 178",
+   "frame": {
+    "x": 186,
+    "y": 1550,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 179",
+   "frame": {
+    "x": 248,
+    "y": 1550,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 180",
+   "frame": {
+    "x": 310,
+    "y": 1550,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 181",
+   "frame": {
+    "x": 372,
+    "y": 1550,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 182",
+   "frame": {
+    "x": 0,
+    "y": 1612,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 183",
+   "frame": {
+    "x": 62,
+    "y": 1612,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 184",
+   "frame": {
+    "x": 124,
+    "y": 1612,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 185",
+   "frame": {
+    "x": 186,
+    "y": 1612,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 186",
+   "frame": {
+    "x": 248,
+    "y": 1612,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 187",
+   "frame": {
+    "x": 310,
+    "y": 1612,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 188",
+   "frame": {
+    "x": 372,
+    "y": 1612,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 189",
+   "frame": {
+    "x": 0,
+    "y": 1674,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 190",
+   "frame": {
+    "x": 62,
+    "y": 1674,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 191",
+   "frame": {
+    "x": 124,
+    "y": 1674,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 192",
+   "frame": {
+    "x": 186,
+    "y": 1674,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 193",
+   "frame": {
+    "x": 248,
+    "y": 1674,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 194",
+   "frame": {
+    "x": 310,
+    "y": 1674,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 195",
+   "frame": {
+    "x": 372,
+    "y": 1674,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 196",
+   "frame": {
+    "x": 0,
+    "y": 1736,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 197",
+   "frame": {
+    "x": 62,
+    "y": 1736,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 198",
+   "frame": {
+    "x": 124,
+    "y": 1736,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 199",
+   "frame": {
+    "x": 186,
+    "y": 1736,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 200",
+   "frame": {
+    "x": 248,
+    "y": 1736,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 201",
+   "frame": {
+    "x": 310,
+    "y": 1736,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 202",
+   "frame": {
+    "x": 372,
+    "y": 1736,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 203",
+   "frame": {
+    "x": 0,
+    "y": 1798,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 204",
+   "frame": {
+    "x": 62,
+    "y": 1798,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 205",
+   "frame": {
+    "x": 124,
+    "y": 1798,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 206",
+   "frame": {
+    "x": 186,
+    "y": 1798,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 207",
+   "frame": {
+    "x": 248,
+    "y": 1798,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 208",
+   "frame": {
+    "x": 310,
+    "y": 1798,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 209",
+   "frame": {
+    "x": 372,
+    "y": 1798,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 210",
+   "frame": {
+    "x": 0,
+    "y": 1860,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 211",
+   "frame": {
+    "x": 62,
+    "y": 1860,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 212",
+   "frame": {
+    "x": 124,
+    "y": 1860,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 213",
+   "frame": {
+    "x": 186,
+    "y": 1860,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 214",
+   "frame": {
+    "x": 248,
+    "y": 1860,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 215",
+   "frame": {
+    "x": 310,
+    "y": 1860,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 216",
+   "frame": {
+    "x": 372,
+    "y": 1860,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 217",
+   "frame": {
+    "x": 0,
+    "y": 1922,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 218",
+   "frame": {
+    "x": 62,
+    "y": 1922,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 219",
+   "frame": {
+    "x": 124,
+    "y": 1922,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 220",
+   "frame": {
+    "x": 186,
+    "y": 1922,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 221",
+   "frame": {
+    "x": 248,
+    "y": 1922,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 222",
+   "frame": {
+    "x": 310,
+    "y": 1922,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_myeongdu_beam_w033 223",
+   "frame": {
+    "x": 372,
+    "y": 1922,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 50
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_myeongdu_beam_w033.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 434,
+   "h": 1984
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_myeongdu_beam_w033",
+    "from": 0,
+    "to": 223,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_myeongdu_beam_w033",
+   "name": "Myeongdu beam (M7)",
+   "fps": 20,
+   "loop": false,
+   "frames": 7,
+   "frameSize": [
+    62,
+    62
+   ],
+   "frameWidth": 62,
+   "frameHeight": 62,
+   "pivot": [
+    31,
+    31
+   ],
+   "columns": 7,
+   "blend": "normal",
+   "layer": null,
+   "src": "myeongdu_beam",
+   "m7": true,
+   "dirs": 32,
+   "ladder": {
+    "key": "w",
+    "values": [
+     15,
+     18,
+     21,
+     24,
+     28,
+     33,
+     39
+    ],
+    "ids": [
+     "vfx_myeongdu_beam_w015",
+     "vfx_myeongdu_beam_w018",
+     "vfx_myeongdu_beam_w021",
+     "vfx_myeongdu_beam_w024",
+     "vfx_myeongdu_beam_w028",
+     "vfx_myeongdu_beam_w033",
+     "vfx_myeongdu_beam_w039"
+    ]
+   },
+   "ladder_value": 33
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 2
+  }
+ }
+}

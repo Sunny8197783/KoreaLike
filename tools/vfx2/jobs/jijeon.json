@@ -1,0 +1,5 @@
+[
+ {"id": "vfx_jijeon_bill", "src": "jijeon_bill", "dirs": 16, "ladder": {"key": "r", "values": [9, 10, 12, 14], "base": 10}, "preview_r": 10},
+ {"id": "vfx_jijeon_cast", "src": "jijeon_cast", "dirs": 16, "impact_frame": 0, "impact_hold": 1},
+ {"id": "vfx_jijeon_hit", "src": "jijeon_hit", "impact_frame": 0, "impact_hold": 1, "preview_r": 10}
+]

@@ -34,9 +34,32 @@ var _hs_pos: PackedVector2Array = PackedVector2Array()
 var _hs_tick: PackedInt32Array = PackedInt32Array()
 var _hs_slot: PackedInt32Array = PackedInt32Array()     # 크게(2회차): 맞은 적 슬롯 — 그리는 틱에 처치(해원)로 이어졌으면 scale 3
 var _hs_head: int = 0
+## M7 재제작(docs/redesign/10 §4·§5): 기본 무구 4종의 새 시트(16 방향 줄·크기 사다리, 1배). 판정 = 그림:
+##   fx 탄 몸통(ProjectilePool M7 길: 속도 각도 줄 + rad[i] 사다리) · fx_cast 손 시전(16방향) · fx_hit 꽂힘(16방향 또는 1방향)
+##   · fx_turn 신칼 되돌아섬(사거리 끝 정점, 나가던 방향 줄 + 판정 반경 사다리) · fx_windup 신칼 선딜(손 = 피벗).
+## data feel 에 같은 키가 있으면 그 값이 먼저다(옛 공용 hit_spark 는 빼고) — weapons.json 이 M7 키로 바뀌면 이 표는 같은 값을 돌려줄 뿐이다.
+const M7_FEEL: Dictionary = {
+	"wpn_sinkal": {"fx": &"vfx_sinkal_proj", "fx_cast": &"vfx_sinkal_cast", "fx_hit": &"vfx_sinkal_hit", "fx_turn": &"vfx_sinkal_turn", "fx_windup": &"vfx_sinkal_windup"},
+	"wpn_gakgung": {"fx": &"vfx_gakgung_arrow", "fx_hit": &"vfx_gakgung_hit", "vis_r_px": 16},
+	"wpn_jijeon": {"fx": &"vfx_jijeon_bill", "fx_cast": &"vfx_jijeon_cast", "fx_hit": &"vfx_jijeon_hit", "desync": true},
+	"wpn_sainsageom": {"fx": &"vfx_sainsageom_blade", "fx_cast": &"vfx_sainsageom_wave", "fx_hit": &"vfx_sainsageom_hit"},
+}
+var _m7: Dictionary = {}
+# 신칼 되돌아섬(렌더 전용): 풀 칸별 나가던 속도·born — F_RETURNING 으로 바뀐 첫 프레임에 fx_turn 을 한 번
+var _turn_v: PackedVector2Array = PackedVector2Array()
+var _turn_born: PackedFloat32Array = PackedFloat32Array()
+var _turn_done: PackedFloat32Array = PackedFloat32Array()
+var _proc_w: int = -1
 
 
 func _on_setup() -> void:
+	_m7 = M7_FEEL.get(String(id), {}) if kind == KIND_WEAPON else {}
+	if _m7.has("fx_turn"):
+		_turn_v.resize(ProjectilePool.CAPACITY)
+		_turn_born.resize(ProjectilePool.CAPACITY)
+		_turn_born.fill(-1.0)
+		_turn_done.resize(ProjectilePool.CAPACITY)
+		_turn_done.fill(-1.0)
 	_targets.resize(16)
 	_hs_pos.resize(HS_CAP)
 	_hs_tick.resize(HS_CAP)
@@ -172,7 +195,10 @@ func on_projectile_hit(enemy_slot: int, dmg: float, dir: Vector2, tag: int = 0, 
 			_near_tick = Game.game_tick
 			_near_from = hand_point(dir)
 			_near_to = K.rndv(ep + Vector2(0, -roundf(bh * 0.5)) - dir * 3.0)
-	if proj_index >= 0 and not bool(params.get("return", false)):
+	if proj_index >= 0 and not _m7.is_empty():
+		# M7 꽂힘: 맞은 귀신 몸 가운데에 진행 방향 줄로 1배(공용 hit_spark ×2 는 겹치지 않게 뺀다). 신칼(되돌아오는 칼)도 꽂힐 때마다.
+		_play_m7_hit(fx_name("fx_hit"), em.pos_of(enemy_slot) + Vector2(0, -roundf(em.body_h_of(enemy_slot) * 0.5)), dir)
+	elif proj_index >= 0 and not bool(params.get("return", false)):
 		if fx_name("fx_hit") != &"":
 			play_fx(fx_name("fx_hit"), em.pos_of(enemy_slot) + Vector2(0, -8))
 		# 꽂힘(design/19 §5.2 B③): hit_spark 첫 프레임 scale 2 를 1f — 관통 탄은 마지막 대상(관통 1 = 첫 대상)만
@@ -180,6 +206,28 @@ func on_projectile_hit(enemy_slot: int, dmg: float, dir: Vector2, tag: int = 0, 
 		_hs_tick[_hs_head] = Game.game_tick
 		_hs_slot[_hs_head] = enemy_slot
 		_hs_head = (_hs_head + 1) % HS_CAP
+
+
+func _play_m7_hit(fid: StringName, pos: Vector2, dir: Vector2) -> void:
+	var v: VfxPlayer = Game.vfx as VfxPlayer
+	if v == null or fid == &"":
+		return
+	var fx: Dictionary = VfxLib.get_fx(fid)
+	if bool(fx.get("loop", false)) or bool(fx.get("placeholder", true)):
+		return
+	if fx.has("dir_rows") and dir.length_squared() > 0.0001:
+		v.play(fid, pos, 0.0, 1.0, {"angle": dir.angle()})
+	else:
+		v.play_flip(fid, pos)
+
+
+## M7: data feel 이 먼저(옛 공용 hit_spark 는 새 꽂힘 시트로 바꾼다), 없으면 M7_FEEL.
+func fx_name(key: String) -> StringName:
+	if _m7.has(key):
+		var fv: String = String(feel.get(key, ""))
+		if fv == "" or fv.begins_with("vfx_hit_spark"):
+			return _m7[key]
+	return super.fx_name(key)
 
 
 ## 꽂힌 적이 그 틱에 쓰러졌나(죽음·해원 대기·사라짐). 렌더 전용 읽기.
@@ -285,6 +333,19 @@ func tick(dt: float) -> void:
 
 func proj_visual(tag: int) -> Dictionary:
 	var out: Dictionary = super.proj_visual(tag)
+	if not _m7.is_empty() and tag == TAG_MAIN:
+		# M7: 16 방향 줄 시트를 1배로(풀이 탄마다 속도 각도 줄·rad[i] 사다리 칸을 고른다). 옛 신칼 구간 orient(dir8/spin)·배율은 쓰지 않는다.
+		out["fx"] = _m7["fx"]
+		out["orient"] = &"dir16"
+		for k: String in ["orient_out", "orient_apex", "orient_ret", "apex_frac", "scale", "fps"]:
+			out.erase(k)
+		if _m7.has("vis_r_px"):
+			out["vis_r_px"] = int(_m7["vis_r_px"])
+		out["desync"] = bool(_m7.get("desync", false))
+		out["core_len"] = 0                 # 시트가 제 몸통·꼬리(술·깃·종이 꼬리·잔물결)를 그린다 — 한지 심선은 겹친다
+		out["ghosts"] = 0
+		out["ghost_col"] = K.COL_HANJI
+		return out
 	if bool(params.get("blade", false)) and not out.has("fx"):
 		out["orient"] = &"dir4"
 	# 날아감(design/19 §5.2 B②): 몸통 한지 심(진행 방향 선) + 잔상 2장(붉은·결합 = jk-hi, 흰 = 한지) — 날리는 무구 전부.
@@ -310,11 +371,11 @@ const CORE_LEN: Dictionary = {"sinkal": 10, "gakgung": 9, "sainsageom": 12, "jij
 
 
 func projectile_texture() -> Texture2D:
-	if _proc_tex == null:
-		if bool(params.get("blade", false)):
-			_proc_tex = make_blade_texture(clampi(int(s("width", 0.8) * 24.0), 16, 28), 5)
-		else:
-			_proc_tex = make_blade_texture(10, 3)
+	# 검기 폭은 레벨 width 를 따른다(예전: Lv1 폭으로 굳었다). 풀의 그림 캐시는 레벨업마다 비워지니 여기서 폭이 바뀌면 다시 만든다.
+	var w: int = clampi(int(s("width", 0.8) * 24.0), 16, 28) if bool(params.get("blade", false)) else 10
+	if _proc_tex == null or w != _proc_w:
+		_proc_w = w
+		_proc_tex = make_blade_texture(w, 5 if bool(params.get("blade", false)) else 3)
 	return _proc_tex
 
 
@@ -469,7 +530,12 @@ func draw(ci: CanvasItem) -> void:
 	if wu_target >= 0.0:
 		var d: Vector2 = aim_dir(s("area", 8.0) + 2.0, String(params.get("aim", "")) == "elite")
 		var drew: bool = false
-		if stem == "sinkal" and HeldWeapon.def_for(self).is_empty():
+		if _m7.has("fx_windup") and HeldWeapon.def_for(self).is_empty():
+			# M7 신칼 선딜: 손(피벗) = 칼자루 가운데, 16 방향 줄 — 뒤집기·손 앞 밀기 없이 1배(3f @30fps = windup_f 2).
+			drew = draw_sheet(ci, _m7["fx_windup"], hand_point(d), Game.anim_time() - wu_anim_t0, 0, Color.WHITE, false, -1.0, d.angle())
+			if not drew:
+				drew = draw_sheet_frame_m7(ci, _m7["fx_windup"], hand_point(d), d.angle())
+		elif stem == "sinkal" and HeldWeapon.def_for(self).is_empty():
 			var fx: Dictionary = VfxLib.get_fx(&"vfx_sinkal_windup")
 			var regions: Array = fx.get("regions", [])
 			if not bool(fx.get("placeholder", true)) and not regions.is_empty():
@@ -495,7 +561,7 @@ func draw(ci: CanvasItem) -> void:
 	if not hd.is_empty():
 		# 손 무기가 있으면 출발 십자 6px(2f): 손 기준점에서 한지 십자 + 붉은 무기는 jk-hi 테(design/19 §5.2 B①). 활은 HeldWeapon 이 활 끝에.
 		var age: int = Game.anim_tick_cur - fire_anim_tick
-		if age >= 0 and age < 2 and String(hd.get("anim", "")) != "bow":
+		if age >= 0 and age < 2 and String(hd.get("anim", "")) != "bow" and not _m7.has("fx_cast"):   # M7 시전 시트 첫 프레임이 출발 십자를 그린다
 			var pl: Player = Game.player as Player
 			var hw: Vector2 = pl.hand_world(&"main") if pl != null else hand_point(fire_dir, 8.0)
 			var hp4: Vector2 = K.rndv(hw + K.dir8(fire_dir) * 3.0)
@@ -526,7 +592,13 @@ func draw(ci: CanvasItem) -> void:
 				sc5 = 3
 			draw_sheet_frame(ci, sfx5, _hs_pos[k5], 0, sc5)
 	if fx_name("fx_cast") != &"" and sf < 0.6 and not bool(params.get("catch", false)):
-		draw_sheet(ci, fx_name("fx_cast"), hand_point(fire_dir, 4.0), sf, dir4_of(fire_dir))
+		var cid: StringName = fx_name("fx_cast")
+		if VfxLib.get_fx(cid).has("dir_rows"):
+			draw_sheet(ci, cid, hand_point(fire_dir, 4.0), sf, 0, Color.WHITE, false, -1.0, fire_dir.angle())   # M7: 16 방향 줄 1배
+		else:
+			draw_sheet(ci, cid, hand_point(fire_dir, 4.0), sf, dir4_of(fire_dir))
+	if _m7.has("fx_turn"):
+		_turn_marks()
 	# 신장칼 귀환 참격
 	if bool(params.get("catch", false)):
 		var ct: float = float(now - _catch_tick) / K.TICK_HZ
@@ -562,9 +634,55 @@ func draw(ci: CanvasItem) -> void:
 			for k4 in n + 1:
 				var q3: Vector2 = K.rndv(_near_from + dv * (float(k4) / float(n)))
 				ci.draw_rect(Rect2(q3, Vector2(1, 1)), K.COL_JEOK_HI)
+		if not _m7.is_empty():
+			# M7 접촉점 칼: 판정 반경 사다리 칸 · 진행 방향 줄 첫 프레임(칼날 = 진행 방향), 1배
+			var hr: float = maxf(s("hitbox", 0.3), s("width", 0.0) * 0.5) * K.UNIT_PX * sqrt(area_mult())
+			var mfx: Dictionary = VfxLib.get_fx(VfxLib.variant(_m7["fx"], hr))
+			if not bool(mfx.get("placeholder", true)) and dv.length_squared() > 0.01:
+				var mr: Array = VfxLib.regions_for(mfx, dv.angle())
+				if not mr.is_empty():
+					var r0: Rect2 = mr[0]
+					ci.draw_texture_rect_region(mfx["texture"], Rect2(K.rndv(_near_to) - K.rndv(mfx["pivot"]), r0.size), r0)
+			return
 		var sfx: Dictionary = VfxLib.get_fx(&"vfx_sinkal_proj")
 		var sr: Array = sfx.get("regions", [])
 		if sr.size() == 8 and not bool(sfx.get("placeholder", true)):
 			var k8: int = int(roundf(atan2(dv.y, dv.x) / (PI / 4.0))) & 7
 			var rr: Rect2 = sr[k8]
 			ci.draw_texture_rect_region(sfx["texture"], Rect2(_near_to - K.rndv(sfx["pivot"]), rr.size), rr)
+
+
+## M7 시트 첫 프레임(선딜이 시트 길이를 넘을 때 마지막 프레임을 붙잡아 둔다): 16 방향 줄, 1배.
+func draw_sheet_frame_m7(ci: CanvasItem, fid: StringName, pos: Vector2, ang: float) -> bool:
+	var fx: Dictionary = VfxLib.get_fx(fid)
+	if bool(fx.get("placeholder", true)):
+		return false
+	var rows: Array = VfxLib.regions_for(fx, ang)
+	if rows.is_empty():
+		return false
+	var r: Rect2 = rows[rows.size() - 1]
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	ci.draw_texture_rect_region(fx["texture"], Rect2(K.rndv(pos) - K.rndv(fx["pivot"]), r.size), r)
+	return true
+
+
+## 신칼 되돌아섬(렌더 전용, 풀 배열 읽기): 나가던 칼이 F_RETURNING 으로 바뀐 첫 프레임에 그 자리(그린 칼 자리 = 지면 − 들림)에서
+## fx_turn 을 나가던 방향 줄 · 판정 반경 사다리로 한 번. 사거리 끝 = 판정이 닿는 가장 먼 곳을 보여 준다.
+func _turn_marks() -> void:
+	var pp: ProjectilePool = pool()
+	if pp == null or _turn_v.is_empty():
+		return
+	var lift: Vector2 = Vector2(0, -pp._lift_player)
+	for i: int in _my_idx(pp):
+		if pp.ptag[i] != TAG_MAIN or (pp.flags[i] & ProjectilePool.F_RETURN) == 0:
+			continue
+		var b: float = pp.born[i]
+		if (pp.flags[i] & ProjectilePool.F_RETURNING) == 0:
+			_turn_v[i] = Vector2(pp.vx[i], pp.vy[i])
+			_turn_born[i] = b
+		elif _turn_done[i] != b:
+			_turn_done[i] = b
+			var v0: Vector2 = _turn_v[i] if _turn_born[i] == b else Vector2(pp.vx[i], pp.vy[i])
+			var gv: VfxPlayer = Game.vfx as VfxPlayer
+			if gv != null and v0.length_squared() > 1.0:
+				gv.play(_m7["fx_turn"], Vector2(pp.px[i], pp.py[i]) + lift, 0.0, 1.0, {"value": pp.rad[i], "angle": v0.angle()})

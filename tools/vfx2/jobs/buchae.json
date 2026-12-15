@@ -1,0 +1,9 @@
+[
+ {"id": "vfx_buchae_gust", "src": "buchae_gust", "dirs": 16, "allow_white": true, "opts": {"deg": 90},
+  "ladder": {"key": "r", "values": [101, 118, 138, 161, 188, 220, 258], "base": 118}, "impact_frame": 0, "impact_hold": 2},
+ {"id": "vfx_buchae_gust_a120", "src": "buchae_gust", "dirs": 16, "allow_white": true, "opts": {"deg": 120},
+  "ladder": {"key": "r", "values": [101, 118, 138, 161, 188, 220, 258], "base": 138}, "impact_frame": 0, "impact_hold": 2},
+ {"id": "vfx_buchae_gust_a150", "src": "buchae_gust", "dirs": 16, "allow_white": true, "opts": {"deg": 150},
+  "ladder": {"key": "r", "values": [101, 118, 138, 161, 188, 220, 258], "base": 161}, "impact_frame": 0, "impact_hold": 2},
+ {"id": "vfx_buchae_pull", "src": "buchae_pull", "dirs": 16, "allow_white": true, "preview_r": 11}
+]

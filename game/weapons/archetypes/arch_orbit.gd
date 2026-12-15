@@ -3,7 +3,15 @@ extends WeaponBase
 ## 원형 orbit: 공전체 N개(넋전 종이 인형). 소유: combat.
 ## params: permanent(넋꽃비·결합 부속: 상시 공전), petals(넋꽃비: petal_every_beats 박마다 넋전마다 꽃잎 낙하)
 ## 레벨 필드: dmg, amt, area(u: 공전 반경), omega(deg/s), dur(s: 유지), hit_iv(s), hitbox(u), petal_dmg, petal_r
-## 연출: 생성 2f(아래에서 떠오름) → 공전(시트 4f) → 소멸 2f(위로 흩어짐), 접촉 시 한지 스파크 1f.
+## 연출(M7 재제작, docs/redesign/10 §5): 발동 = 궤도 고리 시트(vfx_neokjeon_cast, 판정 공전 반경 사다리) →
+## 공전 = 넋전 시트(판정 반경 사다리 × 16 방향, 진행 방향으로 술·종이 조각이 날린다, 1배) → 접촉 = 종이꽃 시트(vfx_neokjeon_hit) →
+## 끝 = 넋전마다 찢겨 흩어지는 시트(vfx_neokjeon_vanish). 전부 렌더 전용(판정·밸런스 무관).
+const FX_DOLL: StringName = &"vfx_neokjeon_doll"
+const FX_HIT: StringName = &"vfx_neokjeon_hit"
+const FX_CAST: StringName = &"vfx_neokjeon_cast"
+const FX_VANISH: StringName = &"vfx_neokjeon_vanish"
+const CAST_S: float = 7.0 / 16.0                 # 발동 고리 시트 길이(7f @16fps)
+const HIT_FX_GAP: int = 6                        # 같은 넋전의 접촉 꽃 간격(틱) — 무리 속에서 꽃이 겹겹이 쌓이지 않게
 
 var _active_t: float = 0.0
 var _phase: float = 0.0
@@ -15,11 +23,14 @@ var _beats: int = 0
 var _c_hist: PackedInt32Array = PackedInt32Array([-100000, -100000, -100000])   # 최근 접촉 틱 3개(고리 버퍼)
 var _c_head: int = 0
 var _flare_tick: int = -100000
+var _hitfx_tick: PackedInt32Array = PackedInt32Array()   # 넋전마다 마지막 접촉 꽃 틱(렌더 전용)
 
 
 func _on_setup() -> void:
 	_contact_tick.resize(16)
 	_contact_tick.fill(-100000)
+	_hitfx_tick.resize(16)
+	_hitfx_tick.fill(-100000)
 	if _permanent():
 		_active_t = 1e9
 		_spawn_tick = Game.game_tick
@@ -63,6 +74,8 @@ func tick(dt: float) -> void:
 	if _active_t <= 0.0:
 		return
 	_active_t -= dt
+	if _active_t <= 0.0:
+		_vanish_fx()
 	_phase += deg_to_rad(s("omega", 180.0)) * dt * (1.0 + (speed_mult() - 1.0) * 0.5)
 	var em: EnemyManager = enemies()
 	if em == null:
@@ -79,6 +92,9 @@ func tick(dt: float) -> void:
 				continue
 			if can_hit(i, iv):
 				deal(i, s("dmg", 5.0), (em.pos_of(i) - player_pos()).normalized(), 0.3)
+				if k < 16 and Game.game_tick - _hitfx_tick[k] >= HIT_FX_GAP:
+					_hitfx_tick[k] = Game.game_tick
+					_play_fx(FX_HIT, p.lerp(em.pos_of(i), 0.35) + Vector2(0, -12), -1.0)
 				_contact_tick[k] = Game.game_tick
 				_c_hist[_c_head] = Game.game_tick
 				_c_head = (_c_head + 1) % 3
@@ -98,6 +114,34 @@ func tick(dt: float) -> void:
 					schedule_strike(boss_pt(), 0.35, s("petal_r", 1.0) * K.UNIT_PX * area_mult(), s("petal_dmg", 10.0), 0.0, fx_name("fx_petal"))
 				elif t >= 0:
 					schedule_strike(em.pos_of(t), 0.35, s("petal_r", 1.0) * K.UNIT_PX * area_mult(), s("petal_dmg", 10.0), 0.0, fx_name("fx_petal"))
+
+
+## 렌더 전용 원샷(VfxPlayer: 무구 수명·후딜보다 오래 남는다). value > 0 이면 크기 사다리 칸.
+func _play_fx(fx_id: StringName, pos: Vector2, value: float) -> void:
+	var v: VfxPlayer = Game.vfx as VfxPlayer
+	if v == null:
+		return
+	if value > 0.0:
+		v.play(fx_id, pos, 0.0, 1.0, {"value": value})
+	else:
+		v.play_flip(fx_id, pos)
+
+
+## 유지 끝: 넋전마다 흰 번쩍 → 접힌 자리로 찢어져 위로 흩어지는 시트(판정 반경 사다리, 기준점 = 넋전 중심).
+func _vanish_fx() -> void:
+	var n: int = _count()
+	var hr: float = _hit_r()
+	for k in n:
+		_play_fx(FX_VANISH, K.rndv(_orbit_pos(k, n) + Vector2(0, -12)), hr)
+
+
+func _hit_r() -> float:
+	return maxf(s("hitbox", 0.35), 0.25) * K.UNIT_PX * sqrt(area_mult())
+
+
+func _doll_fx() -> StringName:
+	var f: StringName = fx_name("fx_prop")
+	return f if f != &"" else FX_DOLL                 # 넋신칼 부속(원본 신칼 feel 에 fx_prop 없음)도 넋전으로
 
 
 # ─── 궤적 획: 공전체가 지나온 호(M3-G2 → M3 반복 2 붓 획) ───────────────────────────────
@@ -155,43 +199,28 @@ func draw(ci: CanvasItem) -> void:
 	var n: int = _count()
 	var age: float = float(now - _spawn_tick) / K.TICK_HZ
 	var rise: float = clampf(1.0 - age / maxf(0.05, hold_s()), 0.0, 1.0)      # 생성: 6px 아래에서 떠오름
-	var vanish: float = clampf(-_active_t / maxf(0.05, recovery_s()), 0.0, 1.0) if _active_t <= 0.0 else 0.0
 	var rp: Vector2 = render_origin() - player_pos()
 	var fage: int = now - _flare_tick
 	var flare: bool = fage >= 0 and fage < 8
-	var tail_ok: bool = not fx_crowd() or flare
-	var fxa: float = fx_alpha()
-	var lag: float = deg_to_rad(s("omega", 180.0)) * 0.06   # 꼬리: 0.06초 전 자리
-	var big: bool = flare and fx_big()                       # 크게(2회차): 번쩍 동안 꼬리 2장(0.06·0.12초 전) + 궤도 고리 2px
-	var tsc: float = tier_scale()                            # M2-F 시각 단계: 공전체 그림 1.0→2.0
-	if vis_tier() >= 2:
-		tail_ok = true                                       # 단계 2+: 군중이어도 꼬리 1장(성장이 보이게)
+	var big: bool = flare and fx_big()                       # 크게(2회차): 번쩍 동안 궤도 고리 2px
+	var hr: float = _hit_r()
+	var r_orbit: float = s("area", 1.6) * K.UNIT_PX * area_mult()
+	# 발동: 판정 공전 반경 그대로 고리 → 이어진 종이 인형 띠(7f). 0f 가 궤도 전체를 뜨겁게 보여 준다. 기준점 = 공전 중심(붓 획과 같은 oc).
+	if age >= 0.0 and age < CAST_S:
+		draw_sheet(ci, FX_CAST, render_origin() + Vector2(0, -12), age, 0, Color.WHITE, false, r_orbit)
+	if _active_t <= 0.0:
+		return                                               # 끝: 넋전은 VfxPlayer 소멸 시트(_vanish_fx)가 이어 그린다
+	var fx: StringName = _doll_fx()
+	var travel: float = PI * 0.5 if _omega_eff() >= 0.0 else -PI * 0.5
 	for k in n:
-		var lift: Vector2 = Vector2(0, -12.0 + 6.0 * rise - 8.0 * vanish)
+		var lift: Vector2 = Vector2(0, -12.0 + 6.0 * rise)
 		var p: Vector2 = K.rndv(_orbit_pos(k, n) + rp + lift)
-		if vanish > 0.0 and (now / 2) % 2 == 0:
-			continue
-		# 꼬리 1장(design/19 §5.2 D): 직전 자리에 같은 그림 α0.4 — 군중이면 끔(번쩍 8틱 동안은 군중이어도)
-		if tail_ok and fx_name("fx_prop") != &"":
-			var r0: float = s("area", 1.6) * K.UNIT_PX * area_mult()
-			if big:
-				var tp2: Vector2 = K.rndv(player_pos() + Vector2.from_angle(_phase - lag * 2.0 + TAU * float(k) / float(n)) * r0 + rp + lift)
-				draw_sheet_t(ci, fx_name("fx_prop"), tp2, Game.anim_time() + float(k) * 0.13, 0, Color(1, 1, 1, 0.22 * fxa), true, tsc)
-			var tp: Vector2 = K.rndv(player_pos() + Vector2.from_angle(_phase - lag + TAU * float(k) / float(n)) * r0 + rp + lift)
-			draw_sheet_t(ci, fx_name("fx_prop"), tp, Game.anim_time() + float(k) * 0.13, 0, Color(1, 1, 1, 0.4 * fxa), true, tsc)
-		if not draw_sheet_t(ci, fx_name("fx_prop"), p, Game.anim_time() + float(k) * 0.13, 0, Color.WHITE, true, tsc):
+		# 넋전 = 판정 원(반경 hr) 크기 사다리 × 진행 방향 16 줄, 1배(인형은 늘 서 있고 술·기울기·종이 조각만 방향을 따른다)
+		var ang: float = _phase + TAU * float(k) / float(n) + travel
+		if not draw_sheet(ci, fx, p, Game.anim_time() + float(k) * 0.13, 0, Color.WHITE, true, hr, ang):
 			var r: Rect2 = Rect2(p - Vector2(3, 5), Vector2(6, 10))
 			ci.draw_rect(r, K.COL_HANJI)
 			ci.draw_rect(r, K.COL_HEUK, false, 1.0)
-		# 한지 심 1px(종이 인형 가운데 세로선) — 무리 위에서도 공전체가 밝게 읽힌다
-		ci.draw_rect(Rect2(p + Vector2(0, -3), Vector2(1, 5)), K.COL_HANJI)
-		if flare and fage == 0 and k < 8 and now - _contact_tick[k] >= 3:
-			add_overlay(fx_name("fx_prop"), p, 0, 0, 0.6, tsc)
-		if now - _contact_tick[k] < 3:
-			# 적중 1f 번쩍: 같은 그림 한지 가산 + 십자
-			add_overlay(fx_name("fx_prop"), p, 0, 0, 0.6, tsc)
-			ci.draw_rect(Rect2(p + Vector2(-4, 0), Vector2(9, 1)), K.COL_HANJI)
-			ci.draw_rect(Rect2(p + Vector2(0, -4), Vector2(1, 9)), K.COL_HANJI)
 	# 번쩍 0~1틱: 궤도 반경에 한지 1px 고리(공전체 높이, 몸 상자 안 선분은 버림)
 	if big and fage < 4 and ring_tidy():
 		# 고리 정리(4회차): 0~2틱 2px · 3틱 1px 한 겹(r+4 번짐은 orbit_halo>0 일 때만). 칸을 못 받으면 0~1틱 1px α0.25.
@@ -225,7 +254,7 @@ func strong_want() -> int:
 	return 1 if fage >= 0 and fage < 4 else 0
 
 
-## M2-F 발자국: 공전체마다 작은 원(그림 반경 ≈ 8px × 단계 배율, 판정 반경 이상).
+## M2-F 발자국: 공전체마다 판정 원(넋전 시트가 판정 반경 사다리로 1배 — 그림 = 판정).
 func footprint(fp: TierFx) -> void:
 	if _active_t <= 0.0:
 		return
@@ -233,9 +262,8 @@ func footprint(fp: TierFx) -> void:
 	var t: int = vis_tier()
 	var rp: Vector2 = render_origin() - player_pos() + Vector2(0, -12)
 	var hr: float = maxf(s("hitbox", 0.35), 0.25) * K.UNIT_PX * sqrt(area_mult())
-	var vr: float = maxf(hr, 7.0 * tier_scale())
 	for k in n:
-		fp.circle(_orbit_pos(k, n) + rp, vr, t, col_hi(), TierFx.M_SMALL)
+		fp.circle(_orbit_pos(k, n) + rp, hr, t, col_hi(), TierFx.M_SMALL)
 	# M3-G2 궤적 획(측정 전용): 그린 붓 획 띠와 같은 넓이
 	var span: float = _trail_span()
 	if not fp.record_m or span <= 0.01:

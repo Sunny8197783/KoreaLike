@@ -3,7 +3,19 @@ extends WeaponBase
 ## 원형 beam: 공전 거울 + 즉발 광명 빛줄기(명두·일월명두). 소유: combat.
 ## 거울마다 area(u) 안 가장 가까운 적(어둑시니 최우선)에게 관통 빛줄기. reflect: 마지막 적에서 4u(진화 5u) 안 다음 적으로 연쇄(회당 −reflect_decay).
 ## 레벨 필드: dmg, mirrors, area(u: 길이·사거리), width(u), reflect, reflect_decay, dark, orbit_r(u), light_r(u)
-## 연출: 선딜 = 거울 번쩍(황 1px), 타격 = 정수 빛줄기(한지 코어 + 어두운 가장자리) 홀드, 후딜 = 2f 간격 점멸 소멸.
+## 연출(M7 재제작, docs/redesign/10 §5): 거울 = 놋거울 시트(1배 루프), 선딜 = 거울 번쩍(황 1px 십자),
+## 타격 = 판정 폭(width) 사다리 × 32 방향 빛줄기 조각 시트를 거울 → 판정 끝(사거리 끝)까지 이어 붙임 + 끝 마개 시트,
+## 쏜 거울 자리에 번쩍 시트, 맞은 잡귀마다 햇살 시트. 시트가 스스로 가늘어지며 꺼진다(7f @20fps). 전부 렌더 전용.
+const FX_TIP: StringName = &"vfx_myeongdu_beam_tip"
+const FX_FLASH: StringName = &"vfx_myeongdu_flash"
+const FX_HIT: StringName = &"vfx_myeongdu_hit"
+const BEAM_DIRS: int = 32                 # 빛줄기 조각 시트 방향 줄 수(조각 한 칸 = 16px 정수 걸음 — 이음매 0)
+const BEAM_STEP: float = 16.0
+const BEAM_Y: float = -16.0               # 빛줄기 높이(거울 그림 중심과 같다 — 양 끝 같은 높이라 판정 선과 평행)
+const HIT_CAP: int = 16
+## 반사 선분은 조각 시트 2f(절반 폭 + 금 물결)부터 — 진화(거울 6·반사 3)에서 판정 폭 흰 막대 수십 개가 화면을 덮어
+## 잡귀가 묻혔다(캡처 misc_irwol). 거울에서 나간 첫 선분만 0f 에 판정 폭·길이를 꽉 채워 보인다. 렌더 전용.
+const REFLECT_SKIP: float = 0.1
 
 const SEG_CAP: int = 32
 var seg_a: PackedVector2Array = PackedVector2Array()
@@ -11,6 +23,11 @@ var seg_b: PackedVector2Array = PackedVector2Array()
 ## 판정 끝(렌더 전용, M3-G2): 빛줄기는 사거리 끝까지 관통한다 — 옅은 빛 기둥·측정은 여기까지, 밝은 선(seg_b)은 가장 먼 적까지.
 var seg_c: PackedVector2Array = PackedVector2Array()
 var seg_n: int = 0
+var seg_m: PackedByteArray = PackedByteArray()        # 1 = 거울에서 쏜 선분(번쩍 시트 자리), 0 = 반사 선분 — 렌더 전용
+## 맞은 잡귀 자리(렌더 전용, 햇살 시트): 이번 발사에서 처음 맞은 순서대로 HIT_CAP 개까지.
+var _hit_p: PackedVector2Array = PackedVector2Array()
+var _hit_n: int = 0
+var _from_mirror: bool = true                         # _line 기록용: 지금 쏘는 선분이 거울에서 나가는가(렌더 전용)
 var _phase: float = 0.0
 var _hit_mark: PackedInt32Array = PackedInt32Array()
 
@@ -19,6 +36,8 @@ func _on_setup() -> void:
 	seg_a.resize(SEG_CAP)
 	seg_b.resize(SEG_CAP)
 	seg_c.resize(SEG_CAP)
+	seg_m.resize(SEG_CAP)
+	_hit_p.resize(HIT_CAP)
 	_hit_mark.resize(EnemyManager.CAPACITY)
 	_hit_mark.fill(-1)
 
@@ -66,12 +85,14 @@ func fire() -> void:
 	if em == null:
 		return
 	seg_n = 0
+	_hit_n = 0
 	var n: int = _mirrors()
 	var length: float = s("area", 7.0) * K.UNIT_PX * area_mult()
 	var w: float = maxf(s("width", 0.5), 0.3) * K.UNIT_PX * sqrt(area_mult())
 	var stamp: int = Game.game_tick
 	for k in n:
 		var src: Vector2 = _mirror_pos(k, n)
+		_from_mirror = true
 		var t: int = _beam_target(src, length)
 		if boss_first(src, length, t) and boss_pt().distance_squared_to(src) > 1.0:
 			_line(src, (boss_pt() - src).normalized(), length, w, s("dmg", 8.0), stamp)   # 신령의 시험: 빛줄기를 신령에게
@@ -84,6 +105,7 @@ func fire() -> void:
 		var refl: int = int(s("reflect", 0))
 		var m: float = 1.0
 		var from: int = last if last >= 0 else t
+		_from_mirror = false
 		for _r in refl:
 			m *= 1.0 - s("reflect_decay", 0.1)
 			var a: Vector2 = em.pos_of(from)
@@ -112,6 +134,9 @@ func _line(src: Vector2, d: Vector2, length: float, w: float, dmg: float, stamp:
 		if _hit_mark[i] != stamp:
 			_hit_mark[i] = stamp
 			deal(i, dmg, d, 0.0)
+			if _hit_n < HIT_CAP:
+				_hit_p[_hit_n] = em.pos_of(i)
+				_hit_n += 1
 		if along > far_a:
 			far_a = along
 			far = i
@@ -119,6 +144,7 @@ func _line(src: Vector2, d: Vector2, length: float, w: float, dmg: float, stamp:
 		seg_a[seg_n] = src
 		seg_b[seg_n] = src + d * (far_a + 6.0 if far >= 0 else length)
 		seg_c[seg_n] = src + d * length
+		seg_m[seg_n] = 1 if _from_mirror else 0
 		seg_n += 1
 	return far
 
@@ -159,61 +185,75 @@ func draw(ci: CanvasItem) -> void:
 	var n: int = _mirrors()
 	var rp: Vector2 = render_origin() - player_pos()
 	var wp: float = windup_prog()
+	var sf: float = since_fire()
+	var live: bool = seg_n > 0 and sf >= 0.0 and sf < 0.6
+	# 1) 빛줄기: 판정 폭 사다리 × 32 방향 조각을 거울 → 판정 끝(seg_c)까지 정수 걸음으로 이어 붙이고 끝에 마개
+	if live:
+		var w: float = _beam_w()
+		var fxb: StringName = fx_name("fx_beam")
+		var fxa: float = fx_alpha()
+		var hole: Rect2 = body_hole()
+		for k2 in seg_n:
+			var bt: float = sf + (0.0 if seg_m[k2] == 1 else REFLECT_SKIP)
+			var tint: Color = Color.WHITE if bt < 0.05 else Color(1, 1, 1, fxa)   # 설정 '내 무기 효과' α — 첫 프레임 제외
+			var a: Vector2 = K.rndv(seg_a[k2] + rp + Vector2(0, BEAM_Y))
+			var c: Vector2 = seg_c[k2] + rp + Vector2(0, BEAM_Y)
+			var dv: Vector2 = c - a
+			var di: int = posmod(roundi(dv.angle() / TAU * float(BEAM_DIRS)), BEAM_DIRS)
+			var th: float = TAU * float(di) / float(BEAM_DIRS)
+			var st: Vector2 = Vector2(roundf(BEAM_STEP * cos(th)), roundf(BEAM_STEP * sin(th)))
+			var hv: Vector2 = Vector2(floorf(st.x * 0.5), floorf(st.y * 0.5))
+			var cnt: int = maxi(1, roundi(dv.length() / st.length()))
+			for i in cnt:
+				if not _beam_tile(ci, fxb, a + st * float(i) + hv, bt, tint, w, th, hole):
+					break
+			_beam_tile(ci, FX_TIP, a + st * float(cnt) + hv, bt, tint, w, th, hole)
+	# 2) 거울(1배 루프 — 단계 배율 없음) + 선딜 번쩍 십자
 	for k in n:
-		var p: Vector2 = K.rndv(_mirror_pos(k, n) + rp + Vector2(0, -16))
-		if not draw_sheet_t(ci, fx_name("fx_prop"), p, Game.anim_time() + float(k) * 0.25, 0, Color.WHITE, false, tier_scale()):
+		var p: Vector2 = K.rndv(_mirror_pos(k, n) + rp + Vector2(0, BEAM_Y))
+		if not draw_sheet(ci, fx_name("fx_prop"), p, Game.anim_time() + float(k) * 0.25, 0, Color.WHITE, true):
 			ci.draw_rect(Rect2(p - Vector2(3, 3), Vector2(7, 7)), K.COL_HWANG)
 		if wp > 0.4 and (now / 2) % 2 == 0:
 			ci.draw_rect(Rect2(p + Vector2(-5, 0), Vector2(11, 1)), K.COL_HWANG)
 			ci.draw_rect(Rect2(p + Vector2(0, -5), Vector2(1, 11)), K.COL_HWANG)
-	var sf: float = since_fire()
-	var hold: float = hold_s()
-	var total: float = hold + recovery_s()
-	if seg_n == 0:
+	if not live:
 		return
-	if sf > total:
-		return
-	if sf > hold and (now / 2) % 2 == 1:
-		return
-	var thick: bool = sf <= hold
-	for k2 in seg_n:
-		var a: Vector2 = K.rndv(seg_a[k2] + rp + Vector2(0, -14))
-		var b: Vector2 = K.rndv(seg_b[k2] + rp + Vector2(0, -10))
-		var dv: Vector2 = b - a
-		var perp: Vector2 = Vector2(0, 1) if absf(dv.x) >= absf(dv.y) else Vector2(1, 0)
-		if thick:
-			ci.draw_line(a - perp, b - perp, K.COL_HANJI_DK, 1.0)
-			ci.draw_line(a + perp, b + perp, K.COL_HANJI_DK, 1.0)
-		ci.draw_line(a, b, K.COL_HANJI if thick else K.COL_HANJI_DK, 1.0)
-		if thick:
-			ci.draw_rect(Rect2(b - Vector2(2, 2), Vector2(5, 5)), K.COL_HWANG)
+	# 3) 쏜 거울 자리 번쩍(빛줄기가 시작한 자리 — 거울은 그새 공전으로 조금 옮겨 간다)
+	for k3 in seg_n:
+		if seg_m[k3] == 1:
+			draw_sheet(ci, FX_FLASH, K.rndv(seg_a[k3] + rp + Vector2(0, BEAM_Y)), sf)
+	# 4) 맞은 잡귀마다 햇살(놋 테두리라 흰 빛줄기 위에서도 읽힌다)
+	for h in _hit_n:
+		draw_sheet(ci, FX_HIT, K.rndv(_hit_p[h] + rp + Vector2(0, -12)), sf)
 
 
-## M3-G2 빛 기둥: 빛줄기를 판정 폭(width)·판정 길이(사거리 끝, seg_c) 그대로 보여 쓸고 간 띠가 보이게 —
-## 예전 3px 선은 판정(16~22px)보다 훨씬 가늘어 덮음이 0.2~0.5% 였다.
-## M3 반복 2: 꽉 찬 반투명 띠(α0.22 가 ⅓ 단위로 잘려 0.33) 대신 붓 획 — 판정 폭 안 옅은 금·한지 갈필 가닥(α ≤ 0.15, BrushBatch),
-## 쏜 뒤 0.35초 안에 한지 잔상 쪽으로 옅어지고 그 뒤 여운은 TierFx 잔상(나이 sf)이 잇는다. 심(흰 → 금)은 홀드 동안만. 렌더 전용.
+## 빛줄기 조각 한 장(렌더 전용). 조각 상자가 무당 몸 상자(hole)에 걸리면 그 칸만 비우고 네 조각으로 그린다 —
+## 거울이 무당 반대편 잡귀를 겨누면 판정 폭(Lv8 29px) 흰 띠가 무당 몸을 그대로 덮었다(검토 review_misc_md8, 10 §2 '몸 상자 위를 덮지 않는다').
+## 띠는 무당 뒤로 지나가는 것처럼 끊김 없이 이어진다. 몸 상자에 안 걸리면 draw_sheet 그대로(진화 첫 프레임 겹침 포함).
+func _beam_tile(ci: CanvasItem, fx_id: StringName, pos: Vector2, t: float, tint: Color, w: float, th: float, hole: Rect2) -> bool:
+	var fx: Dictionary = VfxLib.get_fx(VfxLib.variant(fx_id, w))
+	if bool(fx.get("placeholder", true)):
+		return false
+	var regions: Array = VfxLib.regions_for(fx, th)
+	if regions.is_empty():
+		return false
+	var r0: Rect2 = regions[0]
+	var xf: Transform2D = Transform2D(0.0, K.rndv(pos))
+	var dst: Rect2 = Rect2(-K.rndv(fx["pivot"]), r0.size)
+	if not (xf * dst).intersects(hole):
+		return draw_sheet(ci, fx_id, pos, t, 0, tint, false, w, th)
+	var fi: int = int(maxf(t, 0.0) * float(fx["fps"]))
+	if fi >= regions.size():
+		return false
+	var r: Rect2 = regions[fi]
+	_draw_holed(ci, fx["texture"], Rect2(dst.position, r.size), r, xf, tint, hole)
+	return true
+
+
+## 판정 폭(px): 빛줄기 조각 시트 사다리 칸·발자국 폭. (M7: 예전 붓 획 빛 기둥은 뺐다 — 시트 0~2f 가 판정 폭·길이를 그대로
+## 꽉 채워 보이고 3~6f 가 1px 심으로 줄며 꺼진다. 붓 가닥이 시트 바깥으로 흩어진 외톨이 선으로 보였다.)
 func _beam_w() -> float:
 	return maxf(s("width", 0.5), 0.3) * K.UNIT_PX * sqrt(area_mult())
-
-
-func brush_pass(bb: BrushBatch) -> void:
-	var sf: float = since_fire()
-	var vs: float = BrushBatch.vis_s()
-	if seg_n == 0 or sf > vs or sf < 0.0:
-		return
-	var fxa: float = fx_alpha()
-	var rp: Vector2 = render_origin() - player_pos()
-	var w: float = maxf(3.0, roundf(_beam_w()))
-	var t: int = vis_tier()
-	var ck: float = 1.0 if sf <= hold_s() else 0.0
-	var hole: Rect2 = body_hole()
-	for k in seg_n:
-		var a: Vector2 = seg_a[k] + rp + Vector2(0, -14)
-		var b: Vector2 = seg_c[k] + rp + Vector2(0, -10)
-		# 빛 기둥은 한 번에 선다: 나이 = sf(온 길이 같음). 손 → 끝 방향으로 그려 끝이 조금 가늘다.
-		bb.stroke(PackedVector2Array([a, a.lerp(b, 0.5), b]), PackedFloat32Array([sf, sf, sf]), vs, w, 0.7, false, t,
-			brush_seed(k), hole, fxa, 0.0, ck)
 
 
 ## M2-F 발자국: 거울 = 작은 원, 빛줄기(홀드+후딜+여운) = 판정 폭 선분(M3-G2: 예전 3+단계 px → 판정 폭).
@@ -222,7 +262,7 @@ func footprint(fp: TierFx) -> void:
 	var n: int = _mirrors()
 	var rp: Vector2 = render_origin() - player_pos()
 	for k in n:
-		fp.circle(_mirror_pos(k, n) + rp + Vector2(0, -16), 6.0 * tier_scale(), t, col_hi(), TierFx.M_SMALL)
+		fp.circle(_mirror_pos(k, n) + rp + Vector2(0, BEAM_Y), 9.0, t, col_hi(), TierFx.M_SMALL)
 	var sf: float = since_fire()
 	var total: float = maxf(0.05, hold_s() + recovery_s() + linger_s())
 	if sf > total or seg_n == 0:
@@ -230,4 +270,4 @@ func footprint(fp: TierFx) -> void:
 	var life: float = 1.0 - sf / total
 	var w: float = maxf(3.0, _beam_w())
 	for k2 in seg_n:
-		fp.seg(seg_a[k2] + rp + Vector2(0, -14), seg_c[k2] + rp + Vector2(0, -10), w, t, col_hi(), life, false, sf)
+		fp.seg(seg_a[k2] + rp + Vector2(0, BEAM_Y), seg_c[k2] + rp + Vector2(0, BEAM_Y), w, t, col_hi(), life, false, sf)

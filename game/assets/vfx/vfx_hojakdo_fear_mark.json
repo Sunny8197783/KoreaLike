@@ -1,0 +1,133 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_hojakdo_fear_mark 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 17,
+    "h": 12
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 17,
+    "h": 12
+   },
+   "sourceSize": {
+    "w": 17,
+    "h": 12
+   },
+   "duration": 83
+  },
+  {
+   "filename": "vfx_hojakdo_fear_mark 1",
+   "frame": {
+    "x": 17,
+    "y": 0,
+    "w": 17,
+    "h": 12
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 17,
+    "h": 12
+   },
+   "sourceSize": {
+    "w": 17,
+    "h": 12
+   },
+   "duration": 83
+  },
+  {
+   "filename": "vfx_hojakdo_fear_mark 2",
+   "frame": {
+    "x": 34,
+    "y": 0,
+    "w": 17,
+    "h": 12
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 17,
+    "h": 12
+   },
+   "sourceSize": {
+    "w": 17,
+    "h": 12
+   },
+   "duration": 83
+  },
+  {
+   "filename": "vfx_hojakdo_fear_mark 3",
+   "frame": {
+    "x": 51,
+    "y": 0,
+    "w": 17,
+    "h": 12
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 17,
+    "h": 12
+   },
+   "sourceSize": {
+    "w": 17,
+    "h": 12
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_hojakdo_fear_mark.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 68,
+   "h": 12
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_hojakdo_fear_mark",
+    "from": 0,
+    "to": 3,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_hojakdo_fear_mark",
+   "name": "Hojakdo fear mark (M7)",
+   "fps": 12,
+   "loop": true,
+   "frames": 4,
+   "frameSize": [
+    17,
+    12
+   ],
+   "frameWidth": 17,
+   "frameHeight": 12,
+   "pivot": [
+    8,
+    11
+   ],
+   "columns": 4,
+   "blend": "normal",
+   "layer": null,
+   "src": "hojakdo_fearmark",
+   "m7": true
+  }
+ }
+}

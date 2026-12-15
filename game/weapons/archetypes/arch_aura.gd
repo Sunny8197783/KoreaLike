@@ -75,11 +75,32 @@ var _hit_c: PackedInt32Array = PackedInt32Array()        # 이번 박 적중 슬
 var _crack_tick: int = -100000
 var _crack_org: Vector2 = Vector2.ZERO
 var _crack_seed: int = 0
+# M7 재제작(docs/redesign/10 §5): 판정 반경마다 1배로 따로 그린 시트(크기 사다리). 그림 중심 = 발밑 = 판정 중심, value = 실제 반경 px.
+# 사다리가 없는 옛 시트(결합 작두다리 고리 등)는 예전 경로 그대로. 처음 그릴 때 한 번 본다(렌더 전용).
+var _m7_cast: int = -1                 # fx_cast 가 크기 사다리 시트인가(-1 아직 모름)
+var _cast_len: float = 0.0             # fx_cast 한 바퀴 길이(초)
+var _field_fx: StringName = &""        # 방울 상시 범위 루프(fx_field 또는 <fx_cast>_field)
+# 호작도 공포 표지(렌더 전용 기록 — 판정·난수 무관): 경악을 건 귀신 머리 위 범 얼굴. 같은 귀신은 한 칸(기간만 늘린다).
+const FEAR_MK_CAP: int = 40
+var _fm_slot: PackedInt32Array = PackedInt32Array()
+var _fm_h: PackedInt32Array = PackedInt32Array()
+var _fm_until: PackedInt32Array = PackedInt32Array()
+var _fm_head: int = 0
+# M7 펄스 시트 렌더 기록(시작 틱·반경): 판정 칸 p_* 가 재사용돼도 시트를 끝까지 그린다.
+const PV_CAP: int = 8
+var _pv_tick: PackedInt32Array = PackedInt32Array()
+var _pv_r: PackedFloat32Array = PackedFloat32Array()
+var _pv_head: int = 0
 
 
 func _on_setup() -> void:
-	if bool(params.get("fear", false)) and _sehwa_tex == null:
+	if bool(params.get("fear", false)) and _sehwa_tex == null and not _sheet_ok(fx_name("fx_prop")):
 		_sehwa_tex = _build_sehwa()
+	if bool(params.get("fear", false)):
+		_fm_slot.resize(FEAR_MK_CAP)
+		_fm_slot.fill(-1)
+		_fm_h.resize(FEAR_MK_CAP)
+		_fm_until.resize(FEAR_MK_CAP)
 	p_t.resize(PULSE_CAP)
 	p_t.fill(0.0)
 	p_len.resize(PULSE_CAP)
@@ -91,6 +112,9 @@ func _on_setup() -> void:
 	p_hits.resize(PULSE_CAP)
 	p_slam.resize(PULSE_CAP)
 	p_slam.fill(0)
+	_pv_tick.resize(PV_CAP)
+	_pv_tick.fill(-100000)
+	_pv_r.resize(PV_CAP)
 	_hit_pulse.resize(PULSE_CAP * EnemyManager.CAPACITY)
 	_bh_pos.resize(BH_CAP)
 	_bh_d.resize(BH_CAP)
@@ -243,6 +267,9 @@ func _start_pulse(r: float, dmg: float, kb: float) -> int:
 	p_tick[best] = Game.game_tick
 	p_hits[best] = 0
 	p_slam[best] = 0
+	_pv_tick[_pv_head] = Game.game_tick      # 렌더 기록(M7 시트 끝까지) — 판정 무관
+	_pv_r[_pv_head] = r
+	_pv_head = (_pv_head + 1) % PV_CAP
 	var b0: int = best * EnemyManager.CAPACITY
 	for k2 in EnemyManager.CAPACITY:
 		_hit_pulse[b0 + k2] = 0
@@ -305,6 +332,7 @@ func tick(dt: float) -> void:
 			if fear:
 				apply_status(i, &"st_gyeongak", s("fear", 1.5) * dur_mult())
 				apply_status(i, &"st_gyeongjik", s("stagger", 0.3))
+				_note_fear(em, i, s("fear", 1.5) * dur_mult())
 				if s("fear_amp", 0.0) > 0.0:
 					(mgr as WeaponManager).set_fear(i, s("fear", 1.5) * dur_mult(), s("fear_amp", 0.0))
 		if p_slam[p] > 0 and p_hits[p] >= int(_feel_f("hitstop_min_hits", 3)):
@@ -318,6 +346,22 @@ func tick(dt: float) -> void:
 				_crack_tick = Game.game_tick
 				_crack_org = o
 				_crack_seed = fires_total
+
+
+## 공포 표지 기록(렌더 전용): 경악을 건 귀신(슬롯·핸들)과 끝 틱. 같은 귀신이면 그 칸의 끝 틱만 늘린다. 판정·난수 무관.
+func _note_fear(em: EnemyManager, i: int, dur: float) -> void:
+	if _fm_slot.is_empty():
+		return
+	var h: int = em.handle_of(i)
+	var until: int = Game.game_tick + int(dur * K.TICK_HZ)
+	for k in FEAR_MK_CAP:
+		if _fm_slot[k] == i and _fm_h[k] == h:
+			_fm_until[k] = maxi(_fm_until[k], until)
+			return
+	_fm_slot[_fm_head] = i
+	_fm_h[_fm_head] = h
+	_fm_until[_fm_head] = until
+	_fm_head = (_fm_head + 1) % FEAR_MK_CAP
 
 
 ## 천음방울 공명: 반경 res_r 피해 + 풀릴 기색 끌어오기(초당 pull_spd u, 2박 주기분을 한 번에).
@@ -392,14 +436,21 @@ func _draw_sehwa(ci: CanvasItem, o: Vector2) -> void:
 func draw_ground(ci: CanvasItem) -> void:
 	var o: Vector2 = render_origin()
 	if bool(params.get("fear", false)):
-		_draw_sehwa(ci, o)
+		if _sheet_ok(fx_name("fx_prop")):
+			_draw_sehwa_sheet(ci, o)
+		else:
+			_draw_sehwa(ci, o)
 	# 작두 날 바닥(소품 시트): 바닥 층(z−2)에서 — 무기 층(z4)에 그리면 선딜·후딜 동안 무당 다리·홍철릭 아랫단을 덮었다(design/19 §5.1 그리기 순서)
+	# M7: 날이 달아오른 동안(f6~15) = 무적 시간. 무적(invuln)+가라앉음까지 시트가 끝날 때까지 그린다(예전엔 홀드+후딜 0.4초에서 잘렸다).
+	# 몸 아래로 나온 날 아랫부분은 무기 층에서 한 번 더(_draw_blades_front) — 바닥 층만이면 무당 그림자에 가려 보이지 않았다.
 	if fx_name("fx_prop") != &"" and not bool(params.get("fear", false)):
 		var wp0: float = windup_prog()
 		if wp0 >= 0.0:
-			draw_sheet(ci, fx_name("fx_prop"), o + Vector2(0, 2), (Game.anim_time() - wu_anim_t0) * 0.5, 0, Color.WHITE, true)
-		elif bool(params.get("jakdu", false)) and since_fire() < hold_s() + recovery_s():
-			draw_sheet(ci, fx_name("fx_prop"), o + Vector2(0, 2), since_fire() + 0.25)
+			draw_sheet(ci, fx_name("fx_prop"), _blades_pos(o), (Game.anim_time() - wu_anim_t0) * 0.5, 0, Color.WHITE, true)
+		elif bool(params.get("jakdu", false)) and since_fire() < _blades_keep():
+			draw_sheet(ci, fx_name("fx_prop"), _blades_pos(o), since_fire() + 0.25)
+	if _is_aura() and _cast_m7():
+		return                          # M7: 상시 범위는 무기 층의 방울 끈 루프(_draw_aura_m7) — 점선·원판·물결 띠는 그 그림이 대신한다
 	if _is_aura():
 		_draw_wave_wake(ci, o)
 		# 상시 오라 테: 1px 점선 한지 α0.35(평시는 낮게 — 박 순간만 밝다, design/19 §5.2 C)
@@ -478,6 +529,9 @@ func draw(ci: CanvasItem) -> void:
 		if (now / 2) % 2 == 0 or wp > 0.6:
 			draw_ring(ci, o, _radius(), col_dk())
 	var sf: float = since_fire()
+	if _is_aura() and _cast_m7():
+		_draw_aura_m7(ci, o, sf)
+		return
 	if _is_aura() and ring_tidy():
 		_draw_aura_tidy(ci, o, now, sf)
 		return
@@ -493,16 +547,32 @@ func draw(ci: CanvasItem) -> void:
 				draw_ring(ci, o, s("res_r", 6.0) * K.UNIT_PX * area_mult() * clampf(rt / 0.25, 0.0, 1.0), K.COL_HANJI_DK)
 		_draw_flowers(ci, Game.anim_tick_cur)
 		return
+	var m7: bool = _cast_m7()
 	if bool(params.get("jakdu", false)):
 		_draw_slam(ci, o, Game.anim_tick_cur)
-		_draw_crack(ci, Game.anim_tick_cur)
+		if not m7:
+			_draw_crack(ci, Game.anim_tick_cur)     # M7 충격파 시트가 테까지 닿는 갈라짐을 직접 그린다
+		_draw_blades_front(ci, o)
+	if bool(params.get("fear", false)):
+		_draw_sehwa_front(ci, o)
+		_draw_fear_marks(ci)
+	var fxc: StringName = fx_name("fx_cast")
+	if m7:
+		# M7: 발밑(판정 중심)에 펄스마다 실제 반경(도량·후속 ×1.2·기덕 반경 포함) 사다리 칸을 1배로 — 그림 끝 = 판정 끝.
+		# 첫 프레임이 판정 원 전체, 띠 앞쪽이 판정 앞쪽과 같이 퍼진다. 절차 고리(같은 정보의 겹)는 그리지 않는다.
+		# 판정 칸(p_*)은 퍼짐이 끝나면 다음 펄스가 다시 쓰므로(장구 '쿵'·작두 후속) 시트는 렌더 기록(_pv_*)에서 끝까지 그린다.
+		for k in PV_CAP:
+			var pa: float = float(now - _pv_tick[k]) / K.TICK_HZ
+			if pa >= 0.0 and pa < _cast_len:
+				draw_sheet(ci, fxc, o, pa, 0, Color.WHITE, false, _pv_r[k])
+		return
 	for p in PULSE_CAP:
 		var age: float = float(now - p_tick[p]) / K.TICK_HZ
 		var ln: float = maxf(p_len[p], 0.1)
 		if age < 0.0 or age > ln + recovery_s():
 			continue
 		if age < 0.6:
-			draw_sheet(ci, fx_name("fx_cast"), o + Vector2(0, -4), age)
+			draw_sheet(ci, fxc, o + Vector2(0, -4), age)
 		var prog: float = clampf(age / ln, 0.0, 1.0)
 		var r: float = p_r[p] * prog
 		if age <= ln and ring_tidy():
@@ -728,6 +798,15 @@ func strong_want() -> int:
 	if not ring_tidy():
 		return 0
 	var nowc: int = Game.anim_tick_cur
+	if _cast_m7():
+		# M7: 박·펄스 고리는 시트가 그린다 — 진한 고리 칸은 방울 큰 박 빛살·공명 고리만 쓴다
+		if not _is_aura():
+			return 0
+		var bgm: int = nowc - _big_tick
+		var ra0: int = Game.anim_tick() - _res_tick - int(rt_num("res_delay_ticks", 6.0))
+		if (bgm >= 0 and bgm < int(rt_num("beat_strong_ticks", 6.0)) + int(rt_num("beat_fade_ticks", 4.0))) or (ra0 >= 0 and ra0 < 12):
+			return 2
+		return 0
 	if _is_aura():
 		var span: int = int(rt_num("beat_strong_ticks", 6.0)) + int(rt_num("beat_fade_ticks", 4.0))
 		var age: int = nowc - fire_anim_tick
@@ -809,30 +888,212 @@ func _draw_aura_tidy(ci: CanvasItem, o: Vector2, now: int, sf: float) -> void:
 				_draw_echo_tidy(rb, o, r + 6.0, bgk - ns - nf, hole, strong)
 			else:
 				_draw_echo_tidy(rb, o, r, age - ns - nf, hole, strong)
-		# 공명: 박과 시차를 두고 시트(f1~) + 범위 고리 1겹
-		var ra: int = Game.anim_tick() - _res_tick - int(rt_num("res_delay_ticks", 6.0))
-		if ra >= 0 and ra < 21:
-			var fxr: StringName = fx_name("fx_ring")
-			var fpr: float = sheet_fps(fxr)
-			if fpr > 0.0:
-				draw_sheet(ci, fxr, o, float(ra) / K.TICK_HZ + rt_num("res_sheet_from_frame", 2.0) / fpr)
-			if rt_num("res_range_ring", 1.0) > 0.0 and ra < 12:
-				var rr_end: float = s("res_r", 6.0) * K.UNIT_PX * area_mult()
-				var r0: float = minf(88.0, rr_end * 0.5)
-				if ra < 6:
-					var k: float = 1.0 - pow(1.0 - float(ra) / 5.0, 2.0)
-					var rr: float = roundf(lerpf(r0, rr_end, k))
-					if strong and rt_num("sweep_thin", 1.0) > 0.0:
-						rb.ring(o, rr, Color(K.COL_HANJI, snappedf(lerpf(0.6, 0.35, FXB.load_k), 0.05)), 1, false, hole)
-					elif strong:
-						rb.ring(o, rr, K.COL_HANJI, 2, true, hole)
-					else:
-						rb.ring(o, rr, weak_col(K.COL_HANJI), 1, false, hole)
-				elif strong:
-					var a: float = snappedf(0.6 * FXB.sec * (1.0 - float(ra - 6) / 6.0), 0.05)
-					if a > 0.02:
-						rb.ring(o, rr_end, Color(K.COL_HANJI, a), 1, false, hole)
+		_draw_res_tidy(ci, rb, o, hole, strong)
 	_draw_flowers(ci, nowc)
+
+
+## 공명(천음): 박과 시차를 두고 시트(f1~) + 범위 고리 1겹.
+func _draw_res_tidy(ci: CanvasItem, rb: RingBatch, o: Vector2, hole: Rect2, strong: bool) -> void:
+	var ra: int = Game.anim_tick() - _res_tick - int(rt_num("res_delay_ticks", 6.0))
+	if ra < 0 or ra >= 21:
+		return
+	var fxr: StringName = fx_name("fx_ring")
+	var fpr: float = sheet_fps(fxr)
+	if fpr > 0.0:
+		draw_sheet(ci, fxr, o, float(ra) / K.TICK_HZ + rt_num("res_sheet_from_frame", 2.0) / fpr)
+	if rt_num("res_range_ring", 1.0) <= 0.0 or ra >= 12:
+		return
+	var rr_end: float = s("res_r", 6.0) * K.UNIT_PX * area_mult()
+	var r0: float = minf(88.0, rr_end * 0.5)
+	if ra < 6:
+		var k: float = 1.0 - pow(1.0 - float(ra) / 5.0, 2.0)
+		var rr: float = roundf(lerpf(r0, rr_end, k))
+		if strong and rt_num("sweep_thin", 1.0) > 0.0:
+			rb.ring(o, rr, Color(K.COL_HANJI, snappedf(lerpf(0.6, 0.35, FXB.load_k), 0.05)), 1, false, hole)
+		elif strong:
+			rb.ring(o, rr, K.COL_HANJI, 2, true, hole)
+		else:
+			rb.ring(o, rr, weak_col(K.COL_HANJI), 1, false, hole)
+	elif strong:
+		var a: float = snappedf(0.6 * FXB.sec * (1.0 - float(ra - 6) / 6.0), 0.05)
+		if a > 0.02:
+			rb.ring(o, rr_end, Color(K.COL_HANJI, a), 1, false, hole)
+
+
+# ─── M7 재제작 시트(docs/redesign/10 §5, 렌더 전용) ─────────────────────────────
+
+## 진짜 시트가 있는가(플레이스홀더 아님).
+func _sheet_ok(fx_id: StringName) -> bool:
+	return fx_id != &"" and not bool(VfxLib.get_fx(fx_id).get("placeholder", true))
+
+
+## fx_cast 가 크기 사다리(M7) 시트인가. 처음 부를 때 길이·방울 범위 루프 id 도 정한다.
+func _cast_m7() -> bool:
+	if _m7_cast < 0:
+		var fxc: StringName = fx_name("fx_cast")
+		var fx: Dictionary = VfxLib.get_fx(fxc) if fxc != &"" else {}
+		_m7_cast = 1 if (not bool(fx.get("placeholder", true)) and fx.has("ladder_ids")) else 0
+		_cast_len = float(fx.get("total", 0.0))
+		if _cast_len <= 0.0 and fx.has("fps"):
+			_cast_len = float((fx["regions"] as Array).size()) / maxf(float(fx["fps"]), 1.0)
+		if _is_aura() and _m7_cast == 1:
+			var ff: StringName = fx_name("fx_field")
+			if ff == &"":
+				ff = StringName(String(fxc) + "_field")
+			_field_fx = ff if _sheet_ok(ff) else &""
+	return _m7_cast == 1
+
+
+## 방울(M7): 박마다 한 번 박 시트(f0 = 판정 원 전체가 번쩍 · 한지 소리 고리 3겹이 테까지 · 방울에서 금 불이 끈을 따라 달림),
+## 박 사이에는 같은 자리의 끈·방울 3개 루프(상시 범위 — 박 시트 끝 프레임과 같은 그림이라 이어진다). 둘 다 발밑 중심, value = 판정 반경.
+## 큰 박 빛살·십자, 공명, 풀림 꽃은 그대로. 예전 휩쓸기·점선 여운·물결 띠·원판·바닥 점선은 이 그림이 대신한다.
+func _draw_aura_m7(ci: CanvasItem, o: Vector2, sf: float) -> void:
+	var r: float = _radius()
+	var beat: bool = false
+	if sf < _cast_len:
+		beat = draw_sheet(ci, fx_name("fx_cast"), o, sf, 0, Color.WHITE, false, r)
+	if not beat:
+		if _field_fx != &"":
+			draw_sheet(ci, _field_fx, o, Game.anim_time(), 0, Color.WHITE, true, r)
+		else:
+			draw_dotted_ring(ci, o, r, Color(K.COL_HANJI, 0.35), 2 if not fx_crowd() else 4, 0.0, clampi(int(r / 3.0), 16, 64))
+	var rb: RingBatch = ring_batch(ci)
+	var nowc: int = Game.anim_tick_cur
+	if rb != null:
+		var hole: Rect2 = tidy_hole()
+		var strong: bool = strong_ok()
+		var ns: int = int(rt_num("beat_strong_ticks", 6.0))
+		var nf: int = int(rt_num("beat_fade_ticks", 4.0))
+		var bage: int = nowc - _big_tick
+		if bage >= 0 and bage < 14:
+			var re: float = r + 6.0
+			if strong and bage >= ns and bage < ns + nf:
+				# 큰 박: 4방위 빛살(끝 반경 바깥으로 12→6px, 위아래는 반 길이)
+				var ln: float = 12.0 if bage < ns + 2 else 6.0
+				var ray: PackedVector2Array = PackedVector2Array()
+				var oc: Vector2 = K.rndv(o)
+				for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP]:
+					var f: float = 1.0 if d.y == 0.0 else 0.5
+					ray.append(K.rndv(oc + d * (re + 3.0)))
+					ray.append(K.rndv(oc + d * (re + 3.0 + ln * f)))
+				if FXB.load_k < 0.5:
+					rb.ink_lines(ray, 4, hole)
+				rb.lines(ray, Color(K.COL_HANJI, snappedf(FXB.sec, 0.1)), 2.0, hole)
+			_draw_bh_crosses_tidy(rb, re, bage, ns, hole)
+		_draw_res_tidy(ci, rb, o, hole, strong)
+	_draw_flowers(ci, nowc)
+
+
+## 호작도 세화(M7 시트): 선딜 동안 f0~2 풀림 → 발사 순간 f3 범 눈 번쩍 → 노려봄 → 말려 올라감(시트 0.8초, 끝나면 스스로 사라짐).
+## 아래 축목이 머리 뒤(o + (등 쪽 9, −38)), 바닥 층이라 무당 몸이 위를 덮는다. 재생 시각 −1 = 그리지 않음.
+func _sehwa_t() -> float:
+	var wp: float = windup_prog()
+	if wp >= 0.0:
+		return wp * 0.15
+	var sf: float = since_fire()
+	return 0.15 + sf if sf < 1.0 else -1.0
+
+
+func _sehwa_pos(o: Vector2) -> Vector2:
+	return K.rndv(o + Vector2(roundf(-move_dir().x * 9.0), -38.0))
+
+
+func _draw_sehwa_sheet(ci: CanvasItem, o: Vector2) -> void:
+	var t: float = _sehwa_t()
+	if t >= 0.0:
+		draw_sheet(ci, fx_name("fx_prop"), _sehwa_pos(o), t)
+
+
+## 세화 앞쪽(무기 층): 흑립 꼭대기(발밑 −47)보다 위 줄 + 그 아래는 흑립 폭(±14) 바깥 열만 한 번 더 — 뒤쪽 잡귀가 족자·범 눈 번쩍을 가리지 않게. 무당 몸은 덮지 않는다.
+func _draw_sehwa_front(ci: CanvasItem, o: Vector2) -> void:
+	if not _sheet_ok(fx_name("fx_prop")):
+		return
+	var t: float = _sehwa_t()
+	if t >= 0.0:
+		_draw_sheet_rows(ci, fx_name("fx_prop"), _sehwa_pos(o), t, -INF, o.y - 47.0)
+		_draw_sheet_rows(ci, fx_name("fx_prop"), _sehwa_pos(o), t, o.y - 47.0, o.y - 20.0, o.x - 14.0, o.x + 15.0)
+
+
+## 작두 날 시트를 그리는 시간(발사 뒤 초): 무적(invuln) 동안 달아오른 날 + 식어 가라앉음 0.25초. 옛 시트면 홀드+후딜 이상.
+func _blades_keep() -> float:
+	return maxf(hold_s() + recovery_s(), s("invuln", 0.5) + 0.25)
+
+
+## 작두 날 자리: 발밑 + (0, dy). M7 날(32px)은 발밑 7px 아래 — 바닥 층에서 아래 날이 몸·그림자 밖으로 나오고, 위 날은 발 밑으로 들어간다.
+func _blades_pos(o: Vector2) -> Vector2:
+	var fx: Dictionary = VfxLib.get_fx(fx_name("fx_prop"))
+	var small: bool = (fx.get("size", Vector2(64, 32)) as Vector2).x <= 32.0
+	return o + Vector2(0, 7 if small else 2)
+
+
+## 작두 날 앞쪽(무기 층): 바닥 층 날 시트 중 무당 몸 상자 아래(발밑 +5 부터) 줄만 한 번 더 — 몸·다리는 덮지 않고
+## 무당 그림자·발밑 금 테 위로 달아오른 아래 날·불티가 보이게(무적 표지, 시트 f6~15 = 무적 0.5초).
+func _draw_blades_front(ci: CanvasItem, o: Vector2) -> void:
+	if windup_prog() >= 0.0:
+		return
+	var sf: float = since_fire()
+	if sf >= _blades_keep() or (VfxLib.get_fx(fx_name("fx_prop")).get("size", Vector2(64, 32)) as Vector2).x > 32.0:
+		return                          # 옛 64px 날(대작두)은 바닥 층 그대로
+	_draw_sheet_rows(ci, fx_name("fx_prop"), _blades_pos(o), sf + 0.25, o.y + 5.0, INF)
+
+
+## 시트 한 프레임 중 화면 y 가 [wy0, wy1) 인 줄만 그린다(1배, 회전·배율 없음). 바닥 층 그림의 '몸 앞으로 나온 부분'을 무기 층에 한 번 더 얹을 때.
+func _draw_sheet_rows(ci: CanvasItem, fx_id: StringName, pos: Vector2, t: float, wy0: float, wy1: float, wx0: float = INF, wx1: float = -INF) -> void:
+	if fx_id == &"":
+		return
+	var fx: Dictionary = VfxLib.get_fx(fx_id)
+	if bool(fx.get("placeholder", true)):
+		return
+	var regions: Array = fx["regions"]
+	var fi: int = int(maxf(t, 0.0) * float(fx["fps"]))
+	if fi >= regions.size():
+		if not bool(fx["loop"]):
+			return
+		fi = fi % regions.size()
+	var rg: Rect2 = regions[fi]
+	var tl: Vector2 = K.rndv(pos) - K.rndv(fx["pivot"])
+	var y0: float = clampf(roundf(wy0) - tl.y, 0.0, rg.size.y)
+	var y1: float = clampf(roundf(wy1) - tl.y, 0.0, rg.size.y) if is_finite(wy1) else rg.size.y
+	if y1 <= y0:
+		return
+	# 열 [wx0, wx1) 은 비운다(무당 흑립 자리) — 왼쪽·오른쪽 두 조각
+	var x0: float = clampf(roundf(wx0) - tl.x, 0.0, rg.size.x) if is_finite(wx0) else rg.size.x
+	var x1: float = clampf(roundf(wx1) - tl.x, 0.0, rg.size.x) if is_finite(wx1) else rg.size.x
+	for seg: Vector2 in [Vector2(0.0, x0), Vector2(maxf(x0, x1), rg.size.x)]:
+		if seg.y <= seg.x:
+			continue
+		var src: Rect2 = Rect2(rg.position + Vector2(seg.x, y0), Vector2(seg.y - seg.x, y1 - y0))
+		ci.draw_texture_rect_region(fx["texture"], Rect2(tl + Vector2(seg.x, y0), src.size), src)
+
+
+## 호작도 공포 표지: 경악이 걸린 동안 귀신 머리 위에 떨리는 범 얼굴(1배 루프). 군중이면 최근 16마리까지.
+func _draw_fear_marks(ci: CanvasItem) -> void:
+	if _fm_slot.is_empty():
+		return
+	var em: EnemyManager = enemies()
+	if em == null:
+		return
+	var fxm: StringName = fx_name("fx_mark")
+	if fxm == &"":
+		fxm = &"vfx_hojakdo_fear_mark"
+	if not _sheet_ok(fxm):
+		return
+	var cap: int = 16 if fx_crowd() else FEAR_MK_CAP
+	var n: int = 0
+	var gt: int = Game.game_tick
+	var at: float = Game.anim_time()
+	for j in FEAR_MK_CAP:
+		var k: int = posmod(_fm_head - 1 - j, FEAR_MK_CAP)       # 최근 것부터
+		var i: int = _fm_slot[k]
+		if i < 0:
+			continue
+		if gt >= _fm_until[k] or em.handle_of(i) != _fm_h[k] or not em.is_alive(i):
+			_fm_slot[k] = -1
+			continue
+		if n >= cap:
+			continue
+		n += 1
+		draw_sheet(ci, fxm, K.rndv(em.pos_of(i) + Vector2(0, -float(em.body_h_of(i)) - 3.0)), at + float(i % 7) * 0.07, 0, Color.WHITE, true)
 
 
 ## 휩쓸기 1겹(고리 정리): 0~ns−1틱 발밑 중심(M3 반복 2 — 예전 손 → 발)에서 sweep_r0(24) → r_end 로 퍼짐(2px 한지 + 바깥 먹, 크게면 안쪽 띠) →
@@ -1125,6 +1386,8 @@ func footprint(fp: TierFx) -> void:
 	if _is_aura():
 		fp.circle(o, _radius(), t, col_hi(), TierFx.M_AREA)
 		return
+	if _cast_m7():
+		return      # M7 펄스 시트가 판정 원·퍼지는 띠·여운을 다 그린다 — 단계 금 테·흰 심이 띠 앞뒤로 두 번째 테가 됐다(Lv8 캡처)
 	var now: int = Game.anim_tick()
 	var rec: float = maxf(0.05, recovery_s() + linger_s())     # M3-G2: 파동이 끝 반경에 여운(cover.linger)으로 남는다
 	for p in PULSE_CAP:

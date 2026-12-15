@@ -1,0 +1,5 @@
+[
+ {"id": "vfx_sainsageom_blade", "src": "sainsageom_blade", "dirs": 16, "ladder": {"key": "r", "values": [12, 14, 16, 18, 21, 24, 28, 32], "base": 14}},
+ {"id": "vfx_sainsageom_wave", "src": "sainsageom_cast", "dirs": 16, "impact_frame": 0, "impact_hold": 2},
+ {"id": "vfx_sainsageom_hit", "src": "sainsageom_hit", "impact_frame": 0, "impact_hold": 2}
+]

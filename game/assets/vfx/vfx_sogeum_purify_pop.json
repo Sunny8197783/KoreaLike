@@ -5,88 +5,132 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 28,
+    "h": 28
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 28,
+    "h": 28
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 28,
+    "h": 28
    },
-   "duration": 62
+   "duration": 63
   },
   {
    "filename": "vfx_sogeum_purify_pop 1",
    "frame": {
-    "x": 16,
+    "x": 28,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 28,
+    "h": 28
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 28,
+    "h": 28
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 28,
+    "h": 28
    },
-   "duration": 62
+   "duration": 63
   },
   {
    "filename": "vfx_sogeum_purify_pop 2",
    "frame": {
-    "x": 32,
+    "x": 56,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 28,
+    "h": 28
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 28,
+    "h": 28
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 28,
+    "h": 28
    },
-   "duration": 62
+   "duration": 63
   },
   {
    "filename": "vfx_sogeum_purify_pop 3",
    "frame": {
-    "x": 48,
+    "x": 84,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 28,
+    "h": 28
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 28,
+    "h": 28
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 28,
+    "h": 28
    },
-   "duration": 62
+   "duration": 63
+  },
+  {
+   "filename": "vfx_sogeum_purify_pop 4",
+   "frame": {
+    "x": 112,
+    "y": 0,
+    "w": 28,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 28,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 28,
+    "h": 28
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_sogeum_purify_pop 5",
+   "frame": {
+    "x": 140,
+    "y": 0,
+    "w": 28,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 28,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 28,
+    "h": 28
+   },
+   "duration": 63
   }
  ],
  "meta": {
@@ -95,70 +139,39 @@
   "image": "vfx_sogeum_purify_pop.png",
   "format": "RGBA8888",
   "size": {
-   "w": 64,
-   "h": 16
+   "w": 168,
+   "h": 28
   },
   "scale": "1",
   "frameTags": [
    {
     "name": "vfx_sogeum_purify_pop",
     "from": 0,
-    "to": 3,
+    "to": 5,
     "direction": "forward"
    }
   ],
   "pixelfx": {
-   "id": "korean/vfx_sogeum_purify_pop",
-   "name": "Sogeum purify pop",
-   "fps": 16.0,
+   "id": "vfx_sogeum_purify_pop",
+   "name": "Sogeum purify pop (M7)",
+   "fps": 16,
    "loop": false,
-   "frames": 4,
-   "frameWidth": 16,
-   "frameHeight": 16,
+   "frames": 6,
    "frameSize": [
-    16,
-    16
+    28,
+    28
    ],
+   "frameWidth": 28,
+   "frameHeight": 28,
    "pivot": [
-    8,
-    8
+    14,
+    15
    ],
-   "columns": 4,
-   "spec": {
-    "id": "vfx_sogeum_purify_pop",
-    "category": "weapon_white",
-    "trigger_or_owner": "wpn_sogeum",
-    "color_role": "P",
-    "canvas": "16x16",
-    "frames": 4,
-    "timing": "fps:16",
-    "blend": "normal",
-    "layer": "L10",
-    "beat_snap": false,
-    "max_concurrent": 30,
-    "scope": "v1"
-   },
+   "columns": 6,
    "blend": "normal",
-   "maxRelLuminance": 0.715,
-   "layer": "L10",
-   "color_role": "P",
-   "max_concurrent": 30,
-   "note": "one-shot: last frame is empty (effect has ended)",
-   "art_fix": {
-    "tool": "game/vfx/tools/vfx_art_fix.py",
-    "colors": [
-     5,
-     5
-    ],
-    "semi_before": 83,
-    "blend": "normal",
-    "size": "ok"
-   }
-  },
-  "korealike": {
-   "impact_frame": 1,
-   "impact_hold": 2.0,
-   "impact_note": "auto 2026-11-24 vfx: 첫 60% 중 불투명·hj/jk 밝은 픽셀 최대 프레임(파일럿 신칼 규약 따름)"
+   "layer": null,
+   "src": "sogeum_pop",
+   "m7": true
   }
  }
 }

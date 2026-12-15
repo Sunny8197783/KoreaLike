@@ -1,0 +1,337 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_janggu_deong_r140 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "sourceSize": {
+    "w": 288,
+    "h": 288
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_janggu_deong_r140 1",
+   "frame": {
+    "x": 288,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "sourceSize": {
+    "w": 288,
+    "h": 288
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_janggu_deong_r140 2",
+   "frame": {
+    "x": 576,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "sourceSize": {
+    "w": 288,
+    "h": 288
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_janggu_deong_r140 3",
+   "frame": {
+    "x": 864,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "sourceSize": {
+    "w": 288,
+    "h": 288
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_janggu_deong_r140 4",
+   "frame": {
+    "x": 1152,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "sourceSize": {
+    "w": 288,
+    "h": 288
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_janggu_deong_r140 5",
+   "frame": {
+    "x": 1440,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "sourceSize": {
+    "w": 288,
+    "h": 288
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_janggu_deong_r140 6",
+   "frame": {
+    "x": 1728,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "sourceSize": {
+    "w": 288,
+    "h": 288
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_janggu_deong_r140 7",
+   "frame": {
+    "x": 2016,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "sourceSize": {
+    "w": 288,
+    "h": 288
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_janggu_deong_r140 8",
+   "frame": {
+    "x": 2304,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "sourceSize": {
+    "w": 288,
+    "h": 288
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_janggu_deong_r140 9",
+   "frame": {
+    "x": 2592,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "sourceSize": {
+    "w": 288,
+    "h": 288
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_janggu_deong_r140 10",
+   "frame": {
+    "x": 2880,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "sourceSize": {
+    "w": 288,
+    "h": 288
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_janggu_deong_r140 11",
+   "frame": {
+    "x": 3168,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "sourceSize": {
+    "w": 288,
+    "h": 288
+   },
+   "duration": 50
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_janggu_deong_r140.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 3456,
+   "h": 288
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_janggu_deong_r140",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_janggu_deong_r140",
+   "name": "Janggu deong (M7)",
+   "fps": 20,
+   "loop": false,
+   "frames": 12,
+   "frameSize": [
+    288,
+    288
+   ],
+   "frameWidth": 288,
+   "frameHeight": 288,
+   "pivot": [
+    144,
+    144
+   ],
+   "columns": 12,
+   "blend": "normal",
+   "layer": null,
+   "src": "janggu_deong",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     92,
+     106,
+     122,
+     140,
+     161,
+     185,
+     213,
+     248
+    ],
+    "ids": [
+     "vfx_janggu_deong_r092",
+     "vfx_janggu_deong_r106",
+     "vfx_janggu_deong_r122",
+     "vfx_janggu_deong_r140",
+     "vfx_janggu_deong_r161",
+     "vfx_janggu_deong_r185",
+     "vfx_janggu_deong_r213",
+     "vfx_janggu_deong_r248"
+    ]
+   },
+   "ladder_value": 140
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 2
+  }
+ }
+}

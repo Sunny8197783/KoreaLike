@@ -42,6 +42,12 @@ var _bt_n: int = 0
 var _bt_dir: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 var _bt_len: PackedFloat32Array = PackedFloat32Array([0, 0, 0, 0, 0])
 var _bt_org: Vector2 = Vector2.ZERO
+# 정예 표식(삼지창, M7): 표식을 건 정예 슬롯·핸들·건 시각(anim) — 수명 내내 머리 위 루프 시트를 직접 그린다(play_fx 는 루프를 못 튼다). 렌더 전용.
+const MK_CAP: int = 16
+var _mk_slot: PackedInt32Array = PackedInt32Array()
+var _mk_h: PackedInt32Array = PackedInt32Array()
+var _mk_t0: PackedFloat32Array = PackedFloat32Array()
+const PULL_FX_CAP: int = 6               # 부채 끌어오기 바람 올가미: 한 번 부칠 때 최대 수
 
 
 func _on_setup() -> void:
@@ -53,6 +59,10 @@ func _on_setup() -> void:
 	sw_kind.resize(SW_CAP)
 	sw_flip.resize(SW_CAP)
 	_dir_cnt.resize(8)
+	_mk_slot.resize(MK_CAP)
+	_mk_slot.fill(-1)
+	_mk_h.resize(MK_CAP)
+	_mk_t0.resize(MK_CAP)
 
 
 func _shape() -> String:
@@ -125,8 +135,30 @@ func _best_octant(o: Vector2, r_u: float, skip: int) -> Vector2:
 			bc = _dir_cnt[k2]
 			best = k2
 	if best < 0:
-		return move_dir() if skip < 0 else Vector2.ZERO
+		# 헛찌르기도 8방위로 — M7 시트는 8 방향 줄이라 이동 방향(최대 22.5° 어긋남)이면 그림 ≠ 판정이었다(리뷰)
+		return _octant(move_dir()) if skip < 0 else Vector2.ZERO
 	return Vector2.from_angle(float(best) * PI / 4.0)
+
+
+## 가장 가까운 8방위 단위 벡터.
+static func _octant(v: Vector2) -> Vector2:
+	return _snap_dir(v, 8)
+
+
+## 가장 가까운 n 방위 단위 벡터(M7 방향 시트 줄 수에 판정 방향을 맞춘다 — 그림 = 판정).
+static func _snap_dir(v: Vector2, n: int) -> Vector2:
+	if v.length_squared() < 0.0001:
+		return Vector2.RIGHT
+	var st: float = TAU / float(n)
+	return Vector2.from_angle(roundf(v.angle() / st) * st)
+
+
+## M7 방향 시트면 그 줄 수(8·16)로 맞춘 방향, 아니면 그대로.
+func _sheet_dir(fx_id: StringName, v: Vector2) -> Vector2:
+	if not _is_m7(fx_id):
+		return v
+	var n: int = int(VfxLib.get_fx(fx_id).get("dirs", 0))
+	return _snap_dir(v, n) if n >= 4 else v
 
 
 func fire() -> void:
@@ -218,6 +250,8 @@ func _swing(code: int, dir: Vector2, mult: float) -> void:
 		return
 	var origin: Vector2 = player_pos()
 	var spin: bool = _shape() == "spin"
+	if not spin:
+		dir = _sheet_dir(_cone_fx(fx_name("fx_cast")), dir)   # M7 16 방향 줄에 판정 방향을 맞춘다(그림 = 판정, 어긋남 ≤ 11.25° 제거)
 	var r: float = _radius()
 	var ang: float = s("angle", 90.0)
 	if bool(params.get("pull_pullil", false)):
@@ -227,6 +261,7 @@ func _swing(code: int, dir: Vector2, mult: float) -> void:
 	var pull: bool = bool(params.get("pull_pullil", false))
 	var n: int = em.query_circle(origin, r, _q)
 	var hits: int = 0
+	var pulls: int = 0
 	for k in n:
 		var i: int = _q[k]
 		if (em.flags[i] & EnemyManager.F_DYING) != 0:
@@ -240,6 +275,9 @@ func _swing(code: int, dir: Vector2, mult: float) -> void:
 		if pull and (em.flags[i] & EnemyManager.F_PULLIL) != 0:
 			# 백 무구는 풀릴 기색을 밀지 않는다 — 부채는 0.5u 끌어온다
 			deal(i, _dmg(), -kd, minf(0.5, d.length() / K.UNIT_PX), mult, F_PULL)
+			if pulls < PULL_FX_CAP:
+				pulls += 1
+				_play_pull_fx(em, i, origin)
 		else:
 			deal(i, _dmg(), kd, kb, mult)
 		hits += 1
@@ -253,6 +291,16 @@ func _swing(code: int, dir: Vector2, mult: float) -> void:
 	_record(code, origin, dir, r, spin and (_spin_n % 2 == 0))
 	if code != C_SWING:
 		Audio.play_sfx(StringName("sfx_wpn_" + stem), &"SFX", -9.0, 0.08)
+
+
+## 부채(M7): 끌려오는 풀릴 기색 몸에 바람 올가미(16 방향, 무당 쪽이 +x). 렌더 전용 — 판정·난수 무관.
+func _play_pull_fx(em: EnemyManager, i: int, origin: Vector2) -> void:
+	var v: VfxPlayer = Game.vfx as VfxPlayer
+	if v == null:
+		return
+	var pid: StringName = fx_name("fx_pull") if feel.has("fx_pull") else &"vfx_buchae_pull"
+	var p: Vector2 = em.pos_of(i) + Vector2(0, -roundf(float(em.body_h_of(i)) * 0.5))
+	v.play(pid, p, 0.0, 1.0, {"angle": (origin - em.pos_of(i)).angle(), "snap": false})
 
 
 ## 만월도: 반달 검기 waves개 사방 발사.
@@ -269,11 +317,14 @@ func _crescents() -> void:
 
 ## 장창 직선 찌르기(관통). 신장 수 1당 ±20° 창 추가(상한 +4).
 func _thrust(dir: Vector2, mult: float) -> void:
+	dir = _sheet_dir(fx_name("fx_cast"), dir)        # M7 16 방향 줄에 판정 방향을 맞춘다(그림 = 판정)
 	var extra: int = mini(sinjang(), 4)
+	# 덧 창 간격: 20°(옛) → M7 16 방향 시트면 22.5°(한 줄 간격) — 덧 창도 그림 = 판정
+	var step: float = 22.5 if _is_m7(fx_name("fx_cast")) else 20.0
 	_line_hit(dir, s("area", 4.0) * K.UNIT_PX * area_mult(), s("width", 0.4) * K.UNIT_PX, mult, false)
 	for k in extra:
 		var sgn: float = 1.0 if k % 2 == 0 else -1.0
-		var d2: Vector2 = dir.rotated(deg_to_rad(20.0 * float(k / 2 + 1)) * sgn)
+		var d2: Vector2 = dir.rotated(deg_to_rad(step * float(k / 2 + 1)) * sgn)
 		_line_hit(d2, s("area", 4.0) * K.UNIT_PX * area_mult(), s("width", 0.4) * K.UNIT_PX, mult, false)
 	if bool(params.get("lunge", false)) and moving_speed() >= s("run_threshold", 3.5) * K.UNIT_PX * 0.98:
 		var pp: ProjectilePool = pool()
@@ -291,10 +342,18 @@ func _prong_set(dir: Vector2, mult: float) -> void:
 	var ln: float = s("area", 3.5) * K.UNIT_PX * area_mult()
 	for k in n:
 		var t: float = 0.0 if n == 1 else (float(k) / float(n - 1) - 0.5)
-		_line_hit(dir.rotated(fan * t), ln, s("width", 0.5) * K.UNIT_PX, mult, true)
+		_line_hit(dir.rotated(fan * t), ln, s("width", 0.5) * K.UNIT_PX, mult, true, false)
+	# M7: 시트 한 장이 세 갈래(±15°)를 다 그린다 — 세트마다 가운데 방향으로 1번만 기록(갈래마다 3장 겹치지 않게).
+	_record(C_PRONG, player_pos(), dir, ln, false)
 
 
-func _line_hit(dir: Vector2, ln: float, width: float, mult: float, mark: bool) -> void:
+## 갈래 k 의 각(라디안, 가운데 기준).
+func _prong_ang(k: int, n: int) -> float:
+	var t: float = 0.0 if n == 1 else (float(k) / float(n - 1) - 0.5)
+	return deg_to_rad(float(params.get("fan_deg", 30.0))) * t
+
+
+func _line_hit(dir: Vector2, ln: float, width: float, mult: float, mark: bool, rec: bool = true) -> void:
 	var em: EnemyManager = enemies()
 	if em == null:
 		return
@@ -316,10 +375,13 @@ func _line_hit(dir: Vector2, ln: float, width: float, mult: float, mark: bool) -
 		hits += 1
 		if mark and (em.flags[i] & EnemyManager.F_ELITE_PLUS) != 0 and s("mark", 0.0) > 0.0:
 			if not wm.is_marked(i):
-				play_fx(fx_name("fx_mark"), em.pos_of(i) + Vector2(0, -float(em.body_h_of(i)) - 4.0))
+				# 표식이 붙는 순간 = 잠금 도장(원샷). 그 뒤 수명 내내 draw() 가 루프 시트를 머리 위에 그린다.
+				play_fx(_mark_on_id(), em.pos_of(i) + Vector2(0, -float(em.body_h_of(i)) - 4.0))
+				_mk_add(i, em.handle_of(i))
 			wm.set_mark(i, 5.0 * dur_mult(), s("mark", 0.15))
 	batch_feedback(hits, dir)
-	_record(C_THRUST, origin, dir, ln, false)
+	if rec:
+		_record(C_THRUST, origin, dir, ln, false)
 	# 큰 찌름 기록(렌더 전용 — 판정·난수 무관). 크게 층에서만 그린다.
 	if hits >= 3 and mgr != null and WeaponBase.fx_big():
 		if Game.game_tick == _bt_tick:
@@ -333,6 +395,55 @@ func _line_hit(dir: Vector2, ln: float, width: float, mult: float, mark: bool) -
 			_bt_n = 1
 			_bt_dir[0] = dir
 			_bt_len[0] = ln
+
+
+## 표식 잠금 도장 id: feel.fx_mark_on, 없으면 fx_mark + "_on"(vfx_samjichang_mark_on).
+func _mark_on_id() -> StringName:
+	if feel.has("fx_mark_on"):
+		return fx_name("fx_mark_on")
+	var m: String = String(fx_name("fx_mark"))
+	return StringName(m + "_on") if m != "" else &""
+
+
+## 표식 건 정예 기록(렌더 전용). 같은 슬롯이면 갱신, 아니면 빈 칸·끝난 칸에.
+func _mk_add(i: int, h: int) -> void:
+	var wm: WeaponManager = mgr as WeaponManager
+	var free: int = -1
+	for k in MK_CAP:
+		if _mk_slot[k] == i:
+			free = k
+			break
+		if free < 0 and (_mk_slot[k] < 0 or wm == null or not wm.is_marked(_mk_slot[k])):
+			free = k
+	if free < 0:
+		return
+	_mk_slot[free] = i
+	_mk_h[free] = h
+	_mk_t0[free] = Game.anim_time()
+
+
+## 표식 루프(M7): 표식 수명 내내 정예 머리 위(몸 높이 + 4)에 부적 루프 시트. 잠금 도장이 끝난 뒤부터.
+func _draw_marks(ci: CanvasItem) -> void:
+	var fx: StringName = fx_name("fx_mark")
+	if fx == &"":
+		return
+	var wm: WeaponManager = mgr as WeaponManager
+	var em: EnemyManager = enemies()
+	if wm == null or em == null:
+		return
+	var on_t: float = float(VfxLib.get_fx(_mark_on_id()).get("total", 0.0))
+	var now_t: float = Game.anim_time()
+	for k in MK_CAP:
+		var i: int = _mk_slot[k]
+		if i < 0:
+			continue
+		if em.handle_of(i) != _mk_h[k] or not wm.is_marked(i) or not em.is_alive(i):
+			_mk_slot[k] = -1
+			continue
+		var age: float = now_t - _mk_t0[k] - on_t
+		if age < 0.0:
+			continue
+		draw_sheet(ci, fx, K.rndv(em.pos_of(i) + Vector2(0, -float(em.body_h_of(i)) - 4.0)), age, 0, Color.WHITE, true)
 
 
 func tick(dt: float) -> void:
@@ -427,12 +538,12 @@ func draw(ci: CanvasItem) -> void:
 				"spin":
 					draw_ring(ci, o, r * (0.6 + 0.4 * wp), c)
 				"cone":
-					var half: float = deg_to_rad(s("angle", 90.0)) * 0.5
+					var half: float = deg_to_rad(_cone_deg()) * 0.5
 					var a: float = pd.angle()
 					ci.draw_arc(K.rndv(o), roundf(r), a - half, a + half, 16, c, 1.0)
 				_:
 					var ln: float = s("area", 4.0) * K.UNIT_PX * area_mult() * wp
-					_stroke(ci, o, pd, ln, c, K.COL_HEUK, 1)
+					_stroke(ci, body, pd, ln, c, K.COL_HEUK, 1)
 	# 타격·후딜 기록
 	for k in SW_CAP:
 		var age: float = float(now - sw_tick[k]) / K.TICK_HZ
@@ -443,6 +554,8 @@ func draw(ci: CanvasItem) -> void:
 		match sw_kind[k]:
 			C_THRUST:
 				_draw_thrust(ci, org, d, sw_len[k], age)
+			C_PRONG:
+				_draw_prong(ci, org, d, sw_len[k], age)
 			_:
 				_draw_swing(ci, body, d, sw_len[k], age, sw_flip[k] == 1, sw_kind[k] == C_BACK)
 	# 일월선풍 회오리·끌어오기
@@ -454,6 +567,8 @@ func draw(ci: CanvasItem) -> void:
 				draw_ring(ci, wp2, 8.0, K.COL_HANJI)
 		if now - _dash_tick < 10:
 			_stroke(ci, _dash_to, (_dash_from - _dash_to).normalized(), _dash_from.distance_to(_dash_to), K.COL_HANJI, K.COL_HANJI_DK, 1)
+	if s("mark", 0.0) > 0.0:
+		_draw_marks(ci)
 	_draw_big_arc(ci, o, now)
 
 
@@ -463,6 +578,10 @@ func _draw_big_arc(ci: CanvasItem, o: Vector2, now: int) -> void:
 	var rb: RingBatch = ring_batch(ci)
 	if rb == null:
 		return
+	# M7 시트(크기 사다리)는 첫 프레임이 판정 원·부채꼴·창 길이 그 자체 — 바깥 r+3~20 에 겹 호·검광을 더 그리면
+	# '그림 끝 = 판정 끝'이 깨진다(캡처 melee_woldo_l1: 금 원 바깥 붉은 2겹 + 8방위 검광). 옛 시트일 때만 그린다.
+	if _is_m7(fx_name("fx_cast")):
+		return
 	if fx_big():
 		_draw_big_arc_big(rb, o, now - _ba_tick)
 		_draw_big_thrust(rb, o, now - _bt_tick)
@@ -471,12 +590,12 @@ func _draw_big_arc(ci: CanvasItem, o: Vector2, now: int) -> void:
 	if age < 0 or age > 3:
 		return
 	var spin: bool = _shape() == "spin"
-	var c: Vector2 = o if spin else o + Vector2(0, -14)
+	var c: Vector2 = o                           # 판정 중심 = 발(부채꼴 꼭짓점도 발 — M7 시트와 같은 자리)
 	var hole: Rect2 = body_hole()
 	var a0: float = 0.0
 	var a1: float = TAU
 	if not spin:
-		var half: float = deg_to_rad(s("angle", 90.0)) * 0.5
+		var half: float = deg_to_rad(_cone_deg()) * 0.5
 		a0 = _ba_dir.angle() - half
 		a1 = _ba_dir.angle() + half
 	var rr: float = roundf(_ba_r)
@@ -503,12 +622,12 @@ func _draw_big_arc_big(rb: RingBatch, o: Vector2, age: int) -> void:
 	if age < 0 or age > 4:
 		return
 	var spin: bool = _shape() == "spin"
-	var c: Vector2 = K.rndv(o if spin else o + Vector2(0, -14))
+	var c: Vector2 = K.rndv(o)
 	var hole: Rect2 = body_hole()
 	var a0: float = 0.0
 	var a1: float = TAU
 	if not spin:
-		var half: float = deg_to_rad(s("angle", 90.0)) * 0.5
+		var half: float = deg_to_rad(_cone_deg()) * 0.5
 		a0 = _ba_dir.angle() - half
 		a1 = _ba_dir.angle() + half
 	var rr: float = roundf(_ba_r)
@@ -579,34 +698,81 @@ func _draw_big_thrust(rb: RingBatch, o: Vector2, age: int) -> void:
 func _draw_swing(ci: CanvasItem, body: Vector2, d: Vector2, r: float, age: float, flip: bool, back: bool) -> void:
 	var hold: float = hold_s()
 	var fx: StringName = fx_name("fx_cast")
-	var d4: int = dir4_of(d)
+	var feet: Vector2 = body + Vector2(0, 14)    # 판정 중심(player_pos) = 발
 	if _shape() == "spin":
-		# M7: 판정 원 중심(발, body+14)에 판정 반경 r 크기 사다리 칸을 1배로
-		if not draw_sheet(ci, fx, body + Vector2(0, 14), age, 2 if flip else 0, Color.WHITE, false, r):
-			if age < hold + recovery_s():
-				draw_ring(ci, body, r, col_main(), 2.0)
-		# 판정 원: 타격 홀드 동안 2px 테(바깥 jk-hi + 안 한지, 먹 받침 — design/19 §5.2 A ③). 군중이면 1px.
-		if age < hold:
-			_judge_arc(ci, body + Vector2(0, 14), r, 0.0, TAU, 48)
+		# M7: 판정 원 중심(발)에 판정 반경 r 크기 사다리 칸을 1배로. 첫 프레임이 판정 원 전체(금 2px)라 따로 그리는 판정 원은 시트가 없을 때만.
+		var m7s: bool = _is_m7(fx)
+		if not draw_sheet(ci, fx, feet, age, 2 if flip else 0, Color.WHITE, false, r):
+			if not m7s and age < hold + recovery_s():
+				draw_ring(ci, feet, r, col_main(), 2.0)
+		# 판정 원(옛 시트): 타격 홀드 동안 2px 테(바깥 jk-hi + 안 한지, 먹 받침 — design/19 §5.2 A ③).
+		if not m7s and age < hold:
+			_judge_arc(ci, feet, r, 0.0, TAU, 48)
 		return
-	if not draw_sheet_t(ci, fx, body + K.rndv(K.dir8(d) * 6.0), age, d4, Color.WHITE, false, tier_scale_half()):
-		if age < hold + recovery_s():
-			var half: float = deg_to_rad(s("angle", 90.0)) * 0.5
-			var a: float = d.angle()
-			ci.draw_arc(K.rndv(body), roundf(r), a - half, a + half, 18, col_main(), 3.0)
-	# 판정 호(design/19 §5.2 A ②③): 타격 1f 는 한지 2px, 그 뒤 홀드 동안 2px(바깥 jk-hi + 안 한지) + 먹 1px 받침
+	# 부채꼴(M7): 꼭짓점 = 발, 판정 반경 r 사다리 칸 · 16 방향 줄 · 판정 각에 가장 가까운 각 변형(_a120/_a150). 회전·배율 없음.
+	var half: float = deg_to_rad(_cone_deg()) * 0.5
+	var a: float = d.angle()
+	var gid: StringName = _cone_fx(fx)
+	var m7: bool = _is_m7(gid)
+	var drew: bool
+	if m7:
+		drew = draw_sheet(ci, gid, feet, age, 0, Color.WHITE, false, r, a)
+	else:
+		drew = draw_sheet_t(ci, fx, body + K.rndv(K.dir8(d) * 6.0), age, dir4_of(d), Color.WHITE, false, tier_scale_half())
+	if m7:
+		return                                   # 시트 첫 프레임 = 판정 부채꼴 테두리·양 변(정확한 각·반경) — 따로 그리는 호는 겹칠 뿐
+	if not drew and age < hold + recovery_s():
+		ci.draw_arc(K.rndv(feet), roundf(r), a - half, a + half, 18, col_main(), 3.0)
+	# 판정 호(옛 시트, design/19 §5.2 A ②③): 타격 1f 는 한지 2px, 그 뒤 홀드 동안 2px(바깥 jk-hi + 안 한지) + 먹 1px 받침
 	if age < maxf(hold, 0.05) and not back:
-		var half2: float = deg_to_rad(s("angle", 90.0)) * 0.5
-		var a2: float = d.angle()
 		if age < 0.034:
 			var rb0: RingBatch = ring_batch(ci)
 			if rb0 != null:
-				rb0.arc(body, roundf(r), a2 - half2, a2 + half2, 24, K.COL_HANJI, true, Rect2(), false, 2.0)   # ② 첫 프레임 군중도 2px
+				rb0.arc(feet, roundf(r), a - half, a + half, 24, K.COL_HANJI, true, Rect2(), false, 2.0)   # ② 첫 프레임 군중도 2px
 			else:
-				ci.draw_arc(K.rndv(body), roundf(r) + 1.5, a2 - half2, a2 + half2, 24, COL_RING_INK, 1.0)
-				ci.draw_arc(K.rndv(body), roundf(r) + 0.5, a2 - half2, a2 + half2, 24, K.COL_HANJI, 2.0)
+				ci.draw_arc(K.rndv(feet), roundf(r) + 1.5, a - half, a + half, 24, COL_RING_INK, 1.0)
+				ci.draw_arc(K.rndv(feet), roundf(r) + 0.5, a - half, a + half, 24, K.COL_HANJI, 2.0)
 		else:
-			_judge_arc(ci, body, r, a2 - half2, a2 + half2, 24)
+			_judge_arc(ci, feet, r, a - half, a + half, 24)
+
+
+## M7 재제작 시트인가(크기 사다리 또는 방향 줄). get_fx 는 캐시.
+func _is_m7(fx_id: StringName) -> bool:
+	if fx_id == &"":
+		return false
+	var fx: Dictionary = VfxLib.get_fx(fx_id)
+	return not bool(fx.get("placeholder", true)) and (fx.has("ladder_ids") or fx.has("dir_rows"))
+
+
+## 부채꼴 판정 전체각(도) — _swing 과 같은 값(부채: 신장 1당 +15°, 상한 +45°). 렌더 전용.
+func _cone_deg() -> float:
+	var ang: float = s("angle", 90.0)
+	if bool(params.get("pull_pullil", false)):
+		ang = minf(ang + 15.0 * float(sinjang()), ang + 45.0)
+	return ang
+
+
+var _cone_key: String = ""
+var _cone_id: StringName = &""
+
+
+## 부채꼴 시트 각 변형: 기본 시트(부채 90°, 편곤 150°) · _a120 · _a150 중 판정 각에 가장 가까운 것(있는 것만).
+func _cone_fx(fx: StringName) -> StringName:
+	var deg: float = _cone_deg()
+	var key: String = "%s@%d" % [fx, roundi(deg)]
+	if key == _cone_key:
+		return _cone_id
+	var base_deg: float = float(params.get("sheet_deg", 90.0 if bool(params.get("pull_pullil", false)) else 150.0))
+	var best: StringName = fx
+	var bd: float = absf(deg - base_deg)
+	for v: Array in [["_a120", 120.0], ["_a150", 150.0]]:
+		var vid: StringName = StringName(String(fx) + String(v[0]))
+		if absf(deg - float(v[1])) < bd and not bool(VfxLib.get_fx(vid).get("placeholder", true)):
+			bd = absf(deg - float(v[1]))
+			best = vid
+	_cone_key = key
+	_cone_id = best
+	return best
 
 
 ## 판정 호 2px: 먹 받침(바깥 1px) → jk-hi(바깥, 흰 무구는 한지) → 한지(안). 먹 받침은 늘 — 군중이면 안쪽 먹(rr−2)도 더한다
@@ -631,23 +797,71 @@ func _judge_arc(ci: CanvasItem, c: Vector2, r: float, a0: float, a1: float, seg:
 
 
 func _draw_thrust(ci: CanvasItem, org: Vector2, d: Vector2, ln: float, age: float) -> void:
-	var hold: float = hold_s()
-	var total: float = hold + recovery_s()
-	if age > total:
-		return
 	var hand: Vector2 = org + Vector2(0, -14)
-	# 축 정렬(±12°)이면 시트, 아니면 정수 획
+	var fx: StringName = fx_name("fx_cast")
+	if _is_m7(fx):
+		# M7(장창): 피벗 = 판정 선분 가운데(손 + d·ln/2), 판정 길이 사다리 칸 · 16 방향 줄. 창끝 = 판정 끝. 시트가 끝나면 끝.
+		draw_sheet(ci, fx, K.rndv(hand + d * ln * 0.5), age, 0, Color.WHITE, false, ln, d.angle())
+		return
+	if age > hold_s() + recovery_s():
+		return
+	# 옛 시트(파진창 등): 축 정렬(±12°)이면 4방향 시트, 아니면 정수 획
 	var a: float = rad_to_deg(d.angle())
 	var off: float = absf(wrapf(a, -45.0, 45.0))
 	var drew: bool = false
 	if off < 12.0:
-		drew = draw_sheet_t(ci, fx_name("fx_cast"), hand, age, dir4_of(d), Color.WHITE, false, tier_scale_half())
+		drew = draw_sheet_t(ci, fx, hand, age, dir4_of(d), Color.WHITE, false, tier_scale_half())
 	if not drew:
-		var ext: float = clampf(age / 0.05, 0.0, 1.0) if age < hold else clampf(1.0 - (age - hold) / maxf(0.01, recovery_s()), 0.0, 1.0)
-		_stroke(ci, hand, d, roundf(ln * ext), col_main(), col_dk(), 2)
-		if age < hold:
-			var tip: Vector2 = K.rndv(hand + d * ln * ext)
-			ci.draw_rect(Rect2(tip - Vector2(1, 1), Vector2(3, 3)), K.COL_HANJI)
+		_thrust_stroke(ci, hand, d, ln, age)
+
+
+## 정수 획 찌르기(시트가 없거나 시트가 그리지 않는 갈래): 홀드 동안 뻗고 후딜 동안 줄어든다.
+## total > 0: 그 길이(초)까지 남긴다(M7 시트와 같이 사라지게) — 홀드 뒤 남은 시간 동안 줄어든다.
+## RingBatch 경로: 먹 4px 받침 + 무구색 2px(정수 중심 1px draw_line 은 꼭짓점 맞춤에서 사라졌다 — 캡처 melee_saseul). 시작점은 무당 몸 상자 밖.
+func _thrust_stroke(ci: CanvasItem, hand: Vector2, d: Vector2, ln: float, age: float, total: float = -1.0) -> void:
+	var hold: float = hold_s()
+	var rec: float = maxf(recovery_s(), total - hold) if total > 0.0 else recovery_s()
+	if age > hold + rec:
+		return
+	var ext: float = clampf(age / 0.05, 0.0, 1.0) if age < hold else clampf(1.0 - (age - hold) / maxf(0.01, rec), 0.0, 1.0)
+	var l1: float = roundf(ln * ext)
+	var rb: RingBatch = ring_batch(ci)
+	if rb == null:
+		_stroke(ci, hand, d, l1, col_main(), col_dk(), 2)
+	else:
+		var hole: Rect2 = body_hole()
+		var hg: Rect2 = hole.grow(3.0)
+		var s0: float = 6.0
+		while s0 < l1 and hg.has_point(hand + d * s0):
+			s0 += 2.0
+		if s0 < l1:
+			var pts: PackedVector2Array = PackedVector2Array([K.rndv(hand + d * s0), K.rndv(hand + d * l1)])
+			rb.ink_lines(pts, 4, hole)
+			rb.lines(pts, col_main(), 2.0, hole)
+	if age < hold:
+		var tip: Vector2 = K.rndv(hand + d * l1)
+		ci.draw_rect(Rect2(tip - Vector2(1, 1), Vector2(3, 3)), K.COL_HANJI)
+
+
+## 삼지창 한 세트(M7): 손(피벗)에서 세 갈래(±15°)가 구워진 시트 1장 — 판정 길이 사다리 칸 · 8 방향 줄(세트 방향은 늘 8방위).
+## 시트에 없는 갈래(진화 사슬창 ±30° 등)는 정수 획으로 더한다.
+func _draw_prong(ci: CanvasItem, org: Vector2, d: Vector2, ln: float, age: float) -> void:
+	var hand: Vector2 = org + Vector2(0, -14)
+	var fx: StringName = fx_name("fx_cast")
+	var n: int = maxi(1, int(s("prongs", 3)))
+	var m7: bool = _is_m7(fx)
+	var tot: float = -1.0
+	if m7:
+		draw_sheet(ci, fx, hand, age, 0, Color.WHITE, false, ln, d.angle())
+		tot = float(VfxLib.get_fx(VfxLib.variant(fx, ln)).get("total", 0.0))   # 덧 갈래 획도 시트만큼 남는다
+	for k in n:
+		var pa: float = _prong_ang(k, n)
+		if m7 and (absf(pa) < 0.02 or absf(absf(pa) - PI / 12.0) < 0.02):
+			continue                             # 시트가 그린 갈래(0°, ±15°)
+		if m7:
+			_thrust_stroke(ci, hand, d.rotated(pa), ln, age, tot)
+		else:
+			_draw_thrust(ci, org, d.rotated(pa), ln, age)
 
 
 ## 정수 픽셀 획(Bresenham 대신 반올림 스텝): 코어 c, 가장자리 edge, 굵기 w(1|2).
@@ -657,6 +871,14 @@ func _stroke(ci: CanvasItem, from: Vector2, d: Vector2, ln: float, c: Color, edg
 	var perp: Vector2 = Vector2(0, 1) if absf(d.x) >= absf(d.y) else Vector2(1, 0)
 	var a: Vector2 = K.rndv(from)
 	var e: Vector2 = K.rndv(from + d * ln)
+	var rb: RingBatch = ring_batch(ci)
+	if rb != null:
+		# 1px 선은 반 픽셀 옮겨 화소 줄에 맞춘다(정수 중심 draw_line 은 꼭짓점 맞춤에서 사라졌다)
+		if w >= 2:
+			rb.lines(RingBatch.half(PackedVector2Array([a + perp, e + perp, a - perp, e - perp])), edge)
+		rb.lines(RingBatch.half(PackedVector2Array([a, e])), c)
+		ci.draw_rect(Rect2(e, Vector2(1, 1)), K.COL_HANJI)
+		return
 	if w >= 2:
 		ci.draw_line(a + perp, e + perp, edge, 1.0)
 		ci.draw_line(a - perp, e - perp, edge, 1.0)
@@ -683,12 +905,18 @@ func footprint(fp: TierFx) -> void:
 		if sw_kind[k] == C_THRUST:
 			var org: Vector2 = (o if shp != "thrust" else sw_org[k] - player_pos() + o) + Vector2(0, -14)
 			fp.seg(org, org + d * sw_len[k], maxf(4.0, s("width", 0.4) * K.UNIT_PX), t, ch, life, true, age)
+		elif sw_kind[k] == C_PRONG:
+			var po: Vector2 = o + Vector2(0, -14)
+			var np: int = maxi(1, int(s("prongs", 3)))
+			for kp in np:
+				var dp: Vector2 = d.rotated(_prong_ang(kp, np))
+				fp.seg(po, po + dp * sw_len[k], maxf(4.0, s("width", 0.5) * K.UNIT_PX), t, ch, life, true, age)
 		elif shp == "spin":
 			fp.circle(o + Vector2(0, -2), sw_len[k], t, ch, TierFx.M_PULSE, life, age)
 		else:
-			var half: float = deg_to_rad(s("angle", 90.0)) * 0.5
+			var half: float = deg_to_rad(_cone_deg()) * 0.5
 			var a: float = d.angle()
-			fp.arc(o + Vector2(0, -14), sw_len[k], a - half, a + half, t, ch, life, age)
+			fp.arc(o, sw_len[k], a - half, a + half, t, ch, life, age)      # 꼭짓점 = 발(판정 중심, M7 시트와 같은 자리)
 	if bool(params.get("whirls", false)):
 		var nw: int = maxi(1, int(s("whirl", 2)))
 		for k2 in nw:

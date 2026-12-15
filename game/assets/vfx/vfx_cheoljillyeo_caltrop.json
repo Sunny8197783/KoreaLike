@@ -1,48 +1,180 @@
 {
  "frames": [
   {
-   "filename": "vfx_cheoljillyeo_caltrop 0",
+   "filename": "vfx_cheoljillyeo_caltrop_r011 0",
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 25,
+    "h": 24
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 25,
+    "h": 24
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 25,
+    "h": 24
    },
-   "duration": 250
+   "duration": 125
   },
   {
-   "filename": "vfx_cheoljillyeo_caltrop 1",
+   "filename": "vfx_cheoljillyeo_caltrop_r011 1",
    "frame": {
-    "x": 16,
+    "x": 25,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 25,
+    "h": 24
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 25,
+    "h": 24
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 25,
+    "h": 24
    },
-   "duration": 250
+   "duration": 125
+  },
+  {
+   "filename": "vfx_cheoljillyeo_caltrop_r011 2",
+   "frame": {
+    "x": 50,
+    "y": 0,
+    "w": 25,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 25,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 25,
+    "h": 24
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_cheoljillyeo_caltrop_r011 3",
+   "frame": {
+    "x": 75,
+    "y": 0,
+    "w": 25,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 25,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 25,
+    "h": 24
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_cheoljillyeo_caltrop_r011 4",
+   "frame": {
+    "x": 100,
+    "y": 0,
+    "w": 25,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 25,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 25,
+    "h": 24
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_cheoljillyeo_caltrop_r011 5",
+   "frame": {
+    "x": 125,
+    "y": 0,
+    "w": 25,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 25,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 25,
+    "h": 24
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_cheoljillyeo_caltrop_r011 6",
+   "frame": {
+    "x": 150,
+    "y": 0,
+    "w": 25,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 25,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 25,
+    "h": 24
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_cheoljillyeo_caltrop_r011 7",
+   "frame": {
+    "x": 175,
+    "y": 0,
+    "w": 25,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 25,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 25,
+    "h": 24
+   },
+   "duration": 125
   }
  ],
  "meta": {
@@ -51,58 +183,60 @@
   "image": "vfx_cheoljillyeo_caltrop.png",
   "format": "RGBA8888",
   "size": {
-   "w": 32,
-   "h": 16
+   "w": 200,
+   "h": 24
   },
   "scale": "1",
   "frameTags": [
    {
-    "name": "vfx_cheoljillyeo_caltrop",
+    "name": "vfx_cheoljillyeo_caltrop_r011",
     "from": 0,
-    "to": 1,
+    "to": 7,
     "direction": "forward"
    }
   ],
   "pixelfx": {
-   "id": "korean/vfx_cheoljillyeo_caltrop",
-   "name": "Cheoljillyeo caltrop",
-   "fps": 4.0,
+   "id": "vfx_cheoljillyeo_caltrop",
+   "name": "Cheoljillyeo caltrop (M7)",
+   "fps": 8,
    "loop": true,
-   "frames": 2,
+   "frames": 8,
    "frameSize": [
-    16,
-    16
+    25,
+    24
    ],
+   "frameWidth": 25,
+   "frameHeight": 24,
    "pivot": [
-    8,
-    8
+    12,
+    14
    ],
-   "columns": 2,
-   "frameWidth": 8,
-   "frameHeight": 8,
-   "art_fix": {
-    "tool": "game/vfx/tools/vfx_art_fix.py",
-    "colors": [
-     5,
-     5
-    ],
-    "semi_before": 0,
-    "blend": "normal",
-    "size": "8x8->16x16"
-   }
-  },
-  "korealike": {
-   "category": "weapon_red",
-   "owner": "wpn_cheoljillyeo",
-   "color_role": "R+M",
-   "spec_canvas": "8x8",
-   "spec_frames": 2,
-   "timing": "fps:4",
+   "columns": 8,
    "blend": "normal",
-   "layer": "L03",
-   "beat_snap": false,
-   "max_concurrent": 120,
-   "scope": "v1"
+   "layer": null,
+   "src": "cheoljillyeo_caltrop",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     10,
+     11,
+     13,
+     15,
+     17,
+     20
+    ],
+    "ids": [
+     "vfx_cheoljillyeo_caltrop_r010",
+     "vfx_cheoljillyeo_caltrop_r011",
+     "vfx_cheoljillyeo_caltrop_r013",
+     "vfx_cheoljillyeo_caltrop_r015",
+     "vfx_cheoljillyeo_caltrop_r017",
+     "vfx_cheoljillyeo_caltrop_r020"
+    ]
+   },
+   "ladder_value": 11,
+   "ladder_base_of": "vfx_cheoljillyeo_caltrop_r011"
   }
  }
 }

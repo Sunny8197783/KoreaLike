@@ -1,0 +1,339 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_jakdu_shockwave_r072 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 172,
+    "h": 172
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 172,
+    "h": 172
+   },
+   "sourceSize": {
+    "w": 172,
+    "h": 172
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_jakdu_shockwave_r072 1",
+   "frame": {
+    "x": 172,
+    "y": 0,
+    "w": 172,
+    "h": 172
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 172,
+    "h": 172
+   },
+   "sourceSize": {
+    "w": 172,
+    "h": 172
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_jakdu_shockwave_r072 2",
+   "frame": {
+    "x": 344,
+    "y": 0,
+    "w": 172,
+    "h": 172
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 172,
+    "h": 172
+   },
+   "sourceSize": {
+    "w": 172,
+    "h": 172
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_jakdu_shockwave_r072 3",
+   "frame": {
+    "x": 516,
+    "y": 0,
+    "w": 172,
+    "h": 172
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 172,
+    "h": 172
+   },
+   "sourceSize": {
+    "w": 172,
+    "h": 172
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_jakdu_shockwave_r072 4",
+   "frame": {
+    "x": 688,
+    "y": 0,
+    "w": 172,
+    "h": 172
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 172,
+    "h": 172
+   },
+   "sourceSize": {
+    "w": 172,
+    "h": 172
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_jakdu_shockwave_r072 5",
+   "frame": {
+    "x": 860,
+    "y": 0,
+    "w": 172,
+    "h": 172
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 172,
+    "h": 172
+   },
+   "sourceSize": {
+    "w": 172,
+    "h": 172
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_jakdu_shockwave_r072 6",
+   "frame": {
+    "x": 1032,
+    "y": 0,
+    "w": 172,
+    "h": 172
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 172,
+    "h": 172
+   },
+   "sourceSize": {
+    "w": 172,
+    "h": 172
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_jakdu_shockwave_r072 7",
+   "frame": {
+    "x": 1204,
+    "y": 0,
+    "w": 172,
+    "h": 172
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 172,
+    "h": 172
+   },
+   "sourceSize": {
+    "w": 172,
+    "h": 172
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_jakdu_shockwave_r072 8",
+   "frame": {
+    "x": 1376,
+    "y": 0,
+    "w": 172,
+    "h": 172
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 172,
+    "h": 172
+   },
+   "sourceSize": {
+    "w": 172,
+    "h": 172
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_jakdu_shockwave_r072 9",
+   "frame": {
+    "x": 1548,
+    "y": 0,
+    "w": 172,
+    "h": 172
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 172,
+    "h": 172
+   },
+   "sourceSize": {
+    "w": 172,
+    "h": 172
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_jakdu_shockwave_r072 10",
+   "frame": {
+    "x": 1720,
+    "y": 0,
+    "w": 172,
+    "h": 172
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 172,
+    "h": 172
+   },
+   "sourceSize": {
+    "w": 172,
+    "h": 172
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_jakdu_shockwave_r072 11",
+   "frame": {
+    "x": 1892,
+    "y": 0,
+    "w": 172,
+    "h": 172
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 172,
+    "h": 172
+   },
+   "sourceSize": {
+    "w": 172,
+    "h": 172
+   },
+   "duration": 50
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_jakdu_shockwave_r072.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2064,
+   "h": 172
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_jakdu_shockwave_r072",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_jakdu_shockwave_r072",
+   "name": "Jakdu shockwave (M7)",
+   "fps": 20,
+   "loop": false,
+   "frames": 12,
+   "frameSize": [
+    172,
+    172
+   ],
+   "frameWidth": 172,
+   "frameHeight": 172,
+   "pivot": [
+    86,
+    86
+   ],
+   "columns": 12,
+   "blend": "normal",
+   "layer": null,
+   "src": "jakdu_shockwave",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     72,
+     83,
+     95,
+     109,
+     126,
+     145,
+     166,
+     191,
+     220
+    ],
+    "ids": [
+     "vfx_jakdu_shockwave_r072",
+     "vfx_jakdu_shockwave_r083",
+     "vfx_jakdu_shockwave_r095",
+     "vfx_jakdu_shockwave_r109",
+     "vfx_jakdu_shockwave_r126",
+     "vfx_jakdu_shockwave_r145",
+     "vfx_jakdu_shockwave_r166",
+     "vfx_jakdu_shockwave_r191",
+     "vfx_jakdu_shockwave_r220"
+    ]
+   },
+   "ladder_value": 72
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 2
+  }
+ }
+}

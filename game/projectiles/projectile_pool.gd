@@ -16,6 +16,11 @@ extends Node2D
 ## 그리기(GAME_FEEL 3.3, 렌더 단계 R5 = render(alpha)): 보간 좌표를 K.rndv 로 정수화하고 lift(아군 16 / 적 10px)만큼 위에 그린다
 ##   (충돌은 지면 좌표끼리). 비정수 배율 금지(정수 1|2). 회전은 640×360 내부 해상도라 화면 픽셀 격자에 맞는다(design/19 §5.2 B):
 ##   proj_visual(tag) -> {fx, orient: none|spin|dir4|dir8|dir16, fps, scale(1|2), lift_px, trail, tint, core_len, ghosts, ghost_col}. spin = 사전 렌더 시트 프레임(age × fps), 단일 그림은 90° 단위 스냅(픽셀 정확 회전)만, 둥근 탄은 방향 없음.
+##   ★ M7(docs/redesign/10): fx 가 16 방향 줄(dir_rows)·크기 사다리 시트면 배율·스냅을 쓰지 않고 탄마다 속도 각도 줄 + rad[i] 사다리 칸을 1배로
+##   (_m7_fx · _m7_push → _draw_m7_layer). 추가 키: vis_r_px(그림 원 반지름, 측정용), desync(탄 번호로 프레임 어긋남 — 부채꼴 종이돈이 같이 펄럭이지 않게).
+##   M7 몸통은 자식 PlayerShotM7 에 그린다: 같은 거름 셰이더(fx_budget 재질의 위협·무당 값을 매 프레임 베낀다)지만 '가까이 흐림'은
+##   무당 몸 상자 둘레만(feedback_matrix fx_budget.shot_near_*, 기본 10~22px) — 붙어 오는 무리에 1~2칸 만에 꽂히는 Lv1 탄이
+##   비행 내내 16~60% 로 흐려 '무엇을 던졌는지' 안 보이던 문제(리뷰 12-16). 시트가 제 꼬리·물결을 그리니 틱 잔상도 쓰지 않는다.
 ## 적 탄(design/18 §1.1·1.3 위험 층): 자식 EnemyShots(z8 절대, 내 VFX z5·재 z6·무당 테 z7 위)에서 그린다.
 ##   탄마다 청 링(Juice.bullet_emphasis 1 = #5f93de 1px / 2 = #a9caf5 2px, 0 = 링 없음) + 먹 1px 테(±1px 4번) + 탄 그림.
 ##   원귀 탄(kind 이름에 'wongwi')은 링이 jk_dk #8c1f22. 링·테는 렌더 전용(시뮬 무관).
@@ -105,6 +110,12 @@ const TIER_GLOW_PX: PackedFloat32Array = [0.0, 0.0, 12.0, 16.0, 20.0]
 const TIER_GLOW_A: PackedFloat32Array = [0.0, 0.0, 0.3, 0.38, 0.45]
 const VIS_MAX_PX: float = 40.0
 const COL_GOLD_HI: Color = Color(1.0, 233.0 / 255.0, 168.0 / 255.0)     # #ffe9a8
+## M7 몸통 층(자식): 거름 셰이더 사본 + 몸 상자만 흐리는 near_f. 그리기 묶음 = [텍스처, 칸 Rect2, 왼위 정수 좌표, 색] × n
+const M7_SYNC: Array[StringName] = [&"pl", &"th_n", &"th_a", &"th_p", &"th_q"]
+var _m7n: Node2D = null
+var _m7_mat: ShaderMaterial = null
+var _m7_near: Vector4 = Vector4(10.0, 22.0, 0.35, 1.2)
+var _m7_q: Array = []
 
 
 func _ready() -> void:
@@ -142,6 +153,14 @@ func _ready() -> void:
 	_glow.material = gm
 	add_child(_glow)
 	_glow.draw.connect(_draw_glow)
+	_m7_near = Vector4(Data.num("feedback_matrix", "fx_budget.shot_near_r0_px", _m7_near.x),
+		Data.num("feedback_matrix", "fx_budget.shot_near_r1_px", _m7_near.y),
+		Data.num("feedback_matrix", "fx_budget.shot_near_a", _m7_near.z),
+		Data.num("feedback_matrix", "fx_budget.near_tall", _m7_near.w))
+	_m7n = Node2D.new()
+	_m7n.name = "PlayerShotM7"
+	add_child(_m7n)
+	_m7n.draw.connect(_draw_m7_layer)
 
 
 func _alloc() -> int:
@@ -374,6 +393,9 @@ func render(alpha: float) -> void:
 	_alpha = alpha
 	_anim_t = Game.anim_time()
 	queue_redraw()
+	if _m7n != null:
+		_sync_m7_mat()
+		_m7n.queue_redraw()
 	if _glow != null:
 		_glow.queue_redraw()
 	if _eshots != null:
@@ -444,9 +466,35 @@ func _visual(ws: int, tag: int, wm: WeaponManager) -> Dictionary:
 	var t0: Texture2D = out.get("tex")
 	if orient0 == &"none" and not out.has("orient") and t0 != null and t0.get_width() != t0.get_height():
 		snap = true                               # 길쭉한 단일 그림(화살 등): 90° 스냅
+	# M7 재제작 시트(docs/redesign/10 §2·§5): 16 방향 줄(dir_rows)·크기 사다리(ladder_ids) 시트는 판정 크기·방향마다 1배로 따로 그렸다 —
+	# 배율(TIER_SCALE)·90° 스냅·회전 없이, 탄마다 속도 각도로 줄을 고르고(VfxLib.regions_for) 판정 반경 rad[i] 로 사다리 칸을 고른다.
+	# 몸통 한지 심(core_len)은 시트가 제 몸통·꼬리를 그리니 끈다. 그림 원(vis_r) = 판정 반경(사다리) 또는 proj_visual vis_r_px.
+	if fxd0 != null and ((fxd0 as Dictionary).has("dir_rows") or (fxd0 as Dictionary).has("ladder_ids")):
+		out["m7"] = true
+		out["m7_lad"] = {}                        # 반올림 rad px -> 사다리 칸 fx(첫 그리기 때 채운다)
+		out["tscale"] = 1.0
+		out["core_len"] = 0
+		out["vis_r"] = float(out.get("vis_r_px", 14))
+		out["ghosts_t"] = 0                       # 시트가 제 꼬리·물결을 그린다 — 1틱 잔상 복사본은 칼날·호를 두세 겹으로 번지게 했다
+		snap = false
 	out["snap"] = snap
 	_vis_cache[key] = out
 	return out
+
+
+## M7: i 번 탄의 사다리 칸 시트(판정 반경 rad[i] px 에 가장 가까운 칸). 사다리 없으면 바탕 시트.
+func _m7_fx(vis: Dictionary, i: int) -> Dictionary:
+	var base: Dictionary = vis["fxd"]
+	if not base.has("ladder_ids"):
+		return base
+	var lad: Dictionary = vis["m7_lad"]
+	var rk: int = roundi(rad[i])
+	var v: Variant = lad.get(rk)
+	if v == null:
+		var fx: Dictionary = VfxLib.get_fx(VfxLib.variant(StringName(vis["fx"]), rad[i]))
+		v = base if bool(fx.get("placeholder", true)) else fx
+		lad[rk] = v
+	return v
 
 
 func _draw() -> void:
@@ -457,6 +505,7 @@ func _draw() -> void:
 	# M2-F: 잔상 수는 단계(2→6장). 내 탄 60개 넘으면 2장, 120 넘으면 끈다(무리 속 가독성·묶음 수)
 	var ghost_cap: int = 6 if player_alive <= 60 else 2
 	_glow_pos.resize(0)
+	_m7_q.clear()
 	_glow_sz.resize(0)
 	_glow_a.resize(0)
 	var fxa: float = WeaponBase.fx_alpha()   # 설정 '내 무기 효과' — 잔상(궤적)에만 곱한다
@@ -484,7 +533,19 @@ func _draw() -> void:
 		var tint: Color = vis.get("tint", Color.WHITE)
 		var tier: int = int(vis.get("tier", 0))
 		var ang: float = 0.0
-		if bool(vis["snap"]):
+		var m7: bool = bool(vis.get("m7", false))
+		var m7fx: Dictionary = {}
+		var m7rows: Array = []
+		var m7f: int = -1
+		if m7:
+			# M7: 1배·회전 없음 — 방향 줄 = 속도 각도(16방향), 프레임 = 나이 × fps(+ desync 면 탄마다 어긋나게)
+			m7fx = _m7_fx(vis, i)
+			m7rows = VfxLib.regions_for(m7fx, atan2(vy[i], vx[i]))
+			if not m7rows.is_empty():
+				var nf: int = m7rows.size()
+				m7f = int(age * float(m7fx["fps"])) + (i * 3 if bool(vis.get("desync", false)) else 0)
+				m7f = m7f % nf if bool(m7fx["loop"]) else mini(m7f, nf - 1)
+		elif bool(vis["snap"]):
 			var d4: int = _dir4(Vector2(vx[i], vy[i]), pdir[i])
 			pdir[i] = d4
 			ang = float(d4) * (PI * 0.5)           # 90° 단위만(픽셀 정확). dir8/dir16 시트가 생기면 프레임 선택으로 교체
@@ -506,21 +567,25 @@ func _draw() -> void:
 				var gpos: Vector2 = K.rndv(pp - stp * float(g))
 				var gu: float = float(g - 1) / float(maxi(1, gn))
 				var gcol: Color = Color(gc_hi if (tier >= 2 and g <= 2) else gc, (0.6 - 0.5 * gu) / (1.0 if tier > 0 else float(g)) * fxa)
-				if fxd != null:
+				if m7:
+					_m7_push(m7fx, m7rows, m7f, gpos, gcol)
+				elif fxd != null:
 					_draw_sheet(fxd, gpos, ang, scl, age, gcol, false, _phase_frame(i, f, vis, fxd))
 				else:
 					var tex0: Texture2D = vis.get("tex")
 					if tex0 != null:
 						draw_set_transform(gpos, ang, Vector2(scl, scl))
 						draw_texture(tex0, -K.rndv(tex0.get_size() * 0.5), gcol)
-		if fxd != null:
+		if m7:
+			_m7_push(m7fx, m7rows, m7f, pp, tint)
+		elif fxd != null:
 			_draw_sheet(fxd, pp, ang, scl, age, tint, false, _phase_frame(i, f, vis, fxd))
 		else:
 			var tex: Texture2D = vis.get("tex")
 			if tex != null:
 				draw_set_transform(pp, ang, Vector2(scl, scl))
 				draw_texture(tex, -K.rndv(tex.get_size() * 0.5), tint)
-		if tier >= 2:
+		if tier >= 2 and not m7:                  # M7 시트는 제 밝은 날·별이 있다 — 가산 빛 원은 1배 픽셀을 뭉갠다
 			_glow_pos.append(pp)
 			_glow_sz.append(TIER_GLOW_PX[tier])
 			_glow_a.append(TIER_GLOW_A[tier] * fxa)
@@ -582,7 +647,7 @@ func footprint(view: Rect2, out_c: PackedVector3Array, out_s: PackedFloat32Array
 		if not view.grow(24.0).has_point(p):
 			continue
 		var vis: Dictionary = _visual(wslot[i], ptag[i], wm)
-		var vr: float = maxf(float(vis.get("vis_r", 8.0)), rad[i] * 0.5)
+		var vr: float = maxf(float(vis.get("vis_r", 8.0)), rad[i] * (1.0 if vis.has("m7_lad") and (vis["fxd"] as Dictionary).has("ladder_ids") else 0.5))
 		out_c.append(Vector3(p.x, p.y, vr))
 		var gn: int = mini(int(vis.get("ghosts_t", 0)), 6 if player_alive <= 60 else 2) if player_alive <= 120 else 0
 		var vv: Vector2 = Vector2(vx[i], vy[i])
@@ -801,3 +866,41 @@ func _draw_sheet(fx: Dictionary, p: Vector2, ang: float, scl: float, age: float,
 	var piv: Vector2 = K.rndv(fx["pivot"])
 	draw_set_transform(p, ang + (PI if trail else 0.0), Vector2(scl, scl))
 	draw_texture_rect_region(fx["texture"], Rect2(-piv, r.size), r, tint)
+
+
+## M7 시트 한 프레임을 PlayerShotM7 층 묶음에 넣는다(그리기는 _draw_m7_layer). rows = 방향 줄(regions_for), fi = 프레임.
+func _m7_push(fx: Dictionary, rows: Array, fi: int, p: Vector2, tint: Color) -> void:
+	if rows.is_empty() or fi < 0:
+		return
+	_m7_q.append(fx["texture"])
+	_m7_q.append(rows[fi])
+	_m7_q.append(K.rndv(p) - K.rndv(fx["pivot"]))
+	_m7_q.append(tint)
+
+
+## PlayerShotM7 층: M7 시트 프레임을 1배로(회전·배율 없음, 피벗 = 판정 중심 정수 좌표). 부모 _draw 가 먼저 묶음을 채운다.
+func _draw_m7_layer() -> void:
+	var n: int = _m7_q.size()
+	var k: int = 0
+	while k + 3 < n:
+		var r: Rect2 = _m7_q[k + 1]
+		_m7n.draw_texture_rect_region(_m7_q[k], Rect2(_m7_q[k + 2], r.size), r, _m7_q[k + 3])
+		k += 4
+
+
+## 거름 재질 사본(fx_budget 이 부모에 단 ShaderMaterial 의 무당 위치·위협 모양을 베끼고 near_f 만 몸 상자 둘레로).
+## 부모에 거름 재질이 없으면(시험 장면 등) 사본도 없다 — 흐림 없이 그린다.
+func _sync_m7_mat() -> void:
+	var pm: ShaderMaterial = material as ShaderMaterial
+	if pm == null or pm.shader == null:
+		if _m7n.material != null:
+			_m7n.material = null
+		return
+	if _m7_mat == null or _m7_mat.shader != pm.shader:
+		_m7_mat = ShaderMaterial.new()
+		_m7_mat.shader = pm.shader
+		_m7_mat.set_shader_parameter(&"near_f", _m7_near)
+	if _m7n.material != _m7_mat:
+		_m7n.material = _m7_mat
+	for nm: StringName in M7_SYNC:
+		_m7_mat.set_shader_parameter(nm, pm.get_shader_parameter(nm))

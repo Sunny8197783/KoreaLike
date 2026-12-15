@@ -1,0 +1,9 @@
+[
+ {"id": "vfx_myeongdu_beam", "src": "myeongdu_beam", "dirs": 32, "allow_white": true, "opts": {"part": "tile"},
+  "ladder": {"key": "w", "values": [15, 18, 21, 24, 28, 33, 39], "base": 18}, "preview_r": 0, "impact_frame": 0, "impact_hold": 2},
+ {"id": "vfx_myeongdu_beam_tip", "src": "myeongdu_beam", "dirs": 32, "allow_white": true, "opts": {"part": "tip"},
+  "ladder": {"key": "w", "values": [15, 18, 21, 24, 28, 33, 39], "base": 18}, "preview_r": 0, "impact_frame": 0, "impact_hold": 2},
+ {"id": "vfx_myeongdu_mirror", "src": "myeongdu_mirror", "allow_white": true, "preview_r": 0},
+ {"id": "vfx_myeongdu_flash", "src": "myeongdu_flash", "allow_white": true, "preview_r": 0, "impact_frame": 0, "impact_hold": 1},
+ {"id": "vfx_myeongdu_hit", "src": "myeongdu_hit", "allow_white": true, "preview_r": 0, "impact_frame": 0, "impact_hold": 1}
+]

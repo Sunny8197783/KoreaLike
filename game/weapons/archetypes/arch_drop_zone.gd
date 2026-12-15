@@ -147,7 +147,7 @@ func fire() -> void:
 						_spawn_zone(p - d * 1.5 * K.UNIT_PX * float(2 - j), d, dur, _radius(), j, 0.3 * float(j))
 				else:
 					_spawn_zone(p, Vector2.RIGHT, dur, _radius(), 0, 0.0)
-				play_fx(&"vfx_sogeum_purify_pop", p)
+				# M7: 착지 물보라(vfx_ssukmul_splash)는 draw_ground 가 장판 나이로 그린다(판정 원 크기 사다리, 바닥 층)
 			_wu_target = Vector2.INF
 		"self":
 			_spawn_zone(o, Vector2.RIGHT, dur, _radius(), 0, 0.0)
@@ -179,6 +179,8 @@ func fire() -> void:
 			var base: Vector2 = move_dir()
 			if boss_first(o, _radius() + K.UNIT_PX, -1) and boss_pt().distance_squared_to(o) > 1.0:
 				base = (boss_pt() - o).normalized()
+			# M7: 천 시트는 16 방향 줄로 그렸다 → 판정 방향도 같은 16 방향으로 맞춘다(그림 = 판정, 오차 ≤ 11.25° 였던 것을 0 으로)
+			base = _snap16(base).normalized()
 			_line_dir = base
 			var nl: int = maxi(1, int(s("amt", 1)))
 			_spawn_zone(o, base, dur, _radius(), 0, 0.0)
@@ -186,7 +188,7 @@ func fire() -> void:
 				_spawn_zone(o, -base, dur, _radius() * 0.7, 0, 0.0)   # 뒤 천은 ×0.7 — 대칭 十·X 자를 깬다
 			for k5 in mini(sinjang(), int(limit("amt_cap", 4))):
 				var sgn: float = 1.0 if k5 % 2 == 0 else -1.0
-				_spawn_zone(o, base.rotated(deg_to_rad(30.0 * float(k5 / 2 + 1)) * sgn), dur, _radius(), 0, 0.0)
+				_spawn_zone(o, _snap16(base.rotated(deg_to_rad(30.0 * float(k5 / 2 + 1)) * sgn)).normalized(), dur, _radius(), 0, 0.0)
 
 
 func tick(dt: float) -> void:
@@ -207,9 +209,7 @@ func tick(dt: float) -> void:
 			zy[z] = pp.y
 			zr[z] = _radius()
 		if zland[z] > 0.0:
-			zland[z] -= dt
-			if zland[z] <= 0.0:
-				play_fx(&"vfx_sogeum_purify_pop", Vector2(zx[z], zy[z]))
+			zland[z] -= dt                     # 착지 물보라는 draw_ground 가 착지 순간(age 0)부터 그린다
 			continue
 		if em == null:
 			continue
@@ -255,6 +255,7 @@ func tick(dt: float) -> void:
 	if _place() == "flag" or _place() == "obangjin":
 		var wm: WeaponManager = mgr as WeaponManager
 		var b: float = s("buff", 1.0)
+		_buf_on = buf_on
 		for ci in 4:
 			wm.set_buff(COLORS[ci], b if (buf_on & (1 << ci)) != 0 else 0.0)
 	if bool(params.get("bursts", false)):
@@ -320,20 +321,27 @@ func _trail_damage() -> void:
 const FLAG_FX: Array[StringName] = [&"vfx_obanggi_flag_cheong", &"vfx_obanggi_flag_jeok", &"vfx_obanggi_flag_hwang", &"vfx_obanggi_flag_baek", &"vfx_obanggi_flag_heuk"]
 const OBANG_OFFS: Array[Vector2] = [Vector2(1, 0), Vector2(0, 1), Vector2(0, 0), Vector2(-1, 0), Vector2(0, -1)]   # 청 동 · 적 남 · 황 중앙 · 백 서 · 흑 북
 const PILLAR_EAST_TINT: Color = Color(0.62, 1.0, 0.7, 1.0)   # 청 기둥 × 이 값 → 청록(#3f8f86 계열)
-## 재설계 M1 반복 2(docs/redesign/04 §2: 청록 = 넋 구슬 전용): 청록 물 웅덩이 시트(쑥물·맑은물)를 한지 계열로 바꾼 사본을 쓴다.
-## 흰 무구 장판 = 한지 #e9dcc0(art_palette P, α≈0.5) — 바닥 표지가 구슬·위협으로 읽히지 않게 낮은 α(POOL_A).
-const POOL_HJ_MAP: Dictionary = {
-	"2f8c86": "#e9dcc0",   # 청록 주 → 한지
-	"55b8aa": "#f6eedc",   # 청록 밝음 → 한지 밝음
-	"9fe0d4": "#fff4dc",   # 물빛 하이라이트 → 연한 한지
-	"1d5a58": "#b29d76",   # 청록 어둠 → 한지 어둠
-	"3e6a5a": "#857154",   # 물 그늘 → 한지 그늘
-}
-const POOL_SSUK_HJ: StringName = &"vfx_ssukmul_pool__hj"
-const POOL_CLEAR_HJ: StringName = &"vfx_mul_puddle_clear__hj"
-const POOL_A: float = 0.6
-const POOL_GOLD_TINT: Color = Color(1.05, 0.97, 0.56, POOL_A)   # 향물(삼물 셋째): 한지 사본 × 이 값 ≈ 연금 #f5d66b
+## 삼물씻김 세 웅덩이(M7, 검토 12-16): 맑은물(0) 바탕 빈 한지 물가 · 쑥물(1) · 향물(2) 금빛 — 셋 다 쑥물과 같은 그림(ssukmul_pool.js tone)의
+## 판정 원 크기 사다리 루프. 옛 고정 크기 한지 웅덩이 + 1px 점선(§5 금지)을 대신한다.
+const SAM_POOL: Array[StringName] = [&"vfx_sammul_pool_clear", &"vfx_ssukmul_pool", &"vfx_sammul_pool_hyang"]
 const PILLAR_FX: Array[StringName] = [&"vfx_obangjin_pillar_cheong", &"vfx_obangjin_pillar_jeok", &"vfx_obangjin_pillar_hwang", &"vfx_obangjin_pillar_baek", &"vfx_obangjin_pillar_heuk"]
+
+## M7 시트(docs/redesign/10 §4·§5): 판정 반경·폭마다 따로 그린 크기 사다리 + 16 방향 줄, 1배. 그림 끝 = 판정 끝.
+const SSUK_POOL: StringName = &"vfx_ssukmul_pool"          # 판정 원 크기 쑥물 웅덩이(루프, 수명 내내) — r = zr
+const SSUK_SPLASH: StringName = &"vfx_ssukmul_splash"      # 착지 물보라(원샷, 0f = 판정 원 전체 2px 한지 고리)
+const SSUK_GLOB: StringName = &"vfx_ssukmul_glob"          # 던지는 물 덩이(선딜 포물선)
+const SALT_BARRIER: StringName = &"vfx_sogeum_barrier"     # 소금 결정 울타리(루프, 수명 내내) — feel.fx_zone 이 없을 때
+const ZONE_FX: Array[StringName] = [&"vfx_obanggi_zone_cheong", &"vfx_obanggi_zone_jeok", &"vfx_obanggi_zone_hwang", &"vfx_obanggi_zone_baek", &"vfx_obanggi_zone_heuk"]
+const OBANG_PLANT: StringName = &"vfx_obanggi_plant"       # 깃발 꽂힘(원샷, 0f = 판정 원 전체 흰 섬광)
+const BUFF_FX: Array[StringName] = [&"vfx_obanggi_buff_cheong", &"vfx_obanggi_buff_jeok", &"vfx_obanggi_buff_hwang", &"vfx_obanggi_buff_baek"]
+const CLOTH: StringName = &"vfx_gilbe_cloth"               # 천 한 칸(16px, 루프) — w = 판정 폭
+const CLOTH_UNFOLD: StringName = &"vfx_gilbe_cloth_unfold" # 칸 깔림: 0f 판정 가장자리 예고선 · 1~3f 깔림
+const CLOTH_HEAD: StringName = &"vfx_gilbe_cloth_head"     # 천 끝단 술(루프)
+const CLOTH_ROLL: StringName = &"vfx_gilbe_cloth_roll"     # 말린 천 두루마리(펼침·걷힘)
+const CLOTH_UNF_S: float = 0.25                            # 머리까지 펼치는 시간
+const CLOTH_LAY_S: float = 0.15                            # 칸 하나가 내려앉는 시간(깔림 1~3f)
+const CLOTH_ROLLUP_S: float = 0.3                          # 수명 끝 걷힘(소멸 예고)
+var _buf_on: int = 0                                       # 무당이 서 있는 오방 버프 색 비트(tick 이 채운다, 렌더 전용)
 
 
 func draw_ground(ci: CanvasItem) -> void:
@@ -341,69 +349,48 @@ func draw_ground(ci: CanvasItem) -> void:
 	var at: float = Game.anim_time()
 	var place: String = _place()
 	var rp: Vector2 = render_origin() - player_pos()
-	# 길베 천: 화면에 온전히 그리는 띠는 가장 최근 2개(나머지는 1px 점선 판정선만)
-	var full_a: int = -1
-	var full_b: int = -1
-	if place == "line":
-		for z0 in MAX_ZONES:
-			if zlife[z0] <= 0.0 or zland[z0] > 0.0:
-				continue
-			if full_a < 0 or ztick[z0] > ztick[full_a]:
-				full_b = full_a
-				full_a = z0
-			elif full_b < 0 or ztick[z0] > ztick[full_b]:
-				full_b = z0
+	var line: bool = place == "line"
+	var lw: float = _line_w() if line else 0.0
 	for z in MAX_ZONES:
 		if zlife[z] <= 0.0 or zland[z] > 0.0:
 			continue
 		var age: float = float(now - ztick[z]) / K.TICK_HZ
 		var c: Vector2 = Vector2(zx[z], zy[z]) + (rp if place == "follow" else Vector2.ZERO)
-		# 소멸 예고(design/19 §5.2 C): 사라지기 0.3초 전부터 2f 간격 깜박
-		var fading: bool = zlife[z] < 0.3 and (now / 2) % 2 == 0
-		if fading and place != "line":
+		if line:
+			_draw_cloth(ci, z, c, age, at, lw)          # 길베: 걷힘이 소멸 예고(깜박이지 않는다)
 			continue
-		# 생성 1f(0.1초): 바깥 테 2px 한지 실선 → 그 뒤 점선
-		var born: bool = age < 0.1 and place != "line"
-		if born:
-			draw_ring(ci, c, zr[z], K.COL_HANJI, 2.0)   # ② 첫 프레임은 군중이어도 2px(design/19 §5.1, 검토 11-26 '무리 감쇠가 새 연출을 지운다')
+		# 소멸 예고(design/19 §5.2 C): 사라지기 0.3초 전부터 2f 간격 깜박
+		if zlife[z] < 0.3 and (now / 2) % 2 == 0:
+			continue
 		match place:
-			"line":
-				if z == full_a or z == full_b:
-					_draw_cloth(ci, c, Vector2(zdx[z], zdy[z]), zr[z], age, zlife[z], zdur[z], z)
-				else:
-					_draw_dots(ci, c, Vector2(zdx[z], zdy[z]), 0.0, zr[z], K.COL_HANJI_DK)
 			"flag", "obangjin":
-				draw_sheet(ci, fx_name("fx_zone"), c, at, 0, Color.WHITE, true)
-				if not born:
-					draw_dotted_ring(ci, c, zr[z], K.COL_HANJI_DK, 2, at * 0.5)
+				# 오방기: 색마다 판정 원 크기 장판(불꽃 이빨 테 = 판정 끝). 오방진은 오방색 나침 장판.
+				# 꽂힘 원샷(0f 판정 원 전체 흰 섬광 → 금 이빨)이 처음 0.1초는 홀로, 그 뒤 장판 위에 겹친다.
+				var plant_on: bool = age < sheet_len(OBANG_PLANT)
+				if age >= 0.1 or not plant_on:
+					var zfx: StringName = ZONE_FX[zkind[z]] if place == "flag" else fx_name("fx_zone")
+					if not draw_sheet(ci, zfx, c, at + float(z) * 0.15, 0, Color.WHITE, true, zr[z]):
+						draw_dotted_ring(ci, c, zr[z], K.COL_HANJI_DK, 2, at * 0.5)
+				if plant_on and not draw_sheet(ci, OBANG_PLANT, c, age, 0, Color.WHITE, true, zr[z]) and age < 0.1:
+					draw_ring(ci, c, zr[z], K.COL_HANJI, 2.0)
 			"dense":
-				var fx: StringName = fx_name("fx_zone")
-				var tint: Color = Color.WHITE
-				if bool(params.get("sammul", false)):
-					# 향물(2)은 물귀신 웅덩이(먹+청 검은 물·손 = 적 위험 시트)를 쓰면 내 장판이 위험으로 읽힌다(design/18 ③).
-					# 쑥물 점선 시트를 황 점선으로 물들여 그린다(vfx_sammul_triple 의 셋째 원 = 황 점선과 같은 뜻).
-					fx = &"vfx_mul_puddle_clear" if zkind[z] == 0 else &"vfx_ssukmul_pool"
-					if zkind[z] == 2:
-						tint = POOL_GOLD_TINT
-				# M1 반복 2: 청록 웅덩이 → 한지 사본(처음 한 번 만든다), 낮은 α
-				if fx == &"vfx_ssukmul_pool":
-					fx = _pool_hj(POOL_SSUK_HJ, fx)
-				elif fx == &"vfx_mul_puddle_clear":
-					fx = _pool_hj(POOL_CLEAR_HJ, fx)
-				if tint == Color.WHITE:
-					tint = Color(1, 1, 1, POOL_A)
-				draw_sheet(ci, fx, c, at + float(z) * 0.1, 0, tint, true)
-				if not born:
+				# 웅덩이: 판정 원 크기(물가 = 판정 끝), 수명 내내 루프. 삼물씻김은 종류마다 제 물빛(맑은물 · 쑥물 · 향물).
+				var pool: StringName = SAM_POOL[clampi(zkind[z], 0, 2)] if bool(params.get("sammul", false)) else SSUK_POOL
+				if not draw_sheet(ci, pool, c, at + float(z) * 0.1, 0, Color.WHITE, true, zr[z]):
 					draw_dotted_ring(ci, c, zr[z], K.COL_HANJI_DK, 3, at)
+				# 착지 물보라(원샷): 루프 강제 + 나이로 끊는다 — 64px 원샷 예산에 첫 프레임(판정 원 전체)이 잘리지 않게
+				if age < sheet_len(SSUK_SPLASH):
+					draw_sheet(ci, SSUK_SPLASH, c, age, 0, Color.WHITE, true, zr[z])
 			_:
-				if age < 0.5:
-					draw_sheet(ci, fx_name("fx_cast"), c, age)
-				# 소금 결정 점묘 테
-				var seg: int = clampi(int(zr[z] / 4.0), 12, 64)
-				for k in seg:
-					if (k + now / 6) % 3 != 0:
-						var a: float = TAU * float(k) / float(seg)
-						ci.draw_rect(Rect2(K.rndv(c + Vector2.from_angle(a) * zr[z]), Vector2(1, 1)), K.COL_HANJI)
+				# 소금 결계(self · follow): 0.5초 놓기(0f 판정 원 전체 흰 2px → 결정이 시계 방향으로 솟음) → 결정 울타리 루프.
+				var cast: StringName = fx_name("fx_cast")
+				var cast_on: bool = age < sheet_len(cast) and draw_sheet(ci, cast, c, age, 0, Color.WHITE, true, zr[z])
+				if not cast_on:
+					var bar: StringName = fx_name("fx_zone")
+					if bar == &"":
+						bar = SALT_BARRIER
+					if not draw_sheet(ci, bar, c, at + float(z) * 0.1, 0, Color.WHITE, true, zr[z]):
+						draw_dotted_ring(ci, c, zr[z], K.COL_HANJI, 2, at)
 	if bool(params.get("gilbe_trail", false)) and now - _trail_flash < 4:
 		var rr: Run = Game.run_root as Run
 		if rr != null and rr.gilbe != null:
@@ -412,91 +399,67 @@ func draw_ground(ci: CanvasItem) -> void:
 				draw_sheet(ci, &"vfx_begareugi_shimmer", tr.point(k2) + Vector2(-16, 0), at + float(k2) * 0.05, 0, Color.WHITE, true)
 
 
-## 청록 웅덩이 시트의 한지 사본 ID(렌더 전용). 처음 부를 때 VfxLib.recolored 가 사본을 만들어 캐시한다.
-func _pool_hj(out_id: StringName, base_id: StringName) -> StringName:
-	if not _pool_ready.has(out_id):
-		VfxLib.recolored(base_id, out_id, POOL_HJ_MAP)
-		_pool_ready[out_id] = true
-	return out_id
+## 루프 시트 한 프레임(1배, 몸 상자 구멍·원샷 예산 없이). ang 이 유한하면 16 방향 줄. 반환 false = 시트 없음.
+## 쓰는 곳: 무당 발밑 버프 표(구멍에 지워지면 안 됨) · 길베 천 칸(바닥 층, 무당 몸 아래 — draw_sheet 의 몸 상자 구멍이
+## 천 가운데에 60×76 네모 빈칸을 냈다, 캡처 zone_gilbe_l8 f14).
+func _draw_loop_frame(ci: CanvasItem, fx_id: StringName, pos: Vector2, t: float, ang: float = INF) -> bool:
+	var fx: Dictionary = VfxLib.get_fx(fx_id)
+	if bool(fx.get("placeholder", true)):
+		return false
+	var regs: Array = VfxLib.regions_for(fx, ang)
+	if regs.is_empty():
+		return false
+	var r: Rect2 = regs[int(maxf(t, 0.0) * float(fx["fps"])) % regs.size()]
+	ci.draw_texture_rect_region(fx["texture"], Rect2(K.rndv(pos) - K.rndv(fx["pivot"]), r.size), r)
+	return true
 
 
-var _pool_ready: Dictionary = {}
+## 판정 폭(px) — tick() 의 w 와 같은 식.
+func _line_w() -> float:
+	return maxf(s("width", 0.8), 0.4) * K.UNIT_PX * sqrt(area_mult())
 
 
-const CLOTH_SEG: float = 16.0                          # 천 조각 길이(px): 접힘 음영·소멸 단위
-const CLOTH_MAX_PX: float = 160.0                      # 그리는 천 길이 상한(5u) — 그 너머 판정은 1px 점선
-const CLOTH_UNFURL_S: float = 0.25
-const CLOTH_TEAR_S: float = 0.2                        # 펼친 뒤 먹 찢김선이 머리→꼬리로 나아가는 시간
-const COL_HANJI_MID: Color = Color(210.0 / 255.0, 193.0 / 255.0, 156.0 / 255.0)   # #d2c19c (hj 2단) — 무명 결 교차
-const FRAY: PackedInt32Array = [0, 2, 1, 3, 1, 0, 3, 2]  # 끝단 3px 톱니(줄마다 잘림 px)
+## 16 방향 한 칸 벡터(정수, |S| = 15.6~16.2): 천 칸 간격이자 방향 줄. 각도 0 = 동, 시계 방향 +.
+static func _snap16(d: Vector2) -> Vector2:
+	var k: int = posmod(roundi(d.angle() / (TAU / 16.0)), 16)
+	var a: float = float(k) * TAU / 16.0
+	return Vector2(roundf(16.0 * cos(a)), roundf(16.0 * sin(a)))
 
 
-## 길베 천 띠(정수 픽셀, 반투명 없음). 무명 결 = 1px 세로결 50%(줄 걸러 칠함 → 바닥 예고가 비친다) + 가장자리 어두운 단
-## + 16px 조각마다 지그재그 접힘 음영 + 끝단 톱니. 0.25초 펼침 → 먹 찢김선이 진행하며 두 띠로 갈라짐(베가르기)
-## → 수명 후반 30% 는 조각 단위로 점멸 소멸.
-func _draw_cloth(ci: CanvasItem, c: Vector2, d: Vector2, ln: float, age: float, life: float, dur: float, zi: int) -> void:
-	var u: float = clampf(age / CLOTH_UNFURL_S, 0.0, 1.0)
-	u = 1.0 - (1.0 - u) * (1.0 - u)                       # ease-out
-	var full_len: float = minf(ln, CLOTH_MAX_PX * minf(1.0, ln / maxf(1.0, _radius())))   # 뒤 천(×0.7)은 상한도 ×0.7
-	var L: float = roundf(full_len * u)
-	if L < 2.0:
-		return
-	# 주축 정렬 오프셋(평행 이동 사본 → 대각선도 결이 고르다)
-	var off: Vector2 = Vector2(0, 1) if absf(d.x) >= absf(d.y) else Vector2(1, 0)
-	var hw: int = clampi(int(maxf(s("width", 1.0), 0.4) * K.UNIT_PX * 0.25), 3, 11)   # 반폭(px)
-	var tear_len: float = clampf((age - CLOTH_UNFURL_S) / CLOTH_TEAR_S, 0.0, 1.0) * L
-	var split_k: float = clampf((age - CLOTH_UNFURL_S - CLOTH_TEAR_S) / 0.15, 0.0, 1.0)
-	var fade_p: float = 0.0
-	var tail: float = maxf(0.3 * dur, 0.15)
-	if life < tail:
-		fade_p = 1.0 - life / tail
-	var nseg: int = int(ceilf(L / CLOTH_SEG))
+## 길베 천(M7): 판정 선분(시작 c, 방향 zd, 길이 zr, 폭 w)을 16px 칸 n 개로 깐다 — 그림 폭 = 판정 폭(사다리), 방향 = 16 방향 줄.
+## 0f: 아직 안 깔린 칸도 가장자리 예고선(흰 두 줄)을 그려 첫 프레임에 판정 길이·폭 전체가 보인다 → 두루마리가 0.25초에 머리까지
+## 굴러가며 칸을 내려놓는다 → 수명 내내 주름이 살랑이는 루프 → 마지막 0.3초 두루마리가 머리에서 꼬리로 천을 걷는다.
+func _draw_cloth(ci: CanvasItem, z: int, c: Vector2, age: float, at: float, w: float) -> void:
+	var sv: Vector2 = _snap16(Vector2(zdx[z], zdy[z]))
+	var ang: float = sv.angle()
+	var n: int = maxi(1, roundi(zr[z] / sv.length()))
 	var c0: Vector2 = K.rndv(c)
-	for sg in nseg:
-		if fade_p > 0.0:
-			var hsh: float = fposmod(sin(float(sg) * 12.9898 + float(zi) * 78.233) * 43758.5453, 1.0)
-			if hsh < fade_p:
-				continue
-		var a0: float = float(sg) * CLOTH_SEG
-		var a1: float = minf(a0 + CLOTH_SEG, L)
-		var torn: bool = a0 < tear_len
-		var gap: float = (1.0 + roundf(split_k)) if torn else 0.0
-		for j in range(-hw, hw):
-			var edge: bool = j == -hw or j == hw - 1 or (torn and (j == -1 or j == 0))
-			if not edge and (j & 1) != 0:
-				continue                                      # 50% 결: 홀수 줄은 비운다
-			var s0: float = a0
-			var s1: float = a1
-			if sg == 0:
-				s0 += float(FRAY[(j + 64 + 3) % 8])
-			if a1 >= L:
-				s1 -= float(FRAY[(j + 64) % 8])
-			if s1 <= s0:
-				continue
-			var sh: float = float(j) + (-gap if j < 0 else gap)
-			var col: Color = K.COL_HANJI_DK if edge else (K.COL_HANJI if (j & 3) == 0 else COL_HANJI_MID)
-			ci.draw_line(c0 + K.rndv(d * s0) + off * sh, c0 + K.rndv(d * s1) + off * sh, col, -1.0)
-		# 접힘 음영: 조각마다 한쪽 반폭 가운데에 8px 어두운 결(지그재그로 엇갈림, 비운 홀수 줄에 놓는다)
-		if a1 - a0 >= 10.0:
-			var fj: int = (hw / 2) | 1
-			var fo: float = float(fj) if sg % 2 == 0 else float(-fj)
-			fo += (-gap if fo < 0.0 else gap)
-			ci.draw_line(c0 + K.rndv(d * (a0 + 4.0)) + off * fo, c0 + K.rndv(d * (a0 + 12.0)) + off * fo, K.COL_HANJI_DK, -1.0)
-	# 먹 찢김선: 가운데를 따라 머리→꼬리
-	if tear_len >= 1.0 and split_k < 1.0:
-		ci.draw_line(c0 + K.rndv(d * 2.0), c0 + K.rndv(d * tear_len), K.COL_MEOK, -1.0)
-	# 그리는 상한(5u) 너머의 실제 판정 길이는 1px 점선
-	if ln > full_len + 4.0 and u >= 1.0 and fade_p <= 0.0:
-		_draw_dots(ci, c, d, full_len + 4.0, ln, K.COL_HANJI_DK)
-
-
-## 1px 점선(4px 간격) 판정선: 화면 상한을 넘은 천·오래된 천.
-func _draw_dots(ci: CanvasItem, c: Vector2, d: Vector2, t_from: float, t_to: float, col: Color) -> void:
-	var c0: Vector2 = K.rndv(c)
-	var t: float = t_from
-	while t <= t_to:
-		ci.draw_rect(Rect2(c0 + K.rndv(d * t), Vector2(1, 1)), col)
-		t += 4.0
+	var body: StringName = VfxLib.variant(CLOTH, w)
+	var lay: StringName = VfxLib.variant(CLOTH_UNFOLD, w)
+	var dt: float = CLOTH_UNF_S / float(n)
+	var shown: int = n
+	var roll_at: int = -1
+	var rolling_up: bool = zlife[z] < CLOTH_ROLLUP_S
+	if rolling_up:
+		shown = n - int((1.0 - zlife[z] / CLOTH_ROLLUP_S) * float(n))
+		roll_at = shown
+	elif age < CLOTH_UNF_S:
+		roll_at = mini(n, int(age / dt) + 1)
+	for i in shown:
+		var p: Vector2 = c0 + sv * float(i)
+		var tk: float = age - float(i) * dt
+		if tk < 0.0:
+			_draw_loop_frame(ci, lay, p, 0.0, ang)
+		elif tk < CLOTH_LAY_S:
+			_draw_loop_frame(ci, lay, p, tk + 0.05, ang)
+		else:
+			_draw_loop_frame(ci, body, p, at, ang)   # 전역 시각: 칸이 이어져 주름 물결이 천 전체를 흐른다
+	if roll_at >= 0:
+		_draw_loop_frame(ci, VfxLib.variant(CLOTH_ROLL, w), c0 + sv * float(roll_at), age, ang)
+	var head: StringName = VfxLib.variant(CLOTH_HEAD, w)
+	if not rolling_up:
+		_draw_loop_frame(ci, head, c0 + sv * float(n), at, ang)
+	_draw_loop_frame(ci, head, c0, at + 0.4, ang + PI)
 
 
 func draw(ci: CanvasItem) -> void:
@@ -510,8 +473,9 @@ func draw(ci: CanvasItem) -> void:
 			var h: Vector2 = hand_point((_wu_target - player_pos()).normalized())
 			var t: float = wp
 			var q: Vector2 = h.lerp(_wu_target + Vector2(0, -4), t) + Vector2(0, -24.0 * 4.0 * t * (1.0 - t))
-			ci.draw_rect(Rect2(K.rndv(q) - Vector2(2, 2), Vector2(5, 4)), K.COL_HANJI_DK)
-			ci.draw_rect(Rect2(K.rndv(q) - Vector2(1, 1), Vector2(3, 2)), K.COL_HANJI)   # M1 반복 2: 날아가는 물(청록 = 구슬 전용 → 한지)
+			if not draw_sheet(ci, SSUK_GLOB, q, Game.anim_time(), 0, Color.WHITE, true):   # M7: 쑥잎 든 물 덩이
+				ci.draw_rect(Rect2(K.rndv(q) - Vector2(2, 2), Vector2(5, 4)), K.COL_HANJI_DK)
+				ci.draw_rect(Rect2(K.rndv(q) - Vector2(1, 1), Vector2(3, 2)), K.COL_HANJI)
 			if (now / 2) % 2 == 0:
 				draw_dotted_ring(ci, _wu_target, _radius(), col_dk(), 2)
 		elif place == "self" or place == "obangjin":
@@ -519,6 +483,14 @@ func draw(ci: CanvasItem) -> void:
 				draw_ring(ci, render_origin(), _radius(), col_dk())
 	# 서 있는 소품: 오방기 깃발 · 오방진 기둥
 	var at: float = Game.anim_time()
+	# 오방 버프: 무당 발밑 타원(금 고리 바깥) 1/4 씩 제 색 + 몸 옆(±20~25px, 몸 상자 밖) 같은 색 꺾쇠가 오른다.
+	# 본 층에 그린다(무당 그림자 위). 작은 시트라 구멍 없이 한 프레임. 주의: 내 VFX 재질(fx_budget near_*)이 무당 가슴 둘레 20~52px 를
+	# α0.16→1 로 옅게 해 지금은 흐릿하다 — 버프 표 예외는 공용 변경(결과 shared_requests).
+	if _buf_on != 0 and (place == "flag" or place == "obangjin"):
+		var feet: Vector2 = render_origin()
+		for kb in 4:
+			if (_buf_on & (1 << kb)) != 0:
+				_draw_loop_frame(ci, BUFF_FX[kb], feet, at)
 	for z in MAX_ZONES:
 		if zlife[z] <= 0.0 or zland[z] > 0.0:
 			continue

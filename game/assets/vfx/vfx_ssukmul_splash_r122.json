@@ -1,0 +1,359 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_ssukmul_splash_r122 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 260
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_ssukmul_splash_r122 1",
+   "frame": {
+    "x": 260,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 260
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_ssukmul_splash_r122 2",
+   "frame": {
+    "x": 520,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 260
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_ssukmul_splash_r122 3",
+   "frame": {
+    "x": 780,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 260
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_ssukmul_splash_r122 4",
+   "frame": {
+    "x": 1040,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 260
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_ssukmul_splash_r122 5",
+   "frame": {
+    "x": 1300,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 260
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_ssukmul_splash_r122 6",
+   "frame": {
+    "x": 1560,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 260
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_ssukmul_splash_r122 7",
+   "frame": {
+    "x": 1820,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 260
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_ssukmul_splash_r122 8",
+   "frame": {
+    "x": 2080,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 260
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_ssukmul_splash_r122 9",
+   "frame": {
+    "x": 2340,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 260
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_ssukmul_splash_r122 10",
+   "frame": {
+    "x": 2600,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 260
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_ssukmul_splash_r122 11",
+   "frame": {
+    "x": 2860,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 260
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_ssukmul_splash_r122 12",
+   "frame": {
+    "x": 3120,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 260
+   },
+   "duration": 50
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_ssukmul_splash_r122.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 3380,
+   "h": 260
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_ssukmul_splash_r122",
+    "from": 0,
+    "to": 12,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_ssukmul_splash_r122",
+   "name": "Ssukmul splash (M7)",
+   "fps": 20,
+   "loop": false,
+   "frames": 13,
+   "frameSize": [
+    260,
+    260
+   ],
+   "frameWidth": 260,
+   "frameHeight": 260,
+   "pivot": [
+    130,
+    130
+   ],
+   "columns": 13,
+   "blend": "normal",
+   "layer": null,
+   "src": "ssukmul_splash",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     46,
+     53,
+     61,
+     70,
+     80,
+     92,
+     106,
+     122
+    ],
+    "ids": [
+     "vfx_ssukmul_splash_r046",
+     "vfx_ssukmul_splash_r053",
+     "vfx_ssukmul_splash_r061",
+     "vfx_ssukmul_splash_r070",
+     "vfx_ssukmul_splash_r080",
+     "vfx_ssukmul_splash_r092",
+     "vfx_ssukmul_splash_r106",
+     "vfx_ssukmul_splash_r122"
+    ]
+   },
+   "ladder_value": 122
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 2
+  }
+ }
+}

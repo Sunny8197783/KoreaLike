@@ -1,0 +1,19 @@
+[
+ {"id": "vfx_obanggi_flag", "src": "obanggi_flag", "opts": {"color": "hwang"}},
+ {"id": "vfx_obanggi_flag_cheong", "src": "obanggi_flag", "opts": {"color": "cheong"}},
+ {"id": "vfx_obanggi_flag_jeok", "src": "obanggi_flag", "opts": {"color": "jeok"}},
+ {"id": "vfx_obanggi_flag_hwang", "src": "obanggi_flag", "opts": {"color": "hwang"}},
+ {"id": "vfx_obanggi_flag_baek", "src": "obanggi_flag", "opts": {"color": "baek"}, "allow_white": true},
+ {"id": "vfx_obanggi_flag_heuk", "src": "obanggi_flag", "opts": {"color": "heuk"}},
+ {"id": "vfx_obanggi_plant", "src": "obanggi_plant", "ladder": {"key": "r", "values": [50, 58, 66, 76, 88, 101, 116, 134], "base": 66}, "allow_white": true, "impact_frame": 0, "impact_hold": 1},
+ {"id": "vfx_obanggi_zone", "src": "obanggi_zone", "opts": {"color": "obang"}, "ladder": {"key": "r", "values": [50, 58, 66, 76, 88, 101, 116, 134], "base": 66}, "allow_white": true},
+ {"id": "vfx_obanggi_zone_cheong", "src": "obanggi_zone", "opts": {"color": "cheong"}, "ladder": {"key": "r", "values": [50, 58, 66, 76, 88, 101, 116, 134], "base": 66}},
+ {"id": "vfx_obanggi_zone_jeok", "src": "obanggi_zone", "opts": {"color": "jeok"}, "ladder": {"key": "r", "values": [50, 58, 66, 76, 88, 101, 116, 134], "base": 66}},
+ {"id": "vfx_obanggi_zone_hwang", "src": "obanggi_zone", "opts": {"color": "hwang"}, "ladder": {"key": "r", "values": [50, 58, 66, 76, 88, 101, 116, 134], "base": 66}},
+ {"id": "vfx_obanggi_zone_baek", "src": "obanggi_zone", "opts": {"color": "baek"}, "ladder": {"key": "r", "values": [50, 58, 66, 76, 88, 101, 116, 134], "base": 66}, "allow_white": true},
+ {"id": "vfx_obanggi_zone_heuk", "src": "obanggi_zone", "opts": {"color": "heuk"}, "ladder": {"key": "r", "values": [50, 58, 66, 76, 88, 101, 116, 134], "base": 66}},
+ {"id": "vfx_obanggi_buff_cheong", "src": "obanggi_buff", "opts": {"color": "cheong"}, "preview_r": 13},
+ {"id": "vfx_obanggi_buff_jeok", "src": "obanggi_buff", "opts": {"color": "jeok"}, "preview_r": 13},
+ {"id": "vfx_obanggi_buff_hwang", "src": "obanggi_buff", "opts": {"color": "hwang"}, "preview_r": 13},
+ {"id": "vfx_obanggi_buff_baek", "src": "obanggi_buff", "opts": {"color": "baek"}, "preview_r": 13, "allow_white": true}
+]

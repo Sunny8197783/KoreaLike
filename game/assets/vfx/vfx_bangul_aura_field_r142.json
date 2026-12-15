@@ -1,0 +1,425 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_bangul_aura_field_r142 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 316,
+    "h": 316
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_bangul_aura_field_r142 1",
+   "frame": {
+    "x": 316,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 316,
+    "h": 316
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_bangul_aura_field_r142 2",
+   "frame": {
+    "x": 632,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 316,
+    "h": 316
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_bangul_aura_field_r142 3",
+   "frame": {
+    "x": 948,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 316,
+    "h": 316
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_bangul_aura_field_r142 4",
+   "frame": {
+    "x": 1264,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 316,
+    "h": 316
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_bangul_aura_field_r142 5",
+   "frame": {
+    "x": 1580,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 316,
+    "h": 316
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_bangul_aura_field_r142 6",
+   "frame": {
+    "x": 1896,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 316,
+    "h": 316
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_bangul_aura_field_r142 7",
+   "frame": {
+    "x": 2212,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 316,
+    "h": 316
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_bangul_aura_field_r142 8",
+   "frame": {
+    "x": 2528,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 316,
+    "h": 316
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_bangul_aura_field_r142 9",
+   "frame": {
+    "x": 2844,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 316,
+    "h": 316
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_bangul_aura_field_r142 10",
+   "frame": {
+    "x": 3160,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 316,
+    "h": 316
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_bangul_aura_field_r142 11",
+   "frame": {
+    "x": 3476,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 316,
+    "h": 316
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_bangul_aura_field_r142 12",
+   "frame": {
+    "x": 3792,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 316,
+    "h": 316
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_bangul_aura_field_r142 13",
+   "frame": {
+    "x": 4108,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 316,
+    "h": 316
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_bangul_aura_field_r142 14",
+   "frame": {
+    "x": 4424,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 316,
+    "h": 316
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_bangul_aura_field_r142 15",
+   "frame": {
+    "x": 4740,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 316,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 316,
+    "h": 316
+   },
+   "duration": 125
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_bangul_aura_field_r142.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 5056,
+   "h": 316
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_bangul_aura_field_r142",
+    "from": 0,
+    "to": 15,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_bangul_aura_field_r142",
+   "name": "Bangul field (M7)",
+   "fps": 8,
+   "loop": true,
+   "frames": 16,
+   "frameSize": [
+    316,
+    316
+   ],
+   "frameWidth": 316,
+   "frameHeight": 316,
+   "pivot": [
+    158,
+    158
+   ],
+   "columns": 16,
+   "blend": "normal",
+   "layer": null,
+   "src": "bangul_field",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     76,
+     83,
+     91,
+     98,
+     107,
+     117,
+     129,
+     142,
+     156,
+     172
+    ],
+    "ids": [
+     "vfx_bangul_aura_field_r076",
+     "vfx_bangul_aura_field_r083",
+     "vfx_bangul_aura_field_r091",
+     "vfx_bangul_aura_field_r098",
+     "vfx_bangul_aura_field_r107",
+     "vfx_bangul_aura_field_r117",
+     "vfx_bangul_aura_field_r129",
+     "vfx_bangul_aura_field_r142",
+     "vfx_bangul_aura_field_r156",
+     "vfx_bangul_aura_field_r172"
+    ]
+   },
+   "ladder_value": 142
+  }
+ }
+}

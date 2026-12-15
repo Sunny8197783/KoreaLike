@@ -1,0 +1,10 @@
+[
+ {"id": "vfx_gilbe_cloth", "src": "gilbe_cloth", "dirs": 16, "allow_white": true, "preview_r": 0,
+  "ladder": {"key": "w", "values": [29, 33, 38, 44, 50, 58, 67], "base": 44}},
+ {"id": "vfx_gilbe_cloth_unfold", "src": "gilbe_unfold", "dirs": 16, "allow_white": true, "preview_r": 0,
+  "ladder": {"key": "w", "values": [29, 33, 38, 44, 50, 58, 67], "base": 44}},
+ {"id": "vfx_gilbe_cloth_head", "src": "gilbe_head", "dirs": 16, "allow_white": true, "preview_r": 0,
+  "ladder": {"key": "w", "values": [29, 33, 38, 44, 50, 58, 67], "base": 44}},
+ {"id": "vfx_gilbe_cloth_roll", "src": "gilbe_roll", "dirs": 16, "allow_white": true, "preview_r": 0,
+  "ladder": {"key": "w", "values": [29, 33, 38, 44, 50, 58, 67], "base": 44}}
+]

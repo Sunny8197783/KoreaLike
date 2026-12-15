@@ -1,0 +1,5 @@
+[
+ {"id": "vfx_samjichang_thrust", "src": "samjichang_thrust", "dirs": 8, "ladder": {"key": "len", "values": [100, 115, 132, 152, 175, 201, 231, 266, 306], "base": 132}, "impact_frame": 1, "impact_hold": 2},
+ {"id": "vfx_samjichang_mark", "src": "samjichang_mark"},
+ {"id": "vfx_samjichang_mark_on", "src": "samjichang_markon", "impact_frame": 1, "impact_hold": 2}
+]

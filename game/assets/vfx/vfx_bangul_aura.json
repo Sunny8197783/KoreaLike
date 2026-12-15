@@ -1,180 +1,180 @@
 {
  "frames": [
   {
-   "filename": "vfx_bangul_aura 0",
+   "filename": "vfx_bangul_aura_r091 0",
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 160,
-    "h": 160
+    "w": 214,
+    "h": 214
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 160,
-    "h": 160
+    "w": 214,
+    "h": 214
    },
    "sourceSize": {
-    "w": 160,
-    "h": 160
+    "w": 214,
+    "h": 214
    },
-   "duration": 63
+   "duration": 50
   },
   {
-   "filename": "vfx_bangul_aura 1",
+   "filename": "vfx_bangul_aura_r091 1",
    "frame": {
-    "x": 160,
+    "x": 214,
     "y": 0,
-    "w": 160,
-    "h": 160
+    "w": 214,
+    "h": 214
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 160,
-    "h": 160
+    "w": 214,
+    "h": 214
    },
    "sourceSize": {
-    "w": 160,
-    "h": 160
+    "w": 214,
+    "h": 214
    },
-   "duration": 63
+   "duration": 50
   },
   {
-   "filename": "vfx_bangul_aura 2",
+   "filename": "vfx_bangul_aura_r091 2",
    "frame": {
-    "x": 320,
+    "x": 428,
     "y": 0,
-    "w": 160,
-    "h": 160
+    "w": 214,
+    "h": 214
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 160,
-    "h": 160
+    "w": 214,
+    "h": 214
    },
    "sourceSize": {
-    "w": 160,
-    "h": 160
+    "w": 214,
+    "h": 214
    },
-   "duration": 63
+   "duration": 50
   },
   {
-   "filename": "vfx_bangul_aura 3",
+   "filename": "vfx_bangul_aura_r091 3",
    "frame": {
-    "x": 480,
+    "x": 642,
     "y": 0,
-    "w": 160,
-    "h": 160
+    "w": 214,
+    "h": 214
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 160,
-    "h": 160
+    "w": 214,
+    "h": 214
    },
    "sourceSize": {
-    "w": 160,
-    "h": 160
+    "w": 214,
+    "h": 214
    },
-   "duration": 63
+   "duration": 50
   },
   {
-   "filename": "vfx_bangul_aura 4",
+   "filename": "vfx_bangul_aura_r091 4",
    "frame": {
-    "x": 640,
+    "x": 856,
     "y": 0,
-    "w": 160,
-    "h": 160
+    "w": 214,
+    "h": 214
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 160,
-    "h": 160
+    "w": 214,
+    "h": 214
    },
    "sourceSize": {
-    "w": 160,
-    "h": 160
+    "w": 214,
+    "h": 214
    },
-   "duration": 63
+   "duration": 50
   },
   {
-   "filename": "vfx_bangul_aura 5",
+   "filename": "vfx_bangul_aura_r091 5",
    "frame": {
-    "x": 800,
+    "x": 1070,
     "y": 0,
-    "w": 160,
-    "h": 160
+    "w": 214,
+    "h": 214
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 160,
-    "h": 160
+    "w": 214,
+    "h": 214
    },
    "sourceSize": {
-    "w": 160,
-    "h": 160
+    "w": 214,
+    "h": 214
    },
-   "duration": 63
+   "duration": 50
   },
   {
-   "filename": "vfx_bangul_aura 6",
+   "filename": "vfx_bangul_aura_r091 6",
    "frame": {
-    "x": 960,
+    "x": 1284,
     "y": 0,
-    "w": 160,
-    "h": 160
+    "w": 214,
+    "h": 214
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 160,
-    "h": 160
+    "w": 214,
+    "h": 214
    },
    "sourceSize": {
-    "w": 160,
-    "h": 160
+    "w": 214,
+    "h": 214
    },
-   "duration": 63
+   "duration": 50
   },
   {
-   "filename": "vfx_bangul_aura 7",
+   "filename": "vfx_bangul_aura_r091 7",
    "frame": {
-    "x": 1120,
+    "x": 1498,
     "y": 0,
-    "w": 160,
-    "h": 160
+    "w": 214,
+    "h": 214
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 160,
-    "h": 160
+    "w": 214,
+    "h": 214
    },
    "sourceSize": {
-    "w": 160,
-    "h": 160
+    "w": 214,
+    "h": 214
    },
-   "duration": 63
+   "duration": 50
   }
  ],
  "meta": {
@@ -183,66 +183,72 @@
   "image": "vfx_bangul_aura.png",
   "format": "RGBA8888",
   "size": {
-   "w": 1280,
-   "h": 160
+   "w": 1712,
+   "h": 214
   },
   "scale": "1",
   "frameTags": [
    {
-    "name": "vfx_bangul_aura",
+    "name": "vfx_bangul_aura_r091",
     "from": 0,
     "to": 7,
     "direction": "forward"
    }
   ],
   "pixelfx": {
-   "id": "korean/vfx_bangul_aura",
-   "name": "Bangul aura",
-   "fps": 16,
-   "loop": true,
+   "id": "vfx_bangul_aura",
+   "name": "Bangul beat (M7)",
+   "fps": 20,
+   "loop": false,
    "frames": 8,
-   "frameWidth": 160,
-   "frameHeight": 160,
    "frameSize": [
-    160,
-    160
+    214,
+    214
    ],
+   "frameWidth": 214,
+   "frameHeight": 214,
    "pivot": [
-    80,
-    80
+    107,
+    107
    ],
    "columns": 8,
-   "beats": 1,
-   "spec": {
-    "id": "vfx_bangul_aura",
-    "category": "weapon_white",
-    "trigger_or_owner": "wpn_bangul",
-    "color_role": "P",
-    "canvas": "160x160",
-    "frames": 8,
-    "timing": "beat:1",
-    "blend": "normal",
-    "layer": "L10",
-    "beat_snap": false,
-    "max_concurrent": 1,
-    "scope": "v1"
-   },
    "blend": "normal",
-   "maxRelLuminance": 0.715,
-   "layer": "L10",
-   "color_role": "P",
-   "max_concurrent": 1,
-   "beat_sync": "beat:1",
-   "art_fix": {
-    "tool": "game/vfx/tools/vfx_art_fix.py",
-    "colors": [
-     9,
-     6
+   "layer": null,
+   "src": "bangul_beat",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     76,
+     83,
+     91,
+     98,
+     107,
+     117,
+     129,
+     142,
+     156,
+     172
     ],
-    "semi_before": 10813,
-    "blend": "normal",
-    "size": "keep 160x160"
-   }
+    "ids": [
+     "vfx_bangul_aura_r076",
+     "vfx_bangul_aura_r083",
+     "vfx_bangul_aura_r091",
+     "vfx_bangul_aura_r098",
+     "vfx_bangul_aura_r107",
+     "vfx_bangul_aura_r117",
+     "vfx_bangul_aura_r129",
+     "vfx_bangul_aura_r142",
+     "vfx_bangul_aura_r156",
+     "vfx_bangul_aura_r172"
+    ]
+   },
+   "ladder_value": 91,
+   "ladder_base_of": "vfx_bangul_aura_r091"
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 1
   }
  }
 }

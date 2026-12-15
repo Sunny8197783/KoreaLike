@@ -1,0 +1,2538 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_pyeongon_swing_r130 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 1",
+   "frame": {
+    "x": 276,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 2",
+   "frame": {
+    "x": 552,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 3",
+   "frame": {
+    "x": 828,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 4",
+   "frame": {
+    "x": 1104,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 5",
+   "frame": {
+    "x": 1380,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 6",
+   "frame": {
+    "x": 1656,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 7",
+   "frame": {
+    "x": 0,
+    "y": 276,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 8",
+   "frame": {
+    "x": 276,
+    "y": 276,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 9",
+   "frame": {
+    "x": 552,
+    "y": 276,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 10",
+   "frame": {
+    "x": 828,
+    "y": 276,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 11",
+   "frame": {
+    "x": 1104,
+    "y": 276,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 12",
+   "frame": {
+    "x": 1380,
+    "y": 276,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 13",
+   "frame": {
+    "x": 1656,
+    "y": 276,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 14",
+   "frame": {
+    "x": 0,
+    "y": 552,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 15",
+   "frame": {
+    "x": 276,
+    "y": 552,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 16",
+   "frame": {
+    "x": 552,
+    "y": 552,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 17",
+   "frame": {
+    "x": 828,
+    "y": 552,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 18",
+   "frame": {
+    "x": 1104,
+    "y": 552,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 19",
+   "frame": {
+    "x": 1380,
+    "y": 552,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 20",
+   "frame": {
+    "x": 1656,
+    "y": 552,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 21",
+   "frame": {
+    "x": 0,
+    "y": 828,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 22",
+   "frame": {
+    "x": 276,
+    "y": 828,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 23",
+   "frame": {
+    "x": 552,
+    "y": 828,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 24",
+   "frame": {
+    "x": 828,
+    "y": 828,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 25",
+   "frame": {
+    "x": 1104,
+    "y": 828,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 26",
+   "frame": {
+    "x": 1380,
+    "y": 828,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 27",
+   "frame": {
+    "x": 1656,
+    "y": 828,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 28",
+   "frame": {
+    "x": 0,
+    "y": 1104,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 29",
+   "frame": {
+    "x": 276,
+    "y": 1104,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 30",
+   "frame": {
+    "x": 552,
+    "y": 1104,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 31",
+   "frame": {
+    "x": 828,
+    "y": 1104,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 32",
+   "frame": {
+    "x": 1104,
+    "y": 1104,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 33",
+   "frame": {
+    "x": 1380,
+    "y": 1104,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 34",
+   "frame": {
+    "x": 1656,
+    "y": 1104,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 35",
+   "frame": {
+    "x": 0,
+    "y": 1380,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 36",
+   "frame": {
+    "x": 276,
+    "y": 1380,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 37",
+   "frame": {
+    "x": 552,
+    "y": 1380,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 38",
+   "frame": {
+    "x": 828,
+    "y": 1380,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 39",
+   "frame": {
+    "x": 1104,
+    "y": 1380,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 40",
+   "frame": {
+    "x": 1380,
+    "y": 1380,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 41",
+   "frame": {
+    "x": 1656,
+    "y": 1380,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 42",
+   "frame": {
+    "x": 0,
+    "y": 1656,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 43",
+   "frame": {
+    "x": 276,
+    "y": 1656,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 44",
+   "frame": {
+    "x": 552,
+    "y": 1656,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 45",
+   "frame": {
+    "x": 828,
+    "y": 1656,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 46",
+   "frame": {
+    "x": 1104,
+    "y": 1656,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 47",
+   "frame": {
+    "x": 1380,
+    "y": 1656,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 48",
+   "frame": {
+    "x": 1656,
+    "y": 1656,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 49",
+   "frame": {
+    "x": 0,
+    "y": 1932,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 50",
+   "frame": {
+    "x": 276,
+    "y": 1932,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 51",
+   "frame": {
+    "x": 552,
+    "y": 1932,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 52",
+   "frame": {
+    "x": 828,
+    "y": 1932,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 53",
+   "frame": {
+    "x": 1104,
+    "y": 1932,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 54",
+   "frame": {
+    "x": 1380,
+    "y": 1932,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 55",
+   "frame": {
+    "x": 1656,
+    "y": 1932,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 56",
+   "frame": {
+    "x": 0,
+    "y": 2208,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 57",
+   "frame": {
+    "x": 276,
+    "y": 2208,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 58",
+   "frame": {
+    "x": 552,
+    "y": 2208,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 59",
+   "frame": {
+    "x": 828,
+    "y": 2208,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 60",
+   "frame": {
+    "x": 1104,
+    "y": 2208,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 61",
+   "frame": {
+    "x": 1380,
+    "y": 2208,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 62",
+   "frame": {
+    "x": 1656,
+    "y": 2208,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 63",
+   "frame": {
+    "x": 0,
+    "y": 2484,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 64",
+   "frame": {
+    "x": 276,
+    "y": 2484,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 65",
+   "frame": {
+    "x": 552,
+    "y": 2484,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 66",
+   "frame": {
+    "x": 828,
+    "y": 2484,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 67",
+   "frame": {
+    "x": 1104,
+    "y": 2484,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 68",
+   "frame": {
+    "x": 1380,
+    "y": 2484,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 69",
+   "frame": {
+    "x": 1656,
+    "y": 2484,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 70",
+   "frame": {
+    "x": 0,
+    "y": 2760,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 71",
+   "frame": {
+    "x": 276,
+    "y": 2760,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 72",
+   "frame": {
+    "x": 552,
+    "y": 2760,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 73",
+   "frame": {
+    "x": 828,
+    "y": 2760,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 74",
+   "frame": {
+    "x": 1104,
+    "y": 2760,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 75",
+   "frame": {
+    "x": 1380,
+    "y": 2760,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 76",
+   "frame": {
+    "x": 1656,
+    "y": 2760,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 77",
+   "frame": {
+    "x": 0,
+    "y": 3036,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 78",
+   "frame": {
+    "x": 276,
+    "y": 3036,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 79",
+   "frame": {
+    "x": 552,
+    "y": 3036,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 80",
+   "frame": {
+    "x": 828,
+    "y": 3036,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 81",
+   "frame": {
+    "x": 1104,
+    "y": 3036,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 82",
+   "frame": {
+    "x": 1380,
+    "y": 3036,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 83",
+   "frame": {
+    "x": 1656,
+    "y": 3036,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 84",
+   "frame": {
+    "x": 0,
+    "y": 3312,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 85",
+   "frame": {
+    "x": 276,
+    "y": 3312,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 86",
+   "frame": {
+    "x": 552,
+    "y": 3312,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 87",
+   "frame": {
+    "x": 828,
+    "y": 3312,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 88",
+   "frame": {
+    "x": 1104,
+    "y": 3312,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 89",
+   "frame": {
+    "x": 1380,
+    "y": 3312,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 90",
+   "frame": {
+    "x": 1656,
+    "y": 3312,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 91",
+   "frame": {
+    "x": 0,
+    "y": 3588,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 92",
+   "frame": {
+    "x": 276,
+    "y": 3588,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 93",
+   "frame": {
+    "x": 552,
+    "y": 3588,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 94",
+   "frame": {
+    "x": 828,
+    "y": 3588,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 95",
+   "frame": {
+    "x": 1104,
+    "y": 3588,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 96",
+   "frame": {
+    "x": 1380,
+    "y": 3588,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 97",
+   "frame": {
+    "x": 1656,
+    "y": 3588,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 98",
+   "frame": {
+    "x": 0,
+    "y": 3864,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 99",
+   "frame": {
+    "x": 276,
+    "y": 3864,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 100",
+   "frame": {
+    "x": 552,
+    "y": 3864,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 101",
+   "frame": {
+    "x": 828,
+    "y": 3864,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 102",
+   "frame": {
+    "x": 1104,
+    "y": 3864,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 103",
+   "frame": {
+    "x": 1380,
+    "y": 3864,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 104",
+   "frame": {
+    "x": 1656,
+    "y": 3864,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 105",
+   "frame": {
+    "x": 0,
+    "y": 4140,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 106",
+   "frame": {
+    "x": 276,
+    "y": 4140,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 107",
+   "frame": {
+    "x": 552,
+    "y": 4140,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 108",
+   "frame": {
+    "x": 828,
+    "y": 4140,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 109",
+   "frame": {
+    "x": 1104,
+    "y": 4140,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 110",
+   "frame": {
+    "x": 1380,
+    "y": 4140,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_pyeongon_swing_r130 111",
+   "frame": {
+    "x": 1656,
+    "y": 4140,
+    "w": 276,
+    "h": 276
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 276,
+    "h": 276
+   },
+   "sourceSize": {
+    "w": 276,
+    "h": 276
+   },
+   "duration": 50
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_pyeongon_swing_r130.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1932,
+   "h": 4416
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_pyeongon_swing_r130",
+    "from": 0,
+    "to": 111,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_pyeongon_swing_r130",
+   "name": "Pyeongon sweep (M7)",
+   "fps": 20,
+   "loop": false,
+   "frames": 7,
+   "frameSize": [
+    276,
+    276
+   ],
+   "frameWidth": 276,
+   "frameHeight": 276,
+   "pivot": [
+    138,
+    138
+   ],
+   "columns": 7,
+   "blend": "normal",
+   "layer": null,
+   "src": "pyeongon_swing",
+   "m7": true,
+   "dirs": 16,
+   "ladder": {
+    "key": "r",
+    "values": [
+     74,
+     85,
+     98,
+     113,
+     130,
+     150,
+     172,
+     198
+    ],
+    "ids": [
+     "vfx_pyeongon_swing_r074",
+     "vfx_pyeongon_swing_r085",
+     "vfx_pyeongon_swing_r098",
+     "vfx_pyeongon_swing_r113",
+     "vfx_pyeongon_swing_r130",
+     "vfx_pyeongon_swing_r150",
+     "vfx_pyeongon_swing_r172",
+     "vfx_pyeongon_swing_r198"
+    ]
+   },
+   "ladder_value": 130
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 2
+  }
+ }
+}

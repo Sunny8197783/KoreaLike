@@ -1,0 +1,5 @@
+[
+ {"id": "vfx_hojakdo_fear_ring", "src": "hojakdo_ring", "ladder": {"key": "r", "values": [86, 99, 114, 131, 151, 174, 200, 232, 272], "base": 151}, "impact_frame": 0, "impact_hold": 1},
+ {"id": "vfx_hojakdo_sehwa", "src": "hojakdo_sehwa", "impact_frame": 3, "impact_hold": 1},
+ {"id": "vfx_hojakdo_fear_mark", "src": "hojakdo_fearmark"}
+]

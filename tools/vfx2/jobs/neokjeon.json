@@ -1,0 +1,6 @@
+[
+ {"id": "vfx_neokjeon_cast", "src": "neokjeon_cast", "allow_white": true, "ladder": {"key": "r", "values": [58, 66, 76, 87, 100, 115, 132, 152, 165], "base": 76}, "impact_frame": 0, "impact_hold": 1},
+ {"id": "vfx_neokjeon_doll", "src": "neokjeon_doll", "allow_white": true, "dirs": 16, "ladder": {"key": "r", "values": [10, 11, 13, 15], "base": 11}},
+ {"id": "vfx_neokjeon_hit", "src": "neokjeon_hit", "allow_white": true, "impact_frame": 0, "impact_hold": 1, "preview_r": 11},
+ {"id": "vfx_neokjeon_vanish", "src": "neokjeon_vanish", "allow_white": true, "ladder": {"key": "r", "values": [10, 11, 13, 15], "base": 11}, "impact_frame": 0, "impact_hold": 1}
+]

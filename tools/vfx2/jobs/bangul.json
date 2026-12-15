@@ -1,0 +1,4 @@
+[
+ {"id": "vfx_bangul_aura", "src": "bangul_beat", "ladder": {"key": "r", "values": [76, 83, 91, 98, 107, 117, 129, 142, 156, 172], "base": 91}, "allow_white": false, "impact_frame": 0, "impact_hold": 1},
+ {"id": "vfx_bangul_aura_field", "src": "bangul_field", "ladder": {"key": "r", "values": [76, 83, 91, 98, 107, 117, 129, 142, 156, 172], "base": 91}}
+]

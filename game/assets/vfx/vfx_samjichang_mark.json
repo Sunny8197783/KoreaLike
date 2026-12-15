@@ -5,88 +5,176 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 21,
+    "h": 25
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 21,
+    "h": 25
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 21,
+    "h": 25
    },
-   "duration": 125
+   "duration": 100
   },
   {
    "filename": "vfx_samjichang_mark 1",
    "frame": {
-    "x": 16,
+    "x": 21,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 21,
+    "h": 25
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 21,
+    "h": 25
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 21,
+    "h": 25
    },
-   "duration": 125
+   "duration": 100
   },
   {
    "filename": "vfx_samjichang_mark 2",
    "frame": {
-    "x": 0,
-    "y": 16,
-    "w": 16,
-    "h": 16
+    "x": 42,
+    "y": 0,
+    "w": 21,
+    "h": 25
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 21,
+    "h": 25
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 21,
+    "h": 25
    },
-   "duration": 125
+   "duration": 100
   },
   {
    "filename": "vfx_samjichang_mark 3",
    "frame": {
-    "x": 16,
-    "y": 16,
-    "w": 16,
-    "h": 16
+    "x": 63,
+    "y": 0,
+    "w": 21,
+    "h": 25
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 21,
+    "h": 25
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 21,
+    "h": 25
    },
-   "duration": 125
+   "duration": 100
+  },
+  {
+   "filename": "vfx_samjichang_mark 4",
+   "frame": {
+    "x": 84,
+    "y": 0,
+    "w": 21,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 25
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_samjichang_mark 5",
+   "frame": {
+    "x": 105,
+    "y": 0,
+    "w": 21,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 25
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_samjichang_mark 6",
+   "frame": {
+    "x": 126,
+    "y": 0,
+    "w": 21,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 25
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_samjichang_mark 7",
+   "frame": {
+    "x": 147,
+    "y": 0,
+    "w": 21,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 21,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 21,
+    "h": 25
+   },
+   "duration": 100
   }
  ],
  "meta": {
@@ -95,58 +183,39 @@
   "image": "vfx_samjichang_mark.png",
   "format": "RGBA8888",
   "size": {
-   "w": 32,
-   "h": 32
+   "w": 168,
+   "h": 25
   },
   "scale": "1",
   "frameTags": [
    {
     "name": "vfx_samjichang_mark",
     "from": 0,
-    "to": 3,
+    "to": 7,
     "direction": "forward"
    }
   ],
   "pixelfx": {
-   "id": "korean/vfx_samjichang_mark",
-   "name": "Samjichang mark",
-   "fps": 8.0,
+   "id": "vfx_samjichang_mark",
+   "name": "Samjichang elite mark (M7)",
+   "fps": 10,
    "loop": true,
-   "frames": 4,
+   "frames": 8,
    "frameSize": [
-    16,
-    16
+    21,
+    25
    ],
+   "frameWidth": 21,
+   "frameHeight": 25,
    "pivot": [
-    8,
-    8
+    10,
+    24
    ],
-   "columns": 2,
-   "frameWidth": 12,
-   "frameHeight": 12,
-   "art_fix": {
-    "tool": "game/vfx/tools/vfx_art_fix.py",
-    "colors": [
-     4,
-     4
-    ],
-    "semi_before": 0,
-    "blend": "normal",
-    "size": "12x12->16x16"
-   }
-  },
-  "korealike": {
-   "category": "weapon_red",
-   "owner": "wpn_samjichang",
-   "color_role": "R",
-   "spec_canvas": "12x12",
-   "spec_frames": 4,
-   "timing": "fps:8",
+   "columns": 8,
    "blend": "normal",
-   "layer": "L10",
-   "beat_snap": false,
-   "max_concurrent": 20,
-   "scope": "v1"
+   "layer": null,
+   "src": "samjichang_mark",
+   "m7": true
   }
  }
 }

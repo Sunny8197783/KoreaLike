@@ -1,0 +1,4 @@
+[
+ {"id": "vfx_gakgung_arrow", "src": "gakgung_arrow", "dirs": 16, "preview_r": 10},
+ {"id": "vfx_gakgung_hit", "src": "gakgung_hit", "dirs": 16, "preview_r": 10, "impact_frame": 0, "impact_hold": 2}
+]

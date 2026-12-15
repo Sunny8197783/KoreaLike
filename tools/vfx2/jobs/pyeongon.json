@@ -1,0 +1,4 @@
+[
+ {"id": "vfx_pyeongon_swing", "src": "pyeongon_swing", "dirs": 16, "opts": {"deg": 150}, "ladder": {"key": "r", "values": [74, 85, 98, 113, 130, 150, 172, 198], "base": 98}, "impact_frame": 0, "impact_hold": 2},
+ {"id": "vfx_pyeongon_swing_a120", "src": "pyeongon_swing", "dirs": 16, "opts": {"deg": 120}, "ladder": {"key": "r", "values": [74, 85, 98, 113, 130], "base": 85}, "impact_frame": 0, "impact_hold": 2}
+]

@@ -1,0 +1,333 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_obanggi_zone_r101 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 208
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_obanggi_zone_r101 1",
+   "frame": {
+    "x": 208,
+    "y": 0,
+    "w": 208,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 208
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_obanggi_zone_r101 2",
+   "frame": {
+    "x": 416,
+    "y": 0,
+    "w": 208,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 208
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_obanggi_zone_r101 3",
+   "frame": {
+    "x": 624,
+    "y": 0,
+    "w": 208,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 208
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_obanggi_zone_r101 4",
+   "frame": {
+    "x": 832,
+    "y": 0,
+    "w": 208,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 208
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_obanggi_zone_r101 5",
+   "frame": {
+    "x": 1040,
+    "y": 0,
+    "w": 208,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 208
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_obanggi_zone_r101 6",
+   "frame": {
+    "x": 1248,
+    "y": 0,
+    "w": 208,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 208
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_obanggi_zone_r101 7",
+   "frame": {
+    "x": 1456,
+    "y": 0,
+    "w": 208,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 208
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_obanggi_zone_r101 8",
+   "frame": {
+    "x": 1664,
+    "y": 0,
+    "w": 208,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 208
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_obanggi_zone_r101 9",
+   "frame": {
+    "x": 1872,
+    "y": 0,
+    "w": 208,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 208
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_obanggi_zone_r101 10",
+   "frame": {
+    "x": 2080,
+    "y": 0,
+    "w": 208,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 208
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_obanggi_zone_r101 11",
+   "frame": {
+    "x": 2288,
+    "y": 0,
+    "w": 208,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 208
+   },
+   "duration": 125
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_obanggi_zone_r101.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2496,
+   "h": 208
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_obanggi_zone_r101",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_obanggi_zone_r101",
+   "name": "Obanggi zone (M7)",
+   "fps": 8,
+   "loop": true,
+   "frames": 12,
+   "frameSize": [
+    208,
+    208
+   ],
+   "frameWidth": 208,
+   "frameHeight": 208,
+   "pivot": [
+    104,
+    104
+   ],
+   "columns": 12,
+   "blend": "normal",
+   "layer": null,
+   "src": "obanggi_zone",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     50,
+     58,
+     66,
+     76,
+     88,
+     101,
+     116,
+     134
+    ],
+    "ids": [
+     "vfx_obanggi_zone_r050",
+     "vfx_obanggi_zone_r058",
+     "vfx_obanggi_zone_r066",
+     "vfx_obanggi_zone_r076",
+     "vfx_obanggi_zone_r088",
+     "vfx_obanggi_zone_r101",
+     "vfx_obanggi_zone_r116",
+     "vfx_obanggi_zone_r134"
+    ]
+   },
+   "ladder_value": 101
+  }
+ }
+}

@@ -1,0 +1,7 @@
+[
+ {"id": "vfx_ssukmul_pool", "src": "ssukmul_pool", "ladder": {"key": "r", "values": [46, 53, 61, 70, 80, 92, 106, 122], "base": 61}},
+ {"id": "vfx_ssukmul_splash", "src": "ssukmul_splash", "ladder": {"key": "r", "values": [46, 53, 61, 70, 80, 92, 106, 122], "base": 61}, "impact_frame": 0, "impact_hold": 2},
+ {"id": "vfx_ssukmul_glob", "src": "ssukmul_glob"},
+ {"id": "vfx_sammul_pool_clear", "src": "ssukmul_pool", "opts": {"tone": "clear"}, "allow_white": true, "ladder": {"key": "r", "values": [46, 53, 61, 70, 80, 92, 106, 122], "base": 61}},
+ {"id": "vfx_sammul_pool_hyang", "src": "ssukmul_pool", "opts": {"tone": "hyang"}, "ladder": {"key": "r", "values": [46, 53, 61, 70, 80, 92, 106, 122], "base": 61}}
+]

@@ -5,121 +5,1098 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 56,
+    "h": 56
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 56,
+    "h": 56
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 56,
+    "h": 56
    },
-   "duration": 50
+   "duration": 33
   },
   {
    "filename": "vfx_sinkal_windup 1",
    "frame": {
-    "x": 16,
+    "x": 56,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 56,
+    "h": 56
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 56,
+    "h": 56
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 56,
+    "h": 56
    },
-   "duration": 50
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 2",
+   "frame": {
+    "x": 112,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 3",
+   "frame": {
+    "x": 0,
+    "y": 56,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 4",
+   "frame": {
+    "x": 56,
+    "y": 56,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 5",
+   "frame": {
+    "x": 112,
+    "y": 56,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 6",
+   "frame": {
+    "x": 0,
+    "y": 112,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 7",
+   "frame": {
+    "x": 56,
+    "y": 112,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 8",
+   "frame": {
+    "x": 112,
+    "y": 112,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 9",
+   "frame": {
+    "x": 0,
+    "y": 168,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 10",
+   "frame": {
+    "x": 56,
+    "y": 168,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 11",
+   "frame": {
+    "x": 112,
+    "y": 168,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 12",
+   "frame": {
+    "x": 0,
+    "y": 224,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 13",
+   "frame": {
+    "x": 56,
+    "y": 224,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 14",
+   "frame": {
+    "x": 112,
+    "y": 224,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 15",
+   "frame": {
+    "x": 0,
+    "y": 280,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 16",
+   "frame": {
+    "x": 56,
+    "y": 280,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 17",
+   "frame": {
+    "x": 112,
+    "y": 280,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 18",
+   "frame": {
+    "x": 0,
+    "y": 336,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 19",
+   "frame": {
+    "x": 56,
+    "y": 336,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 20",
+   "frame": {
+    "x": 112,
+    "y": 336,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 21",
+   "frame": {
+    "x": 0,
+    "y": 392,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 22",
+   "frame": {
+    "x": 56,
+    "y": 392,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 23",
+   "frame": {
+    "x": 112,
+    "y": 392,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 24",
+   "frame": {
+    "x": 0,
+    "y": 448,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 25",
+   "frame": {
+    "x": 56,
+    "y": 448,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 26",
+   "frame": {
+    "x": 112,
+    "y": 448,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 27",
+   "frame": {
+    "x": 0,
+    "y": 504,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 28",
+   "frame": {
+    "x": 56,
+    "y": 504,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 29",
+   "frame": {
+    "x": 112,
+    "y": 504,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 30",
+   "frame": {
+    "x": 0,
+    "y": 560,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 31",
+   "frame": {
+    "x": 56,
+    "y": 560,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 32",
+   "frame": {
+    "x": 112,
+    "y": 560,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 33",
+   "frame": {
+    "x": 0,
+    "y": 616,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 34",
+   "frame": {
+    "x": 56,
+    "y": 616,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 35",
+   "frame": {
+    "x": 112,
+    "y": 616,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 36",
+   "frame": {
+    "x": 0,
+    "y": 672,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 37",
+   "frame": {
+    "x": 56,
+    "y": 672,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 38",
+   "frame": {
+    "x": 112,
+    "y": 672,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 39",
+   "frame": {
+    "x": 0,
+    "y": 728,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 40",
+   "frame": {
+    "x": 56,
+    "y": 728,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 41",
+   "frame": {
+    "x": 112,
+    "y": 728,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 42",
+   "frame": {
+    "x": 0,
+    "y": 784,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 43",
+   "frame": {
+    "x": 56,
+    "y": 784,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 44",
+   "frame": {
+    "x": 112,
+    "y": 784,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 45",
+   "frame": {
+    "x": 0,
+    "y": 840,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 46",
+   "frame": {
+    "x": 56,
+    "y": 840,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
+  },
+  {
+   "filename": "vfx_sinkal_windup 47",
+   "frame": {
+    "x": 112,
+    "y": 840,
+    "w": 56,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 56
+   },
+   "duration": 33
   }
  ],
  "meta": {
-  "app": "hand-drawn grid recipe (art/pilot/_scripts/fix_r3_vfx.py)",
+  "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
   "image": "vfx_sinkal_windup.png",
   "format": "RGBA8888",
   "size": {
-   "w": 32,
-   "h": 16
+   "w": 168,
+   "h": 896
   },
   "scale": "1",
   "frameTags": [
    {
     "name": "vfx_sinkal_windup",
     "from": 0,
-    "to": 1,
+    "to": 47,
     "direction": "forward"
    }
   ],
   "pixelfx": {
-   "id": "korean/vfx_sinkal_windup",
-   "name": "Sinkal windup",
-   "fps": 20.0,
+   "id": "vfx_sinkal_windup",
+   "name": "Sinkal windup (M7)",
+   "fps": 30,
    "loop": false,
-   "frames": 2,
+   "frames": 3,
    "frameSize": [
-    16,
-    16
+    56,
+    56
    ],
+   "frameWidth": 56,
+   "frameHeight": 56,
    "pivot": [
-    8,
-    8
+    28,
+    28
    ],
-   "columns": 2,
-   "frameWidth": 16,
-   "frameHeight": 16,
-   "art_fix": {
-    "tool": "game/vfx/tools/vfx_art_fix.py",
-    "colors": [
-     6,
-     6
-    ],
-    "semi_before": 0,
-    "blend": "normal",
-    "size": "ok"
-   }
-  },
-  "korealike": {
-   "category": "weapon_red",
-   "owner": "wpn_sinkal",
-   "spec_canvas": "16x16",
-   "spec_frames": 2,
-   "timing": "fps:20",
+   "columns": 3,
    "blend": "normal",
-   "pilot": false,
-   "palette": [
-    "#561318",
-    "#c8322d",
-    "#d2c19c",
-    "#e4604f",
-    "#e9dcc0",
-    "#f5d66b"
-   ],
-   "colors": 6,
-   "source": "art/pilot/_scripts/fix_r3_vfx.py (r3 hand redraw, 0 gen)",
-   "impact_frame": 2,
-   "phases": {
-    "windup": [
-     0,
-     1
-    ]
-   },
-   "anchor": "hand_r",
-   "note": "impact_frame = 시트 끝(f2 = 발사 박 틱). 동쪽 그림, 서쪽은 flip_h",
-   "spec": "art_style_v1",
-   "promoted_from": "vfx_sinkal_windup__pilot"
+   "layer": null,
+   "src": "sinkal_windup",
+   "m7": true,
+   "dirs": 16
   }
  }
 }

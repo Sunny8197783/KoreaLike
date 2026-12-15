@@ -1,0 +1,349 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_sogeum_barrier_r022 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 72
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_sogeum_barrier_r022 1",
+   "frame": {
+    "x": 72,
+    "y": 0,
+    "w": 72,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 72
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_sogeum_barrier_r022 2",
+   "frame": {
+    "x": 144,
+    "y": 0,
+    "w": 72,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 72
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_sogeum_barrier_r022 3",
+   "frame": {
+    "x": 216,
+    "y": 0,
+    "w": 72,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 72
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_sogeum_barrier_r022 4",
+   "frame": {
+    "x": 288,
+    "y": 0,
+    "w": 72,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 72
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_sogeum_barrier_r022 5",
+   "frame": {
+    "x": 360,
+    "y": 0,
+    "w": 72,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 72
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_sogeum_barrier_r022 6",
+   "frame": {
+    "x": 432,
+    "y": 0,
+    "w": 72,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 72
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_sogeum_barrier_r022 7",
+   "frame": {
+    "x": 504,
+    "y": 0,
+    "w": 72,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 72
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_sogeum_barrier_r022 8",
+   "frame": {
+    "x": 576,
+    "y": 0,
+    "w": 72,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 72
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_sogeum_barrier_r022 9",
+   "frame": {
+    "x": 648,
+    "y": 0,
+    "w": 72,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 72
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_sogeum_barrier_r022 10",
+   "frame": {
+    "x": 720,
+    "y": 0,
+    "w": 72,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 72
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_sogeum_barrier_r022 11",
+   "frame": {
+    "x": 792,
+    "y": 0,
+    "w": 72,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 72
+   },
+   "duration": 100
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_sogeum_barrier_r022.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 864,
+   "h": 72
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_sogeum_barrier_r022",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_sogeum_barrier_r022",
+   "name": "Sogeum barrier loop (M7)",
+   "fps": 10,
+   "loop": true,
+   "frames": 12,
+   "frameSize": [
+    72,
+    72
+   ],
+   "frameWidth": 72,
+   "frameHeight": 72,
+   "pivot": [
+    36,
+    36
+   ],
+   "columns": 12,
+   "blend": "normal",
+   "layer": null,
+   "src": "sogeum_barrier",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     22,
+     26,
+     30,
+     34,
+     39,
+     45,
+     52,
+     60,
+     69,
+     79,
+     91,
+     105,
+     121,
+     139,
+     160,
+     176
+    ],
+    "ids": [
+     "vfx_sogeum_barrier_r022",
+     "vfx_sogeum_barrier_r026",
+     "vfx_sogeum_barrier_r030",
+     "vfx_sogeum_barrier_r034",
+     "vfx_sogeum_barrier_r039",
+     "vfx_sogeum_barrier_r045",
+     "vfx_sogeum_barrier_r052",
+     "vfx_sogeum_barrier_r060",
+     "vfx_sogeum_barrier_r069",
+     "vfx_sogeum_barrier_r079",
+     "vfx_sogeum_barrier_r091",
+     "vfx_sogeum_barrier_r105",
+     "vfx_sogeum_barrier_r121",
+     "vfx_sogeum_barrier_r139",
+     "vfx_sogeum_barrier_r160",
+     "vfx_sogeum_barrier_r176"
+    ]
+   },
+   "ladder_value": 22
+  }
+ }
+}

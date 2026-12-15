@@ -1,253 +1,2881 @@
 {
  "frames": [
   {
-   "filename": "vfx_sinkal_proj 0",
+   "filename": "vfx_sinkal_proj_r014 0",
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 62,
+    "h": 62
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 62,
+    "h": 62
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 62,
+    "h": 62
    },
-   "duration": 62
+   "duration": 42
   },
   {
-   "filename": "vfx_sinkal_proj 1",
+   "filename": "vfx_sinkal_proj_r014 1",
    "frame": {
-    "x": 16,
+    "x": 62,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 62,
+    "h": 62
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 62,
+    "h": 62
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 62,
+    "h": 62
    },
-   "duration": 62
+   "duration": 42
   },
   {
-   "filename": "vfx_sinkal_proj 2",
+   "filename": "vfx_sinkal_proj_r014 2",
    "frame": {
-    "x": 32,
+    "x": 124,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 62,
+    "h": 62
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 62,
+    "h": 62
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 62,
+    "h": 62
    },
-   "duration": 62
+   "duration": 42
   },
   {
-   "filename": "vfx_sinkal_proj 3",
+   "filename": "vfx_sinkal_proj_r014 3",
    "frame": {
-    "x": 48,
+    "x": 186,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 62,
+    "h": 62
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 62,
+    "h": 62
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 62,
+    "h": 62
    },
-   "duration": 62
+   "duration": 42
   },
   {
-   "filename": "vfx_sinkal_proj 4",
+   "filename": "vfx_sinkal_proj_r014 4",
    "frame": {
-    "x": 64,
+    "x": 248,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 62,
+    "h": 62
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 62,
+    "h": 62
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 62,
+    "h": 62
    },
-   "duration": 62
+   "duration": 42
   },
   {
-   "filename": "vfx_sinkal_proj 5",
+   "filename": "vfx_sinkal_proj_r014 5",
    "frame": {
-    "x": 80,
+    "x": 310,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 62,
+    "h": 62
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 62,
+    "h": 62
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 62,
+    "h": 62
    },
-   "duration": 62
+   "duration": 42
   },
   {
-   "filename": "vfx_sinkal_proj 6",
+   "filename": "vfx_sinkal_proj_r014 6",
    "frame": {
-    "x": 96,
+    "x": 372,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 62,
+    "h": 62
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 62,
+    "h": 62
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 62,
+    "h": 62
    },
-   "duration": 62
+   "duration": 42
   },
   {
-   "filename": "vfx_sinkal_proj 7",
+   "filename": "vfx_sinkal_proj_r014 7",
    "frame": {
-    "x": 112,
+    "x": 434,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 62,
+    "h": 62
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 16
+    "w": 62,
+    "h": 62
    },
    "sourceSize": {
-    "w": 16,
-    "h": 16
+    "w": 62,
+    "h": 62
    },
-   "duration": 62
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 8",
+   "frame": {
+    "x": 0,
+    "y": 62,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 9",
+   "frame": {
+    "x": 62,
+    "y": 62,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 10",
+   "frame": {
+    "x": 124,
+    "y": 62,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 11",
+   "frame": {
+    "x": 186,
+    "y": 62,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 12",
+   "frame": {
+    "x": 248,
+    "y": 62,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 13",
+   "frame": {
+    "x": 310,
+    "y": 62,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 14",
+   "frame": {
+    "x": 372,
+    "y": 62,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 15",
+   "frame": {
+    "x": 434,
+    "y": 62,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 16",
+   "frame": {
+    "x": 0,
+    "y": 124,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 17",
+   "frame": {
+    "x": 62,
+    "y": 124,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 18",
+   "frame": {
+    "x": 124,
+    "y": 124,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 19",
+   "frame": {
+    "x": 186,
+    "y": 124,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 20",
+   "frame": {
+    "x": 248,
+    "y": 124,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 21",
+   "frame": {
+    "x": 310,
+    "y": 124,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 22",
+   "frame": {
+    "x": 372,
+    "y": 124,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 23",
+   "frame": {
+    "x": 434,
+    "y": 124,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 24",
+   "frame": {
+    "x": 0,
+    "y": 186,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 25",
+   "frame": {
+    "x": 62,
+    "y": 186,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 26",
+   "frame": {
+    "x": 124,
+    "y": 186,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 27",
+   "frame": {
+    "x": 186,
+    "y": 186,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 28",
+   "frame": {
+    "x": 248,
+    "y": 186,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 29",
+   "frame": {
+    "x": 310,
+    "y": 186,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 30",
+   "frame": {
+    "x": 372,
+    "y": 186,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 31",
+   "frame": {
+    "x": 434,
+    "y": 186,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 32",
+   "frame": {
+    "x": 0,
+    "y": 248,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 33",
+   "frame": {
+    "x": 62,
+    "y": 248,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 34",
+   "frame": {
+    "x": 124,
+    "y": 248,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 35",
+   "frame": {
+    "x": 186,
+    "y": 248,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 36",
+   "frame": {
+    "x": 248,
+    "y": 248,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 37",
+   "frame": {
+    "x": 310,
+    "y": 248,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 38",
+   "frame": {
+    "x": 372,
+    "y": 248,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 39",
+   "frame": {
+    "x": 434,
+    "y": 248,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 40",
+   "frame": {
+    "x": 0,
+    "y": 310,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 41",
+   "frame": {
+    "x": 62,
+    "y": 310,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 42",
+   "frame": {
+    "x": 124,
+    "y": 310,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 43",
+   "frame": {
+    "x": 186,
+    "y": 310,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 44",
+   "frame": {
+    "x": 248,
+    "y": 310,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 45",
+   "frame": {
+    "x": 310,
+    "y": 310,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 46",
+   "frame": {
+    "x": 372,
+    "y": 310,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 47",
+   "frame": {
+    "x": 434,
+    "y": 310,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 48",
+   "frame": {
+    "x": 0,
+    "y": 372,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 49",
+   "frame": {
+    "x": 62,
+    "y": 372,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 50",
+   "frame": {
+    "x": 124,
+    "y": 372,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 51",
+   "frame": {
+    "x": 186,
+    "y": 372,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 52",
+   "frame": {
+    "x": 248,
+    "y": 372,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 53",
+   "frame": {
+    "x": 310,
+    "y": 372,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 54",
+   "frame": {
+    "x": 372,
+    "y": 372,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 55",
+   "frame": {
+    "x": 434,
+    "y": 372,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 56",
+   "frame": {
+    "x": 0,
+    "y": 434,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 57",
+   "frame": {
+    "x": 62,
+    "y": 434,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 58",
+   "frame": {
+    "x": 124,
+    "y": 434,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 59",
+   "frame": {
+    "x": 186,
+    "y": 434,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 60",
+   "frame": {
+    "x": 248,
+    "y": 434,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 61",
+   "frame": {
+    "x": 310,
+    "y": 434,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 62",
+   "frame": {
+    "x": 372,
+    "y": 434,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 63",
+   "frame": {
+    "x": 434,
+    "y": 434,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 64",
+   "frame": {
+    "x": 0,
+    "y": 496,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 65",
+   "frame": {
+    "x": 62,
+    "y": 496,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 66",
+   "frame": {
+    "x": 124,
+    "y": 496,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 67",
+   "frame": {
+    "x": 186,
+    "y": 496,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 68",
+   "frame": {
+    "x": 248,
+    "y": 496,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 69",
+   "frame": {
+    "x": 310,
+    "y": 496,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 70",
+   "frame": {
+    "x": 372,
+    "y": 496,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 71",
+   "frame": {
+    "x": 434,
+    "y": 496,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 72",
+   "frame": {
+    "x": 0,
+    "y": 558,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 73",
+   "frame": {
+    "x": 62,
+    "y": 558,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 74",
+   "frame": {
+    "x": 124,
+    "y": 558,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 75",
+   "frame": {
+    "x": 186,
+    "y": 558,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 76",
+   "frame": {
+    "x": 248,
+    "y": 558,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 77",
+   "frame": {
+    "x": 310,
+    "y": 558,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 78",
+   "frame": {
+    "x": 372,
+    "y": 558,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 79",
+   "frame": {
+    "x": 434,
+    "y": 558,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 80",
+   "frame": {
+    "x": 0,
+    "y": 620,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 81",
+   "frame": {
+    "x": 62,
+    "y": 620,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 82",
+   "frame": {
+    "x": 124,
+    "y": 620,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 83",
+   "frame": {
+    "x": 186,
+    "y": 620,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 84",
+   "frame": {
+    "x": 248,
+    "y": 620,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 85",
+   "frame": {
+    "x": 310,
+    "y": 620,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 86",
+   "frame": {
+    "x": 372,
+    "y": 620,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 87",
+   "frame": {
+    "x": 434,
+    "y": 620,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 88",
+   "frame": {
+    "x": 0,
+    "y": 682,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 89",
+   "frame": {
+    "x": 62,
+    "y": 682,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 90",
+   "frame": {
+    "x": 124,
+    "y": 682,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 91",
+   "frame": {
+    "x": 186,
+    "y": 682,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 92",
+   "frame": {
+    "x": 248,
+    "y": 682,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 93",
+   "frame": {
+    "x": 310,
+    "y": 682,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 94",
+   "frame": {
+    "x": 372,
+    "y": 682,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 95",
+   "frame": {
+    "x": 434,
+    "y": 682,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 96",
+   "frame": {
+    "x": 0,
+    "y": 744,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 97",
+   "frame": {
+    "x": 62,
+    "y": 744,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 98",
+   "frame": {
+    "x": 124,
+    "y": 744,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 99",
+   "frame": {
+    "x": 186,
+    "y": 744,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 100",
+   "frame": {
+    "x": 248,
+    "y": 744,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 101",
+   "frame": {
+    "x": 310,
+    "y": 744,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 102",
+   "frame": {
+    "x": 372,
+    "y": 744,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 103",
+   "frame": {
+    "x": 434,
+    "y": 744,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 104",
+   "frame": {
+    "x": 0,
+    "y": 806,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 105",
+   "frame": {
+    "x": 62,
+    "y": 806,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 106",
+   "frame": {
+    "x": 124,
+    "y": 806,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 107",
+   "frame": {
+    "x": 186,
+    "y": 806,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 108",
+   "frame": {
+    "x": 248,
+    "y": 806,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 109",
+   "frame": {
+    "x": 310,
+    "y": 806,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 110",
+   "frame": {
+    "x": 372,
+    "y": 806,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 111",
+   "frame": {
+    "x": 434,
+    "y": 806,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 112",
+   "frame": {
+    "x": 0,
+    "y": 868,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 113",
+   "frame": {
+    "x": 62,
+    "y": 868,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 114",
+   "frame": {
+    "x": 124,
+    "y": 868,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 115",
+   "frame": {
+    "x": 186,
+    "y": 868,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 116",
+   "frame": {
+    "x": 248,
+    "y": 868,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 117",
+   "frame": {
+    "x": 310,
+    "y": 868,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 118",
+   "frame": {
+    "x": 372,
+    "y": 868,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 119",
+   "frame": {
+    "x": 434,
+    "y": 868,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 120",
+   "frame": {
+    "x": 0,
+    "y": 930,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 121",
+   "frame": {
+    "x": 62,
+    "y": 930,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 122",
+   "frame": {
+    "x": 124,
+    "y": 930,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 123",
+   "frame": {
+    "x": 186,
+    "y": 930,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 124",
+   "frame": {
+    "x": 248,
+    "y": 930,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 125",
+   "frame": {
+    "x": 310,
+    "y": 930,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 126",
+   "frame": {
+    "x": 372,
+    "y": 930,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinkal_proj_r014 127",
+   "frame": {
+    "x": 434,
+    "y": 930,
+    "w": 62,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 62
+   },
+   "duration": 42
   }
  ],
  "meta": {
-  "app": "hand-drawn grid recipe (art/pilot/_scripts/fix_r3_vfx.py)",
+  "app": "https://github.com/patch-gg/pixelfx",
   "version": "1",
   "image": "vfx_sinkal_proj.png",
   "format": "RGBA8888",
   "size": {
-   "w": 128,
-   "h": 16
+   "w": 496,
+   "h": 992
   },
   "scale": "1",
   "frameTags": [
    {
-    "name": "vfx_sinkal_proj",
+    "name": "vfx_sinkal_proj_r014",
     "from": 0,
-    "to": 7,
+    "to": 127,
     "direction": "forward"
    }
   ],
   "pixelfx": {
-   "id": "korean/vfx_sinkal_proj",
-   "name": "Sinkal projectile",
-   "fps": 16.0,
+   "id": "vfx_sinkal_proj",
+   "name": "Sinkal projectile (M7)",
+   "fps": 24,
    "loop": true,
    "frames": 8,
    "frameSize": [
-    16,
-    16
+    62,
+    62
    ],
+   "frameWidth": 62,
+   "frameHeight": 62,
    "pivot": [
-    8,
-    8
+    31,
+    31
    ],
    "columns": 8,
-   "frameWidth": 16,
-   "frameHeight": 16,
-   "art_fix": {
-    "tool": "game/vfx/tools/vfx_art_fix.py",
-    "colors": [
-     5,
-     5
-    ],
-    "semi_before": 0,
-    "blend": "normal",
-    "size": "ok"
-   }
-  },
-  "korealike": {
-   "category": "weapon_red",
-   "owner": "wpn_sinkal",
-   "spec_canvas": "16x16",
-   "spec_frames": 8,
-   "timing": "fps:16",
    "blend": "normal",
-   "pilot": false,
-   "palette": [
-    "#561318",
-    "#c8322d",
-    "#d2c19c",
-    "#e4604f",
-    "#e9dcc0"
-   ],
-   "colors": 5,
-   "source": "art/pilot/_scripts/fix_r3_vfx.py (r3 hand redraw, 0 gen)",
-   "spin": "8 pre-rendered 45deg steps, frame k = k*45deg clockwise from east (blade tip direction); no runtime rotation",
-   "orient_phases": {
-    "out": "dir8",
-    "apex": "spin",
-    "ret": "spin"
+   "layer": null,
+   "src": "sinkal_proj",
+   "m7": true,
+   "dirs": 16,
+   "ladder": {
+    "key": "r",
+    "values": [
+     12,
+     14,
+     16,
+     18,
+     21
+    ],
+    "ids": [
+     "vfx_sinkal_proj_r012",
+     "vfx_sinkal_proj_r014",
+     "vfx_sinkal_proj_r016",
+     "vfx_sinkal_proj_r018",
+     "vfx_sinkal_proj_r021"
+    ]
    },
-   "spec": "art_style_v1",
-   "promoted_from": "vfx_sinkal_proj__pilot"
+   "ladder_value": 14,
+   "ladder_base_of": "vfx_sinkal_proj_r014"
   }
  }
 }

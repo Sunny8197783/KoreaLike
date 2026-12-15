@@ -1,0 +1,241 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_neokjeon_vanish_r013 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 46,
+    "h": 51
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 46,
+    "h": 51
+   },
+   "sourceSize": {
+    "w": 46,
+    "h": 51
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokjeon_vanish_r013 1",
+   "frame": {
+    "x": 46,
+    "y": 0,
+    "w": 46,
+    "h": 51
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 46,
+    "h": 51
+   },
+   "sourceSize": {
+    "w": 46,
+    "h": 51
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokjeon_vanish_r013 2",
+   "frame": {
+    "x": 92,
+    "y": 0,
+    "w": 46,
+    "h": 51
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 46,
+    "h": 51
+   },
+   "sourceSize": {
+    "w": 46,
+    "h": 51
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokjeon_vanish_r013 3",
+   "frame": {
+    "x": 138,
+    "y": 0,
+    "w": 46,
+    "h": 51
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 46,
+    "h": 51
+   },
+   "sourceSize": {
+    "w": 46,
+    "h": 51
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokjeon_vanish_r013 4",
+   "frame": {
+    "x": 184,
+    "y": 0,
+    "w": 46,
+    "h": 51
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 46,
+    "h": 51
+   },
+   "sourceSize": {
+    "w": 46,
+    "h": 51
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokjeon_vanish_r013 5",
+   "frame": {
+    "x": 230,
+    "y": 0,
+    "w": 46,
+    "h": 51
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 46,
+    "h": 51
+   },
+   "sourceSize": {
+    "w": 46,
+    "h": 51
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokjeon_vanish_r013 6",
+   "frame": {
+    "x": 276,
+    "y": 0,
+    "w": 46,
+    "h": 51
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 46,
+    "h": 51
+   },
+   "sourceSize": {
+    "w": 46,
+    "h": 51
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokjeon_vanish_r013 7",
+   "frame": {
+    "x": 322,
+    "y": 0,
+    "w": 46,
+    "h": 51
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 46,
+    "h": 51
+   },
+   "sourceSize": {
+    "w": 46,
+    "h": 51
+   },
+   "duration": 63
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_neokjeon_vanish_r013.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 368,
+   "h": 51
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_neokjeon_vanish_r013",
+    "from": 0,
+    "to": 7,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_neokjeon_vanish_r013",
+   "name": "Neokjeon vanish (M7)",
+   "fps": 16,
+   "loop": false,
+   "frames": 8,
+   "frameSize": [
+    46,
+    51
+   ],
+   "frameWidth": 46,
+   "frameHeight": 51,
+   "pivot": [
+    23,
+    35
+   ],
+   "columns": 8,
+   "blend": "normal",
+   "layer": null,
+   "src": "neokjeon_vanish",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     10,
+     11,
+     13,
+     15
+    ],
+    "ids": [
+     "vfx_neokjeon_vanish_r010",
+     "vfx_neokjeon_vanish_r011",
+     "vfx_neokjeon_vanish_r013",
+     "vfx_neokjeon_vanish_r015"
+    ]
+   },
+   "ladder_value": 13
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 1
+  }
+ }
+}

@@ -1,0 +1,1476 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 1",
+   "frame": {
+    "x": 86,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 2",
+   "frame": {
+    "x": 172,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 3",
+   "frame": {
+    "x": 258,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 4",
+   "frame": {
+    "x": 0,
+    "y": 86,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 5",
+   "frame": {
+    "x": 86,
+    "y": 86,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 6",
+   "frame": {
+    "x": 172,
+    "y": 86,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 7",
+   "frame": {
+    "x": 258,
+    "y": 86,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 8",
+   "frame": {
+    "x": 0,
+    "y": 172,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 9",
+   "frame": {
+    "x": 86,
+    "y": 172,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 10",
+   "frame": {
+    "x": 172,
+    "y": 172,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 11",
+   "frame": {
+    "x": 258,
+    "y": 172,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 12",
+   "frame": {
+    "x": 0,
+    "y": 258,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 13",
+   "frame": {
+    "x": 86,
+    "y": 258,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 14",
+   "frame": {
+    "x": 172,
+    "y": 258,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 15",
+   "frame": {
+    "x": 258,
+    "y": 258,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 16",
+   "frame": {
+    "x": 0,
+    "y": 344,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 17",
+   "frame": {
+    "x": 86,
+    "y": 344,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 18",
+   "frame": {
+    "x": 172,
+    "y": 344,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 19",
+   "frame": {
+    "x": 258,
+    "y": 344,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 20",
+   "frame": {
+    "x": 0,
+    "y": 430,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 21",
+   "frame": {
+    "x": 86,
+    "y": 430,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 22",
+   "frame": {
+    "x": 172,
+    "y": 430,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 23",
+   "frame": {
+    "x": 258,
+    "y": 430,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 24",
+   "frame": {
+    "x": 0,
+    "y": 516,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 25",
+   "frame": {
+    "x": 86,
+    "y": 516,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 26",
+   "frame": {
+    "x": 172,
+    "y": 516,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 27",
+   "frame": {
+    "x": 258,
+    "y": 516,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 28",
+   "frame": {
+    "x": 0,
+    "y": 602,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 29",
+   "frame": {
+    "x": 86,
+    "y": 602,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 30",
+   "frame": {
+    "x": 172,
+    "y": 602,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 31",
+   "frame": {
+    "x": 258,
+    "y": 602,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 32",
+   "frame": {
+    "x": 0,
+    "y": 688,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 33",
+   "frame": {
+    "x": 86,
+    "y": 688,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 34",
+   "frame": {
+    "x": 172,
+    "y": 688,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 35",
+   "frame": {
+    "x": 258,
+    "y": 688,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 36",
+   "frame": {
+    "x": 0,
+    "y": 774,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 37",
+   "frame": {
+    "x": 86,
+    "y": 774,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 38",
+   "frame": {
+    "x": 172,
+    "y": 774,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 39",
+   "frame": {
+    "x": 258,
+    "y": 774,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 40",
+   "frame": {
+    "x": 0,
+    "y": 860,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 41",
+   "frame": {
+    "x": 86,
+    "y": 860,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 42",
+   "frame": {
+    "x": 172,
+    "y": 860,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 43",
+   "frame": {
+    "x": 258,
+    "y": 860,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 44",
+   "frame": {
+    "x": 0,
+    "y": 946,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 45",
+   "frame": {
+    "x": 86,
+    "y": 946,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 46",
+   "frame": {
+    "x": 172,
+    "y": 946,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 47",
+   "frame": {
+    "x": 258,
+    "y": 946,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 48",
+   "frame": {
+    "x": 0,
+    "y": 1032,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 49",
+   "frame": {
+    "x": 86,
+    "y": 1032,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 50",
+   "frame": {
+    "x": 172,
+    "y": 1032,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 51",
+   "frame": {
+    "x": 258,
+    "y": 1032,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 52",
+   "frame": {
+    "x": 0,
+    "y": 1118,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 53",
+   "frame": {
+    "x": 86,
+    "y": 1118,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 54",
+   "frame": {
+    "x": 172,
+    "y": 1118,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 55",
+   "frame": {
+    "x": 258,
+    "y": 1118,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 56",
+   "frame": {
+    "x": 0,
+    "y": 1204,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 57",
+   "frame": {
+    "x": 86,
+    "y": 1204,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 58",
+   "frame": {
+    "x": 172,
+    "y": 1204,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 59",
+   "frame": {
+    "x": 258,
+    "y": 1204,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 60",
+   "frame": {
+    "x": 0,
+    "y": 1290,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 61",
+   "frame": {
+    "x": 86,
+    "y": 1290,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 62",
+   "frame": {
+    "x": 172,
+    "y": 1290,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_gilbe_cloth_unfold_w067 63",
+   "frame": {
+    "x": 258,
+    "y": 1290,
+    "w": 86,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 86
+   },
+   "duration": 50
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_gilbe_cloth_unfold_w067.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 344,
+   "h": 1376
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_gilbe_cloth_unfold_w067",
+    "from": 0,
+    "to": 63,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_gilbe_cloth_unfold_w067",
+   "name": "Gilbe cloth panel lay-down (M7)",
+   "fps": 20,
+   "loop": false,
+   "frames": 4,
+   "frameSize": [
+    86,
+    86
+   ],
+   "frameWidth": 86,
+   "frameHeight": 86,
+   "pivot": [
+    43,
+    43
+   ],
+   "columns": 4,
+   "blend": "normal",
+   "layer": null,
+   "src": "gilbe_unfold",
+   "m7": true,
+   "dirs": 16,
+   "ladder": {
+    "key": "w",
+    "values": [
+     29,
+     33,
+     38,
+     44,
+     50,
+     58,
+     67
+    ],
+    "ids": [
+     "vfx_gilbe_cloth_unfold_w029",
+     "vfx_gilbe_cloth_unfold_w033",
+     "vfx_gilbe_cloth_unfold_w038",
+     "vfx_gilbe_cloth_unfold_w044",
+     "vfx_gilbe_cloth_unfold_w050",
+     "vfx_gilbe_cloth_unfold_w058",
+     "vfx_gilbe_cloth_unfold_w067"
+    ]
+   },
+   "ladder_value": 67
+  }
+ }
+}

@@ -1,0 +1,229 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_neokjeon_cast_r132 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "sourceSize": {
+    "w": 288,
+    "h": 288
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokjeon_cast_r132 1",
+   "frame": {
+    "x": 288,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "sourceSize": {
+    "w": 288,
+    "h": 288
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokjeon_cast_r132 2",
+   "frame": {
+    "x": 576,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "sourceSize": {
+    "w": 288,
+    "h": 288
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokjeon_cast_r132 3",
+   "frame": {
+    "x": 864,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "sourceSize": {
+    "w": 288,
+    "h": 288
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokjeon_cast_r132 4",
+   "frame": {
+    "x": 1152,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "sourceSize": {
+    "w": 288,
+    "h": 288
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokjeon_cast_r132 5",
+   "frame": {
+    "x": 1440,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "sourceSize": {
+    "w": 288,
+    "h": 288
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokjeon_cast_r132 6",
+   "frame": {
+    "x": 1728,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 288,
+    "h": 288
+   },
+   "sourceSize": {
+    "w": 288,
+    "h": 288
+   },
+   "duration": 63
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_neokjeon_cast_r132.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2016,
+   "h": 288
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_neokjeon_cast_r132",
+    "from": 0,
+    "to": 6,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_neokjeon_cast_r132",
+   "name": "Neokjeon cast (M7)",
+   "fps": 16,
+   "loop": false,
+   "frames": 7,
+   "frameSize": [
+    288,
+    288
+   ],
+   "frameWidth": 288,
+   "frameHeight": 288,
+   "pivot": [
+    144,
+    144
+   ],
+   "columns": 7,
+   "blend": "normal",
+   "layer": null,
+   "src": "neokjeon_cast",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     58,
+     66,
+     76,
+     87,
+     100,
+     115,
+     132,
+     152,
+     165
+    ],
+    "ids": [
+     "vfx_neokjeon_cast_r058",
+     "vfx_neokjeon_cast_r066",
+     "vfx_neokjeon_cast_r076",
+     "vfx_neokjeon_cast_r087",
+     "vfx_neokjeon_cast_r100",
+     "vfx_neokjeon_cast_r115",
+     "vfx_neokjeon_cast_r132",
+     "vfx_neokjeon_cast_r152",
+     "vfx_neokjeon_cast_r165"
+    ]
+   },
+   "ladder_value": 132
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 1
+  }
+ }
+}

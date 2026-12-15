@@ -1,0 +1,7 @@
+[
+ {"id": "vfx_sinkal_proj", "src": "sinkal_proj", "dirs": 16, "ladder": {"key": "r", "values": [12, 14, 16, 18, 21], "base": 14}},
+ {"id": "vfx_sinkal_windup", "src": "sinkal_windup", "dirs": 16},
+ {"id": "vfx_sinkal_cast", "src": "sinkal_cast", "dirs": 16, "impact_frame": 0, "impact_hold": 1},
+ {"id": "vfx_sinkal_turn", "src": "sinkal_turn", "dirs": 16, "ladder": {"key": "r", "values": [12, 14, 16, 18, 21], "base": 14}, "impact_frame": 0, "impact_hold": 1},
+ {"id": "vfx_sinkal_hit", "src": "sinkal_hit", "dirs": 16, "impact_frame": 0, "impact_hold": 1, "preview_r": 13}
+]

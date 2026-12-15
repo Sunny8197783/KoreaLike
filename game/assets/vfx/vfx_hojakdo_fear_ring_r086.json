@@ -1,0 +1,295 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_hojakdo_fear_ring_r086 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 196
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hojakdo_fear_ring_r086 1",
+   "frame": {
+    "x": 196,
+    "y": 0,
+    "w": 196,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 196
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hojakdo_fear_ring_r086 2",
+   "frame": {
+    "x": 392,
+    "y": 0,
+    "w": 196,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 196
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hojakdo_fear_ring_r086 3",
+   "frame": {
+    "x": 588,
+    "y": 0,
+    "w": 196,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 196
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hojakdo_fear_ring_r086 4",
+   "frame": {
+    "x": 784,
+    "y": 0,
+    "w": 196,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 196
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hojakdo_fear_ring_r086 5",
+   "frame": {
+    "x": 980,
+    "y": 0,
+    "w": 196,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 196
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hojakdo_fear_ring_r086 6",
+   "frame": {
+    "x": 1176,
+    "y": 0,
+    "w": 196,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 196
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hojakdo_fear_ring_r086 7",
+   "frame": {
+    "x": 1372,
+    "y": 0,
+    "w": 196,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 196
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hojakdo_fear_ring_r086 8",
+   "frame": {
+    "x": 1568,
+    "y": 0,
+    "w": 196,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 196
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hojakdo_fear_ring_r086 9",
+   "frame": {
+    "x": 1764,
+    "y": 0,
+    "w": 196,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 196
+   },
+   "duration": 50
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_hojakdo_fear_ring_r086.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1960,
+   "h": 196
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_hojakdo_fear_ring_r086",
+    "from": 0,
+    "to": 9,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_hojakdo_fear_ring_r086",
+   "name": "Hojakdo fear wave (M7)",
+   "fps": 20,
+   "loop": false,
+   "frames": 10,
+   "frameSize": [
+    196,
+    196
+   ],
+   "frameWidth": 196,
+   "frameHeight": 196,
+   "pivot": [
+    98,
+    98
+   ],
+   "columns": 10,
+   "blend": "normal",
+   "layer": null,
+   "src": "hojakdo_ring",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     86,
+     99,
+     114,
+     131,
+     151,
+     174,
+     200,
+     232,
+     272
+    ],
+    "ids": [
+     "vfx_hojakdo_fear_ring_r086",
+     "vfx_hojakdo_fear_ring_r099",
+     "vfx_hojakdo_fear_ring_r114",
+     "vfx_hojakdo_fear_ring_r131",
+     "vfx_hojakdo_fear_ring_r151",
+     "vfx_hojakdo_fear_ring_r174",
+     "vfx_hojakdo_fear_ring_r200",
+     "vfx_hojakdo_fear_ring_r232",
+     "vfx_hojakdo_fear_ring_r272"
+    ]
+   },
+   "ladder_value": 86
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 1
+  }
+ }
+}

@@ -1,0 +1,253 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_bangul_aura_r083 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 198,
+    "h": 198
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 198,
+    "h": 198
+   },
+   "sourceSize": {
+    "w": 198,
+    "h": 198
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_bangul_aura_r083 1",
+   "frame": {
+    "x": 198,
+    "y": 0,
+    "w": 198,
+    "h": 198
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 198,
+    "h": 198
+   },
+   "sourceSize": {
+    "w": 198,
+    "h": 198
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_bangul_aura_r083 2",
+   "frame": {
+    "x": 396,
+    "y": 0,
+    "w": 198,
+    "h": 198
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 198,
+    "h": 198
+   },
+   "sourceSize": {
+    "w": 198,
+    "h": 198
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_bangul_aura_r083 3",
+   "frame": {
+    "x": 594,
+    "y": 0,
+    "w": 198,
+    "h": 198
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 198,
+    "h": 198
+   },
+   "sourceSize": {
+    "w": 198,
+    "h": 198
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_bangul_aura_r083 4",
+   "frame": {
+    "x": 792,
+    "y": 0,
+    "w": 198,
+    "h": 198
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 198,
+    "h": 198
+   },
+   "sourceSize": {
+    "w": 198,
+    "h": 198
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_bangul_aura_r083 5",
+   "frame": {
+    "x": 990,
+    "y": 0,
+    "w": 198,
+    "h": 198
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 198,
+    "h": 198
+   },
+   "sourceSize": {
+    "w": 198,
+    "h": 198
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_bangul_aura_r083 6",
+   "frame": {
+    "x": 1188,
+    "y": 0,
+    "w": 198,
+    "h": 198
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 198,
+    "h": 198
+   },
+   "sourceSize": {
+    "w": 198,
+    "h": 198
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_bangul_aura_r083 7",
+   "frame": {
+    "x": 1386,
+    "y": 0,
+    "w": 198,
+    "h": 198
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 198,
+    "h": 198
+   },
+   "sourceSize": {
+    "w": 198,
+    "h": 198
+   },
+   "duration": 50
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_bangul_aura_r083.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1584,
+   "h": 198
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_bangul_aura_r083",
+    "from": 0,
+    "to": 7,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_bangul_aura_r083",
+   "name": "Bangul beat (M7)",
+   "fps": 20,
+   "loop": false,
+   "frames": 8,
+   "frameSize": [
+    198,
+    198
+   ],
+   "frameWidth": 198,
+   "frameHeight": 198,
+   "pivot": [
+    99,
+    99
+   ],
+   "columns": 8,
+   "blend": "normal",
+   "layer": null,
+   "src": "bangul_beat",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     76,
+     83,
+     91,
+     98,
+     107,
+     117,
+     129,
+     142,
+     156,
+     172
+    ],
+    "ids": [
+     "vfx_bangul_aura_r076",
+     "vfx_bangul_aura_r083",
+     "vfx_bangul_aura_r091",
+     "vfx_bangul_aura_r098",
+     "vfx_bangul_aura_r107",
+     "vfx_bangul_aura_r117",
+     "vfx_bangul_aura_r129",
+     "vfx_bangul_aura_r142",
+     "vfx_bangul_aura_r156",
+     "vfx_bangul_aura_r172"
+    ]
+   },
+   "ladder_value": 83
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 1
+  }
+ }
+}

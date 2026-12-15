@@ -1,92 +1,1060 @@
 {
  "frames": [
   {
-   "filename": "vfx_samjichang_thrust 0",
+   "filename": "vfx_samjichang_thrust_len132 0",
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 16
+    "w": 283,
+    "h": 283
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 16
+    "w": 283,
+    "h": 283
    },
    "sourceSize": {
-    "w": 64,
-    "h": 16
+    "w": 283,
+    "h": 283
    },
-   "duration": 56
+   "duration": 50
   },
   {
-   "filename": "vfx_samjichang_thrust 1",
+   "filename": "vfx_samjichang_thrust_len132 1",
    "frame": {
-    "x": 0,
-    "y": 16,
-    "w": 64,
-    "h": 16
+    "x": 283,
+    "y": 0,
+    "w": 283,
+    "h": 283
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 16
+    "w": 283,
+    "h": 283
    },
    "sourceSize": {
-    "w": 64,
-    "h": 16
+    "w": 283,
+    "h": 283
    },
-   "duration": 56
+   "duration": 50
   },
   {
-   "filename": "vfx_samjichang_thrust 2",
+   "filename": "vfx_samjichang_thrust_len132 2",
    "frame": {
-    "x": 0,
-    "y": 32,
-    "w": 64,
-    "h": 16
+    "x": 566,
+    "y": 0,
+    "w": 283,
+    "h": 283
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 16
+    "w": 283,
+    "h": 283
    },
    "sourceSize": {
-    "w": 64,
-    "h": 16
+    "w": 283,
+    "h": 283
    },
-   "duration": 56
+   "duration": 50
   },
   {
-   "filename": "vfx_samjichang_thrust 3",
+   "filename": "vfx_samjichang_thrust_len132 3",
    "frame": {
-    "x": 0,
-    "y": 48,
-    "w": 64,
-    "h": 16
+    "x": 849,
+    "y": 0,
+    "w": 283,
+    "h": 283
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 16
+    "w": 283,
+    "h": 283
    },
    "sourceSize": {
-    "w": 64,
-    "h": 16
+    "w": 283,
+    "h": 283
    },
-   "duration": 56
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 4",
+   "frame": {
+    "x": 1132,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 5",
+   "frame": {
+    "x": 1415,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 6",
+   "frame": {
+    "x": 0,
+    "y": 283,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 7",
+   "frame": {
+    "x": 283,
+    "y": 283,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 8",
+   "frame": {
+    "x": 566,
+    "y": 283,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 9",
+   "frame": {
+    "x": 849,
+    "y": 283,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 10",
+   "frame": {
+    "x": 1132,
+    "y": 283,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 11",
+   "frame": {
+    "x": 1415,
+    "y": 283,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 12",
+   "frame": {
+    "x": 0,
+    "y": 566,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 13",
+   "frame": {
+    "x": 283,
+    "y": 566,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 14",
+   "frame": {
+    "x": 566,
+    "y": 566,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 15",
+   "frame": {
+    "x": 849,
+    "y": 566,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 16",
+   "frame": {
+    "x": 1132,
+    "y": 566,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 17",
+   "frame": {
+    "x": 1415,
+    "y": 566,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 18",
+   "frame": {
+    "x": 0,
+    "y": 849,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 19",
+   "frame": {
+    "x": 283,
+    "y": 849,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 20",
+   "frame": {
+    "x": 566,
+    "y": 849,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 21",
+   "frame": {
+    "x": 849,
+    "y": 849,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 22",
+   "frame": {
+    "x": 1132,
+    "y": 849,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 23",
+   "frame": {
+    "x": 1415,
+    "y": 849,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 24",
+   "frame": {
+    "x": 0,
+    "y": 1132,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 25",
+   "frame": {
+    "x": 283,
+    "y": 1132,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 26",
+   "frame": {
+    "x": 566,
+    "y": 1132,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 27",
+   "frame": {
+    "x": 849,
+    "y": 1132,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 28",
+   "frame": {
+    "x": 1132,
+    "y": 1132,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 29",
+   "frame": {
+    "x": 1415,
+    "y": 1132,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 30",
+   "frame": {
+    "x": 0,
+    "y": 1415,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 31",
+   "frame": {
+    "x": 283,
+    "y": 1415,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 32",
+   "frame": {
+    "x": 566,
+    "y": 1415,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 33",
+   "frame": {
+    "x": 849,
+    "y": 1415,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 34",
+   "frame": {
+    "x": 1132,
+    "y": 1415,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 35",
+   "frame": {
+    "x": 1415,
+    "y": 1415,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 36",
+   "frame": {
+    "x": 0,
+    "y": 1698,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 37",
+   "frame": {
+    "x": 283,
+    "y": 1698,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 38",
+   "frame": {
+    "x": 566,
+    "y": 1698,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 39",
+   "frame": {
+    "x": 849,
+    "y": 1698,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 40",
+   "frame": {
+    "x": 1132,
+    "y": 1698,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 41",
+   "frame": {
+    "x": 1415,
+    "y": 1698,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 42",
+   "frame": {
+    "x": 0,
+    "y": 1981,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 43",
+   "frame": {
+    "x": 283,
+    "y": 1981,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 44",
+   "frame": {
+    "x": 566,
+    "y": 1981,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 45",
+   "frame": {
+    "x": 849,
+    "y": 1981,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 46",
+   "frame": {
+    "x": 1132,
+    "y": 1981,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_samjichang_thrust_len132 47",
+   "frame": {
+    "x": 1415,
+    "y": 1981,
+    "w": 283,
+    "h": 283
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 283,
+    "h": 283
+   },
+   "sourceSize": {
+    "w": 283,
+    "h": 283
+   },
+   "duration": 50
   }
  ],
  "meta": {
@@ -95,61 +1063,71 @@
   "image": "vfx_samjichang_thrust.png",
   "format": "RGBA8888",
   "size": {
-   "w": 64,
-   "h": 64
+   "w": 1698,
+   "h": 2264
   },
   "scale": "1",
   "frameTags": [
    {
-    "name": "vfx_samjichang_thrust",
+    "name": "vfx_samjichang_thrust_len132",
     "from": 0,
-    "to": 3,
+    "to": 47,
     "direction": "forward"
    }
   ],
   "pixelfx": {
-   "id": "korean/vfx_samjichang_thrust",
-   "name": "Samjichang thrust",
-   "fps": 18.0,
+   "id": "vfx_samjichang_thrust",
+   "name": "Samjichang trident thrust (M7)",
+   "fps": 20,
    "loop": false,
-   "frames": 4,
+   "frames": 6,
    "frameSize": [
-    64,
-    16
+    283,
+    283
    ],
+   "frameWidth": 283,
+   "frameHeight": 283,
    "pivot": [
-    2,
-    8
+    141,
+    141
    ],
-   "columns": 1,
-   "frameWidth": 64,
-   "frameHeight": 16,
-   "art_fix": {
-    "tool": "game/vfx/tools/vfx_art_fix.py",
-    "colors": [
-     7,
-     6
+   "columns": 6,
+   "blend": "normal",
+   "layer": null,
+   "src": "samjichang_thrust",
+   "m7": true,
+   "dirs": 8,
+   "ladder": {
+    "key": "len",
+    "values": [
+     100,
+     115,
+     132,
+     152,
+     175,
+     201,
+     231,
+     266,
+     306
     ],
-    "semi_before": 0,
-    "blend": "normal",
-    "size": "ok"
-   }
+    "ids": [
+     "vfx_samjichang_thrust_len100",
+     "vfx_samjichang_thrust_len115",
+     "vfx_samjichang_thrust_len132",
+     "vfx_samjichang_thrust_len152",
+     "vfx_samjichang_thrust_len175",
+     "vfx_samjichang_thrust_len201",
+     "vfx_samjichang_thrust_len231",
+     "vfx_samjichang_thrust_len266",
+     "vfx_samjichang_thrust_len306"
+    ]
+   },
+   "ladder_value": 132,
+   "ladder_base_of": "vfx_samjichang_thrust_len132"
   },
   "korealike": {
-   "category": "weapon_red",
-   "owner": "wpn_samjichang",
-   "color_role": "R",
-   "spec_canvas": "64x16",
-   "spec_frames": 4,
-   "timing": "fps:18",
-   "blend": "normal",
-   "layer": "L10",
-   "beat_snap": true,
-   "max_concurrent": 15,
-   "scope": "v1",
-   "impact_frame": 0,
-   "impact_hold": 2.0,
-   "impact_note": "auto 2026-11-24 vfx: 첫 60% 중 불투명·hj/jk 밝은 픽셀 최대 프레임(파일럿 신칼 규약 따름)"
+   "impact_frame": 1,
+   "impact_hold": 2
   }
  }
 }

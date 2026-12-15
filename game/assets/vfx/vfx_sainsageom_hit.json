@@ -1,0 +1,181 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_sainsageom_hit 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 25,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 25,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 25,
+    "h": 25
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sainsageom_hit 1",
+   "frame": {
+    "x": 25,
+    "y": 0,
+    "w": 25,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 25,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 25,
+    "h": 25
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sainsageom_hit 2",
+   "frame": {
+    "x": 50,
+    "y": 0,
+    "w": 25,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 25,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 25,
+    "h": 25
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sainsageom_hit 3",
+   "frame": {
+    "x": 75,
+    "y": 0,
+    "w": 25,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 25,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 25,
+    "h": 25
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sainsageom_hit 4",
+   "frame": {
+    "x": 100,
+    "y": 0,
+    "w": 25,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 25,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 25,
+    "h": 25
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sainsageom_hit 5",
+   "frame": {
+    "x": 125,
+    "y": 0,
+    "w": 25,
+    "h": 25
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 25,
+    "h": 25
+   },
+   "sourceSize": {
+    "w": 25,
+    "h": 25
+   },
+   "duration": 42
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_sainsageom_hit.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 150,
+   "h": 25
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_sainsageom_hit",
+    "from": 0,
+    "to": 5,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_sainsageom_hit",
+   "name": "Sainsageom pierce hit (M7)",
+   "fps": 24,
+   "loop": false,
+   "frames": 6,
+   "frameSize": [
+    25,
+    25
+   ],
+   "frameWidth": 25,
+   "frameHeight": 25,
+   "pivot": [
+    12,
+    12
+   ],
+   "columns": 6,
+   "blend": "normal",
+   "layer": null,
+   "src": "sainsageom_hit",
+   "m7": true
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 2
+  }
+ }
+}

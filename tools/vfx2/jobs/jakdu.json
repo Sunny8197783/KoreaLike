@@ -1,0 +1,4 @@
+[
+ {"id": "vfx_jakdu_shockwave", "src": "jakdu_shockwave", "ladder": {"key": "r", "values": [72, 83, 95, 109, 126, 145, 166, 191, 220]}, "impact_frame": 0, "impact_hold": 2},
+ {"id": "vfx_jakdu_blades", "src": "jakdu_blades", "impact_frame": 5, "impact_hold": 2}
+]
