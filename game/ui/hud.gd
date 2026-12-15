@@ -465,6 +465,8 @@ func _ready() -> void:
 	Events.sinmyeong_oreum.connect(_on_oreum)
 	Events.enemy_killed.connect(_on_killed)
 	Events.weapon_added.connect(_on_weapon_added)
+	# M7 고른 순간: 아이템을 고르면 1초 폴링을 기다리지 않고 칸을 바로 만든다(날아온 아이콘이 빈자리에 꽂히지 않게)
+	Events.levelup_chosen.connect(func(_c: Dictionary) -> void: _poll_passives.call_deferred(Game.weapons as WeaponManager))
 	Events.weapon_leveled.connect(_on_weapon_leveled)
 	Events.weapon_evolved.connect(_on_weapon_evolved)
 	Events.player_damaged.connect(_on_player_damaged)

@@ -106,6 +106,17 @@ func _physics_process(_delta: float) -> void:
 	if not _loadout_done and _loadout_tick >= 6:          # 시작 무구는 런이 몇 틱 뒤에 준다 — 그 뒤에 바꾼다
 		_loadout_done = true
 		_apply_loadout()
+	# --pilot-pick=id[:kind] : 틱 30 에 점지 카드를 고른 것처럼(무구는 add_or_level 뒤 levelup_chosen) — '고른 순간' 연출 캡처용
+	if _loadout_tick == 30 and DebugTools.arg("pilot-pick", "") != "":
+		var pk: PackedStringArray = DebugTools.arg("pilot-pick", "").split(":")
+		var kind: String = pk[1] if pk.size() > 1 else ("passive" if pk[0].begins_with("psv_") else "weapon")
+		var lv: int = 1
+		if kind == "weapon":
+			lv = run.weapons.add_or_level(StringName(pk[0]))
+		else:
+			lv = run.weapons.passive_level(StringName(pk[0])) + 1
+		Events.levelup_chosen.emit({"kind": kind, "id": pk[0], "level": lv})
+		print("[pilot] pick %s:%s lv%d" % [pk[0], kind, lv])
 	if not _kb_set:
 		var wm: WeaponManager = run.weapons
 		for w: WeaponBase in wm.slots:

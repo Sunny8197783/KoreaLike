@@ -58,6 +58,7 @@ const JEOMJI_HOLD_MAX_SEC: float = 90.0
 const BOSS_INTRO_SEC: float = 6.0
 const DRAGON_RENDERER := preload("res://vfx/dragon_renderer.gd")   # 재설계 M4 흑룡 그리기(통합)
 const STORY_LANE := preload("res://ui/story_lane.gd")               # 판 안 이야기 줄(재설계 M5 반복 2 S)
+const PICK_SHOWCASE := preload("res://ui/pick_showcase.gd")      # M7 고른 순간(아이콘 비행·머리 위 이름표, docs/redesign/10)
 const LESSONS := preload("res://ui/lesson/lesson_director.gd")      # 첫 판 수업(재설계 M6, docs/redesign/09 §2)
 var _lv_hold: int = 0
 var _lv_hold_since: float = -1.0
@@ -135,6 +136,10 @@ func _ready() -> void:
 	var dragon_r: Node2D = DRAGON_RENDERER.new() as Node2D
 	dragon_r.name = "DragonRenderer"
 	world.add_child(dragon_r)
+	# M7 고른 순간: HUD 위(무구 칸으로 날아가는 아이콘이 칸을 덮는다), 레벨업 창 밑
+	var showcase: Control = PICK_SHOWCASE.new() as Control
+	showcase.name = "PickShowcase"
+	hud.get_parent().add_child(showcase)
 	# 이야기 줄(아래 가운데 자막): HUD 위, 레벨업·쉼 창(OverlayLayer) 밑. 연출 전용
 	if not Game.tutorial_mode:
 		var lane: Control = STORY_LANE.new() as Control
