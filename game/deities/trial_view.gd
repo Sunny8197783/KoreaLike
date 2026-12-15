@@ -960,8 +960,10 @@ func _draw_avatar_gauge(td: TrialDirector, av: Avatar, now: float) -> void:
 		_av_name_w = 0.0
 	# 화면 위 HUD 띠(시계·의례 슬롯·공수 레인)와 시련 안내판(trial_hud, y82~113) 안으로 올라가면 이름표는 생략
 	# — HUD '시련 n · 신령' 이 같은 말을 한다. 막대 위 이름표 윗변 = top−17 이 안내판 아래(≈115)보다 아래일 때만.
+	# 스테이지 시험(재설계 M6)은 안내판이 맨 위(trial_panel y28~58)라, 이름표 윗변이 그 아래 4px 이상이면 그린다.
 	var name_on_screen_y: float = (get_viewport().get_canvas_transform() * top).y
-	if _font != null and name_on_screen_y >= 132.0:
+	var name_min_y: float = (TrialHud.panel_rect().end.y + 21.0) if td.st_live else 132.0
+	if _font != null and name_on_screen_y >= name_min_y:
 		# 이름표는 위엄 막대 위에 띄운다(글자 아래 끝 ≤ 막대 위 −3px): 먹 받침 + 글자, 막대와 겹치지 않게
 		if _av_name_w <= 0.0:
 			_av_name_w = roundf(_font.get_string_size(_av_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x)
