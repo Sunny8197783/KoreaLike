@@ -17,6 +17,7 @@
 | [07-scorecard.md](07-scorecard.md) | 마일스톤별 before/after 캡처와 자체 채점 |
 | [08-external-assets.md](08-external-assets.md) | 외부 에셋이 필요한 목록 |
 | [09-lessons-and-trials.md](09-lessons-and-trials.md) | 첫 판 슬로모션 수업 · 신령의 시험(전용 무대·실패) · 시험 문 열기 |
+| [10-vfx-rebuild.md](10-vfx-rebuild.md) | M7 이펙트 재제작(판정 크기 사다리 · 16 방향 · 무구별 실루엣) · 고른 순간 연출 · 점지 카드 보기 그림 |
 | [99-changelog.md](99-changelog.md) | 결정 기록(무엇을 왜) + 변경 기록 |
 
 ## 해 보는 법

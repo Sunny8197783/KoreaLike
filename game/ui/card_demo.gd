@@ -243,6 +243,11 @@ func foe(start: Vector2, hit: float, free: int = -1, push: Vector2 = Vector2.ZER
 		_release(c, e)
 	else:
 		_pop(c, e)
+	# 결과가 끝나면 같은 자리 뒤쪽에서 다음 귀신이 걸어 들어온다(칸이 비어 보이지 않게 — 귀신은 계속 온다)
+	var ne: float = e - HIT_SEC - 0.2
+	if ne > 0.0:
+		var back: Vector2 = Vector2(clampf(start.x + 14.0, o.x + 10.0, o.x + bw - 8.0), start.y)
+		tex_at("ghost", back + dir * ne * 6.0, Color(1, 1, 1, clampf(ne / 0.25, 0.0, 1.0)))
 	return c
 
 
