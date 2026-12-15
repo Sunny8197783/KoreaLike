@@ -33,6 +33,17 @@ func uses_fire() -> bool:
 	return not _permanent()
 
 
+## 늘 도는 넋전(넋꽃비): 발사 신호가 없다 → 스치는 피해 + 꽃잎을 초당 피해로(신령의 시험).
+func steady_rate() -> Vector2:
+	if not _permanent():
+		return Vector2.ZERO
+	var dps: float = s("dmg", 5.0) / maxf(s("hit_iv", 0.5), 0.1)
+	var r: float = s("area", 1.6) * K.UNIT_PX * area_mult() + maxf(s("hitbox", 0.35), 0.25) * K.UNIT_PX
+	if bool(params.get("petals", false)):
+		dps += s("petal_dmg", 10.0) * float(_count()) / maxf(0.25, s("petal_every_beats", 2.0) * Beat.beat_len_sec())
+	return Vector2(dps, r)
+
+
 func _count() -> int:
 	return clampi(int(s("amt", 2)) + (0 if is_sub else sinjang()), 1, mini(int(limit("amt_cap", 10)), 16))
 
@@ -83,7 +94,9 @@ func tick(dt: float) -> void:
 			for k2 in n:
 				var src: Vector2 = _orbit_pos(k2, n)
 				var t: int = find_target(src, 6.0 * K.UNIT_PX)
-				if t >= 0:
+				if boss_first(src, 6.0 * K.UNIT_PX, t):
+					schedule_strike(boss_pt(), 0.35, s("petal_r", 1.0) * K.UNIT_PX * area_mult(), s("petal_dmg", 10.0), 0.0, fx_name("fx_petal"))
+				elif t >= 0:
 					schedule_strike(em.pos_of(t), 0.35, s("petal_r", 1.0) * K.UNIT_PX * area_mult(), s("petal_dmg", 10.0), 0.0, fx_name("fx_petal"))
 
 

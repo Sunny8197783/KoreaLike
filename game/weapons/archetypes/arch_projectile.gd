@@ -93,16 +93,25 @@ func fire() -> void:
 	var red: bool = is_red()
 	var track: bool = _tracks()
 	var nt: int = 0
+	var bk: int = -1                       # 신령의 시험: 신령에게 가는 화살(각궁처럼 서로 다른 표적을 쏠 때)
 	if aim == "distinct":
 		nt = nearest_n(o, range_px, n, _targets)
+		if boss_first(o, range_px, _targets[0] if nt == 1 and n == 1 else -1):
+			bk = mini(nt, n - 1)
+			fire_dir = (boss_pt() - o).normalized()
 	for k in n:
 		var dir: Vector2
-		if k < nt:
+		if k == bk:
+			dir = fire_dir
+		elif k < nt:
 			dir = (enemies().pos_of(_targets[k]) - o).normalized()
 		else:
 			var t: float = 0.0 if n == 1 else (float(k) / float(n - 1) - 0.5)
 			dir = base.rotated(fan * t)
-		var i: int = pp.spawn_player(slot, o, dir * spd, range_px / maxf(spd, 1.0), hit_r, s("dmg", 5.0), int(s("pierce", 1)), ret, TAG_MAIN, red, track)
+		var life: float = range_px / maxf(spd, 1.0)
+		if not ret and int(s("pierce", 1)) == 1:
+			life = boss_cut_life(o, dir, spd, life)     # 신령의 시험: 꿰뚫지 않는 탄은 신령 몸에서 멈춘다
+		var i: int = pp.spawn_player(slot, o, dir * spd, life, hit_r, s("dmg", 5.0), int(s("pierce", 1)), ret, TAG_MAIN, red, track)
 		if ret and i >= 0:
 			_out_n += 1
 		if track and i >= 0:
@@ -113,6 +122,19 @@ func fire() -> void:
 	if bool(params.get("stars", false)) and _waves % maxi(1, int(s("grand_every", 28))) == 0:
 		_grand_bolts()
 	_flash_t = 0.0
+
+
+## 신령의 시험: 날아가는 탄이라 쏜 쪽에 신령이 있어야 닿고, 닿기까지 시간이 걸린다(불꽃·막대가 탄과 함께 움직이게).
+func boss_hit_s(ap: Vector2, body_r: float, min_r: float, max_r: float) -> float:
+	var rel: Vector2 = ap - player_pos()
+	var d: float = rel.length()
+	if d - body_r > clampf(s("area", 6.0) * K.UNIT_PX, min_r, max_r):
+		return -1.0
+	if d > body_r:
+		var fan: float = deg_to_rad(s("angle", 30.0)) if String(params.get("fan_field", "")) == "angle" else deg_to_rad(float(params.get("spread_deg", 12.0))) * float(_count() - 1)
+		if absf(fire_dir.angle_to(rel)) > fan * 0.5 + atan2(body_r, d):
+			return -1.0
+	return maxf(0.0, d - body_r) / maxf(1.0, s("spd", 10.0) * K.UNIT_PX * speed_mult())
 
 
 ## 이십팔수: 화면 안 적 28체 일제 낙뢰.

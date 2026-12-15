@@ -8,6 +8,7 @@ extends WeaponBase
 ## 연출: 선딜 = 투척 포물선(쑥물)/예고 원, 타격 = 착지 시트, 장판은 자체 수명(바닥 층 z −2).
 
 const MAX_ZONES: int = 24
+var _line_dir: Vector2 = Vector2.RIGHT    # 마지막으로 깐 천의 방향(신령의 시험 적중 판정용 — 손에 든 무구 그림의 fire_dir 은 건드리지 않는다)
 const COLORS: Array[StringName] = [&"cheong", &"jeok", &"hwang", &"baek", &"heuk"]
 var zx: PackedFloat32Array = PackedFloat32Array()
 var zy: PackedFloat32Array = PackedFloat32Array()
@@ -49,6 +50,26 @@ func _radius() -> float:
 	return s("area", 1.5) * K.UNIT_PX * area_mult()
 
 
+## 신령의 시험: 던지는 장판은 던지는 거리(6u) 안, 길게 까는 천은 깐 쪽, 나머지는 장판 둘레.
+func boss_hit_s(ap: Vector2, body_r: float, min_r: float, max_r: float) -> float:
+	var rel: Vector2 = ap - player_pos()
+	var d: float = rel.length()
+	if _place() == "dense":
+		return 0.0 if d - body_r <= minf(6.0 * K.UNIT_PX, max_r) else -1.0
+	if d - body_r > clampf(_radius(), min_r, max_r):
+		return -1.0
+	if _is_line() and d > body_r and absf(_line_dir.angle_to(rel)) > atan2(body_r + 0.5 * s("width", 1.0) * K.UNIT_PX, d):
+		return -1.0
+	return 0.0
+
+
+## 따라다니는 장판(부정가심): 발사 신호가 없다 → 초당 피해로 싸움 막대를 채운다.
+func steady_rate() -> Vector2:
+	if _place() != "follow":
+		return Vector2.ZERO
+	return Vector2(s("dmg", 2.0) / maxf(s("tick", 0.5), 0.1), _radius())
+
+
 func _is_line() -> bool:
 	return _place() == "line"
 
@@ -83,6 +104,8 @@ func _dense_point(o: Vector2) -> Vector2:
 	var em: EnemyManager = enemies()
 	if em == null:
 		return o + move_dir() * 3.0 * K.UNIT_PX
+	if boss_first(o, 6.0 * K.UNIT_PX, -1):
+		return boss_pt()                     # 신령의 시험: 신령 발밑에 던진다
 	var n: int = em.query_circle(o, 6.0 * K.UNIT_PX, _q)
 	if n == 0:
 		return o + move_dir() * 3.0 * K.UNIT_PX
@@ -154,6 +177,9 @@ func fire() -> void:
 			Juice.add_trauma(0.15)
 		"line":
 			var base: Vector2 = move_dir()
+			if boss_first(o, _radius() + K.UNIT_PX, -1) and boss_pt().distance_squared_to(o) > 1.0:
+				base = (boss_pt() - o).normalized()
+			_line_dir = base
 			var nl: int = maxi(1, int(s("amt", 1)))
 			_spawn_zone(o, base, dur, _radius(), 0, 0.0)
 			if nl >= 2:

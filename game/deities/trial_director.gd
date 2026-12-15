@@ -144,7 +144,21 @@ var arena_r: float = 9.0 * 32.0         # 무대 둘레(px). 가운데는 anchor
 var trial_failed: bool = false
 var trial_fail_why: StringName = &""    # &"timeout" 시간이 다 됨 · &"down" 쓰러짐
 var _st: Dictionary = {}
-var _st_wait_t0: float = -1.0
+var _st_wait_t0: float = -1.0           # 기다리기 시작한 굿판 시각
+var _st_down: bool = false              # 이번 틱에 쓰러질 피해를 받았다(PlayerHit.down_guard) → 시험 실패
+var _st_pull: bool = false              # 걷힌 귀신의 구슬이 다 놓이면 끌어온다
+var _st_hits: int = 0                   # 시험 중 무당이 맞은 횟수(신령 + 귀신, 기록용)
+var _st_maxd: float = 0.0               # 시험 중 무당이 무대 가운데에서 가장 멀리 간 거리(px, 기록용 — 둘레를 넘지 않는지)
+var _st_reach: Vector2 = Vector2.ZERO   # 무기가 신령에게 닿는 거리의 아래·위 한계(px, 몸 반지름 빼고)
+var _st_bias: float = 1.0               # 귀신과 견줄 때 신령까지의 거리에 곱하는 값(작을수록 신령을 먼저 겨눈다)
+# 날아가는 무기의 위엄 적립 줄: 탄이 신령에게 닿는 시각에 막대가 찬다(고정 칸, 할당 없음)
+const ST_HQ: int = 48
+var _hq_t: PackedFloat32Array = PackedFloat32Array()
+var _hq_d: PackedFloat32Array = PackedFloat32Array()
+var _hq_c: PackedByteArray = PackedByteArray()
+var _hq_wid: Array[StringName] = []
+var _hq_n: int = 0
+const ST_STEADY_TICKS: int = 30         # 쏘지 않는 무기(늘 도는 것·따라다니는 장판)를 세는 간격
 
 # 호환 필드(이전 HUD/테스트)
 var active_slot: int = -1
@@ -196,6 +210,10 @@ func _ready() -> void:
 	_q.resize(256)
 	_rate_buf.resize(RATE_WIN)
 	_rate_buf.fill(0.0)
+	_hq_t.resize(ST_HQ)
+	_hq_d.resize(ST_HQ)
+	_hq_c.resize(ST_HQ)
+	_hq_wid.resize(ST_HQ)
 	_load_params()
 	powers = PowersScript.new()
 	avatar = AvatarScript.new()
@@ -305,6 +323,9 @@ func _apply_stage_gate() -> void:
 		possession_enabled = true            # 이기면 빙의·힘 카드(합일은 꺼진 채)
 		st_at = float(_st.get("time_sec", 140.0))
 		arena_r = float(_st.get("arena_r_u", 9.0)) * K.UNIT_PX
+		var rc: Dictionary = _st.get("reach", {})
+		_st_reach = Vector2(float(rc.get("min_u", 2.6)), float(rc.get("max_u", 6.0))) * K.UNIT_PX
+		_st_bias = float(rc.get("aim_bias", 1.0))
 
 
 ## waves_stage1 최상위 불 키(시련·빙의·원귀 회귀 게이트). 없으면 default(예전 동작).
@@ -398,6 +419,8 @@ func sim_step(dt: float) -> void:
 	if _dbg_trial_at >= 0.0 and now >= _dbg_trial_at and ph == Ph.DORMANT:
 		_dbg_trial_at = -1.0
 		start_now()
+	if arena_on:
+		_st_wall(dt)                         # 무대 둘레: 이번 틱 이동(틱 3)을 안으로 — 아래 계산은 모두 밀어 넣은 자리로
 	var pp: Vector2 = Game.player.global_position if Game.player != null else Vector2.ZERO
 	_hp_min = minf(_hp_min, Game.hp)
 	# 위기 공수(정기 25% 미만, 60초 쿨다운)
@@ -407,6 +430,8 @@ func sim_step(dt: float) -> void:
 	(powers as Object).call("sim_step", dt, now)
 	if arena_on or arena_k > 0.0:
 		arena_k = move_toward(arena_k, 1.0 if arena_on else 0.0, dt / maxf(0.05, float(_st.get("arena_in_sec" if arena_on else "arena_out_sec", 1.0))))
+	if st_enabled:
+		_st_tick(now)
 	match ph:
 		Ph.DORMANT:
 			if st_enabled and not st_done and Game.stage_sec() >= st_at and _st_may_begin():
@@ -494,6 +519,8 @@ func sim_step(dt: float) -> void:
 		if now < su:
 			slow = 1.0 - clampf(float(avatar.get("slow_pct")), 0.0, 0.8)
 	_set_player_slow(slow)
+	if st_live:
+		_st_aim()
 
 
 func _set_ph(p: int) -> void:
@@ -546,15 +573,32 @@ func _enter_omen(s: int, at: float) -> void:
 
 # ─── 스테이지 1 시험: 시작 · 무대 · 실패 · 끝 ───────────────────────────
 
-## 지금 시작해도 되는가: 상자 귀신·강한 귀신·강철이가 없고 새 힘 카드가 열려 있지 않을 때. wait_max_sec 가 지나면 그냥 시작한다.
+## 지금 시작해도 되는가: 상자 귀신·강한 귀신·강철이가 없고, 귀신 떼·포위 예고가 없고, 새 힘 카드가 열리거나 밀려 있지 않을 때.
+## 굿판 시계로 wait_max_sec 가 지나면 그냥 시작한다(그때 서 있는 강한 귀신은 상자를 남긴다 — SpawnDirector._sweep_payout).
 func _st_may_begin() -> bool:
+	if Game.is_stage_held() or not Game.run_active or Game.player_dead:
+		return false                        # 첫 판 '해 보기'가 굿판 시계를 멈춘 동안에는 겹치지 않는다
 	if _st_wait_t0 < 0.0:
-		_st_wait_t0 = Game.time_sec()
-	if Game.time_sec() - _st_wait_t0 >= float(_st.get("wait_max_sec", 20.0)):
+		_st_wait_t0 = Game.stage_sec()
+	if Game.stage_sec() - _st_wait_t0 >= float(_st.get("wait_max_sec", 20.0)):
 		return true
+	var rr: Node = Game.run_root
+	if rr != null:
+		# 새 힘 카드: 밀려 있거나(run._lv_hold) 열려 있거나 곧 열린다(levelup._defer_tick). 필드가 없으면(이름이 바뀌면) 막지 않는다.
+		var lh: Variant = rr.get("_lv_hold")
+		if lh is int and int(lh) > 0:
+			return false
+		var lu: Variant = rr.get("levelup")
+		if lu is Control:
+			var dt_v: Variant = (lu as Control).get("_defer_tick")
+			if (lu as Control).visible or (dt_v is int and int(dt_v) >= 0):
+				return false
 	var em: EnemyManager = Game.enemies as EnemyManager
 	if em == null:
 		return true
+	var sd: SpawnDirector = rr.get("spawn") as SpawnDirector if rr != null else null
+	if sd != null and not sd.trial_may_begin(em):
+		return false
 	for k in em.active_count:
 		if (em.flags[em.active[k]] & EnemyManager.F_ELITE_PLUS) != 0:
 			return false
@@ -584,6 +628,12 @@ func _st_enter_omen() -> void:
 	retreated_now = &""
 	trial_failed = false
 	trial_fail_why = &""
+	res_face = &""
+	_st_down = false
+	_st_hits = 0
+	_st_maxd = 0.0
+	if OS.is_debug_build() and DebugTools.arg("st-hp", "") != "":
+		Game.hp = maxf(1.0, Game.hp_max * float(DebugTools.arg("st-hp", "1")))   # 검사 전용: 예고 때 체력이 낮은 경우
 	appeared[st_deity] = true
 	_set_ph(Ph.OMEN)
 	Audio.play_sfx(&"sfx_trl_omen", &"SFX", 0.0)
@@ -599,9 +649,18 @@ func _st_enter_arena(pp: Vector2) -> void:
 	arena_deity = st_deity
 	arena_on = true
 	Game.stage_hold_begin(&"trial")
+	var hp0: float = Game.hp
+	var pl: Player = Game.player as Player
+	if pl != null and pl.hit != null:
+		pl.hit.down_guard = _st_on_down
+		# 거의 쓰러진 채로 열리면 첫 한 대에 끝난다 → 해 볼 만한 만큼은 채워 준다(데이터 start_hp_min_ratio)
+		var floor_hp: float = Game.hp_max * float(_st.get("start_hp_min_ratio", 0.0))
+		if Game.hp > 0.0 and Game.hp < floor_hp:
+			pl.hit.heal(floor_hp - Game.hp)
 	var swept: Vector2i = _st_sweep()
 	Events.trial_arena.emit(true, st_deity, anchor, arena_r)
-	_log("stage_trial arena deity=%s haewon=%d toesong=%d stage=%.1f" % [st_deity, swept.x, swept.y, Game.stage_sec()])
+	_log("stage_trial arena deity=%s haewon=%d toesong=%d stage=%.1f waited=%.1f hp=%d(%d)/%d friends=%d" % [st_deity, swept.x, swept.y, Game.stage_sec(),
+		Game.stage_sec() - _st_wait_t0 - float(_st.get("omen_sec", 3.0)), int(Game.hp), int(hp0), int(Game.hp_max), _st_friends()])
 	_enter_clear()
 
 
@@ -612,7 +671,8 @@ func _st_sweep() -> Vector2i:
 	var out: Vector2i = Vector2i.ZERO
 	var sd: SpawnDirector = Game.run_root.get("spawn") as SpawnDirector if Game.run_root != null else null
 	if sd != null:
-		out = sd.sweep_crowd(em, Data.num("waves_stage1", "boss.pre_clear_rule.toesong_orb_ratio", 0.5))
+		out = sd.sweep_crowd(em, Data.num("waves_stage1", "boss.pre_clear_rule.toesong_orb_ratio", 0.5), float(_st.get("payout_r_u", 7.0)) * K.UNIT_PX)
+		_st_pull = true
 	if Game.projectiles != null and (Game.projectiles as Object).has_method(&"clear_enemy"):
 		(Game.projectiles as Object).call(&"clear_enemy")
 	if em.hazards != null and em.hazards.has_method(&"cancel_all_threats"):
@@ -620,18 +680,161 @@ func _st_sweep() -> Vector2i:
 	return out
 
 
+## 무대 둘레(금줄): 바깥 soft 띠부터 밖으로 가는 걸음만 점점 줄이고, 둘레에서는 0. 옆으로 미끄러지는 걸음은 그대로라 떨리지 않는다.
+## 이동 배율(Player.speed_mult_ext)은 건드리지 않는다 — 쓰는 곳이 이미 여럿이다.
+func _st_wall(_dt: float) -> void:
+	var pl: Player = Game.player as Player
+	if pl == null:
+		return
+	var rel: Vector2 = pl.global_position - anchor
+	var d: float = rel.length()
+	var lim: float = arena_r - float(_st.get("edge_pad_u", 0.4)) * K.UNIT_PX
+	var soft: float = maxf(1.0, float(_st.get("edge_soft_u", 0.7)) * K.UNIT_PX)
+	if d <= lim - soft or d < 1.0:
+		_st_maxd = maxf(_st_maxd, d)
+		return
+	var nrm: Vector2 = rel / d
+	var d0: float = pl.prev_pos.distance_to(anchor)
+	if d > d0:
+		var k: float = clampf((d - (lim - soft)) / soft, 0.0, 1.0)
+		d = d0 + (d - d0) * (1.0 - k)
+		pl.vel -= nrm * maxf(0.0, pl.vel.dot(nrm)) * k
+	pl.global_position = anchor + nrm * minf(d, lim)
+	_st_maxd = maxf(_st_maxd, minf(d, lim))
+
+
+## 스테이지 시험의 틱 일: 구슬 끌어오기 · 쏘지 않는 무기 세기 · 날아간 무기가 닿은 것 적립.
+func _st_tick(now: float) -> void:
+	if _st_pull:
+		var pk: PickupManager = Game.pickups as PickupManager
+		if pk == null:
+			_st_pull = false
+		elif pk.queued_orbs() <= 0:
+			_st_pull = false
+			pk.pull_all()                    # 걷힌 귀신의 구슬이 다 놓였다 → 모두 무당에게
+	if Game.game_tick % ST_STEADY_TICKS == 0:
+		_st_steady(now)
+	if _hq_n <= 0:
+		return
+	if ph != Ph.TRIAL:
+		_hq_n = 0
+		return
+	var q: int = 0
+	while q < _hq_n:
+		if now < _hq_t[q]:
+			q += 1
+			continue
+		if bool(avatar.call("targetable")):
+			_st_land(_hq_d[q], _hq_c[q] != 0, _hq_wid[q], now)
+		_hq_n -= 1
+		_hq_t[q] = _hq_t[_hq_n]
+		_hq_d[q] = _hq_d[_hq_n]
+		_hq_c[q] = _hq_c[_hq_n]
+		_hq_wid[q] = _hq_wid[_hq_n]
+
+
+## 무구가 겨눌 신령의 자리를 알린다(시험 중 겨눌 수 있을 때만).
+func _st_aim() -> void:
+	var wm: WeaponManager = Game.weapons as WeaponManager
+	if wm == null:
+		return
+	if ph == Ph.TRIAL and bool(avatar.call("targetable")):
+		wm.boss_pt = avatar.get("pos")
+		wm.boss_bias = _st_bias
+	else:
+		wm.boss_pt = Vector2.INF
+
+
+func _st_friends() -> int:
+	var yg: YeonggaTrain = Game.run_root.get("yeongga") as YeonggaTrain if Game.run_root != null else null
+	return yg.count if yg != null else 0
+
+
+## 쓰러질 피해(신령·귀신·장판 모두) → 그 자리에서 시험만 진다. 목숨·부활은 쓰지 않는다. 반환 = 남길 체력.
+func _st_on_down(_src: StringName) -> float:
+	if ph != Ph.TRIAL:
+		return 1.0                          # 무대가 열리는 중이거나 이미 이긴 뒤: 쓰러지지 않는다(체력 1)
+	_st_down = true
+	_hp_min = 0.0
+	var pl: Player = Game.player as Player
+	if pl != null:
+		pl.hit.iframe_left = maxf(pl.hit.iframe_left, float(_st.get("down_invuln_sec", 1.5)))
+	return Game.hp_max * float(_st.get("fail_hp_ratio", 0.3))
+
+
+## 쏜 무기가 신령에게 닿는가 → 닿는 시각에 적립하도록 줄에 넣는다(무대에서는 겨눈 쪽·닿는 거리를 본다).
+func _st_fired(w: WeaponBase, wid: StringName) -> void:
+	var hs: float = w.boss_hit_s(avatar.get("pos"), float(avatar.get("body_r_px")), _st_reach.x, _st_reach.y)
+	if hs < 0.0 or _hq_n >= ST_HQ:
+		return
+	var amt: float = maxf(1.0, w.s("amt", 1.0))
+	var roll: Vector2 = DamageCalc.roll(w.s("dmg", 5.0) * (1.0 + 0.5 * (amt - 1.0)), w.color == K.DmgColor.WHITE, w.s("crit", 0.0), 1.0)
+	_hq_t[_hq_n] = Game.time_sec() + hs
+	_hq_d[_hq_n] = roll.x * _col_coef(w)
+	_hq_c[_hq_n] = 1 if roll.y > 0.5 else 0
+	_hq_wid[_hq_n] = wid
+	_hq_n += 1
+
+
+## 신령에게 닿은 한 번: 싸움 막대 + 맞은 표시(trial_view 가 last_hit_* 를 읽어 그린다).
+func _st_land(dmg: float, crit: bool, wid: StringName, now: float) -> void:
+	var vul: bool = bool(avatar.call("is_vulnerable"))
+	wieom_dmg += dmg * (vuln_mult if vul else 1.0) * gauge_mult
+	var pp: Vector2 = Game.player.global_position
+	avatar.set("flash_until", now + 0.07)
+	last_hit_t = now
+	last_hit_from = pp
+	last_hit_crit = crit or vul
+	if now - _hit_sfx_t >= 0.07:
+		_hit_sfx_t = now
+		Audio.play_sfx(StringName("sfx_" + String(wid) + "_hit"), &"SFX", -4.0, 0.08)
+	if vul:
+		Juice.kick((avatar.get("pos") as Vector2) - pp, 1)
+	_update_gauges()
+	var ps: int = int(wieom * 20.0)
+	if ps > _w_pop_step and now - wieom_pop_t >= 0.4:
+		_w_pop_step = ps
+		wieom_pop_t = now
+
+
+## 발사 신호가 없는 무기(넋꽃비·부정가심): 초당 피해로 센다 — 시험 밖에서는 화력 실측에, 시험 중에는 신령이 곁에 있을 때 막대에.
+func _st_steady(now: float) -> void:
+	var wm: WeaponManager = Game.weapons as WeaponManager
+	if wm == null:
+		return
+	for k in wm.slot_count():
+		var w: WeaponBase = wm.weapon_at(k)
+		if w == null or w.uses_fire():
+			continue
+		var r: Vector2 = w.steady_rate()
+		if r.x <= 0.0:
+			continue
+		var e: float = r.x * (float(ST_STEADY_TICKS) / K.TICK_HZ) * Game.stat(&"stat_sinppal", 1.0) * _col_coef(w)
+		if ph < Ph.CLEAR or ph > Ph.RESOLVE:
+			_rate_put(e, now)
+		elif ph == Ph.TRIAL and bool(avatar.call("targetable")) \
+				and Game.player.global_position.distance_to(avatar.get("pos")) - float(avatar.get("body_r_px")) <= clampf(r.y, _st_reach.x, _st_reach.y):
+			_st_land(e, false, w.id, now)
+
+
 ## 시험에 짐: 힘도 상도 없다. 판은 이어진다.
 func _st_fail(why: StringName) -> void:
 	trial_failed = true
 	trial_fail_why = why
+	avatar.call("smile")                    # 공격을 모두 거둔다
 	Events.trial_end.emit(slot + 1, active_deity, &"none")
-	_log("stage_trial fail deity=%s why=%s dur=%.1fs wieom=%.2f gaho=%.2f hits=%d hp=%d/%d" % [active_deity, why, Game.time_sec() - _trial_t0,
-		wieom, gaho, int(avatar.get("hits_on_player")), int(Game.hp), int(Game.hp_max)])
+	_say(active_deity, &"gs_retreat", 2)
+	_log("stage_trial fail deity=%s why=%s dur=%.1fs wieom=%.2f gaho=%.2f hits=%d/%d hp=%d/%d hp_min=%d maxd=%.2fu" % [active_deity, why, Game.time_sec() - _trial_t0,
+		wieom, gaho, int(avatar.get("hits_on_player")), _st_hits, int(Game.hp), int(Game.hp_max), int(_hp_min), _st_maxd / K.UNIT_PX])
 	_after_jeomji()
 
 
 func _st_close_arena() -> void:
 	arena_on = false
+	var pl: Player = Game.player as Player
+	if pl != null and pl.hit != null:
+		pl.hit.down_guard = Callable()
+	_st_aim()
 	_st_sweep()                              # 시험이 부른 귀신도 함께 물러난다
 	Events.trial_arena.emit(false, arena_deity, anchor, arena_r)
 
@@ -843,6 +1046,7 @@ func _enter_trial() -> void:
 	trial_dur_cur = trial_dur_slot[slot] if slot >= 0 and slot < trial_dur_slot.size() else trial_dur
 	if st_live:
 		trial_dur_cur = float(_st.get("duration_sec", 45.0))
+		_hq_n = 0
 	t_left = trial_dur_cur
 	wieom = 0.0
 	gaho = 0.0
@@ -863,8 +1067,13 @@ func _enter_trial() -> void:
 	_hp_min = Game.hp
 	wieom_hp = _calc_wieom_hp(now, active_deity)
 	var pp: Vector2 = Game.player.global_position if Game.player != null else anchor
-	var start: Vector2 = anchor + (anchor - pp).normalized() * 3.0 * K.UNIT_PX if anchor.distance_squared_to(pp) > 16.0 else anchor + Vector2(0, -3.0 * K.UNIT_PX)
+	var sd_u: float = float(_st.get("start_dist_u", 4.0)) if st_live else 3.0
+	var start: Vector2 = anchor + (anchor - pp).normalized() * sd_u * K.UNIT_PX if anchor.distance_squared_to(pp) > 16.0 else anchor + Vector2(0, -sd_u * K.UNIT_PX)
+	avatar.call("set_stage", arena_r if st_live else 0.0, _st.get("avatar", {}))
+	task.call("set_stage", arena_r if st_live else 0.0, _st.get("task", {}))
 	avatar.call("setup", active_deity, n, anchor, start, now)
+	if st_live:
+		avatar.set("dmg_scale", float(avatar.get("dmg_scale")) * _st_dmg_mult())
 	if easy_trial and slot == 0:
 		wieom_hp = maxf(100.0, roundf(wieom_hp * EASY_HP_MULT / 10.0) * 10.0)
 		avatar.set("dmg_scale", float(avatar.get("dmg_scale")) * EASY_DMG_MULT)
@@ -874,9 +1083,17 @@ func _enter_trial() -> void:
 	_log("trial_start slot=%d deity=%s hp_wieom=%d (anchor %d, rate %.1f/s) limit=%.0fs easy=%s" % [slot + 1, active_deity, int(wieom_hp), int(wieom_hp_anchor), wieom_rate, trial_dur_cur, easy_trial and slot == 0])
 
 
+## 스테이지 시험의 신령 피해 배율: 데이터 × 처음 두 판만 조금 약하게(체력·시간은 그대로 — 질 수 있다).
+func _st_dmg_mult() -> float:
+	var m: float = float(_st.get("dmg_mult", 1.0))
+	if not Game.tutorial_mode and Save.has_method(&"runs_done") and int(Save.call(&"runs_done")) < int(_st.get("assist_runs_lt", 0)):
+		m *= float(_st.get("assist_dmg_mult", 1.0))
+	return m
+
+
 func _calc_wieom_hp(now: float, d: StringName) -> float:
 	var anchors: Array = Data.get_value("deities", "dps_ref.anchors_min", [])
-	var m: float = now / 60.0
+	var m: float = (Game.stage_sec() if st_live else now) / 60.0
 	var dps: float = 45.0
 	if anchors.size() > 0:
 		dps = float(anchors[0].get("dps", 45))
@@ -896,6 +1113,14 @@ func _calc_wieom_hp(now: float, d: StringName) -> float:
 	for v: float in _rate_buf:
 		acc += v
 	wieom_rate = acc / float(RATE_WIN)
+	if st_live:
+		# 스테이지 시험: 실측 화력 그대로 hp_mult 배(무기를 잘 골랐어도 시험이 한순간에 끝나지 않게 위 한계를 기준의 hp_cap_mult 배로).
+		var hd: Variant = _st.get("hp_mult_by_deity", {})
+		var md: float = float((hd as Dictionary).get(String(d), 1.0)) if hd is Dictionary else 1.0   # 신령마다 맞히기 어려운 정도가 달라 봇 실측으로 맞춘다
+		var ms: float = wieom_rate * wieom_hp_s * mod * hp_meas_mult * float(_st.get("hp_mult", 1.0)) * md
+		if wieom_rate <= 0.0:
+			ms = wieom_hp_anchor
+		return maxf(100.0, roundf(clampf(ms, wieom_hp_anchor * 0.12, wieom_hp_anchor * float(_st.get("hp_cap_mult", 1.0))) / 10.0) * 10.0)
 	if wieom_rate <= 0.0:
 		return wieom_hp_anchor
 	# 측정 DPS 의 hp_meas_mult(1.2)배: 화신 곁에 붙어도 약 20초, 피하느라 떨어지면 제한시간 안에 못 채울 수 있다(미완이 실제로 일어난다).
@@ -903,8 +1128,23 @@ func _calc_wieom_hp(now: float, d: StringName) -> float:
 	return maxf(100.0, minf(wieom_hp_anchor, maxf(measured, wieom_hp_anchor * 0.12)))
 
 
+## 무기 색(붉은·흰·결합)마다 싸움 막대에 들어가는 비율.
+func _col_coef(w: WeaponBase) -> float:
+	if w.color == K.DmgColor.WHITE:
+		return col_coef_white
+	return col_coef_union if w.color == K.DmgColor.UNION else col_coef_red
+
+
 ## 시련 밖 무구 발사 → 초당 기대 시험 피해 버킷(무작위 소비 없음: 치명 기대값만).
 func _rate_add(w: WeaponBase, now: float) -> void:
+	var amt: float = maxf(1.0, w.s("amt", 1.0))
+	var e: float = w.s("dmg", 5.0) * (1.0 + 0.5 * (amt - 1.0)) * Game.stat(&"stat_sinppal", 1.0) * _col_coef(w)
+	if w.color != K.DmgColor.WHITE:
+		e *= 1.0 + clampf(Game.stat(&"stat_gyeoldan", 0.05) + w.s("crit", 0.0), 0.0, 0.5)
+	_rate_put(e, now)
+
+
+func _rate_put(e: float, now: float) -> void:
 	var sec: int = int(now)
 	if sec != _rate_sec:
 		# 지난 버킷부터 지금까지 비운다(최대 RATE_WIN 칸)
@@ -912,23 +1152,14 @@ func _rate_add(w: WeaponBase, now: float) -> void:
 		for k in gap:
 			_rate_buf[(sec - k + RATE_WIN * 4) % RATE_WIN] = 0.0
 		_rate_sec = sec
-	var coef: float = col_coef_red
-	if w.color == K.DmgColor.WHITE:
-		coef = col_coef_white
-	elif w.color == K.DmgColor.UNION:
-		coef = col_coef_union
-	var amt: float = maxf(1.0, w.s("amt", 1.0))
-	var e: float = w.s("dmg", 5.0) * (1.0 + 0.5 * (amt - 1.0)) * Game.stat(&"stat_sinppal", 1.0) * coef
-	if w.color != K.DmgColor.WHITE:
-		e *= 1.0 + clampf(Game.stat(&"stat_gyeoldan", 0.05) + w.s("crit", 0.0), 0.0, 0.5)
 	_rate_buf[sec % RATE_WIN] += e
 
 
 func _tick_trial(dt: float, now: float, pp: Vector2) -> void:
 	var el: float = now - _trial_t0
 	t_left = maxf(0.0, trial_dur_cur - el)
-	# 마당 이탈(14 초과 → ×0.5, 12 미만 복귀)
-	var da: float = pp.distance_to(anchor)
+	# 마당 이탈(14 초과 → ×0.5, 12 미만 복귀). 스테이지 시험은 둘레 밖으로 나갈 수 없다 → 이 규칙이 없다.
+	var da: float = pp.distance_to(anchor) if not st_live else 0.0
 	if leaving and da < leave_back:
 		leaving = false
 	elif not leaving and da > leave_dist:
@@ -940,11 +1171,22 @@ func _tick_trial(dt: float, now: float, pp: Vector2) -> void:
 	avatar.call("sim_step", dt, now, pp)
 	var g: float = float(task.call("sim_step", dt, now, pp))
 	task_pct += g * pos_k * gauge_mult
+	if _st_down:
+		_st_down = false
+		_st_fail(&"down")                   # 같은 틱에 막대가 다 찼어도 쓰러짐이 먼저다
+		return
 	# 페이즈(위엄 진척도 반영)
 	var p: int = 1
-	if el >= 20.0 or wieom >= 0.75:
+	var at3: float = 20.0
+	var at2: float = 10.0
+	if st_live:
+		var pa: Variant = _st.get("phase_at_sec", null)
+		if pa is Array and (pa as Array).size() >= 2:
+			at2 = float(pa[0])
+			at3 = float(pa[1])
+	if el >= at3 or wieom >= 0.75:
 		p = 3
-	elif el >= 10.0 or wieom >= 0.40:
+	elif el >= at2 or wieom >= 0.40:
 		p = 2
 	if p != trial_phase:
 		trial_phase = p
@@ -1003,6 +1245,8 @@ func _resolve(face: StringName, is_complete: bool) -> void:
 	res_face = face
 	res_complete = is_complete
 	avatar.call("smile")
+	if st_live:
+		_st_sweep()                         # 이기는 순간 시험이 부른 귀신도 물러난다(결과 뒤에 맞지 않게)
 	_set_ph(Ph.RESOLVE)
 	Events.trial_end.emit(slot + 1, active_deity, face)
 	Audio.play_sfx(&"sfx_trl_avatar_smile", &"SFX", 0.0)
@@ -1012,6 +1256,9 @@ func _resolve(face: StringName, is_complete: bool) -> void:
 		_say(active_deity, &"gs_incomplete", 1)
 	var el: float = Game.time_sec() - _trial_t0
 	_set_perf(is_complete, el, int(avatar.get("hits_on_player")))
+	if st_live:
+		_log("stage_trial win deity=%s face=%s dur=%.1fs wieom=%.2f gaho=%.2f hits=%d/%d hp=%d/%d hp_min=%d maxd=%.2fu" % [active_deity, face, el, wieom, gaho,
+			int(avatar.get("hits_on_player")), _st_hits, int(Game.hp), int(Game.hp_max), int(_hp_min), _st_maxd / K.UNIT_PX])
 	_log("resolve slot=%d deity=%s face=%s complete=%s dur=%.1fs wieom=%.2f gaho=%.2f (task %.0f%% side_w %.1f side_g %.1f dmg %d/%d) hits_on_player=%d hp_min=%d/%d leaving=%s perf=%s" % [
 		slot + 1, active_deity, face, is_complete, el, wieom, gaho, task_pct, side_w, side_g, int(wieom_dmg), int(wieom_hp),
 		int(avatar.get("hits_on_player")), int(_hp_min), int(Game.hp_max), leaving, perf_tier])
@@ -1178,6 +1425,9 @@ func _on_weapon_fired(wid: StringName, wslot: int, _pos: Vector2) -> void:
 		return
 	if not bool(avatar.call("targetable")):
 		return
+	if st_live:
+		_st_fired(w, wid)
+		return
 	var pp: Vector2 = Game.player.global_position
 	var ap: Vector2 = avatar.get("pos")
 	var d: float = pp.distance_to(ap) / K.UNIT_PX
@@ -1255,6 +1505,7 @@ func _on_ring_closed(area: int, _hc: int, centroid: Vector2) -> void:
 func _on_player_damaged(amt: float, source: StringName, _hp: float, _hpm: float) -> void:
 	powers.call("on_player_damaged", amt)
 	if ph == Ph.TRIAL and Game.player != null:
+		_st_hits += 1
 		task.call("on_player_damaged", source, Game.player.global_position)
 
 

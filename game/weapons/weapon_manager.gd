@@ -323,6 +323,10 @@ func _variant_def(vid: String) -> Dictionary:
 ## 흑룡 처치 연출(페이즈 9 → 박 7.4초 뒤 판 마침) 동안 무구가 새로 쏘지 않는다(재설계 M4 반복 2 심사 7: 승천·어머니 한 줄 동안
 ## 화살이 빈 데로 날았다). 시뮬 상태(용 페이즈)로 틱마다 정한다 → 결정론. 지속 효과(공전·오라)와 이미 나간 투사체는 그대로.
 var fire_hold: bool = false
+## 신령의 시험(재설계 M6): 겨눌 수 있는 화신의 자리. TrialDirector 가 스테이지 시험 동안만 틱마다 넣고, 그 밖에는 INF(아무것도 바뀌지 않는다).
+## 화신은 적 칸(EnemyManager)이 아니라서 무구가 이 점을 '가장 가까운 적 후보 하나'로 함께 본다. boss_bias = 거리 배율(작을수록 먼저 겨눈다).
+var boss_pt: Vector2 = Vector2.INF
+var boss_bias: float = 1.0
 
 
 ## 틱 10 + 12: 발사(박 양자화)와 지속 효과.

@@ -1152,12 +1152,13 @@ func stats_line() -> String:
 
 func _sim_specials(dt: float, pp: Vector2, mag2: float, acc: float, vmax: float) -> void:
 	var gt: int = Game.game_tick
+	var held: bool = Game.has_stage_hold(&"trial")    # 신령의 시험 동안 무대 밖 부적이 사라지지 않게(나갈 수 없으니)
 	for i in SP_CAP:
 		if s_alive[i] == 0:
 			continue
 		s_ppx[i] = s_x[i]
 		s_ppy[i] = s_y[i]
-		if s_life[i] > 0.0:
+		if s_life[i] > 0.0 and not held:
 			s_life[i] -= dt
 			if s_life[i] <= 0.0:
 				_sp_free(i)

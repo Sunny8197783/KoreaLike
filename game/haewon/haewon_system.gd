@@ -521,7 +521,8 @@ func sim_thresholds(dt: float) -> void:
 		_base_tick = 0
 		_refresh_salgi_base()
 	if Game.sinmyeong_oreum:
-		_oreum_left -= dt
+		if not Game.has_stage_hold(&"trial"):
+			_oreum_left -= dt    # 신령의 시험 동안 신명 오름 시간은 줄지 않는다(재설계 M6 §3)
 		Game.sinmyeong = clampf(_oreum_left / _oreum_dur, 0.0, 1.0)
 		if _oreum_left <= 0.0:
 			Game.sinmyeong_oreum = false

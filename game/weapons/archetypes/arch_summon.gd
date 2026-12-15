@@ -41,6 +41,8 @@ func tick(dt: float) -> void:
 		var p: Vector2 = Vector2(sx[z], sy[z])
 		var i: int = em.nearest(p, 8.0 * K.UNIT_PX)
 		var target: Vector2 = em.pos_of(i) if i >= 0 else player_pos()
+		if boss_first(p, 8.0 * K.UNIT_PX, i):
+			target = boss_pt()
 		p = p.move_toward(target, spd * dt)
 		sx[z] = p.x
 		sy[z] = p.y

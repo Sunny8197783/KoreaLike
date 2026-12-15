@@ -2,6 +2,7 @@ extends RefCounted
 ## 화신(化身) 시뮬레이션: 이동·패턴·바닥 텔레그래프·화신 탄. 소유: deities.
 ## 규칙(06 §3.6): 접촉 피해 없음 · 텔레그래프 공격만 피해 · **비치명**(정기 1 미만 불가) · 발동 시각은 장단 그리드에 스냅 ·
 ##   P1 0~10s / P2 t≥10 또는 위엄≥40% / P3 t≥20 또는 위엄≥75% · 패턴 뒤 '숨 고르기'(받는 시험 ×1.5).
+## 스테이지 시험(재설계 M6, set_stage): 모든 것이 무대 둘레(arena_px) 안에 들고, 예고는 tg_min_s 이상, 피해가 사람을 쓰러뜨릴 수 있다(→ 시험 실패).
 ## 화신은 EnemyManager 개체가 아니다 → 무구로 죽일 수 없다("신령은 적으로 죽이지 않는다"). 위엄 시험 타격은
 ##   TrialDirector 가 무구 발사(Events.weapon_fired) 사거리 판정으로 계산한다.
 ## 할당: 텔레그래프·탄은 고정 용량 Packed 배열. 패턴 시작(이벤트 시점)에서만 Dictionary 를 읽는다.
@@ -57,6 +58,12 @@ var _tether_next: float = 0.0
 var orbit_a: float = 0.0           # 장군 4신장 공전 각
 var slow_until: float = -1.0       # 포효·시루 둔화(무당)
 var slow_pct: float = 0.0
+# 스테이지 시험(waves_stage1.stage_trial.avatar) — arena_px 0 = 예전 시련·연습 굿판(아무것도 바뀌지 않는다)
+var arena_px: float = 0.0
+var _sc: Dictionary = {}
+var _tg_min: float = 0.0
+var _pat_gap: float = 0.0
+var _pat_ok_at: float = 0.0
 
 # 패턴 표
 var pats: Array[Dictionary] = []
@@ -141,6 +148,14 @@ func _init() -> void:
 	_rng = Rng.stream(&"trial")
 
 
+## setup 바로 앞에 부른다. r_px = 무대 둘레(0 = 스테이지 시험 아님), cfg = stage_trial.avatar.
+func set_stage(r_px: float, cfg: Dictionary) -> void:
+	arena_px = r_px
+	_sc = cfg
+	_tg_min = float(cfg.get("tg_min_s", 0.8)) if r_px > 0.0 else 0.0
+	_pat_gap = float(cfg.get("pattern_gap_s", 0.0)) if r_px > 0.0 else 0.0
+
+
 func setup(p_deity: StringName, p_n: int, p_anchor: Vector2, start_pos: Vector2, now: float) -> void:
 	deity = p_deity
 	n = p_n
@@ -162,6 +177,15 @@ func setup(p_deity: StringName, p_n: int, p_anchor: Vector2, start_pos: Vector2,
 	leash_px = float(c.get("avatar_leash", 11)) * K.UNIT_PX
 	dmg_scale = 1.0 + float(c.get("avatar_damage_scale_per_n", 0.2)) * float(n - 1)
 	period_scale = maxf(0.5, 1.0 + float(c.get("pattern_period_scale_per_n", -0.08)) * float(n - 1))
+	if arena_px > 0.0:
+		# 좁은 무대: 물러서는 거리·걷는 범위를 둘레 안으로. keep_max 는 무기가 닿는 거리보다 멀다 — 달아나기만 하면 싸움 막대가 차지 않는다.
+		var ku: Variant = _sc.get("keep_u", [3.0, 7.2])
+		if ku is Array and (ku as Array).size() >= 2:
+			keep_min = float(ku[0]) * K.UNIT_PX
+			keep_max = float(ku[1]) * K.UNIT_PX
+		leash_px = minf(leash_px, float(_sc.get("leash_u", 7.4)) * K.UNIT_PX)
+		period_scale *= float(_sc.get("period_mult", 1.0))
+	_pat_ok_at = now
 	pats.clear()
 	var arr: Variant = av.get("patterns", [])
 	if arr is Array:
@@ -335,7 +359,7 @@ func _tick_patterns(dt: float) -> void:
 		if per <= 0.0:
 			continue
 		pat_timer[i] -= dt
-		if pat_timer[i] <= 0.0 and _now >= busy_until:
+		if pat_timer[i] <= 0.0 and _now >= busy_until and _now >= _pat_ok_at:
 			pat_timer[i] = per * period_scale
 			_start_pattern(i)
 			return
@@ -354,10 +378,33 @@ func _snap(delay: float) -> float:
 	return clampf(t - bnow, delay, delay + Beat.grid_sec() + 0.001)
 
 
+## 예고 시간(초): 스테이지 시험은 tg_min_s(0.8) 아래로 내려가지 않는다 — 처음 보는 사람이 보고 비킬 수 있게.
+func _tgf(v: float) -> float:
+	return maxf(v, _tg_min)
+
+
+## 점을 무대 안(둘레 − pad)으로.
+func _in_arena(p: Vector2, pad: float) -> Vector2:
+	if arena_px <= 0.0:
+		return p
+	return anchor + (p - anchor).limit_length(maxf(8.0, arena_px - pad))
+
+
+## p 에서 d 쪽으로 무대 둘레(− pad)까지의 거리(px). 무대가 없으면 INF.
+func _ray_to_edge(p: Vector2, d: Vector2, pad: float) -> float:
+	if arena_px <= 0.0:
+		return INF
+	var rel: Vector2 = p - anchor
+	var r: float = arena_px - pad
+	var b: float = rel.dot(d)
+	var disc: float = b * b - (rel.length_squared() - r * r)
+	return maxf(0.0, -b + sqrt(disc)) if disc > 0.0 else 0.0
+
+
 func _start_pattern(i: int) -> void:
 	var p: Dictionary = pats[i]
 	var hit: Dictionary = p.get("hit", {})
-	var tg: float = _snap(float(p.get("tg_s", 0.8)))
+	var tg: float = _snap(_tgf(float(p.get("tg_s", 0.8))))
 	var dmg: float = float(p.get("damage_pct_max_jeonggi", 10))
 	var vul: float = float(p.get("vulnerable_s", 0.0))
 	var shape: String = String(hit.get("shape", "circle"))
@@ -377,13 +424,13 @@ func _start_pattern(i: int) -> void:
 			var ln: float = float(bh.get("length", 10))
 			var sp: float = float(bh.get("speed", 14)) + 1.3 * float(n - 1)
 			_q_dash(dirp, ln, float(bh.get("width", 1.2)), sp, tg, dmg, 0.0)
-			var t2: float = tg + ln / sp + _snap(float(hit.get("second_tg_s", 0.5)))
+			var t2: float = tg + ln / sp + _snap(_tgf(float(hit.get("second_tg_s", 0.5))))
 			_queue.append({"at": _now + tg + ln / sp + 0.02, "kind": "dash", "len": ln, "w": float(bh.get("width", 1.2)), "spd": sp, "tg": t2 - tg - ln / sp, "dmg": dmg})
 			busy = t2 + ln / sp + 0.1
 		"triangle_x3":
 			var ln3: float = 7.0
 			var sp3: float = 14.0 + 1.3 * float(n - 1)
-			var leg: float = _snap(float(hit.get("leg_s", 0.45)))
+			var leg: float = _snap(_tgf(float(hit.get("leg_s", 0.45))))
 			_q_dash(dirp, ln3, 1.2, sp3, tg, dmg, 0.0)
 			var t_acc: float = tg + ln3 / sp3
 			for k in 2:
@@ -406,7 +453,7 @@ func _start_pattern(i: int) -> void:
 			var sc: float = float(hit.get("scatter_radius", 4)) * K.UNIT_PX
 			for k in cnt:
 				var off: Vector2 = Vector2.ZERO if k == 0 else Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(0.4, 1.0) * sc
-				_add_tg(Shape.CIRCLE, pp + off, Vector2.ZERO, rr, 0.0, 0.0, 0.0, tg, 0.0, 0.0, dmg, 0)
+				_add_tg(Shape.CIRCLE, _in_arena(pp + off, rr * 0.5), Vector2.ZERO, rr, 0.0, 0.0, 0.0, tg, 0.0, 0.0, dmg, 0)
 		"fan_bullets":
 			var ways: int = int(hit.get("bullets", hit.get("ways", 9)))
 			var ang: float = deg_to_rad(float(hit.get("angle_deg", 60)))
@@ -443,17 +490,19 @@ func _start_pattern(i: int) -> void:
 			var dur: float = float(hit.get("dur_s", 4.0))
 			for k in cntw:
 				var offw: Vector2 = Vector2.from_angle(TAU * float(k) / float(cntw) + _rng.randf() * 0.8) * _rng.randf_range(1.5, 3.5) * K.UNIT_PX
-				_add_tg(Shape.CIRCLE, pp + offw, Vector2.ZERO, rw, 0.0, 0.0, 0.0, tg, dur, float(hit.get("tick_s", 0.5)), dmg * 0.5, F_PULL if shape == "whirlpools" else 0)
+				_add_tg(Shape.CIRCLE, _in_arena(pp + offw, rw), Vector2.ZERO, rw, 0.0, 0.0, 0.0, tg, dur, float(hit.get("tick_s", 0.5)), dmg * 0.5, F_PULL if shape == "whirlpools" else 0)
 		"dipper_circles", "dipper_circles_x2":
 			var cntd: int = int(hit.get("count", 7))
 			var rd: float = float(hit.get("radius", 1.0)) * K.UNIT_PX
 			_dipper(pp, rd, tg, dmg, 0.0, cntd)
 			if shape == "dipper_circles_x2":
-				_dipper(pp, rd, tg + _snap(float(hit.get("second_tg_s", 0.6))), dmg, deg_to_rad(float(hit.get("rotate_deg", 51.4))), cntd)
+				_dipper(pp, rd, tg + _snap(_tgf(float(hit.get("second_tg_s", 0.6)))), dmg, deg_to_rad(float(hit.get("rotate_deg", 51.4))), cntd)
 				busy = tg + 1.0
 		"tether":
 			tether_until = _now + float(hit.get("dur_s", 10))
 			tether_max_px = float(hit.get("max_dist", 10)) * K.UNIT_PX
+			if arena_px > 0.0:
+				tether_max_px = minf(tether_max_px, float(_sc.get("tether_max_u", 8.0)) * K.UNIT_PX)
 			tether_dmg = dmg
 			_tether_next = _now + 1.0
 			busy = 0.4
@@ -471,7 +520,12 @@ func _start_pattern(i: int) -> void:
 			var r_to: float = float(hit.get("side_to", 6)) * 0.5 * K.UNIT_PX
 			var dur_c: float = float(hit.get("dur_s", 3.0))
 			var gap_a: float = float(hit.get("gap", 2.0)) / maxf(1.0, r_to / K.UNIT_PX)
-			_add_tg(Shape.RING, pp, Vector2.from_angle(_rng.randf() * TAU), r_from, 0.5 * K.UNIT_PX, gap_a, -(r_from - r_to) / dur_c, tg, dur_c, float(hit.get("tick_s", 0.5)), dmg, F_EXPAND)
+			var sq_c: Vector2 = pp
+			if arena_px > 0.0:
+				# 조여 오는 진이 무대 밖으로 삐져나가지 않게: 시작 크기를 줄이고 중심을 안쪽으로
+				r_from = minf(r_from, float(_sc.get("square_from_u", 6.0)) * K.UNIT_PX)
+				sq_c = _in_arena(pp, r_from)
+			_add_tg(Shape.RING, sq_c, Vector2.from_angle(_rng.randf() * TAU), r_from, 0.5 * K.UNIT_PX, gap_a, -(r_from - r_to) / dur_c, tg, dur_c, float(hit.get("tick_s", 0.5)), dmg, F_EXPAND)
 		"arc":
 			var dash_d: float = float(hit.get("dash", 2))
 			_q_dash(dirp, dash_d, 1.0, 10.0, tg * 0.5, 0.0, 0.0)
@@ -514,6 +568,7 @@ func _start_pattern(i: int) -> void:
 	if state != St.HIDDEN and state != St.DASH:
 		state = St.CAST
 	busy_until = _now + busy
+	_pat_ok_at = busy_until + _pat_gap
 	if vul > 0.0:
 		_queue.append({"at": _now + busy, "kind": "vuln", "dur": vul})
 
@@ -547,7 +602,7 @@ func _dipper(c: Vector2, r: float, delay: float, dmg: float, rot: float, cnt: in
 
 
 func _q_dash(dirv: Vector2, len_u: float, w_u: float, spd_u: float, tg: float, dmg: float, _rot: float) -> void:
-	var L: float = len_u * K.UNIT_PX
+	var L: float = minf(len_u * K.UNIT_PX, _ray_to_edge(pos, dirv, body_r_px))   # 무대 둘레에서 멈춘다(예고 길이 = 실제 길이)
 	_add_tg(Shape.RECT, pos, dirv, L + body_r_px, w_u * K.UNIT_PX, 0.0, 0.0, tg, 0.0, 0.0, 0.0, F_NO_DMG | F_DASH)
 	_queue.append({"at": _now + tg, "kind": "dash_go", "dir": dirv, "len": L, "spd": spd_u * K.UNIT_PX, "w": w_u * K.UNIT_PX, "dmg": dmg})
 	anim = &"charge"
@@ -604,7 +659,7 @@ func _run_queued(q: Dictionary, pp: Vector2) -> void:
 				_spawn_bullet(o, dvl * float(q["spd"]) * K.UNIT_PX, 2.2, float(q["w"]) * 0.5 * K.UNIT_PX, float(q["dmg"]))
 		"reappear":
 			var a: float = _rng.randf() * TAU
-			pos = anchor + Vector2.from_angle(a) * _rng.randf_range(3.0, 7.0) * K.UNIT_PX
+			pos = _in_arena(anchor + Vector2.from_angle(a) * _rng.randf_range(3.0, 7.0) * K.UNIT_PX, arena_px - leash_px)
 			prev_pos = pos
 			state = St.IDLE
 			alpha = 0.0
@@ -621,12 +676,21 @@ func _run_queued(q: Dictionary, pp: Vector2) -> void:
 					var saved_busy: float = busy_until
 					_start_pattern(i)
 					busy_until = maxf(saved_busy, busy_until)
+					_pat_ok_at = busy_until + _pat_gap
 					break
 
 
 # ─── 텔레그래프 ─────────────────────────────────────────────────────────
 
 func _add_tg(shape: int, p: Vector2, d: Vector2, a: float, b: float, c: float, v: float, delay: float, life: float, tick: float, dmg: float, flags: int, extra_gap: float = 0.0) -> int:
+	if arena_px > 0.0 and shape == Shape.RECT and (flags & F_DASH) == 0:
+		# 긴 줄 예고는 무대 안 토막만(둘레 밖에서 시작하면 둘레에서 시작)
+		var t1: float = _ray_to_edge(p, d, 0.0)
+		var t0: float = 0.0
+		if p.distance_to(anchor) > arena_px:
+			t0 = _ray_in(p, d)
+		p += d * t0
+		a = maxf(8.0, minf(a, t1) - t0)
 	for i in TG_CAP:
 		if tg_on[i] == 0:
 			tg_on[i] = 1
@@ -651,6 +715,14 @@ func _add_tg(shape: int, p: Vector2, d: Vector2, a: float, b: float, c: float, v
 			tg_count += 1
 			return i
 	return -1
+
+
+## 무대 밖 점 p 에서 d 쪽으로 처음 무대에 닿는 거리(px).
+func _ray_in(p: Vector2, d: Vector2) -> float:
+	var rel: Vector2 = p - anchor
+	var b: float = rel.dot(d)
+	var disc: float = b * b - (rel.length_squared() - arena_px * arena_px)
+	return maxf(0.0, -b - sqrt(disc)) if disc > 0.0 else 0.0
 
 
 func _tick_tgs(_dt: float, now: float, pp: Vector2) -> void:
@@ -781,6 +853,8 @@ func _tick_bullets(dt: float, pp: Vector2) -> void:
 			b_on[i] = 0
 			b_count -= 1
 			continue
+		if arena_px > 0.0 and Vector2(bx[i], by[i]).distance_to(anchor) > arena_px + brad[i]:
+			blife[i] = 0.0                       # 무대 밖으로 나간 탄은 사라진다
 		if blife[i] <= 0.0:
 			b_on[i] = 0
 			b_count -= 1
@@ -796,6 +870,13 @@ func _hurt_player(pct: float, _pp2: Vector2) -> void:
 	if pl == null or pl.hit == null or pl.hit.iframe_left > 0.0 or Game.debug_invuln:
 		return
 	var raw: float = pct * 0.01 * Game.hp_max * dmg_scale
+	if arena_px > 0.0:
+		# 스테이지 시험: 쓰러질 수 있다. 바닥나는 피해는 PlayerHit.down_guard(→ TrialDirector)가 받아 시험 실패로 바꾼다 — 판은 끝나지 않는다.
+		pl.take_hit(raw, StringName(String(deity) + "_avatar"))
+		hits_on_player += 1
+		player_hit_ev += 1
+		nod_until = _now + 0.25
+		return
 	var cap: float = Game.hp - 1.0
 	if cap <= 0.0:
 		# 정기 1: 화신은 더 깎지 않는다(무적 깜빡임만 주어 연속 판정 방지)

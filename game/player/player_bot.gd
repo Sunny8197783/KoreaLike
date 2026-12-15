@@ -15,11 +15,13 @@ const ORBIT_SEEK_U: float = 7.0       # 이 안의 풀릴 기색 잡귀를 고�
 const BIG_R_MAX_U: float = 4.5
 const TRIAL_ORBIT_U: float = 4.0      # 화신 사거리(reach 6.5u) 안쪽
 const Hz: GDScript = preload("res://enemies/enemy_hazards.gd")
+const TrialBot := preload("res://player/trial_bot.gd")     # 스테이지 시험(--bot-trial=fight|task|idle)
 
 var _t: float = 0.0
 var _q: PackedInt32Array = PackedInt32Array()
 var _orbit_center: Vector2 = Vector2.INF
 var _orbit_dir: float = 1.0
+var _trial_bot: TrialBot = null
 
 
 func _init() -> void:
@@ -32,6 +34,12 @@ func input(p: Node2D) -> Vector2:
 	var dr: DragonBoss = DragonBoss.active()
 	if dr != null and dr.phase() <= 3:
 		return _dragon_input(pos, dr)
+	var rt: Node = Game.run_root
+	var st: TrialDirector = rt.get("trials") as TrialDirector if rt != null else null
+	if st != null and st.st_live and st.ph == TrialDirector.Ph.TRIAL:
+		if _trial_bot == null:
+			_trial_bot = TrialBot.new()
+		return _trial_bot.input(pos, st)
 	var desire: Vector2
 	var cycle: float = fmod(_t, 16.0)
 	var orbiting: bool = false

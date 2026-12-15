@@ -16,6 +16,7 @@ const KIND_UNION: StringName = &"union"
 const F_PULL: int = 1                # deal opts: 백 무구지만 풀릴 기색을 끌어온다(부채)
 const F_NO_CRIT: int = 2             # 지속 피해 등: 결단 판정 없음
 const F_NO_SFX: int = 4
+const BOSS_REACH_PX: float = 26.0         # 신령의 시험: 화신 몸 반지름 어림(0.8u) — 벨 방향을 정할 때 더한다
 
 var id: StringName = &""
 var base_id: StringName = &""        # 원본 무구 id(진화·결합은 대표 무구) — SFX·feel 기준
@@ -383,12 +384,55 @@ func find_target(origin: Vector2, max_r: float, elite_first: bool = false) -> in
 	return best_e if best_e >= 0 else best
 
 
+## 시험을 보는 신령의 자리(없으면 INF) — 빈 무대에서도 무구가 신령을 겨눈다(재설계 M6).
+func boss_pt() -> Vector2:
+	return (mgr as WeaponManager).boss_pt if mgr != null else Vector2.INF
+
+
+## 화신이 origin 에서 max_r 안에 있고, 고른 적(best, 없으면 -1)보다 먼저 겨눌 차례인가. 거리에는 boss_bias 를 곱해 견준다.
+func boss_first(origin: Vector2, max_r: float, best: int) -> bool:
+	var bp: Vector2 = boss_pt()
+	if bp == Vector2.INF:
+		return false
+	var d: float = origin.distance_to(bp)
+	if d > max_r:
+		return false
+	if best < 0:
+		return true
+	return d * (mgr as WeaponManager).boss_bias <= origin.distance_to(enemies().pos_of(best))
+
+
+## 이번 발사가 화신(자리 ap, 몸 반지름 body_r)에게 닿는 데 걸리는 시간(초). 안 닿으면 -1. 닿는 거리 = 무구 area 를 [min_r, max_r] 로 자른 값(px).
+## 기본 = 둘레를 때리는 무구(오라·파동·회전·장판). 방향이 있는 무구는 하위 원형이 덮어쓴다.
+func boss_hit_s(ap: Vector2, body_r: float, min_r: float, max_r: float) -> float:
+	return 0.0 if player_pos().distance_to(ap) - body_r <= clampf(s("area", 2.0) * K.UNIT_PX * area_mult(), min_r, max_r) else -1.0
+
+
+## 신령에게 곧장 가는 탄의 수명(초): 신령 몸에서 멈추게 줄인다 — 빈 무대에서 탄이 신령을 꿰뚫고 지나가 보이지 않게. 안 닿으면 life 그대로.
+func boss_cut_life(o: Vector2, dir: Vector2, spd: float, life: float) -> float:
+	var bp: Vector2 = boss_pt()
+	if bp == Vector2.INF or spd <= 1.0:
+		return life
+	var rel: Vector2 = bp - o
+	var d: float = rel.length()
+	if d <= BOSS_REACH_PX or absf(dir.angle_to(rel)) > atan2(BOSS_REACH_PX, d):
+		return life
+	return minf(life, (d - BOSS_REACH_PX * 0.5) / spd)
+
+
+## 발사 신호를 내지 않는 무구(늘 도는 것·따라다니는 장판)가 곁에 있는 대상에게 초당 주는 피해. x = 초당 피해, y = 닿는 거리(px). 쏘는 무구는 0.
+func steady_rate() -> Vector2:
+	return Vector2.ZERO
+
+
 ## 가장 가까운 적 방향(없으면 마지막 이동 방향).
 func aim_dir(max_range_u: float = 14.0, elite_first: bool = false) -> Vector2:
 	var em: EnemyManager = enemies()
 	if em != null:
 		var o: Vector2 = player_pos()
 		var i: int = find_target(o, max_range_u * K.UNIT_PX, elite_first)
+		if boss_first(o, max_range_u * K.UNIT_PX, i):
+			return (boss_pt() - o).normalized() if boss_pt().distance_squared_to(o) > 1.0 else move_dir()
 		if i >= 0:
 			var d: Vector2 = em.pos_of(i) - o
 			if d.length_squared() > 1.0:

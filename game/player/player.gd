@@ -740,7 +740,11 @@ func _on_weapon_fired(weapon_id: StringName, _slot: int, _pos: Vector2) -> void:
 	if held != null:
 		held.note_fired(weapon_id)
 	var em0: EnemyManager = Game.enemies as EnemyManager
-	if em0 != null:
+	var wm0: WeaponManager = Game.weapons as WeaponManager
+	var bp: Vector2 = wm0.boss_pt if wm0 != null else Vector2.INF     # 신령의 시험: 몸·손 무기도 신령을 본다
+	if bp != Vector2.INF and bp.distance_squared_to(global_position) > 1.0:
+		_aim = (bp - global_position).normalized()
+	elif em0 != null:
 		var i0: int = em0.nearest(global_position, 16.0 * K.UNIT_PX)
 		if i0 >= 0:
 			var d0: Vector2 = em0.pos_of(i0) - global_position
@@ -759,7 +763,9 @@ func _on_weapon_fired(weapon_id: StringName, _slot: int, _pos: Vector2) -> void:
 		return                                    # 같은 박 다중 발사: 합이 아니라 최대값
 	var aim: Vector2 = last_move_dir
 	var em: EnemyManager = Game.enemies as EnemyManager
-	if em != null:
+	if bp != Vector2.INF:
+		aim = bp - global_position
+	elif em != null:
 		var i: int = em.nearest(global_position, 16.0 * K.UNIT_PX)
 		if i >= 0:
 			aim = em.pos_of(i) - global_position

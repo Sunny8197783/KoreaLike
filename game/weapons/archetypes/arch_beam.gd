@@ -73,6 +73,9 @@ func fire() -> void:
 	for k in n:
 		var src: Vector2 = _mirror_pos(k, n)
 		var t: int = _beam_target(src, length)
+		if boss_first(src, length, t) and boss_pt().distance_squared_to(src) > 1.0:
+			_line(src, (boss_pt() - src).normalized(), length, w, s("dmg", 8.0), stamp)   # 신령의 시험: 빛줄기를 신령에게
+			continue
 		if t < 0:
 			continue
 		var d: Vector2 = (em.pos_of(t) - src).normalized()

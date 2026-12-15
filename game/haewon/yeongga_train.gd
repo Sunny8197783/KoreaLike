@@ -325,13 +325,15 @@ func sim_step(dt: float) -> void:
 		_cy[_c_head] = p.y
 		_c_head = (_c_head + 1) % CRUMB_CAP
 		_c_count = mini(_c_count + 1, CRUMB_CAP)
-	# 수명·머문 시간
+	# 수명·머문 시간. 신령의 시험 동안은 수명이 줄지 않는다(재설계 M6 §3 — 모아 온 넋 동무를 시험 때문에 잃지 않게).
+	var held: bool = Game.has_stage_hold(&"trial")
 	var k: int = 0
 	var expired: int = 0
 	while k < count:
 		m_px[k] = m_x[k]
 		m_py[k] = m_y[k]
-		m_life[k] -= dt
+		if not held:
+			m_life[k] -= dt
 		if m_join[k] > 0.0:
 			m_join[k] -= dt
 		else:
@@ -431,6 +433,8 @@ func _aura_tick(mult: float, r: float, only: int) -> void:
 func try_substitute(source: StringName) -> bool:
 	if count <= 0 or not Game.run_active:
 		return false
+	if Game.has_stage_hold(&"trial"):
+		return false    # 신령의 시험은 무당 혼자 치른다: 넋 동무가 대신 맞지 않는다(시험이 쉬워지지도, 동무를 잃지도 않게)
 	# 장판·지속 피해(enemy_zone 등) 제외 + 원거리 탄 제외(11-24: 대신 맞기가 피격 대부분을 막아 긴장감이 없던 문제)
 	var s: String = String(source)   # 피격 때만(매 프레임 아님)
 	if s.contains("zone") or s.begins_with("hazard") or s.begins_with("pool"):

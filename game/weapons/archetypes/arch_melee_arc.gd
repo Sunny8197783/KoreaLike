@@ -79,7 +79,26 @@ func _attack_dir() -> Vector2:
 			return Vector2.RIGHT
 		"prong":
 			return _best_octant(player_pos(), s("area", 4.0) + 0.5, -1)
+	return _face_dir()
+
+
+## 앞을 베는 무구의 방향 = 걷는 쪽. 신령의 시험에서 신령이 닿는 거리에 있으면 신령 쪽(재설계 M6).
+func _face_dir() -> Vector2:
+	if boss_first(player_pos(), _radius() + BOSS_REACH_PX, -1) and boss_pt().distance_squared_to(player_pos()) > 1.0:
+		return (boss_pt() - player_pos()).normalized()
 	return move_dir()
+
+
+## 신령의 시험: 도는 베기는 사방, 나머지는 벤 쪽에 있어야 닿는다.
+func boss_hit_s(ap: Vector2, body_r: float, min_r: float, max_r: float) -> float:
+	var rel: Vector2 = ap - player_pos()
+	var d: float = rel.length()
+	if d - body_r > clampf(_radius(), min_r, max_r):
+		return -1.0
+	if _shape() == "spin" or d <= body_r:
+		return 0.0
+	var half: float = deg_to_rad(s("angle", 45.0)) * 0.5 if _shape() == "cone" else PI / 8.0
+	return 0.0 if absf(fire_dir.angle_to(rel)) <= half + atan2(body_r, d) else -1.0
 
 
 ## 반경 안 8방위 중 적이 가장 많은 방위(삼지창). skip: 제외할 방위(-1 없음).
@@ -96,6 +115,9 @@ func _best_octant(o: Vector2, r_u: float, skip: int) -> Vector2:
 		var d: Vector2 = em.pos_of(i) - o
 		var oc: int = int(roundf(atan2(d.y, d.x) / (PI / 4.0))) & 7
 		_dir_cnt[oc] += 1
+	if skip < 0 and boss_first(o, r_u * K.UNIT_PX + BOSS_REACH_PX, -1):
+		var bd: Vector2 = boss_pt() - o
+		_dir_cnt[int(roundf(atan2(bd.y, bd.x) / (PI / 4.0))) & 7] += 100      # 신령이 닿는 거리에 있으면 첫 찌르기는 신령 쪽
 	var best: int = -1
 	var bc: int = 0
 	for k2 in 8:
@@ -162,7 +184,7 @@ func _action(code: int, dir: Vector2, mult: float) -> void:
 		C_CRESCENT:
 			_crescents()
 		C_THRUST:
-			_thrust(move_dir(), mult)
+			_thrust(_face_dir(), mult)
 		C_PRONG:
 			_prong_set(dir, mult)
 		C_QUAKE:

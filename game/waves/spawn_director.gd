@@ -937,6 +937,8 @@ func _skip_past(t: float, em: EnemyManager) -> void:
 func _update_trial(dt: float) -> void:
 	if _trial_st == TrialSt.NONE:
 		return
+	if _trial_st == TrialSt.POST and Game.has_stage_hold(&"trial"):
+		return                         # 신령의 시험: 무대가 걷히고 굿판 시계가 다시 흐를 때부터 천천히 되살린다
 	_trial_t += dt
 	if _trial_st == TrialSt.POST and _trial_t >= wm_post_sec + wm_post_ramp:
 		_trial_st = TrialSt.NONE
@@ -1948,8 +1950,50 @@ func _pre_clear(em: EnemyManager) -> void:
 	_log("pre_clear haewon=%d toesong=%d" % [n_h, n_t])
 
 
+## 신령의 시험이 지금 시작해도 되는가(재설계 M6): 상자 귀신·강철이가 없고, 귀신 떼·포위·강한 귀신 예고가 떠 있지 않을 때.
+func trial_may_begin(em: EnemyManager) -> bool:
+	if _mb_state == 1 or _mb_state == 2:
+		return false
+	for c: Dictionary in _chest:
+		var s: int = em.slot_of(int(c["h"]))
+		if s >= 0 and em.is_alive(s):
+			return false
+	for e: Dictionary in _events:
+		if int(e["st"]) == 1:
+			return false
+	for e2: Dictionary in _elites:
+		if int(e2["st"]) == 1:
+			return false
+	return true
+
+
+## 신령의 시험이 열릴 때 아직 서 있는 강한 귀신·상자 귀신·강철이: 풀어 준 것으로 치고 상자를 남긴다(조용히 사라지지 않는다).
+## 상자는 무대 안(무당에게서 max_r 안)에 떨어진다 — 화면 밖에 두고 잃지 않게.
+func _sweep_payout(em: EnemyManager, s: int, pp: Vector2, max_r: float) -> void:
+	var h: int = em.handle_of(s)
+	var rel: Vector2 = em.pos_of(s) - pp
+	if rel.length() > max_r:
+		var q: Vector2 = pp + rel.limit_length(max_r)
+		em.px[s] = q.x
+		em.py[s] = q.y
+	em.force_haewon(s, &"trial")
+	if not em.is_alive(s):
+		return
+	# 힘으로 풀 수 없는 큰 적(강철이): 상자만 두고 물러난다
+	var pk: PickupManager = Game.pickups as PickupManager
+	if pk != null:
+		pk.spawn_box(&"box_neokham", em.pos_of(s), Data.num("meta_economy", "income.neok_sources.box_neokham_elite", 60.0), 2 if h == _mb_h else 0)
+	_vanish(em, s)
+	if h == _mb_h and _mb_state == 2:
+		_mb_state = 3
+		_mb_end_t = Game.stage_sec()
+		_restore_geori_music()
+		_log("midboss left for the trial (box)")
+
+
 ## 둘레 귀신을 걷는다(용 앞 정리 · 신령의 시험): 풀릴 기색 = 풀어 줌, 나머지 = 물러남(구슬 xp × ratio). 반환 (풀어 준 수, 물러난 수).
-func sweep_crowd(em: EnemyManager, ratio: float) -> Vector2i:
+## payout_r > 0(신령의 시험): 강한 귀신은 사라지지 않고 상자를 남긴다(_sweep_payout, 무당에게서 payout_r 안).
+func sweep_crowd(em: EnemyManager, ratio: float, payout_r: float = 0.0) -> Vector2i:
 	var pp: Vector2 = Game.player.global_position
 	var n: int = em.query_circle(pp, 40.0 * K.UNIT_PX, _buf, BUF_N)
 	var vfx_id: StringName = StringName(String(_rt.get("pre_clear", {}).get("toesong_vfx", "vfx_eodukssini_vanish")))
@@ -1965,6 +2009,10 @@ func sweep_crowd(em: EnemyManager, ratio: float) -> Vector2i:
 	for k in n:
 		var s: int = _buf[k]
 		if not em.is_alive(s):
+			continue
+		if payout_r > 0.0 and (em.flags[s] & EnemyManager.F_ELITE_PLUS) != 0:
+			_sweep_payout(em, s, pp, payout_r)
+			n_h += 1
 			continue
 		if (em.flags[s] & EnemyManager.F_PULLIL) != 0:
 			em.force_haewon(s, &"ring")

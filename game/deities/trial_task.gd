@@ -7,6 +7,7 @@ extends RefCounted
 ##  장군 grm_install : 오방기 자리 5곳(중앙 + 사방 6)에 0.8초 서서 세운다. 첫 세움 16%, 모두 서 있으면 2%/s. 잡귀가 2초 닿으면 쓰러짐.
 ##  바리 grm_escort  : 원혼 떼 12를 몰아(무당 3유닛 안이면 달아남) 저승 문(반경 2.5)으로. 1넋 8.5%.
 ##  제석 grm_ring+hold: 굿상 공물 60에서 시작. 마당 안 길닦음 1회 = 공물 +20·진척 16%. 공물 ≥ 50이면 1.5%/s. 아귀가 공물을 빤다.
+## 스테이지 시험(재설계 M6, set_stage): 반지름 9u 무대 안에서 다 할 수 있게 자리를 줄이고(waves_stage1.stage_trial.task), 귀신은 둘레 안쪽에서 나온다.
 ## 할당: 오브젝트는 고정 용량 Packed 배열(최대 16). 스폰·이벤트 시점에만 Dictionary 를 읽는다.
 
 const Defs := preload("res://deities/deity_defs.gd")
@@ -54,6 +55,10 @@ var _now: float = 0.0
 var _rng: RandomNumberGenerator
 var _q: PackedInt32Array = PackedInt32Array()
 var _def: Dictionary = {}
+# 스테이지 시험(0 = 예전 시련·연습 굿판 — 아무것도 바뀌지 않는다)
+var arena_px: float = 0.0
+var _sc: Dictionary = EMPTY             # stage_trial.task 중 이 신령 칸
+var _scc: Dictionary = EMPTY            # stage_trial.task 공통 칸
 var last_event: StringName = &""        # 연출용(방금 일어난 일): &"deliver" &"star" &"flag" &"lost" &"gate" &"ring" …
 var last_event_pos: Vector2 = Vector2.ZERO
 var last_event_t: float = -10.0
@@ -71,8 +76,21 @@ func _init() -> void:
 	_rng = Rng.stream(&"trial")
 
 
+## setup 바로 앞에 부른다. r_px = 무대 둘레(0 = 스테이지 시험 아님), cfg = stage_trial.task.
+func set_stage(r_px: float, cfg: Dictionary) -> void:
+	arena_px = r_px
+	_scc = cfg if r_px > 0.0 else EMPTY
+
+
+## 스테이지 시험이 덮어쓴 값(없으면 원래 값).
+func _sv(key: String, def_v: float) -> float:
+	return float(_sc.get(key, def_v)) if arena_px > 0.0 else def_v
+
+
 func setup(p_deity: StringName, p_n: int, p_anchor: Vector2, player_pos: Vector2, now: float) -> void:
 	deity = p_deity
+	var dc: Variant = _scc.get(String(p_deity), EMPTY)
+	_sc = dc if dc is Dictionary else EMPTY
 	n = p_n
 	anchor = p_anchor
 	_now = now
@@ -92,15 +110,17 @@ func setup(p_deity: StringName, p_n: int, p_anchor: Vector2, player_pos: Vector2
 	threat_species = StringName(String(th.get("enemy", "")))
 	threat_iv = float(th.get("interval_s", 5.0))
 	threat_count = _count_formula(String(th.get("count_formula", "3+n")))
+	threat_iv = _sv("threat_iv_s", threat_iv)
+	threat_count = int(_sv("threat_count", float(threat_count)))
 	_threat_next = now + 2.0
 	var away: Vector2 = (anchor - player_pos).normalized() if anchor.distance_squared_to(player_pos) > 4.0 else Vector2.RIGHT
 	match String(deity):
 		"deity_sansin":
 			kind = Kind.HOLD
 			var ob: Dictionary = _obj(0)
-			zone = anchor + away * float(ob.get("offset_from_anchor", 5)) * K.UNIT_PX
-			zone_r = float(ob.get("radius", 4)) * K.UNIT_PX
-			rate_in_zone = float(_def.get("progress", EMPTY).get("in_zone_pct_per_s", 3.2))
+			zone = anchor + away * _sv("offset_u", float(ob.get("offset_from_anchor", 5))) * K.UNIT_PX
+			zone_r = _sv("radius_u", float(ob.get("radius", 4))) * K.UNIT_PX
+			rate_in_zone = _sv("pct_per_s", float(_def.get("progress", EMPTY).get("in_zone_pct_per_s", 3.2)))
 			hold_remaining = int(_obj(1).get("count", 10))
 			for i in hold_remaining:
 				var a: float = TAU * float(i) / float(hold_remaining) + _rng.randf() * 0.4
@@ -130,18 +150,18 @@ func setup(p_deity: StringName, p_n: int, p_anchor: Vector2, player_pos: Vector2
 		"deity_janggun":
 			kind = Kind.INSTALL
 			zone = anchor
-			var off: float = 6.0 * K.UNIT_PX
+			var off: float = _sv("offset_u", 6.0) * K.UNIT_PX
 			var dirs: PackedVector2Array = [Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]
 			for i in 5:
 				_put(i, anchor + dirs[i] * off, 1)
 			o_count = 5
 		"deity_barigongju":
 			kind = Kind.HERD
-			var gate_off: float = float(_obj(0).get("offset_from_anchor", 8)) * K.UNIT_PX
+			var gate_off: float = _sv("offset_u", float(_obj(0).get("offset_from_anchor", 8))) * K.UNIT_PX
 			zone = anchor + away * gate_off
 			zone_r = float(_obj(0).get("entry_radius", 2.5)) * K.UNIT_PX
-			var cnt2: int = int(_obj(1).get("count", 12))
-			var herd_c: Vector2 = anchor - away * 1.5 * K.UNIT_PX
+			var cnt2: int = mini(int(_sv("count", float(_obj(1).get("count", 12)))), ox.size())
+			var herd_c: Vector2 = anchor - away * _sv("herd_u", 1.5) * K.UNIT_PX
 			for i in cnt2:
 				_put(i, herd_c + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(0.3, 2.4) * K.UNIT_PX, 1)
 			o_count = cnt2
@@ -188,7 +208,7 @@ func _put(i: int, p: Vector2, st: int) -> void:
 
 
 func _respawn_soul(i: int) -> void:
-	var ring: Variant = _obj(1).get("ring", [7, 9])
+	var ring: Variant = _sc.get("ring_u", [5.5, 7.5]) if arena_px > 0.0 else _obj(1).get("ring", [7, 9])
 	var r0: float = float(ring[0]) if ring is Array else 7.0
 	var r1: float = float(ring[1]) if ring is Array else 9.0
 	_put(i, anchor + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(r0, r1) * K.UNIT_PX, 1)
@@ -197,7 +217,7 @@ func _respawn_soul(i: int) -> void:
 func _place_stars(rot: float, scl: float) -> void:
 	# 북두칠성(탐랑→파군): 국자 4 + 자루 3. 너비 약 14유닛(span).
 	var pts: PackedVector2Array = [Vector2(-1.0, -0.25), Vector2(-0.62, -0.5), Vector2(-0.2, -0.2), Vector2(-0.3, 0.3), Vector2(0.2, 0.35), Vector2(0.6, 0.15), Vector2(1.0, 0.42)]
-	var span: float = 7.0 * K.UNIT_PX * scl
+	var span: float = _sv("span_u", 7.0) * K.UNIT_PX * scl
 	for i in 7:
 		_put(i, anchor + pts[i].rotated(rot) * span, 1)
 	star_next = 0
@@ -241,6 +261,17 @@ func _tick_threats(now: float) -> void:
 	if em == null:
 		return
 	var c: Vector2 = zone if zone_r > 0.0 else anchor
+	if arena_px > 0.0:
+		# 무대 안 금줄 가까이에서 나온다. 무당 코앞이면 맞은편으로(보고 비킬 거리).
+		var pl: Node2D = Game.player
+		var r: float = arena_px - float(_scc.get("threat_rim_u", 0.9)) * K.UNIT_PX
+		var clear: float = float(_scc.get("threat_clear_u", 3.5)) * K.UNIT_PX
+		for k2 in threat_count:
+			var p2: Vector2 = anchor + Vector2.from_angle(_rng.randf() * TAU) * r
+			if pl != null and p2.distance_to(pl.global_position) < clear:
+				p2 = anchor * 2.0 - p2
+			em.spawn(threat_species, p2)
+		return
 	for k in threat_count:
 		var a: float = _rng.randf() * TAU
 		em.spawn(threat_species, c + Vector2.from_angle(a) * _rng.randf_range(7.5, 9.5) * K.UNIT_PX)
@@ -291,7 +322,7 @@ func _tick_hold(dt: float, pp: Vector2) -> float:
 func _tick_escort(dt: float, pp: Vector2) -> float:
 	var g: float = 0.0
 	var pr: float = float(_def.get("pickup_radius", 1.5)) * K.UNIT_PX
-	var per: float = float(_def.get("progress", EMPTY).get("per_delivery_pct", 17))
+	var per: float = _sv("per_pct", float(_def.get("progress", EMPTY).get("per_delivery_pct", 17)))
 	for i in o_count:
 		match ost[i]:
 			1:
@@ -341,14 +372,14 @@ func _tick_connect(pp: Vector2) -> float:
 		star_last_t = _now
 		_event(&"star", Vector2(ox[star_next], oy[star_next]))
 		star_next += 1
-		g += float(prog.get("per_star_pct", 6.5))
+		g += _sv("per_pct", float(prog.get("per_star_pct", 6.5)))
 		if star_next >= 7:
-			g += float(prog.get("round_bonus_pct", 4.5))
+			g += _sv("round_pct", float(prog.get("round_bonus_pct", 4.5)))
 			star_round += 1
 			_event(&"round", anchor)
-			if star_round < int(prog.get("rounds_for_full", 2)):
+			if star_round < int(_sv("rounds", float(prog.get("rounds_for_full", 2)))):
 				var rd: Dictionary = _def.get("round", EMPTY)
-				_place_stars(deg_to_rad(float(rd.get("rotate_deg", 51.4))) * float(star_round), pow(float(rd.get("scale", 1.15)), float(star_round)))
+				_place_stars(deg_to_rad(float(rd.get("rotate_deg", 51.4))) * float(star_round), pow(_sv("round_scale", float(rd.get("scale", 1.15))), float(star_round)))
 			else:
 				done = true
 	return g
@@ -373,7 +404,7 @@ func _tick_install(dt: float, pp: Vector2) -> float:
 					ot[i] = 0.0
 					_event(&"flag", p)
 					if first:
-						g += float(prog.get("per_flag_first_pct", 16))
+						g += _sv("per_pct", float(prog.get("per_flag_first_pct", 16)))
 			else:
 				ot[i] = maxf(0.0, ot[i] - dt)
 		elif ost[i] == 2:
@@ -388,7 +419,7 @@ func _tick_install(dt: float, pp: Vector2) -> float:
 			else:
 				ot[i] = maxf(0.0, ot[i] - dt)
 	if standing >= 5:
-		g += float(prog.get("all_standing_pct_per_s", 2.0)) * dt
+		g += _sv("pct_per_s", float(prog.get("all_standing_pct_per_s", 2.0))) * dt
 	return g
 
 
@@ -396,11 +427,11 @@ func _tick_herd(dt: float, pp: Vector2) -> float:
 	var g: float = 0.0
 	var hd: Dictionary = _def.get("herding", EMPTY)
 	var flee_r: float = float(hd.get("flee_radius", EMPTY).get("player", 3.0)) * K.UNIT_PX
-	var flee_v: float = float(hd.get("flee_speed", 2.6)) * K.UNIT_PX
+	var flee_v: float = _sv("flee_speed_u", float(hd.get("flee_speed", 2.6))) * K.UNIT_PX
 	var idle_v: float = float(hd.get("idle_speed", 0.4)) * K.UNIT_PX
 	var coh_w: float = float(hd.get("cohesion_weight", 0.3))
-	var per: float = float(_def.get("progress", EMPTY).get("per_soul_pct", 8.5))
-	var ground_r: float = 12.0 * K.UNIT_PX
+	var per: float = _sv("per_pct", float(_def.get("progress", EMPTY).get("per_soul_pct", 8.5)))
+	var ground_r: float = 12.0 * K.UNIT_PX if arena_px <= 0.0 else arena_px - _sv("rim_u", 1.2) * K.UNIT_PX
 	var cx: float = 0.0
 	var cy: float = 0.0
 	var alive: int = 0
@@ -448,7 +479,7 @@ func _tick_gutsang(dt: float) -> float:
 	if near > 0:
 		offering = maxf(0.0, offering - drain * float(near) * dt)
 	if offering >= float(hold.get("threshold", 50)):
-		g += float(hold.get("pct_per_s", 1.5)) * dt
+		g += _sv("pct_per_s", float(hold.get("pct_per_s", 1.5))) * dt
 	return g
 
 
@@ -461,8 +492,8 @@ func on_enemy_killed(species: StringName, pos: Vector2, kind_k: StringName) -> f
 	var prog: Dictionary = _def.get("progress", EMPTY)
 	match kind:
 		Kind.HOLD:
-			if species == threat_species and pos.distance_to(zone) <= float(prog.get("credit_radius", 6)) * K.UNIT_PX:
-				return float(prog.get("haewon_hosik_pct", 4.0)) if kind_k == K.KIND_HAEWON else float(prog.get("toechi_hosik_pct", 1.5))
+			if species == threat_species and pos.distance_to(zone) <= _sv("credit_u", float(prog.get("credit_radius", 6))) * K.UNIT_PX:
+				return _sv("hosik_haewon_pct", float(prog.get("haewon_hosik_pct", 4.0))) if kind_k == K.KIND_HAEWON else _sv("hosik_toechi_pct", float(prog.get("toechi_hosik_pct", 1.5)))
 		Kind.ESCORT_WATER:
 			if species == threat_species and kind_k == K.KIND_HAEWON and side_pct < side_cap:
 				var v: float = minf(float(prog.get("mulgwisin_haewon_pct", 2.5)), side_cap - side_pct)
@@ -486,7 +517,7 @@ func on_ring_closed(area: int, centroid: Vector2) -> float:
 		return 0.0
 	offering = minf(100.0, offering + float(rg.get("offering_add", 20)))
 	_event(&"ring", centroid)
-	return float(rg.get("progress_pct", 16)) + minf(float(rg.get("area_bonus_cap_pct", 6)), float(area) * float(rg.get("area_bonus_pct_per_tile", 0.1)))
+	return _sv("per_pct", float(rg.get("progress_pct", 16))) + minf(float(rg.get("area_bonus_cap_pct", 6)), float(area) * float(rg.get("area_bonus_pct_per_tile", 0.1)))
 
 
 ## 물귀신 접촉 → 든 넋을 그 자리에 떨어뜨림(용왕).

@@ -9,6 +9,8 @@ var _iframe_hit: float = 0.4
 var _iframe_sub: float = 0.2
 var _blink_period: float = 0.067
 var _t: float = 0.0
+## 쓰러질 피해를 가로채는 곳(신령의 시험, 재설계 M6): (source) -> 남길 체력. 0 이하면 가로채지 않는다. 시험 무대가 열려 있는 동안만 걸린다.
+var down_guard: Callable = Callable()
 
 
 func _ready() -> void:
@@ -34,8 +36,11 @@ func take_hit(amount: float, source: StringName) -> void:
 	# TODO(combat): dodge(stat_jeopsin_hoepi) / 호신부 보호막
 	var armor: float = Game.stat(&"stat_sinbok", 0.0)
 	var dmg: float = maxf(amount * 0.2, amount - armor)
-	Game.hp = maxf(0.0, Game.hp - dmg)
+	var left: float = maxf(0.0, Game.hp - dmg)
 	iframe_left = _iframe_hit
+	if left <= 0.0 and down_guard.is_valid():
+		left = maxf(0.0, float(down_guard.call(source)))   # 시험에서 쓰러짐 = 그 시험만 진다(무적 시간도 받는 쪽이 늘린다)
+	Game.hp = left
 	Events.player_damaged.emit(dmg, source, Game.hp, Game.hp_max)
 	if Game.hp <= 0.0:
 		Events.player_died.emit()
