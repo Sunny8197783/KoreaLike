@@ -766,6 +766,9 @@ func _on_trial_start(_slot: int, _deity: StringName) -> void:
 	_gauge_g = 0
 	_trial_t0 = Audio.now()
 	_trial_warned = 0
+	# 제한 시간은 시험마다 다르다(스테이지 시험 45초) — 감독이 정한 값을 읽는다
+	var td: Node = trial_node()
+	_trial_len = float(td.get(&"trial_dur_cur")) if td != null else Data.num("combat_core", "trial.duration_sec", 30.0)
 	_play(&"sfx_trl_sinjangdae")   # 원 진입·확정 링·미소는 deities(trial_director)가 제 박자에 직접 울린다
 
 
@@ -824,7 +827,9 @@ func flush(now: float) -> void:
 	if _kt_n > 0 and now - _kt_last >= KT_GAP:
 		_flush_kill_tick(now)
 	if _trial_t0 > 0.0 and Game.run_active and not Game.is_sim_paused():
-		var left: float = _trial_len - (now - _trial_t0)
+		# 남은 시간은 감독의 시뮬 시계(t_left)를 따른다 — 실시간으로 세면 수업 멈춤·배속에서 어긋난다
+		var td2: Node = trial_node()
+		var left: float = float(td2.get(&"t_left")) if td2 != null else _trial_len - (now - _trial_t0)
 		if left <= 10.0 and left > 0.0 and _trial_warned < 10:
 			var k: int = int(10.0 - left)
 			if k >= _trial_warned:

@@ -10,6 +10,7 @@ const Defs := preload("res://deities/deity_defs.gd")
 const Avatar := preload("res://deities/trial_avatar.gd")
 const Task := preload("res://deities/trial_task.gd")
 const Powers := preload("res://deities/deity_powers.gd")
+const ArenaLook := preload("res://vfx/arena_look.gd")   # 신령의 무대 자료(둘레·바닥은 저쪽이 그린다, 재설계 M6)
 
 var layer_kind: int = 0
 var dir: Node = null          # TrialDirector
@@ -78,6 +79,8 @@ var _hd_t: PackedFloat32Array = PackedFloat32Array([-10.0, -10.0, -10.0, -10.0])
 var _hd_from: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 var _hd_head: int = 0
 var _hd_seen: float = -10.0
+var _st_pole: Vector2 = Vector2.ZERO       # 스테이지 시험 예고: 신장대가 꽂힌 자리(무당 앞)
+var _st_pole_t0: float = -1.0              # 그 예고의 시작 시각(새 예고면 자리를 다시 잡는다)
 
 
 ## 신령 오방색(design/19 §5.2 F): 장군 적, 산신 황, 용왕 청록, 칠성·바리 한지, 대감 황토. 모르면 한지.
@@ -210,6 +213,33 @@ func _anim(entity: StringName, anim: String, d: String) -> Array:
 	var arr: Array[Texture2D] = SpriteLib.anim_frames(String(entity), anim, d)
 	a[d] = arr
 	return arr
+
+
+## 이 신령이 쓸 그림을 미리 만드는 일 목록(vfx/arena_look.gd 가 판 초반에 프레임마다 하나씩 부른다 — 화신이 나타나는 순간 끊기지 않게).
+func warm_list(d: StringName) -> Array[Callable]:
+	var out: Array[Callable] = []
+	if layer_kind != 1:
+		return out
+	var ent: StringName = _fx_of("avatar_", d)
+	out.append(_south.bind(ent, 96))
+	var ents: Dictionary = SpriteLib.manifest().get("entities", {})
+	var table: Dictionary = (ents.get(String(ent), {}) as Dictionary).get("anims", {}) if ents.get(String(ent)) is Dictionary else {}
+	for an: String in ["idle", "move", "run", "attack", "charge", "roar"]:
+		for dn: String in ["south", "east", "west"]:
+			# 한 장씩(읽기 + 발끝 찾기 = 그래픽 카드에서 그림을 되읽는다 — 한 몸짓을 통째로 하면 한 프레임이 20ms 를 넘었다)
+			var nf: int = int((table.get(an, {}) as Dictionary).get(dn, 0)) if table.get(an) is Dictionary else 0
+			for i in nf:
+				out.append(_warm_tex.bind("%s/%s/%s_%s_%d.png" % [SpriteLib.SPRITE_ROOT, ent, an, dn, i]))
+			out.append(_anim.bind(ent, an, dn))
+	for y: StringName in YG_BODIES:
+		out.append(_south.bind(y, 32))
+	return out
+
+
+func _warm_tex(path: String) -> void:
+	var t: Texture2D = SpriteLib.tex(path)
+	if t != null:
+		_feet_y(t)
 
 
 func _feet_y(t: Texture2D) -> int:
@@ -431,8 +461,11 @@ func _draw_ground() -> void:
 	if ph == TrialDirector.Ph.DORMANT or ph >= TrialDirector.Ph.HAPIL_OMEN:
 		_draw_shock(td, now)
 		return
+	# 스테이지 시험의 예고: 고르는 원이 없다 — 신령이 무당에게로 온다(빛 고리가 모여든다)
+	if td.st_live and ph == TrialDirector.Ph.OMEN:
+		_draw_st_omen(td, pp, now)
 	# 화신 원 2(예고 30% → 강림 100%)
-	if ph >= TrialDirector.Ph.OMEN and ph <= TrialDirector.Ph.CONFIRM:
+	elif ph >= TrialDirector.Ph.OMEN and ph <= TrialDirector.Ph.CONFIRM:
 		var a: float = 0.3 if ph == TrialDirector.Ph.OMEN else 1.0
 		for i in 2:
 			var d: StringName = td.cand[i]
@@ -456,18 +489,19 @@ func _draw_ground() -> void:
 	if ph >= TrialDirector.Ph.CLEAR and ph <= TrialDirector.Ph.AFTERGLOW and td.active_deity != &"":
 		var fade: float = 1.0
 		if ph == TrialDirector.Ph.AFTERGLOW:
-			fade = clampf(1.0 - (now - td.ph_t0) / td.afterglow_s, 0.0, 1.0)
+			fade = clampf(1.0 - (now - td.ph_t0) / td.afterglow_s, 0.0, 1.0) if not td.st_live else td.arena_k   # 스테이지 시험: 무대와 함께 걷힌다
 		var grow: float = clampf((now - td.ph_t0) / 0.5, 0.0, 1.0) if ph == TrialDirector.Ph.CLEAR else 1.0
 		var bc: Color = Color(C_HANJI, 0.55 * fade)
 		if td.leaving and ph == TrialDirector.Ph.TRIAL and int(now * 6.0) % 2 == 0:
 			bc = Color(C_HOT, 0.8)
-		_dash_circle(td.anchor, td.ground_r * grow, bc, 72, 1.0, now * 0.05)
-		# 금줄 종이 술(8곳, 적·한지)
-		for k in 8:
-			var q: Vector2 = td.anchor + Vector2.from_angle(TAU * float(k) / 8.0 + now * 0.05) * td.ground_r * grow
-			draw_rect(Rect2(K.rndv(q) + Vector2(-1, 0), Vector2(2, 4)), Color(C_JEOK if k % 2 == 0 else C_HANJI, 0.8 * fade))
-		if ph == TrialDirector.Ph.CLEAR:
-			_ring(td.anchor, td.circle_r * (0.5 + grow * 0.6), Color(_deity_col(td.active_deity), 1.0 - grow), 3.0)
+		if not td.st_live:                          # 스테이지 시험의 둘레(금줄)와 번지는 빛은 바닥 셰이더가 그린다(vfx/arena_look.gd)
+			_dash_circle(td.anchor, td.ground_r * grow, bc, 72, 1.0, now * 0.05)
+			# 금줄 종이 술(8곳, 적·한지)
+			for k in 8:
+				var q: Vector2 = td.anchor + Vector2.from_angle(TAU * float(k) / 8.0 + now * 0.05) * td.ground_r * grow
+				draw_rect(Rect2(K.rndv(q) + Vector2(-1, 0), Vector2(2, 4)), Color(C_JEOK if k % 2 == 0 else C_HANJI, 0.8 * fade))
+			if ph == TrialDirector.Ph.CLEAR:
+				_ring(td.anchor, td.circle_r * (0.5 + grow * 0.6), Color(_deity_col(td.active_deity), 1.0 - grow), 3.0)
 		_draw_task_ground(td, now, fade)
 		# 화신 그림자·사거리
 		var av: Avatar = td.avatar as Avatar
@@ -487,6 +521,21 @@ func _draw_ground() -> void:
 					_ring(ap, sw * 1.4 + 3.0 * bp, Color(C_HANJI, 0.5 + 0.4 * bp), 2.0)
 			_draw_telegraphs(av, now)
 	_draw_shock(td, now)
+
+
+## 스테이지 시험의 예고(3초): 무당을 따라다니는 그 신령의 빛 고리가 밖에서 안으로 모여들고, 발밑에 화신 원 무늬가 차오른다.
+func _draw_st_omen(td: TrialDirector, pp: Vector2, now: float) -> void:
+	var span: float = maxf(0.1, td.omen_at - td.omen_t0)
+	var u: float = clampf((now - td.omen_t0) / span, 0.0, 1.0)
+	var key: Color = ArenaLook.theme_of(td.st_deity).get("key", _deity_col(td.st_deity))
+	# 고리 셋이 차례로 조여 든다(뒤로 갈수록 빨라진다)
+	for i in 3:
+		var w: float = fposmod(u * u * 4.0 + float(i) / 3.0, 1.0)
+		var r: float = lerpf(250.0, 40.0, w)
+		_dash_circle(pp, r, Color(key, 0.75 * minf(1.0, u * 3.0) * minf(1.0, (1.0 - w) * 4.0) * (0.35 + 0.65 * w)), 30 + i * 6, 2.0 if w > 0.5 else 1.0, now * (0.5 if i % 2 == 0 else -0.5))
+	var a: float = clampf((u - 0.15) / 0.6, 0.0, 1.0)
+	_fx_frame(_fx_of("vfx_hwasin_won_", td.st_deity), pp, now - td.omen_t0, Color(1, 1, 1, 0.5 * a))
+	_ring(pp, roundf(lerpf(8.0, 34.0, a)), Color(key, 0.55 * a), 1.0)
 
 
 ## 권능 바닥 연출: 맑은 물 장판(용왕 가호) · 금줄 결계(제석·대감 가호).
@@ -750,17 +799,25 @@ func _draw_top() -> void:
 	var pl: Player = Game.player as Player
 	var pp: Vector2 = pl.render_pos if pl != null else Vector2.ZERO
 	# 신장대(OMEN~CONFIRM): 강림 0.8s → 정지 소품. 재점 = 올라갔다 다시 내려옴
-	if ph >= TrialDirector.Ph.OMEN and ph <= TrialDirector.Ph.CONFIRM:
+	if td.st_live and ph >= TrialDirector.Ph.OMEN and ph <= TrialDirector.Ph.CLEAR:
+		# 스테이지 시험: 신장대 하나가 무당 앞에 꽂힌다(신령이 올 자리를 알린다) — 무대가 번져 오면 사라진다
+		if _st_pole_t0 != td.omen_t0:
+			_st_pole_t0 = td.omen_t0
+			_st_pole = pp + Vector2(0, -2.6 * K.UNIT_PX)
+		if ph == TrialDirector.Ph.OMEN or ArenaLook.front < _st_pole.distance_to(td.anchor):
+			_draw_pole(td.st_deity, _st_pole, now - td.omen_t0, 9.0, false)
+	elif ph >= TrialDirector.Ph.OMEN and ph <= TrialDirector.Ph.CONFIRM:
 		for i in 2:
 			_draw_pole(td.cand[i], td.circle[i], now - maxf(td.omen_t0, td.reroll_t + 0.5), now - td.reroll_t, ph == TrialDirector.Ph.OMEN)
 		if td.santong_on:
 			_draw_santong(td.santong_pos, now, td.santong_k)
 	if ph >= TrialDirector.Ph.CLEAR and ph <= TrialDirector.Ph.AFTERGLOW and td.active_deity != &"":
-		var fade: float = 1.0 if ph != TrialDirector.Ph.AFTERGLOW else clampf(1.0 - (now - td.ph_t0) / td.afterglow_s, 0.0, 1.0)
+		var fade: float = 1.0 if ph != TrialDirector.Ph.AFTERGLOW else (clampf(1.0 - (now - td.ph_t0) / td.afterglow_s, 0.0, 1.0) if not td.st_live else td.arena_k)
 		var pole: Texture2D = _t("res://assets/props/prop_sinjangdae.png")
-		for k in 4:
-			var q: Vector2 = td.anchor + Vector2.from_angle(TAU * float(k) / 4.0 + PI * 0.25) * td.ground_r
-			_tex_flip(pole, q, Vector2(8, 62), Color(1, 1, 1, 0.85 * fade), false)
+		if not td.st_live:
+			for k in 4:
+				var q: Vector2 = td.anchor + Vector2.from_angle(TAU * float(k) / 4.0 + PI * 0.25) * td.ground_r
+				_tex_flip(pole, q, Vector2(8, 62), Color(1, 1, 1, 0.85 * fade), false)
 		_draw_task_top(td, now, fade)
 		var av: Avatar = td.avatar as Avatar
 		if av != null and (ph == TrialDirector.Ph.TRIAL or ph == TrialDirector.Ph.RESOLVE):

@@ -9,6 +9,8 @@ extends Node
 ##   불(전조 scorch 부터 보스 시각까지 커짐): 낮춘 저역 베드 + 탁탁 불티 원샷(점점 촘촘) + 가끔 낮은 불길 '훅', 풀벌레는 잦아든다.
 ##   9:30 긴장: 바람 층이 올라오고 베드는 내려간다. 10:00 정적: 바람만. 그림자 전조: 낮은 돌풍 한 번.
 ##   전조는 MusicDirector 가 모아서 on_omen(kind, cfg) 로 넘긴다.
+## 신령의 무대(재설계 M6, docs/redesign/09 §3): 무대가 열려 있는 동안(Events.trial_arena on ~ off) 시간대 베드 대신
+##   그 신령의 소리 바탕(data/deities.json arena.<신령>.amb {id, db, pitch} — 있는 베드를 음높이만 바꿔 쓴다)이 무대와 같은 1초로 번지고 걷힌다.
 
 const BED_RUN: StringName = &"amb_guksadang"
 const BED_LOBBY: StringName = &"amb_lobby_sindang"
@@ -21,6 +23,9 @@ var _bed_id: PackedStringArray = PackedStringArray(["", ""])
 var _bed_gain: PackedFloat32Array = PackedFloat32Array([MUTE, MUTE])
 var _bed_tgt: PackedFloat32Array = PackedFloat32Array([MUTE, MUTE])
 var _bed_cur: int = -1
+var _bed_pitch: PackedFloat32Array = PackedFloat32Array([1.0, 1.0])
+const ARENA_IDX: int = -2                 # _tod_idx 자리에 두는 '무대 베드' 표시
+var _arena_amb: Dictionary = {}           # 지금 무대의 소리 바탕(빈 사전 = 무대 없음)
 var _trial: AudioStreamPlayer
 var _trial_gain: float = MUTE
 var _trial_on: bool = false
@@ -113,6 +118,7 @@ func _ready() -> void:
 		_crk.append(c)
 	Events.trial_start.connect(func(_s: int, _d: StringName) -> void: _trial_on = true)
 	Events.trial_end.connect(func(_s: int, _d: StringName, _w: StringName) -> void: _trial_on = false)
+	Events.trial_arena.connect(_on_trial_arena)
 	Events.yeongga_joined.connect(func(c: int, _sp: StringName) -> void: _yeongga = c)
 	Events.yeongga_cheondo.connect(func(c: int, _r: StringName) -> void: _yeongga = maxi(0, c))
 	Events.weapon_added.connect(_on_weapon_added)
@@ -125,6 +131,7 @@ func _on_run_started(_c: StringName) -> void:
 	_yeongga = 0
 	_boss = false
 	_trial_on = false
+	_arena_amb = {}
 	_next_chime = Audio.now() + 6.0
 	_acache.clear()
 	_tod_idx = -1
@@ -157,8 +164,9 @@ func _stream(id: StringName) -> AudioStream:
 
 
 ## from_db·rate: 시간대 크로스페이드는 −36dB 에서 3dB/s 로 천천히 들어오고, 앞 베드도 같은 속도로 빠지다 from_db 에서 끊는다.
-func _set_bed(id: StringName, db: float, from_db: float = MUTE, rate: float = 0.0) -> void:
-	if _bed_cur >= 0 and _bed_id[_bed_cur] == String(id):
+## pitch: 같은 베드라도 음높이가 다르면 다른 베드로 친다(신령의 무대).
+func _set_bed(id: StringName, db: float, from_db: float = MUTE, rate: float = 0.0, pitch: float = 1.0) -> void:
+	if _bed_cur >= 0 and _bed_id[_bed_cur] == String(id) and is_equal_approx(_bed_pitch[_bed_cur], pitch):
 		_bed_tgt[_bed_cur] = db
 		return
 	if _bed_cur >= 0:
@@ -180,6 +188,8 @@ func _set_bed(id: StringName, db: float, from_db: float = MUTE, rate: float = 0.
 	_bed_dn[n] = 40.0
 	_bed_cut[n] = MUTE + 0.5
 	_bed[n].stream = s
+	_bed_pitch[n] = pitch
+	_bed[n].pitch_scale = pitch
 	if not Audio.silent:
 		_bed[n].play(Audio.rng().randf_range(0.0, maxf(s.get_length() - 1.0, 0.0)))
 	_bed_cur = n
@@ -227,6 +237,7 @@ func _want_bed(st: int, id: StringName, db: float) -> void:
 	if st != _state_seen:
 		_state_seen = st
 		_set_bed(id, db)
+		_alog("bed %s db=%.1f pitch=1.00 (state %d)" % [id, db, st])   # 판이 시험 도중 끝나도 바탕이 평소로 돌아왔는지(재설계 M6 검사)
 	elif _bed_cur >= 0:
 		_bed_tgt[_bed_cur] = db
 
@@ -295,15 +306,24 @@ func _run_bed(st: int, level: float) -> void:
 	var ed: Dictionary = beds[idx] if beds[idx] is Dictionary else {}
 	var id: StringName = StringName(String(ed.get("id", String(BED_RUN))))
 	var db: float = float(ed.get("db", 0.0)) + level + _flow_bed_db()
+	var pitch: float = 1.0
+	if not _arena_amb.is_empty():
+		idx = ARENA_IDX
+		id = StringName(String(_arena_amb.get("id", "")))
+		db = float(_arena_amb.get("db", 0.0)) + level
+		pitch = clampf(float(_arena_amb.get("pitch", 1.0)), 0.5, 2.0)
 	if st != _state_seen or _bed_cur < 0:
 		_state_seen = st
 		_tod_idx = idx
-		_set_bed(id, db)
+		_set_bed(id, db, MUTE, 0.0, pitch)
 		_alog("bed %s db=%.1f (run start)" % [id, db])
 	elif idx != _tod_idx:
+		# 무대로 들고 날 때는 무대가 번지는 것과 같은 빠르기(약 1초), 시간대는 느리게
+		var fast: bool = idx == ARENA_IDX or _tod_idx == ARENA_IDX
 		_tod_idx = idx
-		_set_bed(id, db, _an("bed_xfade_from_db", -36.0), _an("bed_xfade_db_per_sec", 3.0))
-		_alog("bed -> %s db=%.1f xfade %.0fdB/s" % [id, db, _an("bed_xfade_db_per_sec", 3.0)])
+		var rate: float = 30.0 if fast else _an("bed_xfade_db_per_sec", 3.0)
+		_set_bed(id, db, -30.0 if fast else _an("bed_xfade_from_db", -36.0), rate, pitch)
+		_alog("bed -> %s db=%.1f pitch=%.2f xfade %.0fdB/s" % [id, db, pitch, rate])
 	elif _bed_cur >= 0:
 		_bed_tgt[_bed_cur] = db
 
@@ -473,6 +493,16 @@ func _oneshot(id: StringName, db: float, pitch_rng: Vector2) -> void:
 	c.pitch_scale = r.randf_range(pitch_rng.x, pitch_rng.y)
 	if not Audio.silent:
 		c.play()
+
+
+## 신령의 무대가 열리고 걷힐 때(연출 신호 — 베드 고르기는 다음 update 가 한다).
+func _on_trial_arena(on: bool, d: StringName, _c: Vector2, _r: float) -> void:
+	_arena_amb = {}
+	if on:
+		var a: Variant = Data.get_value("deities", "arena.%s.amb" % d, null)
+		if a is Dictionary and String((a as Dictionary).get("id", "")) != "" and Audio.def_of(StringName(String((a as Dictionary).get("id")))) >= 0:
+			_arena_amb = a
+	_alog("arena %s %s amb=%s" % ["on" if on else "off", d, _arena_amb.get("id", "-")])
 
 
 func _update_trial(dt: float) -> void:

@@ -68,6 +68,9 @@ static var dr_fire: float = 0.0
 static var dr_dawn: float = 0.0
 ## 번개 번쩍 0..1(그 프레임 값, 계단 감쇠는 연출이 한다): 밝기 +, 하늘빛을 흰 청으로.
 static var dr_flash: float = 0.0
+## 신령의 무대(재설계 M6, vfx/arena_look.gd 가 넣는다): 무대가 열린 정도와 예고 동안 낮추는 밝기. 시각·보스와 무관하게 같은 신령은 같은 빛으로 보인다.
+static var trial_k: float = 0.0
+static var trial_omen: float = 0.0
 ## 디버그·캡처: ≥ 0 이면 이 시각으로 고정(명령줄 --tod=<초>)
 static var force_t: float = -1.0
 
@@ -80,6 +83,8 @@ static var _src_ref: Variant = null    # 키를 만든 원본 배열(Data) — �
 static var _last_t: float = -1.0e9
 static var _last_boss: float = -1.0
 static var _last_dr: Vector4 = Vector4(-1.0, -1.0, -1.0, -1.0)
+static var _trial: Dictionary = {}     # 지금 무대의 빛(trial_key 로 만든 것)
+static var _last_trial: Vector2 = Vector2(-1.0, -1.0)
 static var _args_read: bool = false
 
 
@@ -89,9 +94,11 @@ static func sample(t: float) -> void:
 	if force_t >= 0.0:
 		t = force_t
 	var dr: Vector4 = Vector4(dr_storm, dr_fire, dr_dawn, dr_flash)
-	if t == _last_t and boss_k == _last_boss and dr == _last_dr:
+	var tr: Vector2 = Vector2(trial_k, trial_omen)
+	if t == _last_t and boss_k == _last_boss and dr == _last_dr and tr == _last_trial:
 		return
 	_last_t = t
+	_last_trial = tr
 	_last_boss = boss_k
 	_last_dr = dr
 	var n: int = _keys.size()
@@ -127,6 +134,17 @@ static func sample(t: float) -> void:
 		ground = ground.lerp(q["ground"], boss_k)
 		sky = sky.lerp(q["sky"], boss_k)
 		scorch = lerpf(scorch, float(q["scorch"]), boss_k)
+	if trial_k > 0.0 and not _trial.is_empty():
+		# 무대의 빛. 바닥색(ground)은 섞지 않는다 — 무대 안 바닥은 셰이더가 제 색으로 그리고, 밖은 그 시각의 바닥이 어두워진다.
+		var tk: float = clampf(trial_k, 0.0, 1.0)
+		tint = tint.lerp(_trial["tint"], tk)
+		sat = lerpf(sat, float(_trial["sat"]), tk)
+		bright = lerpf(bright, float(_trial["bright"]), tk)
+		ember = lerpf(ember, 0.0, tk)
+		sky = sky.lerp(_trial["sky"], tk)
+	if trial_omen > 0.0:
+		bright *= 1.0 - trial_omen            # 신령이 오기 전 세상이 조금 어두워진다(바닥도 같이)
+		ground = ground.darkened(trial_omen)
 	if dr_storm > 0.0:
 		_mix(_storm, clampf(dr_storm, 0.0, 1.0))
 	if dr_fire > 0.0:
@@ -159,6 +177,22 @@ static func reset_dragon() -> void:
 	dr_fire = 0.0
 	dr_dawn = 0.0
 	dr_flash = 0.0
+
+
+## 무대의 빛 하나(data/deities.json arena.<신령>.sky {tint, sat, bright, sky}) → 섞을 값.
+static func trial_key(d: Dictionary) -> Dictionary:
+	return {"tint": _col(d.get("tint"), Color.WHITE), "sat": float(d.get("sat", 1.0)), "bright": float(d.get("bright", 0.96)), "sky": _col(d.get("sky"), Color.WHITE)}
+
+
+static func set_trial(key: Dictionary) -> void:
+	_trial = key
+	_last_trial = Vector2(-1.0, -1.0)         # 정도가 같아도 다시 계산한다
+
+
+## 무대의 빛을 끈다(판 시작·무대가 다 걷힘).
+static func reset_trial() -> void:
+	trial_k = 0.0
+	trial_omen = 0.0
 
 
 ## 밤 정도 0..1 (해 질 녘 바닥 → 밤 바닥 사이 어디쯤인지; 소품 광원·불티 양 등에 쓴다)

@@ -750,6 +750,10 @@ func _geori_index_at(t: float) -> int:
 
 
 func _on_run_ended(_r: Dictionary) -> void:
+	if trial_active:                       # 시험 도중 판이 끝나면 미리 듣던 신령 악기도 거둔다(재설계 M6)
+		trial_active = false
+		_preview_stem = -1
+		_flog("trial stem off (run ended)")
 	_enter_mode(Mode.RESULT)
 	_tension_db = 0.0
 	_tension_db_tgt = 0.0
@@ -762,6 +766,7 @@ func _on_trial_start(_slot: int, deity_id: StringName) -> void:
 	trial_active = true
 	_preview_stem = int(DEITY_STEM.get(deity_id, -1))
 	_preview_db = -18.0
+	_flog("trial stem on %s s=%d" % [deity_id, _preview_stem])
 
 
 func _on_trial_gauge(_slot: int, wieom: float, gaho: float) -> void:
@@ -771,7 +776,9 @@ func _on_trial_gauge(_slot: int, wieom: float, gaho: float) -> void:
 func _on_trial_end(_slot: int, deity_id: StringName, winner: StringName) -> void:
 	trial_active = false
 	_preview_stem = -1
-	_possess(deity_id, 0.0 if winner != &"none" else -3.0)
+	if winner != &"none":                  # 진 시험(&"none")은 힘이 없다 — 그 신령 악기도 악단에 남지 않는다(재설계 M6)
+		_possess(deity_id, 0.0)
+	_flog("trial stem off %s winner=%s kept=%s" % [deity_id, winner, str(winner != &"none")])
 
 
 func _on_trial_resolved(_slot: int, deity_id: StringName, _face: StringName, complete: bool) -> void:

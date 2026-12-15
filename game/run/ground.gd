@@ -10,6 +10,7 @@ extends Node2D
 ## 연출 전용: 시뮬 상태·Rng 를 건드리지 않는다.
 
 const TOD = preload("res://vfx/time_of_day.gd")   # 시간대 색보정(static 공유)
+const ArenaLook = preload("res://vfx/arena_look.gd")   # 신령의 무대 값(static 공유, 재설계 M6)
 const TILE: int = 32
 const TILESET: String = "stage1_earth_grass"
 const USE_TILES: bool = false               # true = 예전 Wang 타일 바닥(진단 비교용)
@@ -26,6 +27,9 @@ var _mat: ShaderMaterial
 var _t: float = 0.0
 var _sent_base: Color = Color(-1, -1, -1)
 var _sent_scorch: float = -1.0
+var _sent_serial: int = -1                 # 무대 색을 넣은 번호(arena_look.serial)
+var _sent_div: Vector3 = Vector3(-1, -1, -1)
+var _arena_was: bool = false
 
 
 func _ready() -> void:
@@ -80,6 +84,7 @@ func _process(delta: float) -> void:
 	if _mat != null:
 		_t += delta
 		_push_tod()
+		_push_arena()
 
 
 ## 시간대 바닥색 → 셰이더 바탕색. TOD.ground 는 '후처리 뒤 보일 색'이라 후처리 곱(tint × bright)을 미리 나눈다.
@@ -100,6 +105,46 @@ func _push_tod() -> void:
 		_mat.set_shader_parameter("scorch", sc)
 	if sc > 0.001:
 		_mat.set_shader_parameter("fx_time", _t)
+
+
+## 신령의 무대(재설계 M6): vfx/arena_look.gd 가 정리한 값을 바닥 셰이더에 넣는다. 무대가 없으면 theme_id 0 한 번뿐(예전 바닥 그대로).
+func _push_arena() -> void:
+	if ArenaLook.theme_id <= 0:
+		if _arena_was:
+			_arena_was = false
+			_mat.set_shader_parameter("theme_id", 0)
+		return
+	var t0: int = Time.get_ticks_usec()
+	if _sent_serial != ArenaLook.serial:
+		_sent_serial = ArenaLook.serial
+		var th: Dictionary = ArenaLook.theme
+		_mat.set_shader_parameter("theme_col", th["cols"])
+		_mat.set_shader_parameter("rope_col", th["rope"])
+		_mat.set_shader_parameter("theme_out", th["out"])
+		_mat.set_shader_parameter("theme_key", th["key"])
+		_mat.set_shader_parameter("arena_c", ArenaLook.center)
+		_mat.set_shader_parameter("arena_r", ArenaLook.radius)
+		_mat.set_shader_parameter("dipper", ArenaLook.dipper)
+	if not _arena_was:
+		_arena_was = true
+		_mat.set_shader_parameter("theme_id", ArenaLook.theme_id)
+	# 무대 색도 '화면에 보일 색'이다 → 후처리 곱을 미리 나눈다
+	var tn: Color = TOD.tint
+	var br: float = maxf(0.2, TOD.bright)
+	var dv: Vector3 = Vector3(1.0 / maxf(0.2, tn.r * br), 1.0 / maxf(0.2, tn.g * br), 1.0 / maxf(0.2, tn.b * br))
+	if not dv.is_equal_approx(_sent_div):
+		_sent_div = dv
+		_mat.set_shader_parameter("theme_div", dv)
+	_mat.set_shader_parameter("front", ArenaLook.front)
+	_mat.set_shader_parameter("open_k", ArenaLook.k)
+	_mat.set_shader_parameter("edge_k", ArenaLook.edge)
+	_mat.set_shader_parameter("lit_k", ArenaLook.lit)
+	_mat.set_shader_parameter("rope_k", ArenaLook.rope)
+	_mat.set_shader_parameter("fx_time", _t)
+	var pl: Player = Game.player as Player
+	if pl != null:
+		_mat.set_shader_parameter("near_p", pl.render_pos)
+	ArenaLook.add_cost(Time.get_ticks_usec() - t0, false)
 
 
 ## 지금 그릴 범위. 타일: [x0, y0, x1, y1](타일 칸), 셰이더: 256px 덩이 칸. 끝 두 값은 화면 폭·높이.

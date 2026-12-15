@@ -16,6 +16,7 @@ extends Node2D
 ## 재생 시계는 연출 시계(Game.anim_dt) — 히트스톱·일시정지에서 프레임이 멈춘다.
 ## Events.vfx_request(fx_id, pos, rot) 로도 재생 가능(시뮬레이션 쪽이 연출을 직접 참조하지 않게).
 
+const ArenaLook = preload("res://vfx/arena_look.gd")
 const POOL: int = 256
 const SNAP_WINDOW: float = 0.085          # 박 스냅 허용 지연(초). 이보다 멀면 즉시 재생
 const Z_GROUND: int = -8                  # 지면 레이어(L02~L05) 상대 z (VfxPlayer z 5 → 절대 −3: 지면 위·행위자 아래)
@@ -44,6 +45,7 @@ var stat_played: int = 0
 var stat_recycled: int = 0                # 동시 상한으로 재사용한 횟수
 var stat_snapped: int = 0                 # 박 스냅으로 지연 시작한 횟수
 var atmosphere: Atmosphere = null         # 분위기 층(조명 소품·한지 재·향 연기·밀도 감광)
+var arena: Node2D = null                  # 신령의 무대(vfx/arena_look.gd)
 var moon: RedMoon = null                  # 보스 붉은 달(월드 층 z −8, screen_fx 가 amount 공급)
 
 
@@ -76,6 +78,10 @@ func _ready() -> void:
 	atmosphere = Atmosphere.new()
 	atmosphere.name = "Atmosphere"
 	add_child(atmosphere)
+	# 신령의 무대 그림(재설계 M6): 바닥·하늘빛·둘레 소품·티끌. TrialDirector 를 읽기만 한다.
+	arena = ArenaLook.new()
+	arena.name = "ArenaLook"
+	add_child(arena)
 	moon = RedMoon.new()
 	moon.name = "RedMoon"
 	add_child(moon)

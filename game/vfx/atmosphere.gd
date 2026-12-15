@@ -21,6 +21,7 @@ extends Node2D
 ## 매 프레임 할당 없음: 모든 버퍼는 _ready 에서 크기를 잡는다.
 
 const TOD = preload("res://vfx/time_of_day.gd")   # 시간대 색보정(static 공유)
+const ArenaLook = preload("res://vfx/arena_look.gd")   # 신령의 무대(static 공유, 재설계 M6): 열려 있는 동안 평소 소품을 감춘다
 const PROP_ROOT: String = "res://assets/props/"
 const U: float = 32.0                       # 1u (K.UNIT_PX)
 const CELL_U: float = 14.0                  # 바깥 소품 배치 셀(u)
@@ -47,7 +48,12 @@ const C_ROPE: Color = Color(0.3686, 0.2941, 0.2118)       # #5e4b36
 const C_OUTLINE: Color = Color(0.102, 0.102, 0.102)       # #1a1a1a
 
 # 파티클 종류
-enum M { ASH, SMOKE, EMBER, PAPER, SPARK }
+enum M { ASH, SMOKE, EMBER, PAPER, SPARK, NEEDLE, BUBBLE, STAR, PETAL, DUST }   # NEEDLE 부터 = 신령의 무대(M6)
+const C_NEEDLE: Color = Color(0.463, 0.384, 0.247)        # #76623f 마른 솔잎
+const C_BUBBLE: Color = Color(0.478, 0.624, 0.737)        # #7a9fbc 방울 테(구슬 청록과 떨어진 푸른 잿빛)
+const C_BUBBLE_HI: Color = Color(0.722, 0.804, 0.851)     # #b8cdd9 방울 빛
+const C_STAR: Color = Color(0.690, 0.722, 0.878)          # #b0b8e0 떠다니는 별빛
+const PETAL_COLS: Array[Color] = [Color(0.655, 0.447, 0.463), Color(0.541, 0.525, 0.706), Color(0.706, 0.604, 0.475)]   # 꽃잎(자홍 색상 쪽·흰색 아님)
 const MOTE_CAP: int = 320
 
 var _props_node: Node2D
@@ -76,6 +82,10 @@ var _sotdae_tex: Texture2D
 var _dangjip: Dictionary = {}
 var _doltap: Dictionary = {}
 var _pulse_on: bool = false
+var _arena_dk: float = 1.0                              # 평소 소품 밝기(신령의 무대가 열리면 0.2)
+var _hide_on: bool = false                              # 신령의 무대가 평소 소품을 감추는 중(프레임마다 한 번 정리 — 소품마다 함수를 부르지 않게)
+var _hide_c: Vector2 = Vector2.ZERO
+var _hide_r2: float = 0.0
 
 # 파티클 SoA
 var _mk: PackedByteArray = PackedByteArray()
@@ -89,6 +99,7 @@ var _mph: PackedFloat32Array = PackedFloat32Array()
 var _mon: PackedByteArray = PackedByteArray()
 var _mhead: int = 0
 var mote_count: int = 0
+var dust_col: Color = C_ASH                # DUST 색: 사라지는 귀신의 재(기본) · 걷히는 무대의 신령 빛(arena_look 이 잠깐 바꾼다)
 
 var _t: float = 0.0
 var _ash_acc: float = 0.0
@@ -240,6 +251,7 @@ func _reset() -> void:
 	Juice.crowd_dim = 0.0
 	stat_max_motes = 0
 	stat_lights_max = 0
+	dust_col = C_ASH
 	_omen_reset()
 	_after_reset()
 
@@ -364,6 +376,20 @@ func _process(delta: float) -> void:
 	if _af_on:
 		_after_step(dt)
 	_update_crowd_dim(delta)
+	# 신령의 무대가 열려 있으면 둘레 밖에 남은 평소 소품은 어둠에 잠기고, 불탄 자국은 쉰다(무대 바닥 위에 얹히지 않게)
+	_hide_on = ArenaLook.theme_id > 0
+	if _hide_on:
+		var hr: float = ArenaLook.front + 150.0 * ArenaLook.k   # 번진 무대 안과 둘레(둘레 소품과 겹치지 않게 조금 넓게)
+		_hide_c = ArenaLook.center
+		_hide_r2 = hr * hr
+	var dk: float = 1.0 - 0.8 * ArenaLook.k
+	if dk != _arena_dk:
+		_arena_dk = dk
+		_props_node.self_modulate = Color(dk, dk, dk)
+		if _sc_node != null:
+			_sc_node.visible = dk > 0.99
+		if _sc_fx != null:
+			_sc_fx.visible = dk > 0.99
 	_props_node.queue_redraw()
 	_motes_node.queue_redraw()
 
@@ -379,7 +405,7 @@ func _emit_prop_lights(view: Rect2) -> void:
 	var n: int = 0
 	for i in _pn:
 		var p: Vector2 = Vector2(_px[i], _py[i])
-		if not grow.has_point(p) or not _is_lit(i):
+		if not grow.has_point(p) or not _is_lit(i) or (_hide_on and p.distance_squared_to(_hide_c) < _hide_r2):
 			continue
 		var f: float = _flick(i, 10.0)
 		# (M1 A) 소품 빛은 작고 약하게: 시간대 밤 속의 따뜻한 점일 뿐, 바닥에 큰 빛 웅덩이를 만들지 않는다.
@@ -478,7 +504,7 @@ func burst(pos: Vector2, haewon: bool, n: int = 5) -> void:
 
 func _spawn_ambient(view: Rect2, dt: float) -> void:
 	# 한지 재: 화면 전체에 초당 약 5개, 아래에서 위로 천천히(밤바람)
-	_ash_acc += dt * 5.0
+	_ash_acc += dt * (5.0 - 4.0 * ArenaLook.k)   # 무대가 열려 있으면 그 신령의 티끌에 자리를 내준다
 	while _ash_acc >= 1.0:
 		_ash_acc -= 1.0
 		var p: Vector2 = Vector2(_rnd(view.position.x, view.end.x), _rnd(view.position.y + view.size.y * 0.3, view.end.y + 8.0))
@@ -501,7 +527,7 @@ func _spawn_ambient(view: Rect2, dt: float) -> void:
 		if not view.has_point(p2):
 			continue
 		var k: int = _pk[i]
-		if not _is_lit(i):
+		if not _is_lit(i) or (_hide_on and p2.distance_squared_to(_hide_c) < _hide_r2):
 			continue
 		if k == P.ALTAR and randf() < dt * 7.0:
 			# 제상 향 두 대: 가늘고 끊이지 않는 연기 기둥
@@ -550,6 +576,15 @@ func _step_motes(dt: float) -> void:
 				_mvy[j] += 40.0 * dt                                             # 불티는 튀었다 떨어짐
 			M.SPARK:
 				sway = sin(_mage[j] * 2.3 + _mph[j]) * 9.0                       # 불타는 밤 불티: 흔들리며 떠오름
+			M.NEEDLE:
+				sway = sin(_mage[j] * 2.1 + _mph[j]) * 7.0
+			M.BUBBLE:
+				sway = sin(_mage[j] * 2.8 + _mph[j]) * 8.0
+			M.PETAL:
+				sway = sin(_mage[j] * 1.9 + _mph[j]) * 15.0
+			M.DUST:
+				_mvx[j] *= 1.0 - minf(1.0, 2.2 * dt)                             # 밀려나다 느려진다
+				_mvy[j] *= 1.0 - minf(1.0, 2.2 * dt)
 		_mx[j] += (_mvx[j] + sway) * dt
 		_my[j] += _mvy[j] * dt
 		if not emit:
@@ -590,6 +625,36 @@ func _step_motes(dt: float) -> void:
 					continue                                # 꺼져 감: 점멸
 				RenderingServer.canvas_item_add_rect(_mote_rid, Rect2(x, y, 1.0, 1.0),
 					C_EMBER_HW if (u < 0.3 and (j % 3) == 0) else C_SPARK)
+			M.NEEDLE:
+				var nf: bool = int(_mage[j] * 3.0 + _mph[j]) % 2 == 0   # 빙글 도는 솔잎(세로 ↔ 가로)
+				RenderingServer.canvas_item_add_rect(_mote_rid, Rect2(x, y, 1.0 if nf else 3.0, 3.0 if nf else 1.0), C_NEEDLE)
+			M.BUBBLE:
+				if u > 0.94:
+					continue                                # 톡 꺼진다
+				if (j % 3) == 0:                            # 큰 방울: 빈 동그라미 4px
+					RenderingServer.canvas_item_add_rect(_mote_rid, Rect2(x + 1.0, y, 2.0, 1.0), C_BUBBLE)
+					RenderingServer.canvas_item_add_rect(_mote_rid, Rect2(x + 1.0, y + 3.0, 2.0, 1.0), C_BUBBLE)
+					RenderingServer.canvas_item_add_rect(_mote_rid, Rect2(x, y + 1.0, 1.0, 2.0), C_BUBBLE)
+					RenderingServer.canvas_item_add_rect(_mote_rid, Rect2(x + 3.0, y + 1.0, 1.0, 2.0), C_BUBBLE)
+					RenderingServer.canvas_item_add_rect(_mote_rid, Rect2(x + 1.0, y + 1.0, 1.0, 1.0), C_BUBBLE_HI)
+				else:
+					RenderingServer.canvas_item_add_rect(_mote_rid, Rect2(x, y, 2.0, 2.0), C_BUBBLE)
+					RenderingServer.canvas_item_add_rect(_mote_rid, Rect2(x, y, 1.0, 1.0), C_BUBBLE_HI)
+			M.STAR:
+				var su: float = 1.0 - absf(u * 2.0 - 1.0)   # 켜졌다 꺼진다
+				if su > 0.55 and (j % 2) == 0:
+					RenderingServer.canvas_item_add_rect(_mote_rid, Rect2(x - 1.0, y, 3.0, 1.0), C_STAR)
+					RenderingServer.canvas_item_add_rect(_mote_rid, Rect2(x, y - 1.0, 1.0, 3.0), C_STAR)
+				elif su > 0.2:
+					RenderingServer.canvas_item_add_rect(_mote_rid, Rect2(x, y, 1.0, 1.0), C_STAR)
+			M.PETAL:
+				var pf: int = int(_mage[j] * 4.0 + _mph[j]) % 3   # 뒤집히는 꽃잎 3×2 → 2×2 → 1×2
+				RenderingServer.canvas_item_add_rect(_mote_rid, Rect2(x, y, float(3 - pf), 2.0), PETAL_COLS[j % 3])
+			M.DUST:
+				if u > 0.6 and int(_mage[j] * 20.0) % 2 == 0:
+					continue
+				var dz: float = 2.0 if u < 0.5 else 1.0
+				RenderingServer.canvas_item_add_rect(_mote_rid, Rect2(x, y, dz, dz), dust_col)
 	if emit:
 		stat_mote_drawn = nd
 		stat_mote_drawn_max = maxi(stat_mote_drawn_max, nd)
@@ -707,7 +772,7 @@ func _draw_props() -> void:
 		if k0 != P.DANGJIP and k0 != P.SEONBAWI and k0 != P.PINE:
 			continue
 		var p0: Vector2 = Vector2(_px[i], _py[i])
-		if not big_view.has_point(p0):
+		if not big_view.has_point(p0) or (_hide_on and p0.distance_squared_to(_hide_c) < _hide_r2):
 			continue
 		match k0:
 			P.DANGJIP:
@@ -724,7 +789,7 @@ func _draw_props() -> void:
 	for i in _pn:
 		var p: Vector2 = Vector2(_px[i], _py[i])
 		var k: int = _pk[i]
-		if k == P.DANGJIP or k == P.SEONBAWI or k == P.PINE:
+		if k == P.DANGJIP or k == P.SEONBAWI or k == P.PINE or (_hide_on and p.distance_squared_to(_hide_c) < _hide_r2):
 			continue
 		if k == P.POLE:
 			if not view.intersects(Rect2(p.x - 8.0, p.y - 64.0, _pw[i] + 16.0, 70.0)):

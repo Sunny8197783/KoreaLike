@@ -28,6 +28,7 @@ extends ColorRect
 ## 시계: 실시간(일시정지 메뉴 위에서도 깜빡임이 돈다). 시뮬 상태를 바꾸지 않는다(시각은 Game.time_sec() 를 읽기만).
 
 const TOD = preload("res://vfx/time_of_day.gd")   # 시간대 색보정(static 공유)
+const ArenaLook = preload("res://vfx/arena_look.gd")   # 신령의 무대(static 공유, 재설계 M6)
 const DESAT_BASE: float = 0.0              # 시간대 sat 이 평상시 채도를 정한다
 const DESAT_MAX: float = 0.20
 const SALGI_KNEE: float = 0.5
@@ -108,6 +109,7 @@ func _ready() -> void:
 	Events.run_started.connect(_on_run_started)
 	Events.ambient_changed.connect(_on_ambient)
 	Events.trial_start.connect(func(_s: int, d: StringName) -> void: _set_aura(d, 1.0))
+	Events.trial_arena.connect(func(on: bool, d: StringName, _c: Vector2, _r: float) -> void: _on_trial_arena(on, d))
 	Events.trial_end.connect(func(_s: int, _d: StringName, _w: StringName) -> void: _aura_end())
 	Events.hapil_start.connect(func(_ids: Array) -> void: _hapil = true; _aura_target = 1.0)
 	Events.possession_changed.connect(_on_possession)
@@ -140,6 +142,7 @@ func _on_run_started(_c: StringName) -> void:
 	_boss_k = 0.0
 	TOD.boss_k = 0.0
 	TOD.reset_dragon()
+	TOD.reset_trial()
 	_geori_seen = &""
 	stat_light_max = 0
 	clear_dragon_shadow()
@@ -240,6 +243,17 @@ func _deity_color(d: StringName) -> Color:
 func _set_aura(d: StringName, s: float) -> void:
 	_aura_col = _deity_color(d)
 	_aura_target = s
+	if ArenaLook.live():
+		_aura_col = ArenaLook.theme_of(d).get("key", _aura_col)   # 무대 위에서는 그 무대의 빛(용왕의 신령색은 넋 구슬 청록과 겹친다)
+
+
+## 신령의 무대(재설계 M6): 무대가 번지는 순간부터 화면 가장자리에 신령 빛이 들고, 걷히면 물러난다(빙의 중이면 빙의 빛이 남는다).
+func _on_trial_arena(on: bool, d: StringName) -> void:
+	if on:
+		_aura_col = ArenaLook.theme_of(d).get("key", _deity_color(d))
+		_aura_target = 1.0
+	elif _possessed == &"":
+		_aura_end()
 
 
 func _aura_end() -> void:
@@ -309,7 +323,7 @@ func _process(delta: float) -> void:
 	var low_hp: float = 0.0
 	if in_run and Game.hp_max > 0.0:
 		low_hp = clampf(1.0 - (Game.hp / Game.hp_max) / 0.3, 0.0, 1.0)     # 체력 30% 아래에서 먹빛이 조여 온다
-	var vig: float = VIGNETTE_BASE + 0.10 * s + 0.15 * low_hp + 0.08 * _vig_hit
+	var vig: float = VIGNETTE_BASE + 0.10 * s + 0.15 * low_hp + 0.08 * _vig_hit + ArenaLook.vig
 	# 9 정적: 0.25초에 걸쳐 조여 들고, 끝 0.5초에 풀린다(게임 시간 — 멈춤을 따른다)
 	sil_k = 0.0
 	if in_run and _sil_t0 >= 0.0:
