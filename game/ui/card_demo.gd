@@ -8,7 +8,14 @@ extends RefCounted
 
 const STATS := preload("res://ui/card_demo_stats.gd")
 
-const Z: float = 2.0                         # 무당·귀신·넋은 2배로(카드 칸에서도 알아보게), 무구 VFX 는 원래 크기
+const Z: float = 1.0                         # M7: 무당·귀신·넋은 게임 속 그림 그대로 1배(배율 없이, 게임 화면과 같은 비율)
+# 게임 속 스프라이트(엔터티, 애니, 발 피벗). 없으면 아래 작은 격자 그림으로 대신한다.
+const REAL: Dictionary = {
+	"player": ["char_mansin", "idle_south", Vector2(32, 58), 6.0],
+	"ghost": ["enm_dalgyal_gwisin", "move", Vector2(16, 29), 8.0],
+	"wisp": ["yeongga_body_f", "walk_east", Vector2(16, 29), 8.0],
+}
+static var _real: Dictionary = {}
 const HIT_SEC: float = 0.75                  # 맞은 뒤 결과(터짐·넋)가 이어지는 시간
 const GHOST_C: Color = Color("aab1b5")
 const GHOST_D: Color = Color("6f7780")
@@ -45,7 +52,7 @@ func draw(canvas: CanvasItem, box: Rect2, card: Dictionary, time: float, alpha: 
 	t = fmod(time, loop)
 	_followers = 0
 	bw = box.size.x
-	P = o + Vector2(40, box.size.y - 13.0)
+	P = o + Vector2(40, box.size.y - 4.0)   # 무당 1배(키 45px)가 칸(52px) 안에 서도록 발을 아래로
 	_frame(box)
 	var kind: String = String(card.get("kind", "weapon"))
 	var id: String = String(card.get("id", ""))
@@ -148,12 +155,42 @@ static func _mask_tex(rows: Array, cols: Dictionary, outline: Color) -> Texture2
 
 ## 작은 그림 하나(발 자리 c 기준, 가운데 아래 맞춤).
 func tex_at(key: String, c: Vector2, mod: Color = Color.WHITE) -> void:
+	if _real_at(key, c, mod):
+		return
 	var tx: Texture2D = _tx.get(key)
 	if tx == null:
 		return
 	var s: Vector2 = tx.get_size()
 	s *= Z
 	ci.draw_texture_rect(tx, Rect2((c - Vector2(s.x * 0.5, s.y)).round(), s), false, Color(mod.r, mod.g, mod.b, mod.a * a))
+
+
+## 게임 속 스프라이트로 그린다(1배, 발 피벗). ghost_f = 맞은 순간 하얗게, ghost_w = 흰 테두리(풀리는 중).
+func _real_at(key: String, c: Vector2, mod: Color) -> bool:
+	var base: String = "ghost" if key.begins_with("ghost") else key
+	if not REAL.has(base):
+		return false
+	var spec_r: Array = REAL[base]
+	var anim: String = String(spec_r[1])
+	if base == "ghost":
+		anim = "move_east" if c.x < P.x else "move_west"   # 무당 쪽을 보고 걷는다
+	var fk: String = String(spec_r[0]) + "/" + anim
+	if not _real.has(fk):
+		_real[fk] = SpriteLib.anim_frames(String(spec_r[0]), anim.rsplit("_", true, 1)[0], anim.rsplit("_", true, 1)[1])
+	var frames: Array = _real[fk]
+	if frames.is_empty():
+		return false
+	var tx: Texture2D = frames[int(t * float(spec_r[3]) + c.x * 0.07) % frames.size()]
+	var pos: Vector2 = (c - (spec_r[2] as Vector2)).round()
+	var col: Color = Color(mod.r, mod.g, mod.b, mod.a * a)
+	if key == "ghost_w":
+		var wc: Color = Color(8, 8, 8, a)   # 곱하기 색 → 흰 실루엣(테두리)
+		for d: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
+			ci.draw_texture(tx, pos + d, wc)
+	elif key == "ghost_f":
+		col = Color(8, 8, 8, a)
+	ci.draw_texture(tx, pos, col)
+	return true
 
 
 func _player(c: Vector2) -> void:
@@ -166,7 +203,7 @@ func _player(c: Vector2) -> void:
 func _draw_followers() -> void:
 	for k in _followers:
 		var bob: float = sin(t * 6.0 + float(k)) * 1.0
-		tex_at("wisp", P + Vector2(-16.0 - 11.0 * float(k), -4.0 + bob))
+		tex_at("wisp", P + Vector2(-20.0 - 12.0 * float(k), -1.0 + roundf(bob)))
 
 
 ## VFX 시트 한 프레임(시각 lt, 반복). 큰 시트는 JSON 에 넣지 않는다. 시트가 없으면 작은 마름모.
@@ -242,7 +279,7 @@ func _release(c: Vector2, e: float) -> void:
 	if k >= 1.0:
 		_followers += 1
 		return
-	var slot: Vector2 = P + Vector2(-16.0 - 11.0 * float(_followers), -4.0)
+	var slot: Vector2 = P + Vector2(-20.0 - 12.0 * float(_followers), -1.0)
 	var q: Vector2 = c.lerp(slot, UiKit.ease_out_cubic(k)) + Vector2(0, -10.0 * sin(PI * k))
 	if k < 0.25:
 		# 떠오르며 빛기둥
