@@ -39,7 +39,8 @@ static func color(deity_id: StringName) -> Color:
 		"deity_janggun":
 			return Color(0.91, 0.73, 0.19)
 		"deity_barigongju":
-			return Color(0.78, 0.49, 0.73)
+			# 연살구(무대 열쇠색 #dc9a7c 와 같다). 옛 난초 자주(0.78, 0.49, 0.73)는 밝히면 위험 자홍과 닮아 '자홍 = 위험만' 규칙을 깼다(M6 검토)
+			return Color(0.86, 0.60, 0.49)
 		"deity_jeseok_daegam":
 			return Color(0.86, 0.62, 0.26)
 	return K.COL_HANJI

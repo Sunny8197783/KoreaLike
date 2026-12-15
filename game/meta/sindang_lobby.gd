@@ -186,9 +186,16 @@ func _ready() -> void:
 	backdrop.call("set_character", Save.selected_char(), false)
 	_build_menu()
 	# 정산 화면이 한지 카드로 이미 보여 준 기록성 알림(사연 조각·벽사록)은 다시 띄우지 않는다. 해금·시설 안내는 남긴다.
+	# 카드는 최대 4장이라 잘린 종류도 있다(첫 판의 '신령의 시험' 열림 카드 등) — 정말 카드로 나온 종류만 건너뛴다.
 	var shown: bool = bool(Save.last_settlement.get("result_cards_shown", false))
+	var kinds: Dictionary = {}
+	var cv: Variant = Save.last_settlement.get("cards", [])
+	if cv is Array:
+		for c: Variant in (cv as Array):
+			if c is Dictionary:
+				kinds[String((c as Dictionary).get("kind", ""))] = true
 	for n: String in Save.pending_notices:
-		if shown and (n.begins_with("사연") or n.begins_with("처치 기록")):
+		if shown and ((n.begins_with("사연") and kinds.has("sayeon")) or (n.begins_with("처치 기록") and kinds.has("byeoksa"))):
 			continue
 		_toasts.append(n)
 	Save.pending_notices.clear()

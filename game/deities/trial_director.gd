@@ -443,7 +443,8 @@ func sim_step(dt: float) -> void:
 		Ph.OMEN:
 			_tick_santong(dt, pp)
 			if st_live:
-				if now >= omen_at:
+				# 예고 중에 쓰러졌으면 무대를 열지 않는다(죽는 연출 위에 무대·굿판 시계 세움·쓰러짐 막기가 깔리지 않게)
+				if now >= omen_at and not Game.player_dead:
 					_st_enter_arena(pp)
 			elif now >= omen_at:
 				_set_ph(Ph.DESCEND)
@@ -671,6 +672,8 @@ func _st_sweep() -> Vector2i:
 	var out: Vector2i = Vector2i.ZERO
 	var sd: SpawnDirector = Game.run_root.get("spawn") as SpawnDirector if Game.run_root != null else null
 	if sd != null:
+		# 이번 틱에 막 나온 귀신(spawn 6 → 시험 6b, 해시는 9에서야 다시 짠다)도 걷히게 해시를 먼저 다시 짠다 — 시뮬 안, 결정적
+		em.rebuild_hash()
 		out = sd.sweep_crowd(em, Data.num("waves_stage1", "boss.pre_clear_rule.toesong_orb_ratio", 0.5), float(_st.get("payout_r_u", 7.0)) * K.UNIT_PX)
 		_st_pull = true
 	if Game.projectiles != null and (Game.projectiles as Object).has_method(&"clear_enemy"):

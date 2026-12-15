@@ -371,7 +371,7 @@ func _build_settlement() -> void:
 	var st_sec: float = MetaRules.stage_trial_sec() if MetaRules.stage_trial_on() else -1.0
 	if st_sec > 0.0 and st_sec < _boss_t:
 		_marks.append({"label": "신령의 시험", "done": bool(tv.get("won", false)), "t": st_sec})
-	_build_trial(tv)
+	_build_trial(tv, bool(sv.get("ok", false)))
 	var mi: int = _tl.first_of(HudTL.K_MIDBOSS)
 	if mi >= 0:
 		_mb_t = _tl.time_at(mi)
@@ -488,14 +488,15 @@ func _build_settlement() -> void:
 
 
 ## 신령의 시험 한 줄(이겼든 졌든, 치른 판만). 상 = 정산표 값(배율 전 — '모은 엽전' 줄에 이미 든 것).
-func _build_trial(tv: Dictionary) -> void:
+## saved = 정산이 저장되었는가. 저장이 실패해 정산이 되돌려졌으면 '받았다'고 하지 않는다(이긴 것은 참이니 남긴다).
+func _build_trial(tv: Dictionary, saved: bool = true) -> void:
 	if tv.is_empty():
 		return
 	var nm: String = String(tv.get("name", "신령"))
 	_trial_face = String(tv.get("face", ""))
 	if bool(tv.get("won", false)):
 		_trial = "%s의 시험을 %s 이겼다" % [nm, "싸워" if _trial_face == "wieom" else "모셔"]
-		_trial_note = "%s %s을 받았다" % [String(tv.get("reward_ko", "")), _comma(int(tv.get("reward_n", 0)))]
+		_trial_note = ("%s %s을 받았다" % [String(tv.get("reward_ko", "")), _comma(int(tv.get("reward_n", 0)))]) if saved else "기록되지 않았다"
 	else:
 		_trial = "%s의 시험에 졌다" % nm
 		_trial_note = {"timeout": "시간이 다 되었다", "down": "시험 중에 쓰러졌다"}.get(String(tv.get("why", "")), "다음 판에 다시 온다")

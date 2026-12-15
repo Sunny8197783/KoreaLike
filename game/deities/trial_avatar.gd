@@ -776,6 +776,23 @@ func _tick_tgs(_dt: float, now: float, pp: Vector2) -> void:
 
 
 ## 판정: 플레이어 원(pr)이 도형과 겹치는가.
+## 곧(sec 초 안에) 점 p(반지름 pr)를 덮을 화신 공격이 있는가 — 첫 판 수업이 시험 중에 멈춤을 열지 말지 묻는다. 읽기만 한다.
+func threat_soon(p: Vector2, sec: float, pr: float) -> bool:
+	if state == St.DASH:
+		return true
+	for i in tg_on.size():
+		if tg_on[i] != 1 or tg_t1[i] - _now > sec:
+			continue
+		# 퍼지는 고리는 무대를 쓸고 지나가므로 켜져 있기만 해도 곧 닿는다고 본다
+		if tg_shape[i] == Shape.RING or _inside(i, p, pr, maxf(0.0, _now - tg_t1[i])):
+			return true
+	var near: float = 2.0 * K.UNIT_PX
+	for i in b_on.size():
+		if b_on[i] == 1 and absf(bx[i] - p.x) <= near and absf(by[i] - p.y) <= near:
+			return true
+	return false
+
+
 func _inside(i: int, p: Vector2, pr: float, age: float) -> bool:
 	var c: Vector2 = Vector2(tg_x[i], tg_y[i])
 	match tg_shape[i]:

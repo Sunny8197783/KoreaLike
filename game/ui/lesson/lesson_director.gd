@@ -388,9 +388,14 @@ func _blocked_hard() -> bool:
 ## 수업마다 다른 조건: 시험·흑룡·떼 예고 중에는 그 일의 수업만. 곧 맞을 공격이 있으면 아무것도 열지 않는다.
 func _fits(l: Lesson, now: float) -> bool:
 	var tp: int = run.trials.ph
-	var in_trial: bool = tp >= TrialDirector.Ph.OMEN and tp <= TrialDirector.Ph.JEOMJI
+	# 무대가 걷히는 여운(AFTERGLOW)까지 시험 시간 — 시험 결과 글 위에 다른 수업이 뜨지 않게
+	var in_trial: bool = run.trials.st_live or (tp >= TrialDirector.Ph.OMEN and tp <= TrialDirector.Ph.AFTERGLOW)
 	if l.id == &"trial":
 		if tp != TrialDirector.Ph.TRIAL:
+			return false
+		# 신령의 공격은 적 예고판(hazards)이 아니라 화신이 따로 가진다 — 곧 떨어질 공격 중이면 멈추지 않는다
+		var av: Object = run.trials.avatar as Object
+		if av != null and av.has_method(&"threat_soon") and bool(av.call(&"threat_soon", run.player.global_position, THREAT_SEC, 0.8 * U)):
 			return false
 	elif in_trial or tp >= TrialDirector.Ph.HAPIL_OMEN:
 		return false
@@ -626,7 +631,9 @@ func _do_end(ok: bool, skip: bool) -> void:
 	if ok:
 		_mark_seen(l)
 		Game.request_slowmo(_rf("cheer_slow", 0.35), _rf("cheer_sec", 0.9), Game.SLOWMO_TIER_LESSON)
-		view.call(&"toast", _by_text(&"ring", "done_title_ko"), _by_text(&"ring", "done_text_ko"), _rf("toast_sec", 3.0), true)
+		# 구슬이 한데 모이는 것은 한 번에 bulk_bonus_min_haewon(3) 마리 넘게 풀었을 때뿐 — 적게 풀었으면 참인 말로
+		var bulk: bool = _ring_hit >= int(Data.num("combat_core", "ring.bulk_bonus_min_haewon", 3))
+		view.call(&"toast", _by_text(&"ring", "done_title_ko" if bulk else "done_title_small_ko"), _by_text(&"ring", "done_text_ko" if bulk else "done_text_small_ko"), _rf("toast_sec", 3.0), true)
 		practice = &""
 		_st = St.CHEER                    # 잠깐 카드를 붙들어 축하를 볼 틈을 준다
 		_cheer_t = _rf("cheer_hold_sec", 1.6)

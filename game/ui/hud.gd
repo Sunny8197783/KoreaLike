@@ -840,7 +840,7 @@ func _tl_on() -> bool:
 func _on_dragon_entrance(stage: int, _p: Dictionary) -> void:
 	_dr_down = true
 	if stage == 3:
-		_dr_s3 = Game.stage_sec()
+		_dr_s3 = Game.time_sec()   # 이름 글(dragon_cinematics._name_t0)과 같은 싸움 시계 — 시험으로 굿판 시계가 멈췄던 판에서도 어긋나지 않게
 	if stage >= 4 and HudTL.fight.is_empty():
 		var t0: float = Game.stage_sec()
 		HudTL.fight = {"start": t0, "end": t0, "killed": false, "hp": 1.0}
@@ -1448,7 +1448,7 @@ func _icon_of(id: StringName) -> Texture2D:
 func _process(delta: float) -> void:
 	if _pf_on:
 		_perf_tick()
-	if _dr_open_at >= 0.0 and Game.stage_sec() >= _dr_open_at:
+	if _dr_open_at >= 0.0 and Game.time_sec() >= _dr_open_at:
 		_dr_open_bar()
 	if _s1:
 		_st_poll(delta)
@@ -1761,7 +1761,8 @@ func _pick_goal(t: float) -> Array:
 		return ["elite", String(G["elite"]), 4]
 	if t < 180.0:
 		if not _has_white:
-			return ["walk", String(G["walk"]), 0]
+			# 첫 판 수업 '걷기'가 같은 말(무기는 저절로 싸워요)을 이미 했으면 목표 줄은 비운다
+			return ["", "", 0] if _lesson_covers(&"move") else ["walk", String(G["walk"]), 0]
 		if Game.kills_haewon <= 0:
 			return ["white", String(G["white"]), 5]
 		if t < 90.0:
@@ -1776,6 +1777,13 @@ func _pick_goal(t: float) -> Array:
 
 ## 스테이지 1(정리 모드, 재설계 M3 J) 목표 줄: '지금 할 일'은 쓸모 있을 때만 — 처음 몇 초·위험·정산·보스·강철이·포위·첫 상자.
 ## 빈 문장이면 그 자리에 '다음 · 사건 0:24' 줄이 나온다(위 글은 시계 + 한 줄).
+## 이번 판 첫 판 수업이 이 일을 말하는가(guide._lesson_covers 와 같은 물음).
+func _lesson_covers(id: StringName) -> bool:
+	var rr: Node = Game.run_root
+	var ls: Object = rr.get(&"lessons") as Object if rr != null else null
+	return ls != null and bool(ls.call(&"covers", id))
+
+
 func _pick_goal_s1(t: float) -> Array:
 	var G: Dictionary = UiCopy.GOAL
 	var hp_k: float = Game.hp / maxf(Game.hp_max, 1.0)
@@ -1821,7 +1829,7 @@ func _pick_goal_s1(t: float) -> Array:
 	if t < _box_goal_until:
 		# 정예 상자(sub 0)가 지금 진화를 주는지 상자 규칙으로 보고 말한다(3:19 '진화해요' 거짓 약속)
 		return ["box_evo", String(G["box_evo"]), 4] if (_goal_id == "box_evo" or (_goal_id != "box_first" and box_evolves(0))) else ["box_first", String(G["box_first"]), 4]
-	if t < _goal_intro_sec:
+	if t < _goal_intro_sec and not _lesson_covers(&"move"):
 		return ["walk", String(G["walk"]), 0]
 	return ["", "", 0]
 

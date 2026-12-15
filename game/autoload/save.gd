@@ -1387,8 +1387,13 @@ func _trial_goal(td: String) -> Dictionary:
 		return {}
 	var tr_s: String = K.fmt_time(MetaRules.stage_trial_sec())
 	var tn: String = MetaRules.trial_name(td)
-	var how: String = "다음 판에 %s%s 내려온다" % [tn, MetaRules.josa(tn, "이", "가")] if td == String(trial_deity()) else "신당 '신령의 시험'에서 고르기"
-	return {"id": "trial_one", "short": "%s %s의 시험 이기기" % [tr_s, tn], "tiny": "%s의 시험" % tn,
+	# HUD 목표 줄(short·tiny)은 '이번 판 목표'로 읽힌다 — 이번 판에 내려오지 않는 신령이면 '고르기'를 말한다(참인 말)
+	if td == String(trial_deity()):
+		return {"id": "trial_one", "short": "%s %s의 시험 이기기" % [tr_s, tn], "tiny": "%s의 시험" % tn,
+			"long": "%s %s의 시험 이기기 — 다음 판에 %s%s 내려온다" % [tr_s, tn, tn, MetaRules.josa(tn, "이", "가")]}
+	# 이미 골랐는데 특별 의뢰의 신령이 앞선 경우: 의뢰가 없는 판에 내려온다
+	var how: String = "특별 의뢰가 없는 판에 내려온다" if MetaRules.trial_chosen(profile) == td else "신당 '신령의 시험'에서 고르기"
+	return {"id": "trial_one", "short": "신당에서 %s의 시험 고르기" % tn, "tiny": "%s 고르기" % tn,
 		"long": "%s %s의 시험 이기기 — %s" % [tr_s, tn, how]}
 
 

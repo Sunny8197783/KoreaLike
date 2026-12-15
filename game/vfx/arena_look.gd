@@ -350,6 +350,9 @@ func _on_trial_arena(on: bool, d: StringName, c: Vector2, r_px: float) -> void:
 func _warm(td: TrialDirector) -> void:
 	if Game.stage_sec() < 1.0:
 		return
+	# 이번 판 신령은 판 안에서 바뀌지 않는다 — 한 번 정해 데웠으면 매 프레임 세이브를 묻지 않는다(할당 없음)
+	if _warm_for != &"" and _warm_q.is_empty():
+		return
 	var d: StringName = td.st_deity
 	if DebugTools.arg("st-deity", "") == "" and Save.has_method(&"trial_deity"):
 		d = StringName(String(Save.call(&"trial_deity")))

@@ -1414,6 +1414,8 @@
         "do": "ring",
         "done_title_ko": "한꺼번에 풀림",
         "done_text_ko": "구슬이 모이고 넋 동무가 늘어요",
+        "done_title_small_ko": "풀어 줬어요",
+        "done_text_small_ko": "감싼 귀신이 넋 동무가 돼요",
         "prio": 4,
         "at_sec": 46.0,
         "until_sec": 280.0,

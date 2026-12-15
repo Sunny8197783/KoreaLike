@@ -62,6 +62,7 @@ const LESSONS := preload("res://ui/lesson/lesson_director.gd")      # 첫 판 �
 var _lv_hold: int = 0
 var _lv_hold_since: float = -1.0
 var _jeomji_last_open: float = -1000.0
+var _jeomji_last_open_st: float = -1000.0   # 마지막으로 연 굿판 시계(늦은 간격 통계 — JEOMJI_*_FROM 은 판 일정 시각이라 굿판 시계로 잰다)
 var _boss_seen_t: float = -1.0
 var _st_levelups: int = 0
 var _st_jeomji_opens: int = 0
@@ -484,15 +485,17 @@ func _jeomji_flush() -> void:
 		if lessons != null and lessons.holds_cards():
 			return                            # 수업이 열리는 중·해 보는 중: 카드는 끝난 뒤에(보류 한도는 그대로)
 		var gap: float = 0.0
-		if now >= JEOMJI_LATE_FROM:
+		var st: float = Game.stage_sec()   # 판 일정 시각(10:00 용 앞)은 굿판 시계 — 시험·수업으로 멈춘 만큼 싸움 시계가 앞선다
+		if st >= JEOMJI_LATE_FROM:
 			gap = JEOMJI_GAP_LATE_SEC
-		elif now >= JEOMJI_MID_FROM:
+		elif st >= JEOMJI_MID_FROM:
 			gap = JEOMJI_GAP_MID_SEC
 		if now - _jeomji_last_open < gap:
 			return
-	if now >= JEOMJI_LATE_FROM and _jeomji_last_open >= JEOMJI_LATE_FROM:
+	if Game.stage_sec() >= JEOMJI_LATE_FROM and _jeomji_last_open_st >= JEOMJI_LATE_FROM:
 		_st_late_gap_min = minf(_st_late_gap_min, now - _jeomji_last_open)
 	_jeomji_last_open = now
+	_jeomji_last_open_st = Game.stage_sec()
 	_st_jeomji_opens += 1
 	var n: int = _lv_hold
 	_lv_hold = 0
