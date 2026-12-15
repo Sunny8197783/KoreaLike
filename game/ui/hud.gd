@@ -324,6 +324,21 @@ var _dr_dead: bool = false            # 흑룡 처치 — 처치 연출~결과 �
 # 흑룡이 위협일 때 체력 위험 줄(재설계 M4 반복 2 C — '무리에서 빠져나가세요'는 잡귀 무리 말이다). 데이터 hud.danger_dragon_ko·danger_long_dragon_ko.
 var _dr_danger: String = "위험! 자홍빛 밖으로 비켜서세요"
 var _dr_danger_long: String = "용 몸에서 떨어져 자홍빛을 피하세요"
+# 신령의 시험(스테이지 1, 재설계 M6): 시험 동안 귀신 떼 이야기(다음 줄·위험·연속 칩·알림)를 걷고 멈춘 시계를 흐리게, 이긴 뒤 '산신과 함께' 표
+var _st_live: bool = false            # 예고 ~ 무대가 걷힐 때까지
+var _st_hold: bool = false            # 그중 굿판 시계가 멈춘 동안(무대) — 진행 바 자리는 시험 안내판(deities/trial_panel.gd)이 쓴다
+var _td: TrialDirector = null
+var _with_s: String = ""              # 이번 판 끝까지 돕는 신령 표("" = 없음)
+var _with_col: Color = UiKit.HWANG_HI
+var _with_gaho: bool = false
+var _with_w: float = 0.0
+var _with_fs: int = 0
+var _with_pop: float = 0.0
+var _with_ver: int = 0
+var _with_wait: bool = false          # 시험이 끝나 무대가 걷힌 뒤에 띄운다(안내판 '시험 통과'·카드 화면과 겹치지 않게)
+var _tl_trial: int = -1               # 진행 바의 시험 표지 번호
+const CLOCK_HOLD_S: String = "멈춤"
+const WITH_POP: float = 1.6
 # 아이템(패시브) 칸: 이름 첫 글자 + 레벨 점(1초마다 다시 읽음)
 var _psv_glyph: PackedStringArray = PackedStringArray()
 var _psv_lv: PackedInt32Array = PackedInt32Array()
@@ -589,6 +604,7 @@ func _setup_time_hud() -> void:
 	_edge_cut = Data.num("waves_stage1", "hud.edge_cut_shown_sec", EDGE_CUT_SHOWN)
 	_tl = HudTL.new()
 	_tl.load_marks(_boss_time)
+	_tl_trial = _tl.first_of(HudTL.K_TRIAL)
 	_setup_evo_rule()
 	# 끝 용 머리가 늘 맥박치는 시각: hud.dragon_pulse_from_sec → omens 의 마지막 그림자(shadow_pass, 03 §5 9:00) → 보스 60초 전
 	_dragon_from = Data.num("waves_stage1", "hud.dragon_pulse_from_sec", -1.0)
@@ -699,8 +715,8 @@ func _evo_step(wm: WeaponManager) -> void:
 		_ev_tag_w = maxf(_f_small.get_string_size(where, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_SMALL).x,
 			_f_small.get_string_size(UiCopy.EVO_TAG, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_SMALL).x) if where != "" else 0.0
 		_ev_ver += 1
-	if where == "" or wm == null:
-		return
+	if where == "" or wm == null or _st_live:
+		return                               # 시험 중에는 말하지 않는다(글 칸이 받지 않는다 — 끝난 뒤에 말한다)
 	for i in 6:
 		if _slot_evo[i] == 0:
 			continue
@@ -816,7 +832,7 @@ func _boss_bar_on() -> bool:
 
 ## 진행 바 '용이 내려오기까지'(표지·다음 줄)를 그리는가: 보스 바가 없고, 흑룡이 아직 내려오지 않았다.
 func _tl_on() -> bool:
-	return _tl != null and not _dr_down and not _boss_bar_on()
+	return _tl != null and not _dr_down and not _boss_bar_on() and not _st_hold
 
 
 ## 흑룡 등장 단계(M4): 4 = 싸움 시작 — 미뤄 둔 보스 바를 그때 변신(0.6초)으로 연다.
@@ -863,9 +879,28 @@ func _dr_open_bar() -> void:
 ## 읽기 전용 화면 칸(640×360 내부 px, 재설계 M5 통합 R-Q1) — 흑룡 등장 포효 틀(dragon_cinematics)이 머리를 비켜 둘 자리.
 ## 왼쪽 위 무구 6칸(6 + i×20, 7, 18×18) + 아이템 줄(y 31~47).
 func top_left_rect() -> Rect2:
-	if _ev_tag != "":
+	if _ev_tag != "" and not _st_hold:
 		return Rect2(5.0, 6.0, EVO_TAG_X + _ev_tag_w + 8.0 - 5.0, 42.0)
 	return Rect2(5.0, 6.0, 121.0, 42.0)
+
+
+## 시험 안내판이 덮으면 안 되는 위 칸들(실제로 그린 자리, 640×360 내부 px) — trial_hud 검사용. 받은 배열을 비우고 채운다(할당 없음).
+## 무구 6칸(y 7~25) · 아이템 줄(있을 때, y 30~47) · 큰 시계 글자(아래 끝 y 28) · 오른쪽 위 Lv 판.
+func keep_out(out: Array[Rect2], names: PackedStringArray) -> void:
+	out.clear()
+	names.clear()
+	if not _s1:
+		return
+	out.append(Rect2(5.0, 6.0, 121.0, 20.0))
+	names.append("hud:weapons")
+	if _psv_glyph.size() > 0:
+		out.append(Rect2(5.0, 30.0, float(_psv_glyph.size()) * 15.0, 18.0))
+		names.append("hud:items")
+	out.append(Rect2(roundf(size.x * 0.5) - 45.0, 2.0, 90.0, 26.0))
+	names.append("hud:clock")
+	var bw: float = roundf(maxf(_lv_w, _kills_w + 8.0) + 9.0)
+	out.append(Rect2(size.x - 3.0 - bw, 4.0, bw, 30.0))
+	names.append("hud:lv")
 
 
 ## 위 가운데 큰 시계(기준선 CLOCK_Y, 글 24px + 양옆 마름모 — 화면 가운데 ±45).
@@ -945,6 +980,49 @@ func _on_beat(_idx: int, down: bool) -> void:
 	_beat_down = down
 
 
+## 신령의 시험(스테이지 1) 상태를 프레임마다 한 번 읽는다. 바뀐 프레임에만 전부 다시 그린다.
+func _st_poll(delta: float) -> void:
+	if _td == null or not is_instance_valid(_td):
+		_td = (Game.run_root.get("trials") as TrialDirector) if Game.run_root != null else null
+		if _td == null:
+			return
+	var live: bool = _td.st_live
+	var hold: bool = live and _td.ph >= TrialDirector.Ph.CLEAR
+	if live != _st_live or hold != _st_hold:
+		_st_live = live
+		_st_hold = hold
+		_dirty_all = true
+		if live:
+			_lane_queue.clear()
+			_lane_qgold.clear()
+			_lane_qdur.clear()
+			_lane_t = 0.0
+	# 시각이 됐는데 강한 귀신을 기다리는 동안(wait_max_sec): '다음' 줄이 시험을 붙들고 있는다("신령의 시험 곧").
+	# 이미 치른 시험(디버그 --trial-at 로 앞당긴 판 포함)은 '다음'에 다시 나오지 않는다.
+	if _tl != null and _tl_trial >= 0:
+		_tl.hold_i = _tl_trial if (_td.st_enabled and not _td.st_done and Game.stage_sec() >= _td.st_at) else -1
+		_tl.skip_i = _tl_trial if _td.st_done else -1
+	if _with_wait and not live:
+		_with_wait = false
+		_with_pop = WITH_POP
+		_with_ver += 1
+	if _with_pop > 0.0:
+		_with_pop = maxf(0.0, _with_pop - delta)
+
+
+## 이긴 신령은 판 끝까지 돕는다 — 오른쪽 위 Lv 판 아래 작은 표 '산신과 함께'(◆ 싸움 · ○ 모심으로 얻은 힘).
+func _set_with(deity: StringName, face: StringName) -> void:
+	var nm: String = TrialDirector.Defs.short_name(deity)
+	_with_s = String(UiCopy.GOAL["st_with"]) % TrialHud.with_word(nm)
+	_with_col = TrialDirector.Defs.color(deity).lightened(0.35)
+	_with_gaho = face == &"gaho"
+	_with_fs = 0
+	_with_wait = true
+	_with_ver += 1
+	if Game.autotest:
+		print("[trialhud] with '%s' face=%s" % [_with_s, face])
+
+
 func _on_trial_warn(_slot: int, _d: StringName, _in_sec: float) -> void:
 	_giun_flash = 0.6
 
@@ -980,6 +1058,8 @@ func _on_trial_end(slot: int, deity: StringName, winner: StringName) -> void:
 
 func _on_trial_resolved(slot: int, deity: StringName, face: StringName, complete: bool) -> void:
 	_set_gangsin(slot, deity, 1 if face == &"wieom" else 2, complete)
+	if _s1:
+		_set_with(deity, face)
 
 
 func _set_gangsin(slot: int, deity: StringName, face: int, complete: bool) -> void:
@@ -1063,6 +1143,9 @@ func _on_player_damaged(_amount: float, _src: StringName, _hp: float, _hp_max: f
 func _on_gongsu(deity: StringName, trigger: StringName, s: String) -> void:
 	# 합일 호명 말은 trial_hud 큰 글자가 이미 말한다 — 위 레인에 되풀이하지 않는다(design/18 §2.3)
 	if trigger == &"gs_hapil_word":
+		return
+	# 스테이지 1 시험 중: 시험 글(예고·할 일·결과) 하나만 — 신령의 말은 소리와 연출이 맡는다(재설계 M6)
+	if _td != null and _td.st_live:
 		return
 	# 첫 판 5:00 전에는 공수 인용을 띄우지 않는다(새 이름을 줄인다, design/19 §3·§4.7-8)
 	if _first_run and Game.stage_sec() < 300.0:
@@ -1180,7 +1263,7 @@ func _edge_fit(s: String) -> String:
 ## 매 프레임: 위쪽에 다른 글(공수 레인·waves 가운데 글·레벨업 등 가운데 슬롯 prio ≥ 1)이 있으면 숨기고 기다린다.
 func _edge_step(delta: float) -> void:
 	var now: float = Time.get_ticks_msec() / 1000.0
-	var blocked: bool = _lane_vis or _pres_up or Juice.center_busy(1)
+	var blocked: bool = _lane_vis or _pres_up or _st_live or Juice.center_busy(1)
 	var was: bool = _edge_vis
 	_edge_vis = false
 	if _edge_s != "":
@@ -1367,6 +1450,8 @@ func _process(delta: float) -> void:
 		_perf_tick()
 	if _dr_open_at >= 0.0 and Game.stage_sec() >= _dr_open_at:
 		_dr_open_bar()
+	if _s1:
+		_st_poll(delta)
 	# 시계(1Hz 문자열)
 	var ts: int = int(Game.stage_sec())
 	if ts != _clock_last:
@@ -1696,6 +1781,9 @@ func _pick_goal_s1(t: float) -> Array:
 	var hp_k: float = Game.hp / maxf(Game.hp_max, 1.0)
 	if t < 4.0:
 		return ["goal", String(G["goal"]) % K.fmt_time(_boss_time), 1]
+	if _st_live:
+		_danger_t0 = -1.0
+		return ["", "", 0]     # 신령의 시험(재설계 M6): 무리·상자 이야기를 멈춘다 — 할 일·체력 경고는 시험 글(deities/trial_hud.gd)이 말한다
 	if _dr_dead:
 		return ["", "", 0]     # m4_it1: 처치 연출 중 "위험! 무리에서 빠져나가세요"(체력 30% 아래)가 위쪽에 떴다 — 이제 위협이 없다
 	var low: bool = Game.hp_max > 0.0 and hp_k < (0.4 if (_goal_id == "danger" or _goal_id == "danger_long") else 0.3)
@@ -1751,7 +1839,7 @@ func _update_next(t: float) -> void:
 		_next_s = ""
 		return
 	var left: float = _tl.time_at(i) - t
-	var ls: int = int(ceilf(left))
+	var ls: int = maxi(0, int(ceilf(left)))
 	var dragon: bool = _tl.kind_at(i) == HudTL.K_DRAGON
 	var thr: bool = (_tl.is_threat(i) and left <= _pulse_sec) or (dragon and t >= _dragon_from)
 	if i == _next_i and ls == _next_sec and thr == _next_threat and _next_s != "":
@@ -1759,9 +1847,11 @@ func _update_next(t: float) -> void:
 	_next_i = i
 	_next_sec = ls
 	_next_threat = thr
-	_next_s = UiCopy.NEXT_FMT % [_tl.label_of(i), "%d:%02d" % [ls / 60, ls % 60]]
+	_next_s = UiCopy.NEXT_FMT % [_tl.label_of(i), "%d:%02d" % [ls / 60, ls % 60] if left > 0.0 else String(UiCopy.GOAL["next_soon"])]
 	_next_w = -1.0
 	_next_ver += 1
+	if Game.autotest and _tl.kind_at(i) == HudTL.K_TRIAL and (ls % 10 == 0 or left <= 0.0):
+		print("[trialhud] next t=%.1f stage=%.1f '%s'" % [Game.time_sec(), t, _next_s])
 
 
 ## 아이템(패시브) 칸: 이름 첫 글자 + 레벨(1초마다, 바뀔 때만 다시 만든다).
@@ -1978,7 +2068,7 @@ func _s1_prep() -> void:
 		# 글 칸 판: '다음' 줄은 늘 보인다(강철이가 있는 동안만 그 자리에 강철이 바). 할 일 줄은 없다 — 글 칸이 말한다.
 		dup = false
 		quiet = false
-		_nv = want and not _mb_bar_vis()
+		_nv = want and not _mb_bar_vis() and not _st_live
 		_gv = false
 	if Game.autotest and want:
 		stat_next_want += 1
@@ -2051,10 +2141,14 @@ func _sig_block(i: int, t: float, now: float) -> int:
 				var ev: int = int(_beat_k * 6.0) + 1 if (_slot_evo[k] != 0 and _beat_k > 0.3) else 0
 				h = (h * 1031 + fl + nw * 2 + ev * 32 + (512 if _slot_evo[k] != 0 else 0)) & SIG_M
 			h = (h * 4096 + _ev_ver) & SIG_M
+			h = h * 2 + (1 if _st_hold else 0)
 		B_TR:
 			h = h * 4096 + _lv_ver
 			h = (h * 4096 + _kills_ver) & SIG_M
 			h = h * 4 + (1 if _lv_pop > 0.0 else 0) + (2 if _lv_pop > 0.25 else 0)
+			if _with_s != "" and not _with_wait:
+				h = (h * 64 + _with_ver) & SIG_M
+				h = h * 16 + int(ceilf(_with_pop * 8.0))
 		B_BAR:
 			if _boss_bar_on():
 				var e: float = clampf((now - _bb_t0) / 0.6, 0.0, 1.0) if _bb_t0 >= 0.0 else 1.0
@@ -2067,11 +2161,13 @@ func _sig_block(i: int, t: float, now: float) -> int:
 				h = (h * 64 + _tl_nx + 1) & SIG_M
 				h = h * 2 + (1 if _tl_hot else 0)
 		B_BEAT:
+			if _st_hold:
+				return h
 			h = h * 16 + int((0.25 + 0.75 * _beat_k) * 8.0)
 			h = h * 2 + (1 if _beat_down else 0)
 			h = (h * 512 + int(_clock_w)) & SIG_M
 		B_TC:
-			h = h * 4096 + _clock_last
+			h = h * 8192 + _clock_last * 2 + (1 if _st_hold else 0)
 			var boss: bool = _boss_bar_on()
 			var cs: int = 0
 			if _mb_handle >= 0 and not boss and _mb_limit - (t - _mb_t0) <= 15.0:
@@ -2114,7 +2210,7 @@ func _sig_block(i: int, t: float, now: float) -> int:
 				h = (h * 4096 + _debug_ver + 1) & SIG_M
 		B_CHIP:
 			for k in 2:
-				if _streak_vis[k] > 0.0:
+				if _streak_vis[k] > 0.0 and not _st_live:
 					h = (h * 4 + k + 1) & SIG_M
 					h = (h * 65536 + _streak_ver[k]) & SIG_M
 					h = (h * 16 + int(_streak_vis[k] * 10.0)) & SIG_M
@@ -2245,8 +2341,8 @@ func _draw_tlfx_s1(ci: Control) -> void:
 				ci.draw_rect(r.grow(2.0), Color(UiKit.HWANG_HI, _beat_k), false, 1.0)
 		if _slot_new[i] > 0.0:
 			ci.draw_rect(r.grow(2.0), Color(UiKit.HWANG, _slot_new[i]), false, 1.0)
-	if _ev_tag != "":
-		# 무구 줄 오른쪽 작은 표: "진화 준비" / 어느 상자에서 열리는지(남은 시간)
+	if _ev_tag != "" and not _st_hold:
+		# 무구 줄 오른쪽 작은 표: "진화 준비" / 어느 상자에서 열리는지(남은 시간). 시험 동안은 걷는다 — 그 자리 바로 아래가 시험 안내판(y 28~)이고 지금은 상자 일이 아니다.
 		var er: Rect2 = Rect2(EVO_TAG_X, 5.0, _ev_tag_w + 8.0, 23.0)
 		ci.draw_rect(er, Color(UiKit.MEOK, INK_A))
 		ci.draw_rect(Rect2(er.position, Vector2(1.0, er.size.y)), UiKit.HWANG)
@@ -2265,6 +2361,25 @@ func _draw_tr_s1(ci: Control) -> void:
 	UiKit.draw_kind_mark(ci, Vector2(roundf(w - 6.0 - _kills_w - 6.0), 26.0), 2.0, false)
 	_ink_text(ci, _f_bold, UiKit.SZ_BODY, Vector2(w - 6.0, ly), _lv_s, lv_col, 2, _lv_w)
 	_ink_text(ci, _f_small, UiKit.SZ_SMALL, Vector2(w - 6.0, 30.0), _kills_s, UiKit.HANJI, 2, _kills_w)
+	if _with_s != "" and not _with_wait:
+		_draw_with(ci, w)
+
+
+## '산신과 함께': Lv 판 바로 아래. 얻은 직후 금 테가 몇 번 깜박인다.
+func _draw_with(ci: Control, w: float) -> void:
+	var fs: int = UiKit.sz(&"small")
+	var f: Font = UiKit.font_sz(fs)
+	if fs != _with_fs:
+		_with_fs = fs
+		_with_w = f.get_string_size(_with_s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var bw: float = roundf(_with_w + 20.0)
+	var r: Rect2 = Rect2(w - 3.0 - bw, 37.0, bw, float(fs) + 4.0)
+	ci.draw_rect(r, Color(UiKit.MEOK, INK_A))
+	ci.draw_rect(Rect2(r.end.x - 1.0, r.position.y, 1.0, r.size.y), _with_col)
+	if _with_pop > 0.0 and fposmod(_with_pop, 0.4) > 0.16:
+		ci.draw_rect(r.grow(1.0), UiKit.HWANG_HI, false, 1.0)
+	UiKit.draw_kind_mark(ci, Vector2(r.position.x + 7.0, roundf(r.get_center().y)), 2.5, _with_gaho)
+	_ink_text(ci, f, fs, Vector2(r.position.x + 14.0, r.end.y - 3.0), _with_s, _with_col, 0, _with_w)
 
 
 ## 가운데 위(초마다 바뀌는 부분): 큰 시계 → '다음 · …' 줄 → 할 일 줄 → (강철이 중) 작은 체력 바. 진행 바·보스 바는 B_BAR.
@@ -2287,6 +2402,11 @@ func _draw_tc_s1(ci: Control) -> void:
 		if _mb_limit - (t - _mb_t0) <= 15.0:
 			col = UiKit.HWANG_HI if fposmod(t, 0.5) < 0.3 else UiKit.HWANG
 	var x0: float = roundf(cx - _clock_w * 0.5)
+	if _st_hold:
+		# 시험 동안 굿판 시계는 선다: 흐린 숫자 + '멈춤'(고장이 아니라 쉬는 것으로 읽히게)
+		col = UiKit.HANJI_4
+		var hs: int = UiKit.sz(&"small")
+		_ink_text(ci, UiKit.font_sz(hs), hs, Vector2(x0 + _clock_w + 6.0, CLOCK_Y - 2.0), CLOCK_HOLD_S, UiKit.HANJI_3)
 	ci.draw_string_outline(_f_bold, Vector2(x0, CLOCK_Y), _clock_s, HORIZONTAL_ALIGNMENT_LEFT, -1, CLOCK_SZ, 4, UiKit.MEOK)
 	ci.draw_string(_f_bold, Vector2(x0, CLOCK_Y), _clock_s, HORIZONTAL_ALIGNMENT_LEFT, -1, CLOCK_SZ, col)
 	if _nv:
@@ -2321,6 +2441,8 @@ func _draw_bar_s1(ci: Control) -> void:
 
 ## 박 징 표지(시계 양옆 마름모, 박마다 밝아짐 · 박 머리 금).
 func _draw_beat_s1(ci: Control) -> void:
+	if _st_hold:
+		return
 	var x0: float = roundf(roundf(size.x * 0.5) - _clock_w * 0.5)
 	var bc: Color = UiKit.HWANG_HI if _beat_down else UiKit.HANJI
 	var ba: float = 0.25 + 0.75 * _beat_k
@@ -2864,6 +2986,8 @@ func _draw_giun_labels(ci: Control, cx: float) -> void:
 ## 정리 모드 연속 칩(오른쪽 아래): 종류마다 제 자리 — '처치 ×N'(붉음) 맨 아래, '풀어 줌 ×N'(한지) 그 위 한 줄.
 ## 재설계 M4 반복 2 심사 12: 한 칸에서 붉은 '처치'와 흰 '풀어 줌'이 번갈아 바뀌어 처음 하는 사람이 헷갈렸다.
 func _draw_streak_edge(ci: Control, w: float, h: float) -> void:
+	if _st_live:
+		return                # 시험 중: 떼를 잡는 자리가 아니다
 	for kk in 2:
 		var k: int = 1 - kk
 		if _streak_vis[k] > 0.0:

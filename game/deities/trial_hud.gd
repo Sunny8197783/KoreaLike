@@ -1,5 +1,9 @@
+class_name TrialHud
 extends CanvasLayer
-## 시련 HUD(L3, 읽기 전용, 640×360 화면 좌표). 소유: deities.
+## 시련 HUD(L3, 읽기 전용, 640×360 화면 좌표). 소유: deities(스테이지 1 시험 글은 ui).
+## 스테이지 1 시험(재설계 M6, td.st_live)은 원 고르기가 없어 글이 모두 다르다 — 아래 '스테이지 1 시험' 절이 맡고 옛 안내판·원 카드·큰 글자는
+##   그리지 않는다: 예고·규칙·위험·결과 한 줄씩은 waves 의 글 칸(st_* 글), 두 바·남은 시간은 trial_panel.gd(y 28~58).
+## 아래 설명은 연습 굿판·옛 판(trials_enabled)의 배치:
 ## 역할 분담: 두 게이지 막대·남은 시간 줄·공수 자막 레인은 ui/hud.gd 의 의례 슬롯(y 37~78)이 그린다.
 ##   여기서는 그 아래(y 82~)에 "지금 할 일" 안내판만 둔다 — 처음 하는 사람도 알 수 있게:
 ##   OMEN/DESCEND: 단계 제목 + 남은 초 + 할 일 한 줄(+ 산통 다시 묻기), 각 화신 원에 신령 이름·두 면 요약
@@ -9,6 +13,7 @@ extends CanvasLayer
 ## 문자열은 상태가 바뀔 때만 만든다(매 프레임 포맷 금지).
 
 const Defs := preload("res://deities/deity_defs.gd")
+const PanelScript := preload("res://deities/trial_panel.gd")
 
 var dir: Node = null
 
@@ -56,6 +61,36 @@ var _lbl_sig: int = -1
 var _last_res_sig: int = -1
 var _s_santong: String = ""
 var _geori_t: float = -10.0   # 거리 전환 배너(ui)가 뜨는 3초 동안 안내판을 옅게(겹침 방지)
+# ── 스테이지 1 시험(재설계 M6)
+const LOW_ON: float = 0.3               # 체력 경고 켜짐 · 꺼짐(언저리에서 깜박이지 않게)
+const LOW_OFF: float = 0.42
+const LOW_AGAIN: float = 9.0            # 경고를 되풀이하는 간격(초)
+const LOW_MAX: int = 3
+const PASS_WAIT: float = 0.15           # 카드 화면이 걷힌 뒤 결과 글까지
+var _panel: Control = null
+var _st_was: bool = false
+var _low: bool = false
+var _low_t: float = -100.0
+var _low_n: int = 0
+var _test_low: bool = false
+var _trial_t0: float = 0.0              # 시험이 시작된 게임 초(trial_start)
+var _pass_at: float = -1.0              # 이 시각(게임 초)에 얻은 것 글(카드 화면이 걷힌 뒤)
+var _won_face: StringName = &""         # 이긴 길(trial_end 의 winner) — 얻은 것 글의 상 종류
+var _won_deity: StringName = &""
+var _lesson_on: bool = false            # 첫 판 수업이 말하는 중(규칙 글을 겹쳐 내지 않는다)
+var _pres: Node = null
+# 검사 집계(--autotest): 안내판이 보인 프레임 · 다른 글과 겹친 프레임 · 시험 중 옛 글이 그려진 프레임
+var stat_panel: int = 0
+var stat_overlap: int = 0
+var stat_old: int = 0
+var stat_clash: int = 0                 # 시험 중 글 두 개가 같은 자리에 겹친 프레임
+var _seen_txt: Dictionary = {}
+var _aud_k: PackedStringArray = PackedStringArray()
+var _aud_r: Array[Rect2] = []
+var _ko_k: PackedStringArray = PackedStringArray()   # 위 고정 칸 이름(hud.keep_out)
+var _ko_r: Array[Rect2] = []
+var _audit_n: int = 0
+static var _view_w: float = 640.0
 
 
 func _ready() -> void:
@@ -77,14 +112,292 @@ func _ready() -> void:
 	else:
 		_brush = _font
 	Events.geori_changed.connect(func(_g: StringName, _b: float, _j: StringName) -> void: _geori_t = Game.time_sec())
+	_panel = PanelScript.new() as Control
+	_panel.name = "TrialPanel"
+	add_child(_panel)
+	add_to_group(&"trial_hud")
+	_view_w = _c.get_viewport_rect().size.x
+	Events.trial_warn.connect(_on_st_warn)
+	Events.trial_arena.connect(_on_st_arena)
+	Events.trial_start.connect(_on_st_start)
+	Events.trial_end.connect(_on_st_end)
+	Events.lesson_changed.connect(_on_lesson)
+	if Game.autotest and DebugTools.arg("trial-hud-test") != "":
+		_test_screen.call_deferred(DebugTools.arg("trial-hud-test"))
 
 
-func _process(_d: float) -> void:
+func _process(delta: float) -> void:
 	if dir == null:
 		return
 	var td: TrialDirector = dir as TrialDirector
+	if td.st_live or _st_was:
+		_st_step(td, delta)
+		return
 	_refresh_strings(td)
 	_c.queue_redraw()
+
+
+# ─── 스테이지 1 시험(재설계 M6, docs/redesign/09 §3) ─────────────────────
+## 글은 한 번에 하나: 예고(3초) → 규칙 한 줄 → (체력이 낮으면) 위험 → 결과. 모두 waves 글 칸(y 60~88)에 st_* 이름으로 올리고,
+## 시험 동안 칸은 st_* 글만 받는다(wave_presenter._cq_push). 시뮬 값은 읽기만 한다.
+
+## 시험 안내판(두 바·남은 시간) 자리 — 첫 판 수업(ui/lesson)이 비출 곳. 화면 px(640×360, 넓은 화면이면 가운데). 떠 있지 않아도 앉을 자리를 준다.
+static func panel_rect() -> Rect2:
+	return PanelScript.rect_for(_view_w)
+
+
+## 안내판이 지금 보이는가.
+func panel_on() -> bool:
+	return _panel != null and bool(_panel.get("shown"))
+
+
+func _st_live() -> bool:
+	return dir != null and (dir as TrialDirector).st_live
+
+
+func _presenter() -> Node:
+	if _pres != null and is_instance_valid(_pres):
+		return _pres
+	var rr: Node = Game.run_root
+	var sd: Node = rr.get("spawn") as Node if rr != null else null
+	_pres = sd.get("presenter") as Node if sd != null else null
+	return _pres
+
+
+## 글 칸에 한 줄. level 4 = 전환, 3 = 알림, 5 = 지금 위험(자홍).
+func _st_say(id: String, title: String, hint: String, level: int, glyph: String, sec: float = 2.6) -> void:
+	var pr: Node = _presenter()
+	if pr != null and pr.has_method(&"push_msg"):
+		pr.call(&"push_msg", id, title, hint, level, glyph, sec)
+	if Game.autotest:
+		print("[trialhud] say id=%s t=%.1f '%s' / '%s'" % [id, Game.time_sec(), title, hint])
+
+
+## 예고: "산신이 내려온다". 칸에 남아 있던 다른 글을 비우고 이것 하나만.
+func _on_st_warn(_slot: int, deity: StringName, in_sec: float) -> void:
+	if not _st_live():
+		return
+	_low = false
+	_low_t = -100.0
+	_low_n = 0
+	_pass_at = -1.0
+	_won_face = &""
+	_won_deity = &""
+	_seen_txt.clear()
+	var pr: Node = _presenter()
+	if pr != null and pr.has_method(&"clear_for_trial"):
+		pr.call(&"clear_for_trial")
+	if Game.autotest:
+		print("[trialhud] omen t=%.1f deity=%s in=%.1f" % [Game.time_sec(), deity, in_sec])
+	_st_say("st_omen", String(UiCopy.GOAL["st_omen"]) % UiCopy.iga(Defs.short_name(deity)), String(UiCopy.GOAL["st_omen_do"]), 4, "신", minf(2.6, in_sec))
+
+
+func _on_st_arena(on: bool, deity: StringName, _center: Vector2, _r: float) -> void:
+	if not _st_live():
+		return
+	var td: TrialDirector = dir as TrialDirector
+	if on:
+		_panel.call("begin", deity, Data.num("waves_stage1", "stage_trial.duration_sec", 45.0))
+		if Game.autotest:
+			var r: Rect2 = panel_rect()
+			print("[trialhud] panel t=%.1f rect=%d,%d,%d,%d name=%s serve='%s' large=%s" % [Game.time_sec(), int(r.position.x), int(r.position.y), int(r.size.x),
+				int(r.size.y), Defs.short_name(deity), String(_panel.call("serve_text", deity)), UiKit.text_large])
+	elif not td.trial_failed:
+		_pass_at = Game.time_sec() + PASS_WAIT      # 카드 화면이 다 걷힌 뒤
+
+
+## 규칙 한 줄. 첫 판 수업이 같은 말을 하고 있으면 내지 않는다.
+func _on_st_start(_slot: int, _deity: StringName) -> void:
+	_trial_t0 = Game.time_sec()
+	if _st_live() and not _lesson_on:
+		_st_say("st_rule", String(UiCopy.GOAL["st_rule"]), String(UiCopy.GOAL["st_rule_do"]), 3, "신")
+
+
+func _on_lesson(_id: StringName, state: StringName) -> void:
+	_lesson_on = state != &"end"
+	if _lesson_on and _st_live():
+		var pr: Node = _presenter()
+		if pr != null and pr.has_method(&"drop_msg"):
+			pr.call(&"drop_msg", "st_rule")
+
+
+func _on_st_end(_slot: int, deity: StringName, winner: StringName) -> void:
+	if not _st_live():
+		return
+	var td: TrialDirector = dir as TrialDirector
+	var win: bool = winner != &"none"
+	var pr: Node = _presenter()
+	if pr != null and pr.has_method(&"drop_msg"):
+		pr.call(&"drop_msg", "st_low")
+		pr.call(&"drop_msg", "st_rule")
+	_panel.call("finish", win, winner)
+	if win:
+		_won_face = winner
+		_won_deity = deity
+	if Game.autotest:
+		print("[trialhud] end t=%.1f deity=%s winner=%s why=%s wieom=%.2f gaho=%.2f left=%.1f" % [Game.time_sec(), deity, winner, td.trial_fail_why, td.wieom, td.gaho, td.t_left])
+	if not win:
+		var why: String = "st_fail_down" if td.trial_fail_why == &"down" else "st_fail_time"
+		_st_say("st_fail", String(UiCopy.GOAL["st_fail"]), String(UiCopy.GOAL[why]), 4, "신")
+
+
+## 이긴 뒤(카드 화면이 걷히고): 얻은 것 한 줄 — 신령이 판 끝까지 돕는다 + 정산 때 받는 상(결과 화면 '시험' 줄과 같은 값).
+## '시험 통과' 큰 글자는 이긴 순간 안내판(trial_panel)이 이미 말했다 — 여기서는 되풀이하지 않는다.
+func _say_pass() -> void:
+	var gold: bool = _won_face == &"wieom"
+	var n: int = trial_reward(gold)
+	var title: String = String(UiCopy.GOAL["st_pass"]) % UiCopy.iga(Defs.short_name(_won_deity))
+	var hint: String = String(UiCopy.GOAL["st_pass_do"]) % ["엽전" if gold else "넋", _comma(n)] if n > 0 else String(UiCopy.GOAL["st_pass_do0"])
+	_st_say("st_pass", title, hint, 4, "신")
+
+
+## 시험에 이기면 정산 때 받는 상(배율 전): 싸움 = 엽전, 모심 = 넋. 정본 meta_economy.json income(결과 화면 save._trial_view 와 같은 값).
+static func trial_reward(by_fight: bool) -> int:
+	return int(MetaRules.num("income.yeopjeon_sources.trial_wieom" if by_fight else "income.neok_sources.trial_gaho", 0.0))
+
+
+## 이름 + 과/와(받침에 따라). HUD 의 '산신과 함께' 표도 쓴다.
+static func with_word(nm: String) -> String:
+	if nm == "":
+		return nm
+	var c: int = nm.unicode_at(nm.length() - 1)
+	return nm + ("과" if (c >= 0xAC00 and c <= 0xD7A3 and (c - 0xAC00) % 28 != 0) else "와")
+
+
+static func _comma(n: int) -> String:
+	var s: String = str(n)
+	return s if n < 1000 else s.left(s.length() - 3) + "," + s.right(3)
+
+
+func _st_step(td: TrialDirector, delta: float) -> void:
+	if td.st_live and not _st_was:
+		_st_was = true
+		_c.visible = false            # 옛 안내판·원 카드·큰 글자는 이 시험에 없다
+		_s_title = ""
+		_s_big = ""
+		_audit_n = 0
+	_view_w = _c.get_viewport_rect().size.x
+	_panel.call("step", td, delta)
+	var now: float = Game.time_sec()
+	if td.st_live and td.ph == TrialDirector.Ph.TRIAL:
+		_low_step(now)
+	if _pass_at >= 0.0 and now >= _pass_at:
+		_pass_at = -1.0
+		_say_pass()
+	if Game.autotest:
+		_st_audit(td)
+	if not td.st_live and not panel_on() and _pass_at < 0.0:
+		_st_was = false
+		_c.visible = true
+		_last_res_sig = td.ph * 7 + td.slot * 131 + td.hapil_idx * 3
+		if Game.autotest:
+			print("[trialhud] off t=%.1f panel_frames=%d overlap_frames=%d old_frames=%d clash_frames=%d" % [now, stat_panel, stat_overlap, stat_old, stat_clash])
+
+
+## 체력이 낮으면 짧은 경고(글 칸, 위험 색). 이어지면 사이를 두고 세 번까지.
+func _low_step(now: float) -> void:
+	var k: float = Game.hp / maxf(Game.hp_max, 1.0)
+	if _test_low and now - _trial_t0 >= 6.0:
+		k = 0.2                       # 검사 전용(--trial-hud-test=low): 체력은 그대로 두고 경고 글 길만 본다
+	_low = k < (LOW_OFF if _low else LOW_ON)
+	if not _low or _low_n >= LOW_MAX or now - _low_t < LOW_AGAIN:
+		return
+	_low_t = now
+	_low_n += 1
+	_st_say("st_low", String(UiCopy.GOAL["st_low"]), String(UiCopy.GOAL["st_low_do"]), 5, "!", 2.0)
+
+
+## 검사 전용(--autotest): --trial-hud-test=large,touch,wide,low — 큰 글자 · 터치 글 · 넓은 화면(2.17:1)으로 바꿔 배치를 본다(저장하지 않는다).
+##   low = 시험 6초부터 체력이 낮은 셈 치고 경고 글을 낸다(시뮬 값은 건드리지 않는다).
+func _test_screen(spec: String) -> void:
+	for part: String in spec.split(",", false):
+		match part:
+			"low":
+				_test_low = true
+			"large":
+				UiKit.text_large = true
+			"touch":
+				TouchUi.touch_mode = true
+			"wide":
+				get_tree().root.size = Vector2i(1560, 720)
+
+
+## 검사 집계(--autotest, 프레임마다): 시험 중 화면에 있는 글의 이름을 처음 볼 때 한 줄. 안내판과 다른 글이 겹치면 overlap,
+## 글 두 개가 서로 겹치면(같은 자리를 함께 차지) clash 로 센다. 사각형 = 각 UI 의 vis_rects(이번·지난 프레임에 그린 것).
+func _st_audit(td: TrialDirector) -> void:
+	if _c.visible:
+		stat_old += 1
+	_audit_n += 1
+	if _audit_n <= 3:
+		return                        # 예고 앞 프레임에 그린 글이 아직 남아 보이는 셈(사각형은 지난 프레임 것)
+	var pr: Rect2 = panel_rect()
+	var on: bool = panel_on()
+	if on:
+		stat_panel += 1
+		vis_rects["top:trial_panel"] = [pr, Engine.get_process_frames()]
+	var rr: Node = Game.run_root
+	if rr == null:
+		return
+	var hud: Object = rr.get("hud") as Object
+	var guide: Object = hud.get("guide") as Object if hud != null else null
+	var hit: bool = false
+	var fr: int = Engine.get_process_frames()
+	_aud_k.clear()
+	_aud_r.clear()
+	for who: Object in [hud, _presenter() as Object, _lane(), guide]:
+		if who == null or not is_instance_valid(who):
+			continue
+		var vr: Variant = who.get("vis_rects")
+		if not (vr is Dictionary):
+			continue
+		for key: String in (vr as Dictionary):
+			var e: Variant = (vr as Dictionary)[key]
+			if not (e is Array) or fr - int((e as Array)[1]) > 1:
+				continue
+			var r: Rect2 = (e as Array)[0] as Rect2
+			if r.size.x < 1.0 or r.size.y < 1.0:
+				continue
+			if not _seen_txt.has(key) and td.st_live:
+				_seen_txt[key] = true
+				print("[trialhud] text t=%.1f ph=%s key=%s" % [Game.time_sec(), td.phase_name(), key])
+			if on and r.intersects(pr):
+				hit = true
+				if not _seen_txt.has("!" + key):
+					_seen_txt["!" + key] = true
+					print("[trialhud] overlap t=%.1f ph=%s key=%s rect=%s" % [Game.time_sec(), td.phase_name(), key, r])
+			_aud_k.append(key)
+			_aud_r.append(r)
+	# 늘 있는 위 칸(무구·아이템·시계·Lv)과 안내판
+	if on and hud != null and hud.has_method(&"keep_out"):
+		hud.call(&"keep_out", _ko_r, _ko_k)
+		for i in _ko_r.size():
+			if _ko_r[i].intersects(pr):
+				hit = true
+				if not _seen_txt.has("!" + _ko_k[i]):
+					_seen_txt["!" + _ko_k[i]] = true
+					print("[trialhud] overlap t=%.1f ph=%s key=%s rect=%s" % [Game.time_sec(), td.phase_name(), _ko_k[i], _ko_r[i]])
+	if hit:
+		stat_overlap += 1
+	var clash: bool = false
+	for i in _aud_k.size():
+		for j in range(i + 1, _aud_k.size()):
+			if _aud_r[i].intersects(_aud_r[j]):
+				clash = true
+				var pk: String = "!%s+%s" % [_aud_k[i], _aud_k[j]]
+				if not _seen_txt.has(pk):
+					_seen_txt[pk] = true
+					print("[trialhud] clash t=%.1f ph=%s keys=%s,%s" % [Game.time_sec(), td.phase_name(), _aud_k[i], _aud_k[j]])
+	if clash:
+		stat_clash += 1
+
+
+func _lane() -> Object:
+	var pr: Node = _presenter()
+	var l: Variant = pr.get("story_lane") if pr != null else null
+	return l as Object if l is Object and is_instance_valid(l) else null
+
+
+# ─── 연습 굿판·옛 판의 시련 안내판 ──────────────────────────────────────
 
 
 func _refresh_strings(td: TrialDirector) -> void:

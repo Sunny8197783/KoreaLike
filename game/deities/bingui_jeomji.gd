@@ -4,6 +4,9 @@ extends CanvasLayer
 ## 입력: 1~4 직접, ←/→ + Enter/Space, 마우스. 열린 뒤 0.35초 잠금 + 눌려 있던 키는 한 번 떼야 인식. --autotest 는 0.6초 뒤 자동 선택.
 ## 색: 카드 바탕 한지빛, 위엄 = 적 + 칼(◆) 표식, 가호 = 한지 + ○ 표식(색만으로 구분하지 않음). 백(#f2ece0) 미사용.
 ## 문자열·배치는 open() 에서 한 번만 만든다(매 프레임 할당 없음).
+## 스테이지 1 시험(재설계 M6, td.st_live): 처음 보는 사람 말로 — "네 장 중 하나만 골라요 · 이번 판 끝까지 가요". 절반 성공·자세한 숫자 줄은 없다.
+## 글자 크기 크게(UiKit.text_large): 글 단계마다 한 칸 올리고 줄 간격도 따라간다(_fs_*).
+## 디버그(--autotest): --jeomji-shot=<png 절대 경로> 열린 뒤 0.7초에 화면을 2배로 저장(숨은 창 캡처용, 그때까지 고르지 않는다).
 
 const Defs := preload("res://deities/deity_defs.gd")
 
@@ -11,6 +14,8 @@ const CARD_W: float = 140.0
 const CARD_H: float = 176.0
 const CARD_GAP: float = 10.0
 const CARD_Y: float = 96.0
+const ST_CARD_H: float = 148.0      # 스테이지 1 시험: 자세한 숫자 줄이 없어 짧다 — 남은 자리는 제목 쪽 숨통으로
+const ST_CARD_Y: float = 106.0
 const LOCK_S: float = 0.35
 const STAGGER: float = 0.06
 const ANIM: float = 0.22
@@ -67,6 +72,16 @@ var _s_hint: String = ""
 var _s_keep: String = ""      # 첫 빙의 고르기: '받은 힘은 이번 판 끝까지 간다'
 var _detail: PackedStringArray = PackedStringArray()   # 숫자 자세히(작게)
 var _opens: int = 0
+var _st: bool = false         # 스테이지 1 시험의 카드 화면
+var _wrapd: Array[PackedStringArray] = []      # 카드마다 줄바꿈한 쉬운 말 · 자세히
+var _wrapt: Array[PackedStringArray] = []
+# 글 단계(크게면 한 칸 위): 본문 12/15 · 보조 10/12
+var _fs_b: int = 12
+var _fs_s: int = 10
+var _cy: float = CARD_Y
+var _ch: float = CARD_H
+var _shot: String = ""
+const COUNT_KO: Array[String] = ["", "한", "두", "세", "네"]
 
 
 func _ready() -> void:
@@ -98,6 +113,10 @@ func open(cards: Array[Dictionary], deity: StringName, face: StringName, complet
 	_deity = deity
 	_face = face
 	_dcol = Defs.color(deity)
+	_st = dir != null and (dir as TrialDirector).st_live
+	_set_sizes()
+	_cy = ST_CARD_Y if _st else CARD_Y
+	_ch = (ST_CARD_H + (18.0 if UiKit.text_large else 0.0)) if _st else CARD_H
 	_name.resize(_n)
 	_desc.resize(_n)
 	_detail.resize(_n)
@@ -113,7 +132,7 @@ func open(cards: Array[Dictionary], deity: StringName, face: StringName, complet
 		# 큰 줄 = deities.json powers[].plain_ko(쉬운 말), 작은 줄 = 숫자 자세히(처음 세 판은 숨김)
 		var plain: String = _power_plain(deity, String(c.get("power_id", "")))
 		_desc[i] = plain if plain != "" else String(c.get("desc", ""))
-		_detail[i] = String(c.get("desc", "")) if plain != "" and not _easy() else ""
+		_detail[i] = String(c.get("desc", "")) if plain != "" and not _st and not _easy() else ""
 		_type[i] = String(TYPE_KO.get(String(c.get("type", "")), "신령의 힘"))
 		_grade[i] = String(GRADE_KO.get(String(c.get("grade_name", "평")), String(c.get("grade_name", ""))))
 		_gmult[i] = float(c.get("grade_mult", 1.0))
@@ -124,10 +143,10 @@ func open(cards: Array[Dictionary], deity: StringName, face: StringName, complet
 		if f == "common":
 			_tag[i] = ""
 		elif f == "wieom":
-			_tag[i] = "◆ 싸워 이긴 힘"
+			_tag[i] = "◆ 싸움으로 얻은 힘" if _st else "◆ 싸워 이긴 힘"
 			_type[i] = ""      # 면 카드는 꼬리표가 면을 말한다 — 힘 종류('풀어 주기' 등)를 겹쳐 적으면 서로 어긋나 보인다
 		else:
-			_tag[i] = "○ 모셔 받은 힘"
+			_tag[i] = "○ 모심으로 얻은 힘" if _st else "○ 모셔 받은 힘"
 			_type[i] = ""
 	_s_title = "%s의 힘" % Defs.short_name(deity)
 	if complete:
@@ -145,7 +164,22 @@ func open(cards: Array[Dictionary], deity: StringName, face: StringName, complet
 			_s_sub = "절반 성공 — %d장 중 하나를 고르세요" % _n
 	_opens += 1
 	_s_keep = "받은 힘은 이번 판 끝까지 간다" if _opens == 1 else ""
+	if _st:
+		_s_keep = "%s 장 중 하나만 골라요 · 이번 판 끝까지 써요" % COUNT_KO[_n]
+		match pt:
+			&"clean_bonus", &"clean":
+				_s_sub = "깔끔하게 이겨서 모두 '좋음' 이상이에요"
+			&"bonus":
+				_s_sub = "정성이 닿아 '아주 좋음'이 잘 나와요"
+			_:
+				_s_sub = "시험을 통과해 받는 신령의 힘이에요"
 	_s_hint = TouchUi.pick("1~%d 바로 고르기   ·   ← → 옮기고 Enter" % _n, "고를 것을 탭하세요")
+	_wrapd.resize(_n)
+	_wrapt.resize(_n)
+	for i in _n:
+		_wrapd[i] = UiKit.wrap(_font, _fs_b, _desc[i], CARD_W - 12.0, 4)
+		_wrapt[i] = UiKit.wrap(_small, _fs_s, _detail[i], CARD_W - 12.0, 2) if _detail[i] != "" else PackedStringArray()
+	_log_open()
 	_open = true
 	_t = 0.0
 	_lock = LOCK_S
@@ -154,10 +188,54 @@ func open(cards: Array[Dictionary], deity: StringName, face: StringName, complet
 	_close_t = 0.0
 	_focus = 0
 	_auto = 0.6 if Game.autotest else -1.0
+	_shot = DebugTools.arg("jeomji-shot", "") if Game.autotest else ""
+	if _shot != "":
+		_auto = 1.2
 	_c.visible = true
 	set_process(true)
 	set_process_input(true)
 	Audio.play_sfx(&"sfx_ui_jeomji_open", &"UI")
+
+
+## 글 단계와 글꼴(설정 '글자 크기 크게'면 한 칸 위 — 15px 는 Galmuri14, 12px 는 Galmuri11).
+## 연습 굿판·옛 판 카드(176px, 숫자 줄 있음)는 예전 그대로 12/10 — 큰 글자는 스테이지 1 시험 카드에만(그 배치만 실측했다).
+func _set_sizes() -> void:
+	_fs_b = UiKit.sz(&"body") if _st else UiKit.SZ_BODY
+	_fs_s = UiKit.sz(&"small") if _st else UiKit.SZ_SMALL
+	_font = UiKit.font_sz(_fs_b)
+	_bold = UiKit.font_sz(_fs_b, true)
+	_small = UiKit.font_sz(_fs_s)
+
+
+## 검사 줄(--autotest, 시험 글 검사 tools/check_trial_hud.sh): 제목·안내·카드가 화면 안에 다 들어가는가.
+func _log_open() -> void:
+	if not Game.autotest or not _st:
+		return
+	var w: float = _c.get_viewport_rect().size.x
+	var cut: int = 0
+	for i in _n:
+		for ln: String in _wrapd[i]:
+			if ln.ends_with("…") or _font.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs_b).x > CARD_W - 8.0:
+				cut += 1
+		if _bold.get_string_size(_name[i], HORIZONTAL_ALIGNMENT_LEFT, -1, _fs_b).x > CARD_W - 8.0:
+			cut += 1
+	var tw: float = maxf(_bold.get_string_size(_s_keep, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs_b).x, _font.get_string_size(_s_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs_b).x)
+	var cw: float = float(_n) * CARD_W + float(_n - 1) * CARD_GAP
+	print("[trialhud] cards n=%d fit=%s cut=%d '%s' / '%s' / '%s' [%s] [%s]" % [_n, cw <= w and tw <= w - 20.0, cut, _s_title, _s_keep, _s_sub,
+		" | ".join(_name), " | ".join(_desc)])
+
+
+## --jeomji-shot: 카드가 다 앉은 뒤(0.7초) 한 장.
+func _save_shot() -> void:
+	var path: String = _shot
+	_shot = ""
+	await RenderingServer.frame_post_draw
+	var img: Image = get_viewport().get_texture().get_image()
+	if img == null:
+		return
+	img.resize(img.get_width() * 2, img.get_height() * 2, Image.INTERPOLATE_NEAREST)
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	img.save_png(path)
 
 
 ## 권능 쉬운 말(deities.json powers[].plain_ko). 없으면 "".
@@ -191,6 +269,8 @@ func _process(delta: float) -> void:
 	if not _open:
 		return
 	_t += delta
+	if _shot != "" and _t >= 0.7 and DisplayServer.get_name() != "headless":
+		_save_shot()
 	if _picked >= 0:
 		_close_t += delta
 		if _close_t >= CLOSE_S:
@@ -224,7 +304,7 @@ func _card_rect(i: int) -> Rect2:
 	var vs: Vector2 = _c.size
 	var total: float = float(_n) * CARD_W + float(_n - 1) * CARD_GAP
 	var x0: float = roundf((vs.x - total) * 0.5)
-	return Rect2(x0 + float(i) * (CARD_W + CARD_GAP), CARD_Y, CARD_W, CARD_H)
+	return Rect2(x0 + float(i) * (CARD_W + CARD_GAP), _cy, CARD_W, _ch)
 
 
 func _input(event: InputEvent) -> void:
@@ -330,15 +410,18 @@ func _on_draw() -> void:
 	var ta: float = k_in * (1.0 - k_out)
 	var fc: Color = C_JEOK_HI if _face == &"wieom" else C_HANJI
 	var ty0: float = 50.0 if _s_keep != "" else 62.0
+	if _st:
+		ty0 = 56.0               # 붓 글이 위 띠(y 30)에 걸리지 않게
+	var kd: float = (22.0 + float(_fs_b - UiKit.SZ_BODY) * 0.7 if _st else 18.0)      # 붓 글 꼬리가 다음 줄을 덮지 않게(큰 글자는 2px 더)
 	_text(Vector2(cx - 300, ty0), _s_title, 32, Color(fc, ta), HORIZONTAL_ALIGNMENT_CENTER, 600.0, _brush, true)
 	if _s_keep != "":
-		_text(Vector2(cx - 300, ty0 + 18.0), _s_keep, 12, Color(C_HWANG, ta), HORIZONTAL_ALIGNMENT_CENTER, 600.0, _bold, true)
-	_text(Vector2(cx - 300, ty0 + (33.0 if _s_keep != "" else 20.0)), _s_sub, 12, Color(C_HANJI, ta), HORIZONTAL_ALIGNMENT_CENTER, 600.0, null, true)
+		_text(Vector2(cx - 300, ty0 + kd), _s_keep, _fs_b, Color(C_HWANG, ta), HORIZONTAL_ALIGNMENT_CENTER, 600.0, _bold, true)
+	_text(Vector2(cx - 300, ty0 + (kd + 3.0 + float(_fs_b) if _s_keep != "" else 20.0)), _s_sub, _fs_b, Color(C_HANJI, ta), HORIZONTAL_ALIGNMENT_CENTER, 600.0, null, true)
 	for i in _n:
 		_draw_card(i, k_out)
 	if _picked < 0:
 		var ha: float = 0.0 if _lock > 0.0 else 0.85
-		_text(Vector2(cx - 300, CARD_Y + CARD_H + 26), _s_hint, 10, Color(C_HANJI_DK.lightened(0.2), ha), HORIZONTAL_ALIGNMENT_CENTER, 600.0, _small, true)
+		_text(Vector2(cx - 300, _cy + _ch + 26), _s_hint, _fs_s, Color(C_HANJI_DK.lightened(0.2), ha), HORIZONTAL_ALIGNMENT_CENTER, 600.0, _small, true)
 
 
 func _draw_card(i: int, k_out: float) -> void:
@@ -380,33 +463,38 @@ func _draw_card(i: int, k_out: float) -> void:
 		var cyp: float = r.position.y + (r.size.y - 4.0 if q >= 2 else 23.0)
 		_c.draw_rect(Rect2(cxp, cyp, 3, 3), Color(C_JEOK if is_face and _face == &"wieom" else C_CHEONG, 0.8 * a))
 	# 번호 · 등급
-	_text(r.position + Vector2(5, 15), str(i + 1), 12, Color(C_HANJI, a), HORIZONTAL_ALIGNMENT_LEFT, 20.0, _bold)
+	_text(r.position + Vector2(5, 15), str(i + 1), _fs_b, Color(C_HANJI, a), HORIZONTAL_ALIGNMENT_LEFT, 20.0, _bold)
 	var gcol: Color = C_HANJI_DK
 	if _gmult[i] >= 1.55:
 		gcol = C_HWANG
 	elif _gmult[i] >= 1.25:
 		gcol = C_HANJI
-	_text(r.position + Vector2(r.size.x - 61, 15), _grade[i], 12, Color(gcol, a), HORIZONTAL_ALIGNMENT_RIGHT, 56.0, _bold)
+	var gw: float = 56.0 if _fs_b <= 12 else 70.0      # 등급 글 칸('아주 좋음' 12px 47 · 15px 64)
+	_text(r.position + Vector2(r.size.x - 5.0 - gw, 15), _grade[i], _fs_b, Color(gcol, a), HORIZONTAL_ALIGNMENT_RIGHT, gw, _bold)
 	if _gmult[i] >= 1.55:
-		_c.draw_rect(Rect2(r.position.x + r.size.x - 62, r.position.y + 4, 58, 15), Color(C_HWANG, 0.7 * a), false, 1.0)
-	_text(r.position + Vector2(18, 15), _lvl[i], 10, Color(C_HANJI_DK.lightened(0.2), a), HORIZONTAL_ALIGNMENT_LEFT, 70.0, _small)
+		_c.draw_rect(Rect2(r.position.x + r.size.x - 6.0 - gw, r.position.y + 16.0 - float(_fs_b), gw + 2.0, float(_fs_b) + 3.0), Color(C_HWANG, 0.7 * a), false, 1.0)
+	_text(r.position + Vector2(18.0 if _fs_b <= UiKit.SZ_BODY else 21.0, 15), _lvl[i], _fs_s, Color(C_HANJI_DK.lightened(0.2), a), HORIZONTAL_ALIGNMENT_LEFT, 70.0, _small)
 	# 이름(Bold 12 — 아이템 이름에 붓 금지, design/19 §4.1)
-	_text(r.position + Vector2(4, 42), _name[i], 12, Color(C_INK, a), HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 8.0, _bold)
+	_text(r.position + Vector2(4, 42), _name[i], _fs_b, Color(C_INK, a), HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 8.0, _bold)
 	# 면 표식
 	var tcol: Color = C_INK
 	if is_face:
 		tcol = C_JEOK if _face == &"wieom" else Color(0.36, 0.28, 0.2)
-	_text(r.position + Vector2(4, 57), _tag[i], 10, Color(tcol, a), HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 8.0, _small)
+	_text(r.position + Vector2(4, 57), _tag[i], _fs_s, Color(tcol, a), HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 8.0, _small)
 	_c.draw_rect(Rect2(r.position.x + 10, r.position.y + 63, r.size.x - 20, 1), Color(C_INK, 0.35 * a))
 	# 큰 줄(쉬운 말, T3 12, 최대 4줄) + 숫자 자세히(T4 10, 최대 3줄)
 	var ly: float = r.position.y + 80.0
-	for ln: String in UiKit.wrap(_font, 12, _desc[i], r.size.x - 12.0, 4):
-		_text(Vector2(r.position.x + 4, ly), ln, 12, Color(C_INK, a), HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 8.0)
-		ly += 14.0
+	if _st:
+		# 구분선과 종류 줄 사이 한가운데(두 줄짜리 설명이 위에 매달려 보이지 않게)
+		var lh: float = float(_fs_b) + 2.0
+		ly = roundf((ly - float(_fs_b) + r.end.y - 20.0 - lh * float(_wrapd[i].size())) * 0.5) + float(_fs_b) - 2.0
+	for ln: String in _wrapd[i]:
+		_text(Vector2(r.position.x + 4, ly), ln, _fs_b, Color(C_INK, a), HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 8.0)
+		ly += float(_fs_b) + 2.0
 	if _detail[i] != "":
 		var dy: float = maxf(ly + 4.0, r.position.y + 140.0)
-		for ln2: String in UiKit.wrap(_small, 10, _detail[i], r.size.x - 12.0, 2):
-			_text(Vector2(r.position.x + 4, dy), ln2, 10, Color(0.36, 0.28, 0.2, a), HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 8.0, _small)
-			dy += 12.0
+		for ln2: String in _wrapt[i]:
+			_text(Vector2(r.position.x + 4, dy), ln2, _fs_s, Color(0.36, 0.28, 0.2, a), HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 8.0, _small)
+			dy += float(_fs_s) + 2.0
 	# 종류
-	_text(r.position + Vector2(4, r.size.y - 7), _type[i], 10, Color(0.36, 0.28, 0.2, a), HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 8.0, _small)
+	_text(r.position + Vector2(4, r.size.y - 7), _type[i], _fs_s, Color(0.36, 0.28, 0.2, a), HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 8.0, _small)

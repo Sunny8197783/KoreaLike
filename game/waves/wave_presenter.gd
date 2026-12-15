@@ -688,6 +688,24 @@ func drop_msg(id: String) -> void:
 			_cq[i]["dur"] = minf(float(_cq[i]["dur"]), Game.time_sec() - t0 + 0.2)
 
 
+## 신령의 시험(스테이지 1, 재설계 M6)이 시작된다: 떠 있거나 기다리는 글을 모두 비운다 — 예고는 하나만("산신이 내려온다", deities/trial_hud).
+func clear_for_trial() -> void:
+	if not _slot_on or _cq.is_empty():
+		return
+	if Game.autotest:
+		for it: Dictionary in _cq:
+			_log_q.append("[ui] slot_clear id=%s why=trial" % String(it.get("id", "")))
+	_cq.clear()
+	_center_release()
+
+
+## 시험 동안 글 칸은 시험 글(st_*)만 받는다: 귀신 떼 이야기(위험·상자·진화·힌트)는 지금 화면에 없는 일이다.
+func _trial_holds(id: String) -> bool:
+	var rr: Node = Game.run_root
+	var td: TrialDirector = (rr.get("trials") as TrialDirector) if rr != null else null
+	return td != null and td.st_live and not id.begins_with("st_")
+
+
 func _hud_says(fn: StringName, arg: int) -> bool:
 	var rr: Node = Game.run_root
 	var hud: Object = rr.get("hud") if rr != null else null
@@ -720,6 +738,10 @@ func _prio_of(id: String) -> int:
 ## 줄 세우기: 떠 있는 글([0], t0 ≥ 0) 뒤에서 순위가 높은 것부터(같은 순위는 들어온 순). 넘치면 맨 뒤(가장 낮은 것)를 버린다.
 func _cq_push(item: Dictionary) -> void:
 	if _msg_shut:
+		return
+	if _slot_on and _trial_holds(String(item.get("id", ""))):
+		if Game.autotest:
+			_log_q.append("[ui] slot_hold id=%s why=trial" % String(item.get("id", "")))
 		return
 	item["q"] = _now()
 	item["t0"] = -1.0

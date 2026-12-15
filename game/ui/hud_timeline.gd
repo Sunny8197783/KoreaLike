@@ -2,7 +2,7 @@ class_name HudTimeline
 extends RefCounted
 ## 상단 진행 바 '용이 내려오기까지'(재설계 M3 J · 03 §2 · 기둥 4 '시간이 느껴지고 예고된다'). 소유: ui. hud.gd 가 만들고 그린다.
 ##  · 0:00 → boss_time_sec 바(지난 부분 한지 · 남은 부분 먹) + 1분 눈금 + 지금 자리 표시
-##  · 사건 아이콘(코드로 그린 픽셀 그림): 상자·떼몰이·강한 귀신·포위·강철이·부적·구슬 모으기·불씨 · 끝에 용 머리
+##  · 사건 아이콘(코드로 그린 픽셀 그림): 상자·떼몰이·강한 귀신·포위·강철이·부적·구슬 모으기·불씨·신령의 시험(신장대) · 끝에 용 머리
 ##    지난 표지는 흐리게, 다음 표지는 pulse_sec(5초) 전부터 맥박. 겹치는 표지(6px 안)는 중요한 것 하나만.
 ##  · next_*: '다음 · 강한 귀신 0:24' 한 줄에 쓸 다음 표지(시각·이름·위협 여부)
 ## 데이터: waves_stage1.hud_marks[] {t|time_sec, kind, label|label_ko}. 없으면 elites·events·midboss·pickups_timed·boss 시각으로 만든다.
@@ -18,12 +18,13 @@ const K_VACUUM: int = 6
 const K_DRAGON: int = 7
 const K_FIRE: int = 8
 const K_OMEN: int = 9
+const K_TRIAL: int = 10        # 신령의 시험(재설계 M6): 시각은 stage_trial.time_sec 를 따른다
 ## 겹칠 때 남길 순위(높을수록 먼저)
-const PRIO: Array[int] = [3, 2, 4, 2, 6, 3, 3, 9, 2, 1]
+const PRIO: Array[int] = [3, 2, 4, 2, 6, 3, 3, 9, 2, 1, 5]
 ## 위협 종류(임박하면 자홍)
-const THREAT_KIND: Array[int] = [0, 1, 1, 1, 1, 0, 0, 1, 1, 0]
+const THREAT_KIND: Array[int] = [0, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0]
 ## 종류 이름(UiCopy.MARK_LABEL 키)
-const KIND_NAME: Array[String] = ["chest", "swarm", "elite", "ring", "midboss", "talisman", "vacuum", "dragon", "fire", "omen"]
+const KIND_NAME: Array[String] = ["chest", "swarm", "elite", "ring", "midboss", "talisman", "vacuum", "dragon", "fire", "omen", "trial"]
 
 ## 이번 판 흑룡 싸움 요약(재설계 M4 반복 2 C — 결과 화면 진행 막대·요약 줄용, 메모리에만 두고 세이브에 쓰지 않는다).
 ## hud.gd 가 판 시작에 비우고 싸움 중에 채운다: {start: 싸움 시작 게임 초, end: 처치·끝 게임 초, killed: bool, hp: 마지막 체력 비율 0..1}.
@@ -36,6 +37,8 @@ var _k: PackedInt32Array = PackedInt32Array()
 var _lbl: PackedStringArray = PackedStringArray()
 var _show: PackedByteArray = PackedByteArray()     # 그릴 표지(겹침 정리 뒤) — 바 폭이 바뀔 때만 다시 계산
 var _show_w: float = -1.0
+var hold_i: int = -1                               # 이 표지를 '다음'으로 붙들어 둔다(시험이 강한 귀신을 기다리는 동안, hud.gd)
+var skip_i: int = -1                               # 이 표지는 '다음'으로 고르지 않는다(이미 치른 시험, hud.gd)
 var _end_dragon: bool = true                       # 끝(boss_time)에 용 머리 — 표지 목록의 dragon 은 바 끝에 따로 그린다
 
 
@@ -45,6 +48,8 @@ func load_marks(bt: float, quiet: bool = false) -> void:
 	_t.clear()
 	_k.clear()
 	_lbl.clear()
+	hold_i = -1
+	skip_i = -1
 	var raw: Variant = Data.get_value("waves_stage1", "hud_marks", null)
 	if raw is Array and not (raw as Array).is_empty():
 		for e: Variant in raw:
@@ -55,6 +60,11 @@ func load_marks(bt: float, quiet: bool = false) -> void:
 			if tt < 0.0:
 				continue
 			var kd: int = kind_of(_str(d, ["kind", "type", "icon", "id"], ""))
+			if kd == K_TRIAL:
+				# 시험 시각의 정본은 stage_trial 이다(표지의 time_sec 은 대체값). 꺼진 판이면 표지도 없다 — 옛 시련(trials_enabled)이 켜진 판도 그렇다(TrialDirector.st_enabled 와 같은 규칙).
+				if not TrialDirector.stage_flag("stage_trial.enabled", false) or TrialDirector.stage_flag("trials_enabled", true):
+					continue
+				tt = Data.num("waves_stage1", "stage_trial.time_sec", tt)
 			_add(tt, kd, _str(d, ["label", "label_ko", "name_ko", "title_ko"], ""))
 	else:
 		_fallback()
@@ -128,6 +138,8 @@ func _fallback() -> void:
 ## 종류 이름 → K_*. 모르는 이름은 K_OMEN(작은 마름모).
 static func kind_of(s: String) -> int:
 	var k: String = s.to_lower()
+	if k.contains("trial"):
+		return K_TRIAL
 	if k.contains("chest") or k.contains("box") or k.contains("glow"):
 		return K_CHEST
 	if k.contains("midboss") or k.contains("mboss") or k.contains("gangcheori"):
@@ -213,9 +225,11 @@ func label_of(i: int) -> String:
 
 ## t 뒤 첫 표지 번호(없으면 -1). 같은 시각 여럿이면 순위가 높은 것.
 func next_index(t: float) -> int:
+	if hold_i >= 0 and hold_i < _t.size():
+		return hold_i
 	var best: int = -1
 	for i in _t.size():
-		if _t[i] <= t:
+		if _t[i] <= t or i == skip_i:
 			continue
 		if best < 0:
 			best = i
@@ -434,6 +448,16 @@ func draw_icon(ci: CanvasItem, kd: int, c: Vector2, dim: float, hot: bool) -> vo
 			_r(ci, o, 0, -4, 1, 1, _dim(UiKit.HWANG, dim))
 			_r(ci, o, -1, 0, 3, 3, _dim(UiKit.HWANG, dim))
 			_r(ci, o, 0, 1, 1, 2, _dim(UiKit.HWANG_HI, dim))
+		K_TRIAL:
+			# 신장대: 나무 대 + 흰 종이술 + 오방색 천 — 신령이 내려오는 자리
+			_r(ci, o, -4, -6, 9, 8, ink)
+			_r(ci, o, -1, 1, 3, 6, ink)
+			_r(ci, o, 0, -5, 1, 11, _dim(UiKit.HANJI_3, dim))
+			_r(ci, o, -1, -5, 3, 1, _dim(UiKit.HWANG_HI, dim))
+			_r(ci, o, -3, -4, 2, 5, _dim(UiKit.JEOK_HI if not hot else UiKit.HWANG_HI, dim))
+			_r(ci, o, -1, -4, 1, 4, _dim(UiKit.HANJI_UI, dim))
+			_r(ci, o, 1, -4, 1, 4, _dim(UiKit.HWANG_HI, dim))
+			_r(ci, o, 2, -4, 2, 5, _dim(UiKit.CHEONGNOK, dim))
 		K_DRAGON:
 			_draw_dragon(ci, o, dim, hot)
 		_:

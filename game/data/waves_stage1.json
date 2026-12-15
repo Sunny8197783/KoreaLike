@@ -2058,6 +2058,11 @@
       "label_ko": "귀신 떼"
     },
     {
+      "time_sec": 140,
+      "kind": "trial",
+      "label_ko": "신령의 시험"
+    },
+    {
       "time_sec": 180,
       "kind": "elite",
       "label_ko": "강한 귀신"
