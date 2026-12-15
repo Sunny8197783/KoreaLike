@@ -10,6 +10,7 @@
 #   (기본 단계에 흑룡 짧은 판 포함: 9:50 시작 → 등장 → P1 40초 → 강제 처치 → 연출 → 결과, 같은 검사기로 페이즈 1까지)
 #                                             #   + 흐름 검사 tools/flow_log_check.py(글 칸·이야기 줄·3막 음악) + 무작위 봇 성장 보장(진화 2번)
 #   bash tools/godot_check.sh --builds        # + 빌드 다양성 행렬(시드 3 × 무당 2, 병렬) — [autotest] build 한 줄 요약
+#   bash tools/godot_check.sh --m6            # + 재설계 M6: 첫 판 수업 · 신령의 시험(규칙 · 무대 · 화면) · 시험 문 열기 검사기 다섯(tools/check_*.sh)
 #   (기본 단계에 사망 경로 포함: --autotest-die=20 → 정산(R_DEATH) → 신당)
 #   (기본 단계에 튜토리얼 포함: 이야기 다시 보기(콜드 오픈 → 카드 6) · 굿 안내서 8쪽 · 연습 굿판(스테이지 1 = 8단계, 시련·원한 단계는
 #    waves_stage1 trials_enabled·wongwi_return_enabled 가 켜지면 10단계) · 새 프로필 첫 실전 직행 · 첫 실행 흐름 — design/17)
@@ -221,6 +222,17 @@ if [ "${1:-}" = "--full" ]; then
   grep -E "^\[autotest\] build " "$LOG" | tail -1
   # 흑룡 판(M4): 처치(dragon_ascend) 또는 810초 시간 초과(timeout) 둘 다 통과
   grep -qE "^\[autotest\] run_finished .*ending=(dragon_ascend|timeout)" "$LOG" || echo "ERROR: full run did not end as dragon_ascend or timeout" | tee -a "$LOG"
+fi
+if [ "${1:-}" = "--m6" ]; then
+  # 재설계 M6(docs/redesign/09): 첫 판 수업 · 신령의 시험(규칙·무대·화면) · 시험 문 열기. 검사기마다 "ERROR: ..." 를 남기고 끝에 "<이름>_check OK".
+  # 모두 헤드리스, 각자 자기 프로필만 만들고 지운다. 합쳐 약 15–20분(시험 규칙 검사가 가장 길다).
+  for ck in trial arena trial_hud lessons shrine; do
+    echo "== 3m) M6 check_$ck" | tee -a "$LOG"
+    CL="$OUT/godot_check_m6_$ck.log"
+    GODOT="$GODOT" PROJ="$PROJ" OUT="$OUT" TAG="${TAG:-gc}" bash "$ROOT/tools/check_$ck.sh" > "$CL" 2>&1
+    grep -E "^ERROR|_check OK" "$CL" | tail -12 | tee -a "$LOG"
+    grep -qE "^${ck}_check OK" "$CL" || echo "ERROR: check_$ck did not end with ${ck}_check OK (log $CL)" | tee -a "$LOG"
+  done
 fi
 if [ "${1:-}" = "--movie" ]; then
   echo "== 4) movie capture (non-headless)" | tee -a "$LOG"

@@ -81,7 +81,7 @@ echo "== arena check: GODOT=$GODOT PROJ=$PROJ OUT=$OUT TAG=$TAG"
 jobs_n=0
 pool() { run "$@" & jobs_n=$((jobs_n + 1)); if [ $((jobs_n % JOBS)) -eq 0 ]; then wait; fi; }
 for d in $DEITIES; do
-	pool "win_$d" "$d" --quit-at=100
+	pool "win_$d" "$d" --quit-at=160   # 시험 규칙(M6 T): 큰 일 기다림 ≤20초 + 예고 3초 + 싸움 25–45초 + 카드 → 닫힘이 100초를 넘는다
 done
 pool "fail_barigongju" barigongju --quit-at=100 --q-set=waves_stage1:stage_trial.duration_sec=6
 pool "end_barigongju" barigongju --quit-at=100 --autotest-die=72

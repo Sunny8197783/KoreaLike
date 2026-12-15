@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 신령의 시험 문(재설계 M6, docs/redesign/09 §4) 검사 — 헤드리스, 약 1분.
 #   GODOT=<exe> PROJ=<game 폴더> OUT=<로그 폴더> TAG=<이름> bash tools/check_shrine.sh   (모두 생략 가능)
-# 0) 시험 상(판 데이터)과 정산표(meta_economy.income)가 같은 값인가 · 값표 4,200 → 42,000
+# 0) 시험 상은 정산표(meta_economy.income) 한 곳에만 있고 중간 보스 크기인가 · 값표 4,200 → 42,000
 # 1) meta_selftest: 저장·값 순서·거절·되돌리기·누가 내려오나·정산 기록·목표
 # 2) 새 프로필로 봇이 4:00 에 지는 한 판 → 번 공덕만으로 → 신당에서 키로 용왕의 시험 문 열기 → 다음 판 2:20 에 용왕이 내려온다
 # 3) 시험에 지는 판: 정산 화면이 졌다고 말하고, 이긴 기록·상이 없고, 다음 목표가 신령의 시험
@@ -31,12 +31,13 @@ echo "== shrine 0) data"
 import json, sys
 d = sys.argv[1]
 e = json.load(open(d + '/meta_economy.json', encoding='utf-8')); w = json.load(open(d + '/waves_stage1.json', encoding='utf-8'))
-rw = w['stage_trial']['reward']; inc = e['income']; ok = True
+inc = e['income']; ok = True
 def need(c, m):
     global ok
     if not c: ok = False; print('ERROR: ' + m)
-need(inc['yeopjeon_sources']['trial_wieom'] == rw['wieom_yeopjeon'], 'trial fight pay differs: settlement %s, run %s' % (inc['yeopjeon_sources']['trial_wieom'], rw['wieom_yeopjeon']))
-need(inc['neok_sources']['trial_gaho'] == rw['gaho_neok'], 'trial serve pay differs: settlement %s, run %s' % (inc['neok_sources']['trial_gaho'], rw['gaho_neok']))
+# 시험 상의 정본은 정산표 income 하나뿐(판 안 안내판·결과 화면·정산이 모두 여기서 읽는다). 판 데이터에 두 번째 값을 두지 않는다.
+need('reward' not in w['stage_trial'], 'stage_trial.reward is back: the trial pay must live only in meta_economy income')
+need(inc['yeopjeon_sources']['trial_wieom'] >= 500 and inc['neok_sources']['trial_gaho'] >= 150, 'trial pay is not at mid-boss scale: %s / %s' % (inc['yeopjeon_sources']['trial_wieom'], inc['neok_sources']['trial_gaho']))
 c = e['shrines']['trial_unlock']['costs']
 need(len(c) == len(e['shrines']['deities']) - len(e['shrines']['free_at_start']) and c == sorted(c), 'trial_unlock.costs does not match the number of locked deities')
 need(set(e['shrines']['trial_unlock']['place_ko']) == set(e['shrines']['deities']), 'trial_unlock.place_ko misses a deity')
