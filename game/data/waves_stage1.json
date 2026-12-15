@@ -1483,7 +1483,7 @@
       },
       {
         "id": "talisman",
-        "title_ko": "벽사 부적",
+        "title_ko": "귀신 쫓는 부적",
         "text_ko": "주우면 둘레 귀신을 쓸어 내요",
         "prio": 4,
         "delay_sec": 0.4,
@@ -2175,7 +2175,7 @@
     {
       "time_sec": 210,
       "kind": "talisman",
-      "label_ko": "벽사 부적"
+      "label_ko": "귀신 쫓는 부적"
     },
     {
       "time_sec": 240,
@@ -2190,7 +2190,7 @@
     {
       "time_sec": 360,
       "kind": "talisman",
-      "label_ko": "벽사 부적"
+      "label_ko": "귀신 쫓는 부적"
     },
     {
       "time_sec": 420,
@@ -2205,7 +2205,7 @@
     {
       "time_sec": 510,
       "kind": "talisman",
-      "label_ko": "벽사 부적"
+      "label_ko": "귀신 쫓는 부적"
     },
     {
       "time_sec": 540,

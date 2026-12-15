@@ -229,7 +229,7 @@ const MARK_LABEL: Dictionary = {
 	"elite": "강한 귀신",
 	"ring": "포위",
 	"midboss": "강철이",
-	"talisman": "벽사 부적",
+	"talisman": "귀신 쫓는 부적",
 	"vacuum": "구슬 모으기",
 	"dragon": "흑룡",
 	"fire": "용의 불씨",

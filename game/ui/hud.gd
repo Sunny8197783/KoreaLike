@@ -398,7 +398,7 @@ var _pf_win: int = -1
 var _pf_by: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 
 const COMBO_THR: Array[int] = [20, 40, 80, 150]
-const BOX_GRADE: Array[String] = ["소길", "중길", "대길"]
+const BOX_GRADE: Array[String] = ["작은 복", "좋은 복", "큰 복"]   # 소길·중길·대길을 쉬운 말로(처음 하는 사람이 읽고 바로 안다)
 const OBANG: Array[Color] = [Color("2a5caa"), Color("c8322d"), Color("e8b931"), Color("e9dcc0"), Color("1a1a1a")]
 
 

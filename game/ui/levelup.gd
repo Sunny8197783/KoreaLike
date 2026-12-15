@@ -354,7 +354,7 @@ func _side_card(c: Dictionary, id: String, lv: int, kind: String) -> Dictionary:
 	return d
 
 
-const FILLER_PLAIN: Dictionary = {"gongmul": "체력 25% 회복", "sinmyeong": "신명 +20% — 가득 차면 신명!"}
+const FILLER_PLAIN: Dictionary = {"gongmul": "체력 25% 회복", "sinmyeong": "신명 +20% — 가득 차면 흰 길이 쉽게 닫혀요"}
 ## Lv5 완성 효과 중 문장 그대로 화면에서 보이는 것(design/19 §5.2 E, vfx/passive_procs.gd).
 ## 위패(둘레를 풀어 줌)·명다리(부활 밀침)는 판정이 아직 없어 연출만 나간다 — 판정이 들어올 때까지 '(준비 중)'.
 const LV5_WORKING: Array[String] = ["psv_jusa", "psv_chotdae"]
