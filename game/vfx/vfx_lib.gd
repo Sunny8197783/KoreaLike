@@ -293,7 +293,35 @@ static func variant(fx_id: StringName, value: float) -> StringName:
 				best = d
 				out = ids[k]
 	_variant_cache[key] = out
+	if out != fx_id:
+		_ladder_in_use[fx_id] = out
 	return out
+
+
+## 쓰고 있는 사다리(base id → 지금 칸 id). warm_ladders 가 다음 칸을 미리 읽는 데 쓴다.
+static var _ladder_in_use: Dictionary = {}
+
+
+## 레벨업 창이 떠서 게임 시계가 멈춘 동안 부른다(ui/levelup.gd): 쓰고 있는 사다리마다 한 칸 큰 시트를 미리 읽는다.
+## 무구가 강해지면(범위·길이 증가) 다음 칸으로 넘어가는데, 그 첫 그리기에서 시트를 읽으면 웹에서 한 프레임이
+## 수십 ms 끊긴다. 멈춘 동안 읽어 두면 그 끊김이 없다. 한 번에 max_n 장까지(창이 뜨는 첫 프레임 부담 제한).
+static func warm_ladders(max_n: int = 6) -> void:
+	var n: int = 0
+	for base: Variant in _ladder_in_use:
+		if n >= max_n:
+			return
+		var fx: Dictionary = get_fx(base)
+		if not fx.has("ladder_ids"):
+			continue
+		var ids: Array = fx["ladder_ids"]
+		var k: int = ids.find(_ladder_in_use[base])
+		if k < 0 or k + 1 >= ids.size():
+			continue
+		var nxt: StringName = ids[k + 1]
+		if AssetCache.fx.has(nxt):
+			continue
+		get_fx(nxt)
+		n += 1
 
 
 ## M7 방향 줄: 각도(라디안, 0 = 동쪽, 시계 방향 +)에 맞는 프레임 줄. 방향 시트가 아니면 regions 그대로.
@@ -356,3 +384,4 @@ static func _placeholder(fx_id: String) -> Dictionary:
 
 static func clear_cache() -> void:
 	AssetCache.fx.clear()
+	_ladder_in_use.clear()

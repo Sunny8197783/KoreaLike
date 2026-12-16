@@ -137,8 +137,8 @@ for (const job of pick) {
     rows.forEach((fr, d) => fr.forEach((f, i) => {
       const x0 = i * V.w, y0 = d * V.h;
       for (let y = 0; y < V.h; y++) img.set(f.subarray(y * V.w * 4, (y + 1) * V.w * 4), ((y0 + y) * W + x0) * 4);
-      json.frames.push({ filename: `${name} ${d * V.n + i}`, frame: { x: x0, y: y0, w: V.w, h: V.h }, rotated: false, trimmed: false,
-        spriteSourceSize: { x: 0, y: 0, w: V.w, h: V.h }, sourceSize: { w: V.w, h: V.h }, duration: Math.round(1000 / V.fps) });
+      // 게임(VfxLib.parse_aseprite)·art_lint 는 frame·duration 만 읽는다 — 웹 묶음 크기를 줄이려 나머지 Aseprite 칸은 뺀다.
+      json.frames.push({ frame: { x: x0, y: y0, w: V.w, h: V.h }, duration: Math.round(1000 / V.fps) });
     }));
     const px = { id: name, name: fx.meta.name, fps: V.fps, loop: V.loop, frames: V.n, frameSize: [V.w, V.h], frameWidth: V.w, frameHeight: V.h,
       pivot: V.pivot, columns: V.n, blend, layer: job.layer || fx.meta.layer || null, src: job.src, m7: true };
@@ -151,7 +151,7 @@ for (const job of pick) {
       frameTags: [{ name, from: 0, to: V.n * dirs - 1, direction: "forward" }], pixelfx: px, ...(Object.keys(kl).length ? { korealike: kl } : {}) };
     if (!dry) {
       save(join(OUT, `${name}.png`), encodePNG(W, H, img));
-      save(join(OUT, `${name}.json`), JSON.stringify(json, null, 1));
+      save(join(OUT, `${name}.json`), JSON.stringify(json));
     }
     V.post = rows;
     V.name = name;
@@ -172,7 +172,7 @@ for (const job of pick) {
     bj.meta.pixelfx.id = job.id;
     bj.meta.pixelfx.ladder_base_of = bn;
     save(join(OUT, `${job.id}.png`), readFileSync(join(OUT, `${bn}.png`)));
-    save(join(OUT, `${job.id}.json`), JSON.stringify(bj, null, 1));
+    save(join(OUT, `${job.id}.json`), JSON.stringify(bj));
   }
   writePreview(job, variants, dirs);
 }

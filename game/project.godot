@@ -15,6 +15,7 @@ boot_splash/show_image=false
 
 [autoload]
 
+WebPacks="*res://autoload/web_packs.gd"
 BgWindow="*res://autoload/bg_window.gd"
 Data="*res://autoload/data.gd"
 AssetCache="*res://autoload/asset_cache.gd"

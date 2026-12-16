@@ -45,7 +45,7 @@ for (const [vid, variants] of Object.entries(JOBS)) {
     for (const k of ["blend", "layer", "beat", "holdLast", "holdLoop", "textRect", "subtitleRect", "rotate", "hit", "scope"]) if (m[k] !== undefined) px[k] = m[k];
     if (v.variant) px.variant = v.variant;
     save(join(OUT, `${name}.png`), s.png);
-    save(join(OUT, `${name}.json`), JSON.stringify(s.json, null, 1));
+    save(join(OUT, `${name}.json`), JSON.stringify(s.json));
     made.push({ name, frames: r.n, w: r.w, h: r.h });
   }
 }

@@ -130,6 +130,7 @@ func _open_with(cands: Array[Dictionary], wm: WeaponManager) -> void:
 		return
 	_build_cards()
 	Game.push_pause(&"levelup")
+	VfxLib.warm_ladders.call_deferred()       # 멈춘 동안 다음 크기 이펙트 시트를 미리 읽는다(웹 끊김 줄이기)
 	visible = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_t = 0.0
