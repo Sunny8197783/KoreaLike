@@ -161,6 +161,33 @@ var die_tick: PackedInt32Array         # 퇴치/해원 확정 틱
 var nudge_d: PackedByteArray           # 넛지 방향(8방향 인덱스)
 var hit_w: PackedByteArray             # 마지막 타격 무게 등급(0 경 / 1 중 / 2 중량) — 스쿼시·넛지 길이
 var dir_hold: PackedByteArray          # 방향 최소 유지 남은 틱
+# --- 적 상태이상(07 2.6 / 02 11.3): 무구 → WeaponBase.apply_status → apply_status(). 시뮬 상태, 틱 정수만(난수·렌더 값 없음) ---
+#   칸 = slot * ST_N + ST_*. 끝 틱(game_tick < 끝 = 걸림). 정예 이상은 끝난 뒤 재부여 면역(_st_post_ticks).
+const ST_GYEONGAK: int = 0              # 경악(공포): 무당 반대로 달아남, 접촉 피해 없음
+const ST_BONGBAK: int = 1               # 봉박: 이동 0(원거리·접촉 공격은 유지)
+const ST_DUNHWA: int = 2                # 둔화: 이속 × (1 − 세기), 두 원천까지 곱, 합성 하한 30%
+const ST_GYEONGJIK: int = 3             # 경직: 국소 정지(freeze_until) + AI 타이머 정지
+const ST_N: int = 4
+const ST_COLS: int = 5                  # 등급 열: 0 common·minion / 1 elite / 2 mboss / 3 boss / 4 chaser·기타
+var st_end: PackedInt32Array = PackedInt32Array()     # CAPACITY × ST_N
+var st_t0: PackedInt32Array = PackedInt32Array()      # 걸린 시작 틱(표지 '솟음' 연출용으로만 읽음)
+var st_imm: PackedInt32Array = PackedInt32Array()     # 정예 이상 재부여 면역 끝 틱
+var sl_a: PackedFloat32Array = PackedFloat32Array()   # 둔화 원천 A·B 세기(0..0.95, 등급 배율 적용 뒤)
+var sl_b: PackedFloat32Array = PackedFloat32Array()
+var sl_end_a: PackedInt32Array = PackedInt32Array()
+var sl_end_b: PackedInt32Array = PackedInt32Array()
+var sp_stc: PackedByteArray = PackedByteArray()       # 종 → 등급 열(ST_COLS)
+var _stp: PackedFloat32Array = PackedFloat32Array([1, 0.5, 0, 0, 0, 1, 0.5, 0.25, 0, 0, 1, 1, 0.5, 0.5, 0, 1, 0.5, 0, 0, 0])   # ST_N × ST_COLS
+var _st_floor: float = 0.3              # 둔화 합성 하한(enemies status_profiles.st_dunhwa.floor_speed)
+var _st_flee_mult: float = 1.2          # 경악 도주 속도 = 기본 속도 × 이 값(status_profiles.st_gyeongak.effect 'speed x1.2')
+var _st_post_ticks: int = 60            # elite_plus_post_immunity_s
+var _st_hi: int = 0                     # 지금까지 걸린 봉박·둔화 끝 틱 최댓값(표지 루프 생략용)
+var _st_node: Node2D = null             # 발밑 상태 표지(봉박 쇠가시 고리·둔화 한지 알갱이 고리) — 한 캔버스에 모아 그린다
+var _st_tex: Dictionary = {}            # (종류, 반지름 ax·by) → ImageTexture(프레임 가로 띠)
+var _st_alpha: float = 1.0
+var _st_view: Rect2 = Rect2()
+const ST_MARK_CAP: int = 64
+const ST_MK_FRAMES: int = 4             # 둔화 0..3 알갱이 돎 · 봉박 0 솟음 1 섬 2 섬(낮게) 3 끝 직전
 var cell_x: PackedInt32Array
 var cell_y: PackedInt32Array
 var next_in_cell: PackedInt32Array
@@ -575,6 +602,13 @@ func _ready() -> void:
 		if ua.begins_with("--kill-react-body="):
 			_kr_body = ua.get_slice("=", 1) != "0"
 	_make_shadow_mm()
+	_st_node = Node2D.new()
+	_st_node.name = "StatusMarks"
+	_st_node.z_as_relative = false
+	_st_node.z_index = -1                    # 그림자(같은 z, 먼저 붙음) 위 · 적 몸(0) 아래 = 발밑 고리
+	_st_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_st_node.draw.connect(_draw_status_marks)
+	add_child(_st_node)
 	hazards = HazScript.new() as Node2D
 	hazards.name = "Hazards"
 	hazards.set("em", self)
@@ -638,6 +672,14 @@ func _alloc() -> void:
 	_scratch2.resize(64)
 	rg_of.fill(-1)
 	r_fl_tick.fill(-100000)
+	for arr_name: String in ["st_end", "st_t0", "st_imm"]:
+		var e: PackedInt32Array = PackedInt32Array()
+		e.resize(CAPACITY * ST_N)
+		set(arr_name, e)
+	sl_a.resize(CAPACITY)
+	sl_b.resize(CAPACITY)
+	sl_end_a.resize(CAPACITY)
+	sl_end_b.resize(CAPACITY)
 	_kr_q.resize(32)
 	for gi_name: String in ["g_s", "g_slot", "g_t0", "g_life", "g_kind", "g_bits", "g_xcode", "g_sc", "g_shw", "g_pdy", "g_live", "g_inpl", "g_wait"]:
 		var gi: PackedInt32Array = PackedInt32Array()
@@ -650,6 +692,7 @@ func _alloc() -> void:
 
 
 func _load_params() -> void:
+	_load_status_profiles()
 	_t_a = Data.num("enemies", "scaling.T_han.a", 0.12)
 	_t_b = Data.num("enemies", "scaling.T_han.b", 0.006)
 	_c_c = Data.num("enemies", "scaling.C_damage.c", 0.06)
@@ -1174,6 +1217,17 @@ func _sp_cache(def: Dictionary, tier: StringName, sid: String) -> void:
 	elif tier == &"chaser":
 		rc = 2
 	sp_rclass.append(rc)
+	var stc: int = 4
+	match tier:
+		K.TIER_COMMON, K.TIER_MINION:
+			stc = 0
+		K.TIER_ELITE:
+			stc = 1
+		K.TIER_MBOSS:
+			stc = 2
+		K.TIER_BOSS:
+			stc = 3
+	sp_stc.append(stc)
 	var bar: int = 0
 	if tier != K.TIER_BOSS and tier != K.TIER_MBOSS:
 		bar |= 1
@@ -1336,6 +1390,12 @@ func spawn(species_id: StringName, pos: Vector2, opts: Dictionary = {}) -> int:
 	nudge_tick[i] = -100000
 	hit_w[i] = 1
 	freeze_until[i] = 0
+	var sb0: int = i * ST_N
+	for q in ST_N:
+		st_end[sb0 + q] = 0
+		st_imm[sb0 + q] = 0
+	sl_end_a[i] = 0
+	sl_end_b[i] = 0
 	stagger_until[i] = 0
 	kb_t[i] = -1
 	kb_last[i] = -100000
@@ -1421,6 +1481,7 @@ func clear_all() -> void:
 	while active_count > 0:
 		_free_slot(active[active_count - 1])
 	_c_lane_end.fill(0)
+	_st_hi = 0
 	if hazards != null:
 		hazards.call("clear_all")
 
@@ -1928,10 +1989,12 @@ func sim_think_move(dt: float) -> void:
 					k += 1
 					continue
 				mm = MR_NONE
-		# AI 타이머·쿨다운(국소 정지 중에도 흐른다: 공격 타이머는 넉백 중에도 돈다, 07 2.5)
-		if ai_cd[i] > 0.0:
+		# AI 타이머·쿨다운(국소 정지 중에도 흐른다: 공격 타이머는 넉백 중에도 돈다, 07 2.5). 경직(st_gyeongjik)만 멈춘다(07 2.6 '이동·공격 타이머 정지').
+		var sb: int = i * ST_N
+		var stunned: bool = gt < st_end[sb + ST_GYEONGJIK]
+		if ai_cd[i] > 0.0 and not stunned:
 			ai_cd[i] -= dt
-		if ai_t[i] > 0.0 and mm == MR_NONE:
+		if ai_t[i] > 0.0 and mm == MR_NONE and not stunned:
 			ai_t[i] -= dt
 			if ai_t[i] <= 0.0:
 				if big[i] != null:
@@ -1985,11 +2048,20 @@ func sim_think_move(dt: float) -> void:
 			mdt = dt * 2.0
 			aa = a2
 		var pullil: bool = (f & F_PULLIL) != 0
-		var mv: float = smult[i]
+		var gm: float = 1.0
 		if pullil:
-			mv *= _giseak_move if elite_plus else _giseak_move_common
+			gm = _giseak_move if elite_plus else _giseak_move_common
 		elif (f & F_GRACE) != 0:
-			mv *= _maetim_grace_move
+			gm = _maetim_grace_move
+		if gt < st_end[sb + ST_DUNHWA]:
+			# 둔화: 원천 둘까지 곱, 기색 감속 포함 합성 하한 30%(02 11.3 / 07 2.6) — 기색만으로 더 느리면 그대로
+			var slm: float = 1.0
+			if gt < sl_end_a[i]:
+				slm *= 1.0 - sl_a[i]
+			if gt < sl_end_b[i]:
+				slm *= 1.0 - sl_b[i]
+			gm = maxf(gm * slm, minf(gm, _st_floor))
+		var mv: float = smult[i] * gm
 		var spd: float = ai_sp[i] * mv
 		var mode: int = ai_m[i]
 		if not elite_plus and mode != Mv.VEL and not (mode == Mv.POINT and sp_arch[species[i]] == Arc.GREED):
@@ -2100,7 +2172,19 @@ func sim_think_move(dt: float) -> void:
 						vy[i] = vy[hs]
 						k += 1
 						continue
-		if mode == Mv.VEL and not marching:
+		# 상태이상 이동 덮어쓰기(AI 상태기계·조준·사격은 그대로 돈다): 봉박 = 그 자리에 박힘(즉시 0), 경악 = 무당 반대로 기본 속도 ×1.2
+		var st_direct: bool = false
+		if gt < st_end[sb + ST_BONGBAK]:
+			tvx = 0.0
+			tvy = 0.0
+			st_direct = true
+		elif gt < st_end[sb + ST_GYEONGAK] and gt >= stagger_until[i]:
+			var fs: float = speed[i] * _st_flee_mult * mv
+			if not elite_plus:
+				fs = minf(fs, _speed_cap_common if (f & F_WONGWI) == 0 else _speed_cap_wongwi)
+			tvx = -dx / d * fs
+			tvy = -dy / d * fs
+		if st_direct or (mode == Mv.VEL and not marching):
 			vx[i] = tvx
 			vy[i] = tvy
 		else:
@@ -2738,13 +2822,10 @@ func _species_result(i: int, s: int, kind: StringName, pos: Vector2, cause: Stri
 					spawn(&"enm_dokkaebi_bul__small", pos + Vector2(cos(a), sin(a)) * 10.0, {"parent_han": hm, "intro_s": 0.15})
 		"enm_hosik_wonhon":
 			if haewon:
-				# 엄폐물 공포 1초(st_gyeongak)
+				# 엄폐물 경악 1초(st_gyeongak, 07 호식 원혼 해원) — 등급 배율·면역은 apply_status 가 맡는다
 				var cv: int = slot_of(ai_link[i])
-				if cv >= 0 and is_alive(cv) and (flags[cv] & F_ELITE_PLUS) == 0:
-					ai_m[cv] = Mv.FLEE
-					ai_s[cv] = S_REC
-					ai_t[cv] = 1.0
-					ai_sp[cv] = speed[cv]
+				if cv >= 0 and is_alive(cv):
+					apply_status(cv, &"st_gyeongak", 1.0)   # 07 호식 원혼 해원: 경악 1.0초
 		"enm_cheonyeo_gwisin":
 			pass   # 해원: 자기 탄 → 꽃잎(무해) — TODO(combat): ProjectilePool 에 소유자 태그가 없어 적 탄 구분 불가
 
@@ -2846,6 +2927,8 @@ func sim_contact_player(_dt: float) -> int:
 		touching += 1
 		if (f & F_GRACE) != 0 or gt - spawn_tick[i] < intro_ticks[i]:
 			continue  # 맺힘 복귀 직후 비적대·등장 솟음 중: 몸은 막지만 접촉 피해 없음(D-20, 07 4.2 Spawning)
+		if gt < st_end[i * ST_N + ST_GYEONGAK]:
+			continue  # 경악(겁먹음): 접촉 피해 없음(02 11.3 st_gyeongak.no_contact_damage)
 		if contact_cd[i] <= 0.0:
 			# 풀릴 기색 접촉: 일반·하위 변형 ×giseak_general_contact_mult, 정예 이상은 접촉 유지(×1.0)
 			var mult: float = cmult[i]
@@ -3055,6 +3138,10 @@ func render(alpha: float) -> void:
 	var cx1: float = maxf(cw0.x, cw1.x) + RENDER_CULL_PX
 	var cy0: float = minf(cw0.y, cw1.y) - RENDER_CULL_PX
 	var cy1: float = maxf(cw0.y, cw1.y) + RENDER_CULL_PX
+	_st_alpha = alpha
+	_st_view = Rect2(cx0, cy0, cx1 - cx0, cy1 - cy0)
+	if _st_node != null and Game.game_tick < _st_hi + 2:
+		_st_node.queue_redraw()
 	var gtk: int = Game.game_tick
 	var still2: float = _still_v * _still_v
 	# 1차(성능 M3 반복 2): 숨김·잔상 몫·화면 밖을 먼저 걸러 낸다(화면 밖은 걷기 위상만 진행). 남은 몸만 발 y 로 정렬한다.
@@ -3908,6 +3995,241 @@ func set_big(i: int, ctl: Object) -> void:
 
 func freeze(i: int, ticks: int) -> void:
 	freeze_until[i] = maxi(freeze_until[i], Game.game_tick + ticks)
+
+
+# ─── 적 상태이상(07 2.6 / 02 11.3) ───────────────────────────────────────
+
+## 등급 배율 표(enemies.json status_profiles). 수가 아니면(경직 중간보스·보스 'pattern_windows_only') 0 = 이 경로로는 면역
+## (큰 몸의 '빈틈' 경직은 bigs 가 패턴 안에서 직접 건다).
+func _load_status_profiles() -> void:
+	var names: PackedStringArray = ["st_gyeongak", "st_bongbak", "st_dunhwa", "st_gyeongjik"]
+	var cols: PackedStringArray = ["common", "elite", "mboss", "boss", "chaser"]
+	_stp.resize(ST_N * ST_COLS)
+	for q in ST_N:
+		var pr: Variant = Data.get_value("enemies", "status_profiles." + names[q], {})
+		for c in ST_COLS:
+			var v: Variant = (pr as Dictionary).get(cols[c], 1.0 if c == 0 else 0.0) if pr is Dictionary else (1.0 if c == 0 else 0.0)
+			_stp[q * ST_COLS + c] = float(v) if (v is float or v is int) else 0.0
+	_st_floor = Data.num("enemies", "status_profiles.st_dunhwa.floor_speed", 0.3)
+	_st_flee_mult = Data.num("enemies", "status_profiles.st_gyeongak.flee_speed_mult", 1.2)
+	_st_post_ticks = int(roundf(Data.num("enemies", "status_profiles.elite_plus_post_immunity_s", 1.0) * K.TICK_HZ))
+
+
+static func status_index(st: StringName) -> int:
+	match st:
+		&"st_gyeongak", &"st_gongpo":
+			return ST_GYEONGAK
+		&"st_bongbak":
+			return ST_BONGBAK
+		&"st_dunhwa":
+			return ST_DUNHWA
+		&"st_gyeongjik":
+			return ST_GYEONGJIK
+	return -1
+
+
+## 상태이상 공개 API(WeaponBase.apply_status 가 부른다). 결정적: game_tick 정수만, 난수 없음.
+##   dur_s = 기본 지속(무구 영험 배율 포함), strength = 둔화 세기(0.2 = 20% 감속, 다른 상태는 무시).
+##   등급 배율: 경악·봉박·경직 = 지속 ×, 둔화 = 세기 ×(지속 그대로). 0 = 면역.
+##   재부여: 남은 시간과 새 시간 중 긴 쪽(중첩 없음). 정예 이상: 끝난 뒤 1.0초 재부여 면역(무한 경직·공포 방지).
+##   경직 = 국소 정지(freeze_until) + AI 타이머 정지. 경악 = 달아남 + 접촉 피해 없음. 봉박 = 이동 0. 둔화 = 이속 곱(원천 둘까지).
+func apply_status(slot: int, st: StringName, dur_s: float, strength: float = 1.0) -> void:
+	if not is_alive(slot) or dur_s <= 0.0:
+		return
+	var q: int = status_index(st)
+	if q < 0:
+		return
+	var f: int = flags[slot]
+	if (f & (F_INVULN | F_NONHOSTILE)) != 0:
+		return
+	var m: float = _stp[q * ST_COLS + sp_stc[species[slot]]]
+	if m <= 0.0:
+		return
+	var gt: int = Game.game_tick
+	var b: int = slot * ST_N + q
+	var active_now: bool = gt < st_end[b]
+	var elite_plus: bool = (f & F_ELITE_PLUS) != 0
+	if elite_plus and not active_now and gt < st_imm[b]:
+		return                                     # 재부여 면역(07 2.6)
+	var ticks: int
+	if q == ST_DUNHWA:
+		ticks = maxi(1, int(roundf(dur_s * K.TICK_HZ)))
+		var eff: float = clampf(strength * m, 0.0, 0.95)
+		if eff <= 0.0:
+			return
+		var end_new: int = gt + ticks
+		# 원천 칸: 같은 세기면 그 칸 갱신, 아니면 빈(끝난) 칸 → 없으면 먼저 끝나는 칸을 바꾼다
+		if gt < sl_end_a[slot] and absf(sl_a[slot] - eff) < 0.001:
+			sl_end_a[slot] = maxi(sl_end_a[slot], end_new)
+		elif gt < sl_end_b[slot] and absf(sl_b[slot] - eff) < 0.001:
+			sl_end_b[slot] = maxi(sl_end_b[slot], end_new)
+		elif gt >= sl_end_a[slot] or (gt < sl_end_b[slot] and sl_end_a[slot] <= sl_end_b[slot]):
+			sl_a[slot] = eff
+			sl_end_a[slot] = end_new
+		else:
+			sl_b[slot] = eff
+			sl_end_b[slot] = end_new
+		st_end[b] = maxi(sl_end_a[slot] if gt < sl_end_a[slot] else 0, sl_end_b[slot] if gt < sl_end_b[slot] else 0)
+	else:
+		ticks = maxi(1, int(roundf(dur_s * m * K.TICK_HZ)))
+		st_end[b] = maxi(st_end[b] if active_now else 0, gt + ticks)
+	if not active_now:
+		st_t0[b] = gt
+	if elite_plus:
+		st_imm[b] = st_end[b] + _st_post_ticks
+	if q == ST_GYEONGJIK:
+		freeze_until[slot] = maxi(freeze_until[slot], st_end[b])
+	elif q == ST_BONGBAK or q == ST_DUNHWA:
+		_st_hi = maxi(_st_hi, st_end[b])
+
+
+func has_status(slot: int, st: StringName) -> bool:
+	var q: int = status_index(st)
+	return q >= 0 and is_alive(slot) and Game.game_tick < st_end[slot * ST_N + q]
+
+
+## 남은 초(없으면 0).
+func status_left(slot: int, st: StringName) -> float:
+	var q: int = status_index(st)
+	if q < 0 or not is_alive(slot):
+		return 0.0
+	return maxf(0.0, float(st_end[slot * ST_N + q] - Game.game_tick) / float(K.TICK_HZ))
+
+
+func is_feared(slot: int) -> bool:
+	return is_alive(slot) and Game.game_tick < st_end[slot * ST_N + ST_GYEONGAK]
+
+
+## 발밑 상태 표지(렌더 전용 — 시뮬 상태를 읽기만): 봉박 = 붉은 쇠가시 고리(솟음 → 섬 → 끝 직전 낮아짐),
+## 둔화 = 한지 점 고리 + 고리를 따라 천천히 도는 한지 알갱이 4개. 경악은 호작도(arch_aura)가 머리 위 범 얼굴로 그린다(겹쳐 그리지 않음).
+## 경직은 몸 정지(freeze) 자체가 표지. 1배 정수 픽셀, 종마다 그림자 폭에 맞춘 고리 텍스처 1장(프레임 띠)을 한 캔버스에 찍는다.
+func _draw_status_marks() -> void:
+	var gt: int = Game.game_tick
+	if gt >= _st_hi:
+		return
+	var at: int = Game.anim_tick_cur
+	var a: float = _st_alpha
+	var n: int = 0
+	for k in active_count:
+		var i: int = active[k]
+		var f: int = flags[i]
+		if (f & (F_DYING | F_HIDDEN | F_EXT_DRAW)) != 0:
+			continue
+		var sb: int = i * ST_N
+		var root: bool = gt < st_end[sb + ST_BONGBAK]
+		var slow: bool = gt < st_end[sb + ST_DUNHWA]
+		if not root and not slow:
+			continue
+		var rx: float = floorf(lerpf(ppx[i], px[i], a) + 0.5)
+		var ry: float = floorf(lerpf(ppy[i], py[i], a) + 0.5)
+		if not _st_view.has_point(Vector2(rx, ry)):
+			continue
+		var s: int = species[i]
+		var rs: int = maxi(1, rscale[i])
+		var ax: int = mini(maxi(sp_shw[s] * rs / 2 + 3, sp_body_w[s] * rs / 2 + 2), 40)   # 몸 폭보다 좌우 2px 밖 · 그림자보다 3px 밖
+		var by: int = maxi(4, sp_shh[s] / 2 + 2)
+		if slow:
+			_st_stamp(0, ax, by, ((at >> 3) + i) & 3, rx, ry)
+		if root:
+			var age: int = gt - st_t0[sb + ST_BONGBAK]
+			var left: int = st_end[sb + ST_BONGBAK] - gt
+			var fr: int = 2
+			if age < 3:
+				fr = 0
+			elif age < 9:
+				fr = 1
+			elif left <= 12:
+				fr = 3
+			_st_stamp(1, ax, by, fr, rx, ry)
+		n += 1
+		if n >= ST_MARK_CAP:
+			break
+
+
+func _st_stamp(kind: int, ax: int, by: int, fr: int, rx: float, ry: float) -> void:
+	var key: int = kind * 1000000 + ax * 100 + by
+	var tex: ImageTexture = _st_tex.get(key, null)
+	if tex == null:
+		tex = _st_make_tex(kind, ax, by)
+		_st_tex[key] = tex
+	var fw: int = tex.get_width() / ST_MK_FRAMES
+	var fh: int = tex.get_height()
+	_st_node.draw_texture_rect_region(tex, Rect2(rx - float(ax + 1), ry - float(fh - by - 1), float(fw), float(fh)), Rect2(float(fr * fw), 0.0, float(fw), float(fh)))
+
+
+## 고리 텍스처(1배): 발 원점 중심 반지름 ax × by 의 1px 타원 외곽선(픽셀 중심 판정 — 좌우·위아래 대칭). 위로 가시 머리 4px 여유.
+##   kind 0 둔화: 앞 반(발 아래) 실선 · 뒤 반 점선 한지_dk + 고리를 따라 도는 한지 알갱이 4개(2px) — 프레임 0..3 이 알갱이 간격의 1/4씩 돎.
+##   kind 1 봉박: 45°마다 쇠가시 8개 + 줄. 프레임 0 = 뜨거운 첫 장(줄·가시 끝 전부 적_hi, 걸린 자리를 바로 보임) · 1 솟음(4px) ·
+##     2 섬(3px: 적_dk 뿌리 · 적 · 적_hi 끝, 줄 앞 반 적 / 뒤 반 적_dk) · 3 끝 직전 12틱(점선 적_dk 줄 + 1px 가시) = 곧 풀린다.
+func _st_make_tex(kind: int, ax: int, by: int) -> ImageTexture:
+	var head: int = 5
+	var fw: int = ax * 2 + 2
+	var fh: int = by * 2 + 2 + head
+	var ox: int = ax + 1
+	var oy: int = fh - (by + 1)
+	var img: Image = Image.create(fw * ST_MK_FRAMES, fh, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var pts: Array[Vector3] = []               # 외곽선 픽셀(상대 좌표, z = 각도) — 각도 순
+	var fa: float = float(ax)
+	var fb: float = float(by)
+	for y in range(-by - 1, by + 1):
+		for x in range(-ax - 1, ax + 1):
+			if _st_in_ell(x, y, fa, fb) and (not _st_in_ell(x + 1, y, fa, fb) or not _st_in_ell(x - 1, y, fa, fb) \
+					or not _st_in_ell(x, y + 1, fa, fb) or not _st_in_ell(x, y - 1, fa, fb)):
+				pts.append(Vector3(float(x), float(y), fposmod(atan2((float(y) + 0.5) / fb, (float(x) + 0.5) / fa), TAU)))
+	pts.sort_custom(func(p: Vector3, r: Vector3) -> bool: return p.z < r.z)
+	var np: int = pts.size()
+	var spikes: PackedInt32Array = PackedInt32Array()
+	for sk in 8:
+		var want: float = float(sk) * TAU / 8.0
+		var best: int = 0
+		var bd: float = 99.0
+		for j in np:
+			var dd: float = absf(wrapf(pts[j].z - want, -PI, PI))
+			if dd < bd:
+				bd = dd
+				best = j
+		spikes.append(best)
+	var tall_of: PackedInt32Array = [1, 4, 3, 1]
+	for fr in ST_MK_FRAMES:
+		var x0: int = fr * fw + ox
+		if kind == 0:
+			for j in np:
+				if (j & 1) == 0 or pts[j].y >= 0.0:
+					img.set_pixel(x0 + int(pts[j].x), oy + int(pts[j].y), K.COL_HANJI_DK)
+			for g in 4:
+				var pj: int = (g * np / 4 + fr * np / 16) % np
+				for t in 2:
+					var p: Vector3 = pts[(pj + t) % np]
+					img.set_pixel(x0 + int(p.x), oy + int(p.y), K.COL_HANJI)
+		else:
+			for j in np:
+				if fr == 3 and (j & 1) == 1:
+					continue
+				var cc: Color = K.COL_JEOK_DK
+				if fr == 0:
+					cc = K.COL_JEOK_HI
+				elif fr != 3 and pts[j].y >= 0.0:
+					cc = K.COL_JEOK
+				img.set_pixel(x0 + int(pts[j].x), oy + int(pts[j].y), cc)
+			var tall: int = tall_of[fr]
+			for sj in spikes:
+				var sx: int = x0 + int(pts[sj].x)
+				var sy: int = oy + int(pts[sj].y)
+				for h in tall:
+					var c: Color = K.COL_JEOK_DK
+					if fr == 0:
+						c = K.COL_JEOK_HI
+					elif fr != 3:
+						c = K.COL_JEOK_HI if h == tall - 1 else (K.COL_JEOK if h >= 1 else K.COL_JEOK_DK)
+					img.set_pixel(sx, sy - 1 - h, c)
+	return ImageTexture.create_from_image(img)
+
+
+static func _st_in_ell(x: int, y: int, a: float, b: float) -> bool:
+	var u: float = (float(x) + 0.5) / a
+	var v: float = (float(y) + 0.5) / b
+	return u * u + v * v <= 1.0
 
 
 func enter_pullil_now(i: int) -> void:
