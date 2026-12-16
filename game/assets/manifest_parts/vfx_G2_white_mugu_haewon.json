@@ -1122,16 +1122,10 @@
    "license": "original (project-made; pixelfx tool MIT)",
    "status": "done",
    "frames": 8,
-   "frame_size": [
-    32,
-    32
-   ],
+   "frame_size": [44, 44],
    "fps": 20,
    "loop": false,
-   "pivot": [
-    16,
-    16
-   ],
+   "pivot": [22, 22],
    "blend": "normal",
    "layer": "L10",
    "timing": "fps:20",

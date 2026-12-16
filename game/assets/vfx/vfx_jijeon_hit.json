@@ -5,174 +5,174 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 32,
-    "h": 32
+    "w": 44,
+    "h": 44
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 32,
-    "h": 32
+    "w": 44,
+    "h": 44
    },
    "sourceSize": {
-    "w": 32,
-    "h": 32
+    "w": 44,
+    "h": 44
    },
    "duration": 50
   },
   {
    "filename": "vfx_jijeon_hit 1",
    "frame": {
-    "x": 32,
+    "x": 44,
     "y": 0,
-    "w": 32,
-    "h": 32
+    "w": 44,
+    "h": 44
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 32,
-    "h": 32
+    "w": 44,
+    "h": 44
    },
    "sourceSize": {
-    "w": 32,
-    "h": 32
+    "w": 44,
+    "h": 44
    },
    "duration": 50
   },
   {
    "filename": "vfx_jijeon_hit 2",
    "frame": {
-    "x": 64,
+    "x": 88,
     "y": 0,
-    "w": 32,
-    "h": 32
+    "w": 44,
+    "h": 44
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 32,
-    "h": 32
+    "w": 44,
+    "h": 44
    },
    "sourceSize": {
-    "w": 32,
-    "h": 32
+    "w": 44,
+    "h": 44
    },
    "duration": 50
   },
   {
    "filename": "vfx_jijeon_hit 3",
    "frame": {
-    "x": 96,
+    "x": 132,
     "y": 0,
-    "w": 32,
-    "h": 32
+    "w": 44,
+    "h": 44
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 32,
-    "h": 32
+    "w": 44,
+    "h": 44
    },
    "sourceSize": {
-    "w": 32,
-    "h": 32
+    "w": 44,
+    "h": 44
    },
    "duration": 50
   },
   {
    "filename": "vfx_jijeon_hit 4",
    "frame": {
-    "x": 128,
+    "x": 176,
     "y": 0,
-    "w": 32,
-    "h": 32
+    "w": 44,
+    "h": 44
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 32,
-    "h": 32
+    "w": 44,
+    "h": 44
    },
    "sourceSize": {
-    "w": 32,
-    "h": 32
+    "w": 44,
+    "h": 44
    },
    "duration": 50
   },
   {
    "filename": "vfx_jijeon_hit 5",
    "frame": {
-    "x": 160,
+    "x": 220,
     "y": 0,
-    "w": 32,
-    "h": 32
+    "w": 44,
+    "h": 44
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 32,
-    "h": 32
+    "w": 44,
+    "h": 44
    },
    "sourceSize": {
-    "w": 32,
-    "h": 32
+    "w": 44,
+    "h": 44
    },
    "duration": 50
   },
   {
    "filename": "vfx_jijeon_hit 6",
    "frame": {
-    "x": 192,
+    "x": 264,
     "y": 0,
-    "w": 32,
-    "h": 32
+    "w": 44,
+    "h": 44
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 32,
-    "h": 32
+    "w": 44,
+    "h": 44
    },
    "sourceSize": {
-    "w": 32,
-    "h": 32
+    "w": 44,
+    "h": 44
    },
    "duration": 50
   },
   {
    "filename": "vfx_jijeon_hit 7",
    "frame": {
-    "x": 224,
+    "x": 308,
     "y": 0,
-    "w": 32,
-    "h": 32
+    "w": 44,
+    "h": 44
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 32,
-    "h": 32
+    "w": 44,
+    "h": 44
    },
    "sourceSize": {
-    "w": 32,
-    "h": 32
+    "w": 44,
+    "h": 44
    },
    "duration": 50
   }
@@ -183,8 +183,8 @@
   "image": "vfx_jijeon_hit.png",
   "format": "RGBA8888",
   "size": {
-   "w": 256,
-   "h": 32
+   "w": 352,
+   "h": 44
   },
   "scale": "1",
   "frameTags": [
@@ -202,14 +202,14 @@
    "loop": false,
    "frames": 8,
    "frameSize": [
-    32,
-    32
+    44,
+    44
    ],
-   "frameWidth": 32,
-   "frameHeight": 32,
+   "frameWidth": 44,
+   "frameHeight": 44,
    "pivot": [
-    16,
-    16
+    22,
+    22
    ],
    "columns": 8,
    "blend": "normal",

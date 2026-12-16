@@ -2,17 +2,21 @@
 // f0: 먹 테를 두른 황백 십자 섬광(화살 축으로 길게) = 맞은 순간이 한 프레임에 확 보인다.
 // f1~: 섬광이 작은 별로 줄고, 금·적 나뭇조각이 진행 방향 부채꼴(±55°)로 튀어 식으며 떨어지고,
 //      한지 깃 부스러기 몇 점이 뒤쪽으로 흩어져 천천히 내려앉는다. 끊긴 금 고리가 맞은 자리를 한 번 짚는다.
+// 최종 감사(M7): 붙어 오는 무리에 쏘면 화살 몸이 0~1프레임이라 '화살이 꽂혔다'가 안 읽혔다(별 반짝이만 남았다) →
+//   맞은 자리에 화살이 실제로 꽂혀 남는다: 촉은 몸 속, 붉은 살 + 한지 깃이 날아온 쪽으로 19px 튀어나와 f1~f3 부르르 떨고
+//   f6 깃이 떨어져 살만, f7 살 끝만, f8 빈다(0.375초). 화살 몸 = gakgung_arrow.js 와 같은 1배 픽셀 규칙·16방향.
 // 피벗 = 맞은 점(적 몸 가운데). 6색: hk #1a1a1a · 적 #8c1f22 · 적 #c8322d · 황 #e8b931 · 황백 #fff1b8 · 한지 #e9dcc0.
 import { hex, clamp, rand, lerp, ease, TAU } from "../../vendor/pixelfx/src/core/index.js";
+import { axis, side, F, dirInfo, xf, body } from "./gakgung_arrow.js";
 
 const C = {
   OUT: hex("#1a1a1a"), RD: hex("#8c1f22"), R: hex("#c8322d"), Y: hex("#e8b931"), W: hex("#fff1b8"), H: hex("#e9dcc0"),
 };
-const FPS = 24, N = 6, DIRS = 16;
+const FPS = 24, N = 9, DIRS = 16;
 
 export const meta = {
-  name: "Gakgung hit (M7)", desc: "Arrow strike: ink-rimmed gold cross flash along the arrow axis, splinters fanning forward and cooling, hanji feather bits drifting back, a broken gold ring.",
-  tags: ["nk2", "impact", "weapon_red", "arrow", "one-shot"], size: [44, 44], origin: [22, 22],
+  name: "Gakgung hit (M7)", desc: "Arrow strike: the arrow stays stuck and quivers (shaft + hanji fletching), ink-rimmed gold cross flash along the arrow axis, splinters fanning forward and cooling, hanji feather bits drifting back, a broken gold ring.",
+  tags: ["nk2", "impact", "weapon_red", "arrow", "one-shot"], size: [52, 52], origin: [26, 26],
   duration: N / FPS, loop: false, fps: FPS, bg: "dark", options: { seed: 5 },
 };
 
@@ -25,6 +29,36 @@ export function draw(p, t, o) {
   const a = (d * TAU) / DIRS, dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx;
   const seed = o.seed;
   const R = (x) => Math.round(x);
+
+  // ⓪ 꽂힌 화살: 촉(u ≥ 2.6)은 몸 속이라 빼고, u = +2 가 피벗에 오게 민다. 뒤쪽(u < −6)이 f1~f3 옆으로 1px 떤다.
+  if (f <= 7) {
+    const info = dirInfo(d), b = info.b, fx = F[b];
+    const [sx, sy] = axis(b, Math.round(2 * fx));
+    const qs = f === 1 ? -1 : f === 2 ? 1 : f === 3 ? -1 : 0;           // 떨림 방향
+    const qu = f === 3 ? -11 : -6;                                     // 이 u 보다 뒤가 떤다
+    const scr = new Map();
+    for (const v of body(b, f % 2).values()) {
+      const u = v.x / fx;
+      if (u >= 2.4) continue;                                          // 촉은 몸 속
+      if (f >= 6 && v.c === C.H) continue;                             // f6~ 깃이 떨어진다
+      if (f === 7 && u < -9) continue;                                 // f7 살 앞쪽만 남는다
+      let x = v.x - sx, y = v.y - sy;
+      if (qs && u < qu) {
+        const [ax, ay] = axis(b, v.x);                                 // 옆 한 칸 = side(b, i, s, 1) − axis(b, i)
+        const [ox, oy] = side(b, v.x, qs, 1);
+        x += ox - ax; y += oy - ay;
+      }
+      const [X, Y] = xf(info, x, y);
+      scr.set(X + "," + Y, { x: X, y: Y, c: f === 7 ? C.RD : v.c });
+    }
+    if (f <= 6) {
+      for (const v of scr.values()) for (const [ex, ey] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const k = v.x + ex + "," + (v.y + ey);
+        if (!scr.has(k)) p.px(v.x + ex, v.y + ey, C.OUT);
+      }
+    }
+    for (const v of scr.values()) p.px(v.x, v.y, v.c);
+  }
 
   // ① 섬광: f0 큰 십자(축 방향 7px · 옆 4px) + 먹 테, f1 작은 별, f2 한 점
   const cross = (la, lb, ln, c0, c1) => {

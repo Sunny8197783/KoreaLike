@@ -262,9 +262,9 @@ func _play_m7_hit(fid: StringName, pos: Vector2, dir: Vector2) -> void:
 	if kind != KIND_WEAPON:
 		_play_evo(fid, pos, dir.angle() if dir.length_squared() > 0.0001 else INF)
 	elif fx.has("dir_rows") and dir.length_squared() > 0.0001:
-		v.play(fid, pos, 0.0, 1.0, {"angle": dir.angle()})
+		v.play(fid, pos, 0.0, 1.0, {"angle": dir.angle(), "near_shot": true})
 	else:
-		v.play_flip(fid, pos)
+		v.play(fid, pos, 0.0, 1.0, {"near_shot": true})
 
 
 ## 진화·결합 M7 원샷(꽂힘·폭발·낙뢰·연쇄·반사 섬광): 일반 블렌드 1배. 새 시트는 먹 테두리·붉은 사다리로 그렸다 —
@@ -280,9 +280,9 @@ func _play_evo(fid: StringName, pos: Vector2, ang: float = INF, value: float = -
 	if bool(fx.get("loop", false)) or bool(fx.get("placeholder", true)):
 		return
 	if is_finite(ang) and fx.has("dir_rows"):
-		v.play(fid, pos, 0.0, 1.0, {"angle": ang, "additive": false})
+		v.play(fid, pos, 0.0, 1.0, {"angle": ang, "additive": false, "near_shot": true})
 	else:
-		v.play_flip(fid, pos, 0, 0)
+		v.play(fid, pos, 0.0, 1.0, {"additive": false, "near_shot": true})
 
 
 ## 지연 타격(낙뢰·폭발·꽃잎)의 시트 id: 크기 사다리면 판정 반경 r_px 칸을 예약할 때 고른다(_tick_strikes → play_fx 는 value 를 넘기지 않는다).

@@ -20,30 +20,31 @@ export const meta = {
 
 const TAN = Math.tan(Math.PI / 8);
 // 바탕 각 b(0: 0°, 1: 22.5°, 2: 45°)에서 축을 따라 i 번째 픽셀(x 가 주축)
-const axis = (b, i) => (b === 0 ? [i, 0] : b === 1 ? [i, Math.round(i * TAN)] : [i, i]);
+export const axis = (b, i) => (b === 0 ? [i, 0] : b === 1 ? [i, Math.round(i * TAN)] : [i, i]);
 // 축 픽셀 i 의 옆(s = −1 위쪽 / +1 아래쪽) k 칸
-function side(b, i, s, k) {
+export function side(b, i, s, k) {
   const [x, y] = axis(b, i);
   if (b < 2) return [x, y + s * k];
   if (k === 1) return s < 0 ? [x + 1, y] : [x, y + 1];
   if (k === 2) return s < 0 ? [x + 1, y - 1] : [x - 1, y + 1];
   return s < 0 ? [x + 2, y - 1] : [x - 1, y + 2];
 }
-const F = [1, Math.cos(Math.PI / 8), Math.SQRT1_2];   // 축 픽셀 한 칸 = 화살 길이 몇 px
+export const F = [1, Math.cos(Math.PI / 8), Math.SQRT1_2];   // 축 픽셀 한 칸 = 화살 길이 몇 px
 
 /** 방향 d(0..15, 0 = 동쪽, 시계) → 바탕 b · 전치 여부 · 90° 회전 수 */
-function dirInfo(d) {
+export function dirInfo(d) {
   const q = Math.floor(d / 4), r = d % 4;
   return r === 3 ? { b: 1, tr: true, q } : { b: r, tr: false, q };
 }
-function xf(info, x, y) {
+export function xf(info, x, y) {
   if (info.tr) [x, y] = [y, x];
   for (let k = 0; k < info.q; k++) [x, y] = [-y, x];
   return [x, y];
 }
 
 /** 화살 몸(외곽 전) — u: 화살 길이 좌표(촉 끝 +7, 오늬 −17) */
-function body(b, f) {
+// (각궁 꽂힘 gakgung_hit.js 가 꽂힌 화살 몸을 같은 픽셀 규칙으로 다시 쓴다 — 그래서 export)
+export function body(b, f) {
   const cells = new Map();
   const put = (xy, c) => cells.set(xy[0] + "," + xy[1], { x: xy[0], y: xy[1], c });
   const fx = F[b];

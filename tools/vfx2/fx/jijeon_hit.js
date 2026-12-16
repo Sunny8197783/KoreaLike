@@ -4,7 +4,7 @@
 import { rand, ease, lerp } from "../../vendor/pixelfx/src/core/index.js";
 import { C, grid, outline, blit, unrotate, bill } from "./jijeon_common.js";
 
-const FPS = 20, N = 8, R = 16;
+const FPS = 20, N = 8, R = 22;   // 최종 감사: 붙은 잡귀에 꽂힌 Lv1 지전이 '금 부스러기'로만 보였다 → 엽전·종이 조각을 한 단 크게
 
 export const meta = {
   name: "Jijeon hit (M7)", desc: "Coin 'ting': a square-holed brass coin flashes and pops up spinning over a four-ray glint while the paper bill tears into four scraps that fly out and flutter down.",
@@ -13,7 +13,7 @@ export const meta = {
 };
 
 function coin(g, cx, cy, rad, cs, hot) {
-  const rx = Math.max(0.6, rad * Math.abs(cs)), hs = 1.1;
+  const rx = Math.max(0.6, rad * Math.abs(cs)), hs = Math.max(1.1, rad * 0.25);
   for (let iy = Math.floor(cy - rad - 1); iy <= cy + rad + 1; iy++) for (let ix = Math.floor(cx - rad - 1); ix <= cx + rad + 1; ix++) {
     const x = ix + 0.5 - cx, y = iy + 0.5 - cy;
     const e = (x / rx) ** 2 + (y / rad) ** 2;
@@ -39,31 +39,31 @@ export function draw(p, t, o) {
     if (u < 0 || u >= 1) continue;
     if (u > 0.75 && (f + k) % 2) continue;
     const a = [0.35, Math.PI - 0.35, Math.PI + 0.45, -0.45][k] + (rand(seed, k, 1) - 0.5) * 0.3;
-    const rr = 3 + lerp(8, 12, rand(seed, k, 2)) * ease.outCubic(Math.min(1, u * 1.6));
-    const x = Math.cos(a) * rr, y = Math.sin(a) * rr * 0.8 + 7 * Math.max(0, u - 0.3) ** 1.6;
+    const rr = 4 + lerp(10, 15, rand(seed, k, 2)) * ease.outCubic(Math.min(1, u * 1.6));
+    const x = Math.cos(a) * rr, y = Math.sin(a) * rr * 0.8 + 9 * Math.max(0, u - 0.3) ** 1.6;
     const s = Math.cos((u * 3 + k * 0.4) * Math.PI), sz = u < 0.5 ? 1 : 0.8;
-    bill(g, x, y, a + u * 3, 2.2 * sz, 1.4 * sz, s, 0, -1, 0, 0);
+    bill(g, x, y, a + u * 3, 3.3 * sz, 2.1 * sz, s, 0, -1, 0, 0);
   }
   // ② 엽전: 0f 제자리 번쩍(크게) → 튀어 오르며 옆으로 돈다 → 5f 끝 반짝 → 사라짐
   if (f <= 5) {
-    const lift = [0, 2, 4, 5, 5, 5][f];
+    const lift = [0, 3, 5, 7, 7, 7][f];
     const cs = [1, 1, 0.5, 0.3, 0.6, 1][f];
-    const rad = [4.6, 4, 4, 4, 3.7, 3.2][f];
+    const rad = [6.6, 5.6, 5.6, 5.6, 5.2, 4.4][f];
     coin(g, 0, -lift, rad, cs, f === 0);
   }
   outline(g, C.OUT);
   // ③ 네 갈래 빛(엽전 뒤): 0f 길게 → 1f 짧게 → 2f 점
   if (f <= 2) {
-    const L = [8, 5, 2][f];
+    const L = [11, 7, 3][f];
     for (let i = 1; i <= L; i++) {
       const c = i <= L * 0.5 ? C.YH : C.YL;
-      for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g.under(ax * (i + 3), ay * (i + 3), c);
-      if (f === 0 && i <= 3) for (const [ax, ay] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) g.under(ax * (i + 2), ay * (i + 2), C.YL);
+      for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g.under(ax * (i + 5), ay * (i + 5), c);
+      if (f === 0 && i <= 4) for (const [ax, ay] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) g.under(ax * (i + 3), ay * (i + 3), C.YL);
     }
   }
   // ④ 엽전 끝 반짝(5~6f): 엽전 왼위 모서리의 작은 십자
   if (f === 5 || f === 6) {
-    const x = -3, y = -5 - 3, big = f === 5;
+    const x = -4, y = -7 - 5, big = f === 5;
     g.set(x, y, C.YH);
     if (big) for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g.set(x + ax, y + ay, C.YL);
   }

@@ -28,6 +28,9 @@ var mat: ShaderMaterial = null
 var mat_add: ShaderMaterial = null
 ## 상태 표 층(WeaponManager 'Markers') 재질: 같은 셰이더, near_f.z = 1(무당 둘레 흐림 끔) — 위협 위 흐림(th_*)은 그대로.
 var mat_mark: ShaderMaterial = null
+## M7 무구 타격 원샷(VfxPlayer opts near_shot) 재질: 같은 셰이더, 무당 둘레 흐림을 몸 상자 둘레로만(projectile_pool M7 몸통 층과 같은
+## fx_budget.shot_near_* 10~22px · 0.35). 최종 감사: 붙어 오는 무리에 꽂힌 각궁·지전·신칼 꽂힘이 무당 곁 16% 흐림에 묻혀 '쐈다'가 안 읽혔다.
+var mat_shot: ShaderMaterial = null
 
 var _p: PackedVector4Array = PackedVector4Array()
 var _q: PackedVector4Array = PackedVector4Array()
@@ -68,6 +71,8 @@ func _init() -> void:
 	mat_add = _make("res://shaders/my_fx_add.gdshader")
 	mat_mark = _make("res://shaders/my_fx.gdshader")
 	mat_mark.set_shader_parameter(P_NEAR, Vector4(_near.x, _near.y, 1.0, _near.w))
+	mat_shot = _make("res://shaders/my_fx.gdshader")
+	mat_shot.set_shader_parameter(P_NEAR, Vector4(_num("shot_near_r0_px", 10.0), _num("shot_near_r1_px", 22.0), _num("shot_near_a", 0.35), _near.w))
 	load_k = 0.0
 	sec = 1.0
 	hush = 0.0
@@ -106,6 +111,7 @@ func attach(vfx: VfxPlayer, kfx: CanvasItem, mfx: CanvasItem, procs: CanvasItem)
 		if g != null:
 			g.material = mat_add
 	vfx.set_fade_materials(mat, mat_add)
+	vfx.set_shot_material(mat_shot)
 	kfx.material = mat
 	mfx.material = mat
 	if procs != null:
@@ -144,6 +150,7 @@ func _send_player() -> void:
 	mat.set_shader_parameter(P_PL, c)
 	mat_add.set_shader_parameter(P_PL, c)
 	mat_mark.set_shader_parameter(P_PL, c)
+	mat_shot.set_shader_parameter(P_PL, c)
 
 
 ## 화면에 걸린 위협 모양(최대 TH_MAX)을 재질에 보낸다. 위협 층이 그리는 것과 같은 배열을 읽기만 한다.
@@ -159,6 +166,7 @@ func _send_threats() -> void:
 	_send_to(mat)
 	_send_to(mat_add)
 	_send_to(mat_mark)
+	_send_to(mat_shot)
 
 
 func _send_to(m: ShaderMaterial) -> void:

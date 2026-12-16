@@ -545,17 +545,11 @@
    "source_file": "tools/vfx2/fx/gakgung_hit.js",
    "license": "original (project-made; pixelfx tool MIT)",
    "status": "done",
-   "frames": 6,
-   "frame_size": [
-    44,
-    44
-   ],
+   "frames": 9,
+   "frame_size": [52, 52],
    "fps": 24,
    "loop": false,
-   "pivot": [
-    22,
-    22
-   ],
+   "pivot": [26, 26],
    "blend": "normal",
    "layer": "L10",
    "timing": "fps:24",
@@ -563,7 +557,7 @@
    "max_concurrent": 80,
    "color_role": "R",
    "dirs": 16,
-   "note": "M7 재제작 2026-12-16(docs/redesign/10-vfx-rebuild.md): job tools/vfx2/jobs/gakgung.json · 16 방향 줄(frames = 방향 하나, 시트 칸 96)"
+   "note": "M7 재제작 2026-12-16(docs/redesign/10-vfx-rebuild.md): job tools/vfx2/jobs/gakgung.json · 16 방향 줄(frames = 방향 하나, 시트 칸 144)"
   },
   {
    "id": "vfx_jusahwajeon_arrow",

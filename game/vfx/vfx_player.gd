@@ -41,6 +41,9 @@ var _mul_mat: CanvasItemMaterial
 ## 내 VFX 거름 재질(M5 반복 2 V, vfx/fx_budget.gd): 무당 둘레·살아 있는 위협 위에서 옅게. null 이면 예전 그대로.
 var _fade_mat: ShaderMaterial = null
 var _fade_add: ShaderMaterial = null
+## M7 무구 타격 원샷 재질(fx_budget.mat_shot — 몸 상자 둘레만 흐림). play(opts near_shot = true) 일 때 일반 블렌드에 쓴다.
+var _shot_mat: ShaderMaterial = null
+var _next_shot: bool = false
 var active_count: int = 0                 # 디버그·계측
 var stat_played: int = 0
 var stat_recycled: int = 0                # 동시 상한으로 재사용한 횟수
@@ -95,6 +98,10 @@ func set_fade_materials(m: ShaderMaterial, add: ShaderMaterial) -> void:
 	_fade_add = add
 
 
+func set_shot_material(m: ShaderMaterial) -> void:
+	_shot_mat = m
+
+
 func play(fx_id: StringName, pos: Vector2, _rot: float = 0.0, scl: float = 1.0, opts: Dictionary = {}) -> int:
 	var blend_o: int = -1
 	if opts.has("additive"):
@@ -103,10 +110,12 @@ func play(fx_id: StringName, pos: Vector2, _rot: float = 0.0, scl: float = 1.0, 
 	if float(opts.get("value", -1.0)) > 0.0:
 		fx_id = VfxLib.variant(fx_id, float(opts["value"]))
 	_next_ang = float(opts.get("angle", INF))
+	_next_shot = bool(opts.get("near_shot", false))
 	var slot: int = _play(fx_id, pos, scl, int(opts.get("flip", 0)), opts.get("modulate", Color.WHITE), int(opts.get("z", 99999)),
 		blend_o, float(opts.get("delay", 0.0)), bool(opts.get("snap", true)), float(opts.get("life", 0.0)),
 		float(opts.get("fps_mult", 1.0)), bool(opts.get("fade", true)))
 	_next_ang = INF
+	_next_shot = false
 	return slot
 
 
@@ -151,7 +160,7 @@ func _play(fx_id: StringName, pos: Vector2, scl: float, fl: int, modc: Color, z:
 	elif blend == &"add":
 		s.material = _fade_add if (fade and _fade_add != null) else _add_mat
 	else:
-		s.material = _fade_mat if fade else null
+		s.material = (_shot_mat if (_next_shot and _shot_mat != null) else _fade_mat) if fade else null
 	if bool(fx["beat_snap"]) and snap and Game.run_active and not Beat.is_grid_tick:
 		var now: float = Game.beat_sec()
 		var wait: float = Beat.next_grid_time(now) - now
