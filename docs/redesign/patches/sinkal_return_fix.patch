@@ -1,0 +1,24 @@
+--- a/game/projectiles/projectile_pool.gd
++++ b/game/projectiles/projectile_pool.gd
+@@ -297,14 +297,19 @@
+ 				var nv: Vector2 = Vector2(vx[i], vy[i]).lerp(to.normalized() * maxf(sp, 200.0), 1.0 - exp(-dt * 8.0))
+ 				vx[i] = nv.x
+ 				vy[i] = nv.y
+-				if to.length() < 12.0:
++				# 잡힘 = 칼 판정 원이 무당(12px)에 닿음(리뷰 2) — 큰 칼(신장칼 rad ~25px)은 lerp 회전 반경(속도/8 ≈ 25~48px)이 12px 보다 커서
++				# 무당 둘레를 몇 바퀴 맴돌다 잡혔다(몸을 덮는 붉은 고리 덩어리).
++				if to.length() < maxf(12.0, rad[i]):
+ 					if wm != null:
+ 						wm.on_projectile_end(wslot[i], ptag[i], Vector2(px[i], py[i]), nv, END_RETURNED)
+ 					_release(i)
+ 					continue
+ 		px[i] += vx[i] * dt
+ 		py[i] += vy[i] * dt
+-		life[i] -= dt
++		# 귀환 중(신칼·신장칼·넋신칼)은 수명을 1/4 속도로만 쓴다(리뷰 2). 위 lerp 는 나가던 속도를 0 까지 브레이크한 뒤 ~200px/s 로
++		# 돌아오므로 귀환에 약 2.3×life0 가 드는데 남은 수명은 1.2×life0 였다 — 칼이 돌아오는 길 한가운데서 그냥 사라지고(END_RANGE)
++		# END_RETURNED(신장칼 catch_r 참격·귀환 효과음)는 한 번도 일어나지 않았다. 상한은 그대로 남는다(귀환 최대 4.8×life0).
++		life[i] -= dt * (0.25 if (f & F_RETURNING) != 0 else 1.0)
+ 		var dx: float = px[i] - pp.x
+ 		var dy: float = py[i] - pp.y
+ 		if life[i] <= 0.0 or dx * dx + dy * dy > _cull_px * _cull_px:
