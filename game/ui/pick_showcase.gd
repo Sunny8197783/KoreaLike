@@ -123,7 +123,7 @@ func _clip(s: String) -> String:
 func _process(delta: float) -> void:
 	if _t < 0.0:
 		return
-	if get_tree().paused:
+	if Game.is_sim_paused():   # 이 게임은 SceneTree.paused 를 쓰지 않는다(Game.push_pause)
 		return                             # 쉼 창·다음 점지 동안은 멈춘다(이어서 고르면 _reset)
 	_t += delta
 	if _t > maxf(_label_until, FLY_S + BURST_S) + 0.05:
