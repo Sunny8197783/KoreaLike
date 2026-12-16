@@ -124,7 +124,7 @@ document.addEventListener('DOMContentLoaded',function(){var d=document.createEle
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":86972336,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":57171756,"index.wasm":39514754,"index.audio.pck":68003164},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -212,7 +212,7 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 	} else {
 		setStatusMode('progress');
-		engine.startGame({
+		engine.config.update({
 			'onProgress': function (current, total) {
 				if (current > 0 && total > 0) {
 					statusProgress.value = current;
@@ -222,7 +222,13 @@ const engine = new Engine(GODOT_CONFIG);
 					statusProgress.removeAttribute('max');
 				}
 			},
-		}).then(() => {
+		});
+		const exe = GODOT_CONFIG['executable'];
+		Promise.all([
+			engine.init(exe),
+			engine.preloadFile(exe + '.pck', exe + '.pck'),
+			engine.preloadFile(exe + '.audio.pck', exe + '.audio.pck'),
+		]).then(() => engine.start({ 'args': ['--main-pack', exe + '.pck'] })).then(() => {
 			setStatusMode('hidden');
 		}, displayFailureNotice);
 	}
