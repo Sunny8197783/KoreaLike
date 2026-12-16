@@ -918,9 +918,11 @@ func _on_event(id: StringName, p: Dictionary) -> void:
 			if sid == "pre_clear":
 				_vac = {"t0": t, "vd": maxf(0.0, Data.num("waves_stage1", "boss.pre_clear_rule.vacuum_delay_sec", 0.8))}
 			if sid == "jakdu_ganglim":
-				_play_vfx(&"vfx_jakdu_blades", _sim_player(), 2)
+				_play_vfx(&"vfx_jakdu_blades", _sim_player(), 1)   # M7 날 시트 1배(배율 금지)
 		"jakdu_pulse":
-			_play_vfx(&"vfx_jakdu_shockwave", p.get("pos", _sim_player()), 3)
+			var jvp: VfxPlayer = Game.vfx as VfxPlayer
+			if jvp != null:
+				jvp.play(&"vfx_jakdu_shockwave", p.get("pos", _sim_player()), 0.0, 1.0, {"value": float(p.get("radius_px", 4.5 * K.UNIT_PX))})   # M7 사다리 1배: 그림 끝 = 판정 반경
 			if int(p.get("index", 0)) == 1:
 				Juice.feedback(2, p.get("pos", Vector2.ZERO), 0.5)
 		"daehaewon":

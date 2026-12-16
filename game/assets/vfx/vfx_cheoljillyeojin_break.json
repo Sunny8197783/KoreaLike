@@ -1,0 +1,246 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_cheoljillyeojin_break_r012 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 41,
+    "h": 41
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 41,
+    "h": 41
+   },
+   "sourceSize": {
+    "w": 41,
+    "h": 41
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_break_r012 1",
+   "frame": {
+    "x": 41,
+    "y": 0,
+    "w": 41,
+    "h": 41
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 41,
+    "h": 41
+   },
+   "sourceSize": {
+    "w": 41,
+    "h": 41
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_break_r012 2",
+   "frame": {
+    "x": 82,
+    "y": 0,
+    "w": 41,
+    "h": 41
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 41,
+    "h": 41
+   },
+   "sourceSize": {
+    "w": 41,
+    "h": 41
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_break_r012 3",
+   "frame": {
+    "x": 123,
+    "y": 0,
+    "w": 41,
+    "h": 41
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 41,
+    "h": 41
+   },
+   "sourceSize": {
+    "w": 41,
+    "h": 41
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_break_r012 4",
+   "frame": {
+    "x": 164,
+    "y": 0,
+    "w": 41,
+    "h": 41
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 41,
+    "h": 41
+   },
+   "sourceSize": {
+    "w": 41,
+    "h": 41
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_break_r012 5",
+   "frame": {
+    "x": 205,
+    "y": 0,
+    "w": 41,
+    "h": 41
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 41,
+    "h": 41
+   },
+   "sourceSize": {
+    "w": 41,
+    "h": 41
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_break_r012 6",
+   "frame": {
+    "x": 246,
+    "y": 0,
+    "w": 41,
+    "h": 41
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 41,
+    "h": 41
+   },
+   "sourceSize": {
+    "w": 41,
+    "h": 41
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_break_r012 7",
+   "frame": {
+    "x": 287,
+    "y": 0,
+    "w": 41,
+    "h": 41
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 41,
+    "h": 41
+   },
+   "sourceSize": {
+    "w": 41,
+    "h": 41
+   },
+   "duration": 50
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_cheoljillyeojin_break.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 328,
+   "h": 41
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_cheoljillyeojin_break_r012",
+    "from": 0,
+    "to": 7,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_cheoljillyeojin_break",
+   "name": "Cheoljillyeojin caltrop break (evolution, M7)",
+   "fps": 20,
+   "loop": false,
+   "frames": 8,
+   "frameSize": [
+    41,
+    41
+   ],
+   "frameWidth": 41,
+   "frameHeight": 41,
+   "pivot": [
+    20,
+    20
+   ],
+   "columns": 8,
+   "blend": "normal",
+   "layer": null,
+   "src": "evo_cheoljillyeojin_break",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     11,
+     12,
+     14,
+     16,
+     18,
+     21
+    ],
+    "ids": [
+     "vfx_cheoljillyeojin_break_r011",
+     "vfx_cheoljillyeojin_break_r012",
+     "vfx_cheoljillyeojin_break_r014",
+     "vfx_cheoljillyeojin_break_r016",
+     "vfx_cheoljillyeojin_break_r018",
+     "vfx_cheoljillyeojin_break_r021"
+    ]
+   },
+   "ladder_value": 12,
+   "ladder_base_of": "vfx_cheoljillyeojin_break_r012"
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 1
+  }
+ }
+}

@@ -581,6 +581,23 @@
       ]
     },
     {
+      "path": "data/ui_card_demos.json",
+      "status": "exists",
+      "owner": "11-ux-ui-hud",
+      "load": "boot",
+      "note": "점지 카드 '보기 그림'(game/ui/card_demo.gd): 무구·스탯·신령의 힘 → 움직임 모양·VFX 시트 id",
+      "validation": [
+        {
+          "rule": "JSON 유효",
+          "severity": "error"
+        },
+        {
+          "rule": "weapons.*.fx·fx_hit 가 game/assets/vfx 에 있는 시트 id",
+          "severity": "warn"
+        }
+      ]
+    },
+    {
       "path": "data/narrative/cast_canon.json",
       "status": "exists",
       "owner": "10-narrative-world",

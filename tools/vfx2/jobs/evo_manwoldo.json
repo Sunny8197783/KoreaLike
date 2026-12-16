@@ -1,0 +1,4 @@
+[
+ {"id": "vfx_manwoldo_spin", "src": "evo_manwoldo_spin", "ladder": {"key": "r", "values": [89, 99, 114, 131, 151, 174], "base": 99}, "impact_frame": 1, "impact_hold": 2},
+ {"id": "vfx_manwoldo_crescent", "src": "evo_manwoldo_crescent", "dirs": 16, "preview_r": 16}
+]

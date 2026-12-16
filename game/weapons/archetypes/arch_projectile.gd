@@ -40,11 +40,38 @@ var _hs_head: int = 0
 ## data feel 에 같은 키가 있으면 그 값이 먼저다(옛 공용 hit_spark 는 빼고) — weapons.json 이 M7 키로 바뀌면 이 표는 같은 값을 돌려줄 뿐이다.
 const M7_FEEL: Dictionary = {
 	"wpn_sinkal": {"fx": &"vfx_sinkal_proj", "fx_cast": &"vfx_sinkal_cast", "fx_hit": &"vfx_sinkal_hit", "fx_turn": &"vfx_sinkal_turn", "fx_windup": &"vfx_sinkal_windup"},
-	"wpn_gakgung": {"fx": &"vfx_gakgung_arrow", "fx_hit": &"vfx_gakgung_hit", "vis_r_px": 16},
+	# 각궁 fx_cast(최종 감사): 붙어 선 귀신에게 쏘면 화살 몸이 0~1프레임이라 '활이 쐈다'가 안 읽혔다 → 손에서 시위 초승달 + 쏜 방향 빛살(16방향)
+	"wpn_gakgung": {"fx": &"vfx_gakgung_arrow", "fx_cast": &"vfx_gakgung_cast", "fx_hit": &"vfx_gakgung_hit", "vis_r_px": 16},
 	"wpn_jijeon": {"fx": &"vfx_jijeon_bill", "fx_cast": &"vfx_jijeon_cast", "fx_hit": &"vfx_jijeon_hit", "desync": true},
 	"wpn_sainsageom": {"fx": &"vfx_sainsageom_blade", "fx_cast": &"vfx_sainsageom_wave", "fx_hit": &"vfx_sainsageom_hit"},
+	# ── 진화·결합(M7 2차): 바탕 무구 가족 그림을 더 크고 겹이 많게. 이 표가 data feel 보다 먼저다(weapons.json 의 옛 id —
+	#    vfx_neokkkotbi_column·vfx_bujeong_gasim_blast·vfx_myeongdu_mirror·바탕 무구에서 물려받은 시전/꽂힘 — 를 덮는다).
+	#    data 가 같은 값으로 바뀌면(shared_requests) 이 표는 같은 값을 돌려줄 뿐이다.
+	#    추가 키: fx_catch(신장칼 귀환 참격, catch_r 사다리) · fx_blast(폭발, blast_r 사다리) · fx_bolt/fx_petal(지연 타격, 반경 사다리)
+	#    · fx_grand(28수 일제) · fx_chain(노잣돈 연쇄, a→b 길이 사다리 + 방향 줄) · fx_prop(칠성 거울) · fx_reflect(거울 반사 섬광)
+	#    · fx_reflect_proj(반사 검기 몸통, TAG_REFLECT) · fx_zone(소금살 약화 결계 부속 루프) · hit_iv(관통 무한 탄: 탄마다 꽂힘 시트 최소 틱 간격)
+	"evo_sinjangkal": {"fx": &"vfx_sinjangkal_proj", "fx_cast": &"vfx_sinkal_cast", "fx_catch": &"vfx_sinjangkal_return_arc",
+		"fx_hit": &"vfx_sinkal_hit", "fx_turn": &"vfx_sinjangkal_turn", "fx_windup": &"vfx_sinkal_windup", "hit_iv": 4},
+	# ↑ 신장칼은 desync 를 끈다(리뷰 2): 12° 부채 4자루가 88px 칼 그림으로 겹치는데, 위상이 90°씩 어긋나면 초승달 궤적이 엇갈려
+	#   붉은 매듭 한 덩이가 됐다. 같은 위상이면 바탕 신칼 Lv8 처럼 큰 칼 네 자루가 나란한 호로 읽힌다(바탕보다 1.5배 큰 일제 투척).
+	"evo_jusahwajeon": {"fx": &"vfx_jusahwajeon_arrow", "fx_hit": &"vfx_jusahwajeon_hit", "fx_blast": &"vfx_jusahwajeon_blast", "vis_r_px": 16},
+	"evo_nojatdon": {"fx": &"vfx_nojatdon_bill", "fx_cast": &"vfx_nojatdon_cast", "fx_hit": &"vfx_nojatdon_hit", "fx_chain": &"vfx_nojatdon_chain", "desync": true},
+	"evo_isippalsugeom": {"fx": &"vfx_isippalsu_blade", "fx_cast": &"vfx_isippalsu_wave", "fx_hit": &"vfx_sainsageom_hit",
+		"fx_bolt": &"vfx_isippalsu_bolt", "fx_grand": &"vfx_isippalsu_constellation"},
+	"union_neoksinkal": {"fx": &"vfx_union_neoksinkal", "fx_cast": &"vfx_union_neoksinkal_cast", "fx_hit": &"vfx_union_neoksinkal_hit",
+		"fx_turn": &"vfx_union_neoksinkal_turn", "fx_windup": &"vfx_sinkal_windup", "fx_petal": &"vfx_union_neoksinkal_petal", "desync": true, "hit_iv": 4},
+	"union_sogeumsal": {"fx": &"vfx_union_sogeumsal", "fx_hit": &"vfx_gakgung_hit", "fx_blast": &"vfx_union_sogeumsal_blast",
+		"fx_zone": &"vfx_union_sogeumsal_barrier", "vis_r_px": 18},
+	"union_chilseong_myeonggyeonggeom": {"fx": &"vfx_chilseonggeom_blade", "fx_reflect_proj": &"vfx_chilseonggeom_reflect",
+		"fx_cast": &"vfx_chilseonggeom_cast", "fx_hit": &"vfx_chilseonggeom_hit", "fx_bolt": &"vfx_chilseonggeom_bolt",
+		"fx_prop": &"vfx_chilseonggeom_mirror", "fx_reflect": &"vfx_chilseonggeom_bounce"},
 }
 var _m7: Dictionary = {}
+## 손 시전 시트 방향(렌더 전용). 서로 다른 표적을 쏘는 각궁(aim distinct)은 fire_dir(가장 가까운 쪽 겨눔)이 실제 첫 화살과
+## 어긋날 수 있어(파일럿: 빛살이 화살 반대쪽으로) 첫 화살 방향을 따로 둔다. 판정·보스 계산은 fire_dir 그대로.
+var _cast_dir: Vector2 = Vector2.RIGHT
+var _m7_hit_tick: PackedInt32Array = PackedInt32Array()   # 관통 무한 진화·결합: 풀 칸별 마지막 꽂힘 시트 틱(렌더 전용)
+var _chain_fx: bool = false                                 # 노잣돈 연쇄: 시트로 그렸다(절차 점선은 끈다)
 # 신칼 되돌아섬(렌더 전용): 풀 칸별 나가던 속도·born — F_RETURNING 으로 바뀐 첫 프레임에 fx_turn 을 한 번
 var _turn_v: PackedVector2Array = PackedVector2Array()
 var _turn_born: PackedFloat32Array = PackedFloat32Array()
@@ -53,7 +80,11 @@ var _proc_w: int = -1
 
 
 func _on_setup() -> void:
-	_m7 = M7_FEEL.get(String(id), {}) if kind == KIND_WEAPON else {}
+	# M7: 기본 무구 4종 + 진화·결합 7종(id 로 찾는다 — 부속 무구는 제 원형 그림을 쓴다)
+	_m7 = M7_FEEL.get(String(id), {}) if not is_sub else {}
+	if _m7.has("hit_iv"):
+		_m7_hit_tick.resize(ProjectilePool.CAPACITY)
+		_m7_hit_tick.fill(-100000)
 	if _m7.has("fx_turn"):
 		_turn_v.resize(ProjectilePool.CAPACITY)
 		_turn_born.resize(ProjectilePool.CAPACITY)
@@ -73,7 +104,11 @@ func _on_setup() -> void:
 	if bool(params.get("sub_orbit", false)):
 		add_sub(&"orbit", {"permanent": true}, {"dmg": s("orbit_dmg", 12.0), "amt": s("orbit", 3.0), "area": 2.2, "omega": 216, "hit_iv": 0.5, "cd": 4}, "white")
 	if bool(params.get("sub_barrier", false)):
-		add_sub(&"drop_zone", {"place": "follow", "push": true, "base": "wpn_sogeum"}, {"dmg": s("aura_dmg", 8.0), "area": s("aura_r", 2.6), "push": 0.8, "tick": 0.5, "dur": 1.0, "cd": 1.0}, "white")
+		var zp: Dictionary = {"place": "follow", "push": true, "base": "wpn_sogeum"}
+		if _m7.has("fx_zone"):
+			# 소금살 결계: 결합 제 울타리(꽂힌 소금 화살 기둥) 루프 — 판정 원 사다리. 렌더 전용 feel 만 넘긴다(수치 동일).
+			zp["feel"] = {"fx_zone": String(_m7["fx_zone"])}
+		add_sub(&"drop_zone", zp, {"dmg": s("aura_dmg", 8.0), "area": s("aura_r", 2.6), "push": 0.8, "tick": 0.5, "dur": 1.0, "cd": 1.0}, "white")
 
 
 func _tracks() -> bool:
@@ -141,6 +176,9 @@ func fire() -> void:
 			_trav[i] = 0.0
 			_lastp[i] = o
 			_marks[i] = 0
+	_cast_dir = fire_dir
+	if aim == "distinct" and nt > 0 and bk != 0:
+		_cast_dir = (enemies().pos_of(_targets[0]) - o).normalized()
 	_waves += 1
 	if bool(params.get("stars", false)) and _waves % maxi(1, int(s("grand_every", 28))) == 0:
 		_grand_bolts()
@@ -169,7 +207,8 @@ func _grand_bolts() -> void:
 	var cnt: int = mini(n, int(s("grand_bolts", 28)))
 	for k in cnt:
 		var i: int = _q[k]
-		schedule_strike(em.pos_of(i), 0.1 + 0.02 * float(k), s("bolt_r", 1.2) * K.UNIT_PX, s("grand_dmg", 60.0), 0.0, fx_name("fx_bolt"))
+		var gr: float = s("bolt_r", 1.2) * K.UNIT_PX
+		schedule_strike(em.pos_of(i), 0.1 + 0.02 * float(k), gr, s("grand_dmg", 60.0), 0.0, _strike_fx("fx_bolt", gr))
 	play_fx(fx_name("fx_grand"), player_pos())
 	Juice.add_trauma(0.35)
 
@@ -197,6 +236,11 @@ func on_projectile_hit(enemy_slot: int, dmg: float, dir: Vector2, tag: int = 0, 
 			_near_to = K.rndv(ep + Vector2(0, -roundf(bh * 0.5)) - dir * 3.0)
 	if proj_index >= 0 and not _m7.is_empty():
 		# M7 꽂힘: 맞은 귀신 몸 가운데에 진행 방향 줄로 1배(공용 hit_spark ×2 는 겹치지 않게 뺀다). 신칼(되돌아오는 칼)도 꽂힐 때마다.
+		# 관통 무한 칼(신장칼·넋신칼 4자루가 무리를 왕복): 탄마다 hit_iv 틱에 한 장 — 무리 속에서 꽂힘 시트가 칼날을 덮지 않게.
+		if not _m7_hit_tick.is_empty() and proj_index < _m7_hit_tick.size():
+			if Game.game_tick - _m7_hit_tick[proj_index] < int(_m7["hit_iv"]):
+				return
+			_m7_hit_tick[proj_index] = Game.game_tick
 		_play_m7_hit(fx_name("fx_hit"), em.pos_of(enemy_slot) + Vector2(0, -roundf(em.body_h_of(enemy_slot) * 0.5)), dir)
 	elif proj_index >= 0 and not bool(params.get("return", false)):
 		if fx_name("fx_hit") != &"":
@@ -215,15 +259,70 @@ func _play_m7_hit(fid: StringName, pos: Vector2, dir: Vector2) -> void:
 	var fx: Dictionary = VfxLib.get_fx(fid)
 	if bool(fx.get("loop", false)) or bool(fx.get("placeholder", true)):
 		return
-	if fx.has("dir_rows") and dir.length_squared() > 0.0001:
+	if kind != KIND_WEAPON:
+		_play_evo(fid, pos, dir.angle() if dir.length_squared() > 0.0001 else INF)
+	elif fx.has("dir_rows") and dir.length_squared() > 0.0001:
 		v.play(fid, pos, 0.0, 1.0, {"angle": dir.angle()})
 	else:
 		v.play_flip(fid, pos)
 
 
-## M7: data feel 이 먼저(옛 공용 hit_spark 는 새 꽂힘 시트로 바꾼다), 없으면 M7_FEEL.
+## 진화·결합 M7 원샷(꽂힘·폭발·낙뢰·연쇄·반사 섬광): 일반 블렌드 1배. 새 시트는 먹 테두리·붉은 사다리로 그렸다 —
+## art_vfx_list 의 옛 'add'(isippalsu_bolt·constellation)로 재생하면 테두리가 사라지고 붉은빛이 옅은 노랑으로 바랜다.
+## value(px) > 0 이면 크기 사다리 칸, ang 이 유한하면 16 방향 줄.
+func _play_evo(fid: StringName, pos: Vector2, ang: float = INF, value: float = -1.0) -> void:
+	var v: VfxPlayer = Game.vfx as VfxPlayer
+	if v == null or fid == &"":
+		return
+	if value > 0.0:
+		fid = VfxLib.variant(fid, value)
+	var fx: Dictionary = VfxLib.get_fx(fid)
+	if bool(fx.get("loop", false)) or bool(fx.get("placeholder", true)):
+		return
+	if is_finite(ang) and fx.has("dir_rows"):
+		v.play(fid, pos, 0.0, 1.0, {"angle": ang, "additive": false})
+	else:
+		v.play_flip(fid, pos, 0, 0)
+
+
+## 지연 타격(낙뢰·폭발·꽃잎)의 시트 id: 크기 사다리면 판정 반경 r_px 칸을 예약할 때 고른다(_tick_strikes → play_fx 는 value 를 넘기지 않는다).
+func _strike_fx(key: String, r_px: float) -> StringName:
+	var fid: StringName = fx_name(key)
+	return VfxLib.variant(fid, r_px) if fid != &"" else fid
+
+
+## 진화·결합 M7: 지연 타격·28수 일제 시트도 일반 블렌드로(_play_evo). 그 밖은 예전 그대로.
+func play_fx(fx_id: StringName, pos: Vector2, flip: int = 0, angle: float = INF) -> void:
+	if kind == KIND_WEAPON or _m7.is_empty():
+		super.play_fx(fx_id, pos, flip, angle)
+		return
+	_play_evo(fx_id, pos, angle)
+
+
+## M7: 기본 무구는 data feel 이 먼저(옛 공용 hit_spark 는 새 꽂힘 시트로 바꾼다), 없으면 M7_FEEL.
+## 진화·결합은 M7_FEEL 이 먼저 — data feel 에 남은 옛 id(바탕 무구에서 물려받은 시전·꽂힘, neokkkotbi_column 등)를 덮는다.
+## 최종 감사(M7): 기본 무구(신칼·각궁·지전·사인참사검)의 16방향 손 시전 시트는 WeaponManager 'Markers' 층(무당 둘레 흐림 없음,
+## 무당 z6 아래 z4)에 그린다. 무구 층에서는 손이 무당 둘레 20px 흐림 안이라 0f 시전 섬광이 16% 로 꺼져, 붙어 선 귀신에게 쏠 때
+## '무엇이 나갔는지'가 보이지 않았다(review_proj 공유 요청 1). 무당 아래 층이라 몸 상자는 덮지 않고, 몸 밖으로 뻗은 빛살만 제 세기로 보인다.
+## 진화·결합의 시전은 그대로 무구 층(진화 담당이 따로 판단).
+func _cast_on_markers() -> bool:
+	if kind != KIND_WEAPON or not _m7.has("fx_cast"):
+		return false
+	return VfxLib.get_fx(fx_name("fx_cast")).has("dir_rows")
+
+
+func draw_markers(ci: CanvasItem) -> void:
+	if not _cast_on_markers():
+		return
+	var sf: float = since_fire()
+	if sf < 0.6:
+		draw_sheet(ci, fx_name("fx_cast"), hand_point(_cast_dir, 4.0), sf, 0, Color.WHITE, false, -1.0, _cast_dir.angle())
+
+
 func fx_name(key: String) -> StringName:
 	if _m7.has(key):
+		if kind != KIND_WEAPON:
+			return _m7[key]
 		var fv: String = String(feel.get(key, ""))
 		if fv == "" or fv.begins_with("vfx_hit_spark"):
 			return _m7[key]
@@ -253,6 +352,15 @@ func _chain_from(src: int) -> void:
 			_chain_a = c
 			_chain_b = em.pos_of(i)
 			_chain_tick = Game.game_tick
+			# 노잣돈 엽전 꾸러미(M7): 풀린 귀신 a → 연쇄된 귀신 b(몸 높이 −10 = 그리던 점선 자리). 피벗 = a·b 가운데,
+			# value = a→b 길이(길이 사다리 칸 끝이 b 에 닿는다), 줄 = (b − a) 방향. 시트가 있으면 절차 점선은 끈다.
+			var ca: Vector2 = c + Vector2(0, -10)
+			var cb: Vector2 = _chain_b + Vector2(0, -10)
+			_chain_fx = false
+			var cid: StringName = fx_name("fx_chain") if _m7.has("fx_chain") else &""
+			if cid != &"" and not bool(VfxLib.get_fx(cid).get("placeholder", true)) and ca.distance_to(cb) >= 1.0:
+				_play_evo(cid, (ca + cb) * 0.5, (cb - ca).angle(), ca.distance_to(cb))
+				_chain_fx = true
 			return
 
 
@@ -276,7 +384,8 @@ func on_projectile_end(tag: int, pos: Vector2, _vel: Vector2, reason: int) -> vo
 		if stem == "sinkal":
 			Audio.play_sfx(&"sfx_wpn_sinkal__return", &"SFX", -14.0, 0.05)
 	elif bool(params.get("blast", false)):
-		schedule_strike(pos, 0.0, s("blast_r", 1.5) * K.UNIT_PX * area_mult(), s("blast_dmg", 14.0), 0.2, fx_name("fx_blast"))
+		var br: float = s("blast_r", 1.5) * K.UNIT_PX * area_mult()
+		schedule_strike(pos, 0.0, br, s("blast_dmg", 14.0), 0.2, _strike_fx("fx_blast", br))
 
 
 func on_projectile_step(tag: int, i: int, pos: Vector2) -> void:
@@ -288,12 +397,14 @@ func on_projectile_step(tag: int, i: int, pos: Vector2) -> void:
 		if _trav[i] >= 3.0 * K.UNIT_PX and int(_marks[i]) < int(s("bolts_per_wave", 3)):
 			_trav[i] = 0.0
 			_marks[i] += 1
-			schedule_strike(pos, 0.5, s("bolt_r", 1.2) * K.UNIT_PX * area_mult(), s("bolt_dmg", 24.0), 0.0, fx_name("fx_bolt"))
+			var sr: float = s("bolt_r", 1.2) * K.UNIT_PX * area_mult()
+			schedule_strike(pos, 0.5, sr, s("bolt_dmg", 24.0), 0.0, _strike_fx("fx_bolt", sr))
 	if bool(params.get("petals", false)):
 		if _trav[i] >= 1.5 * K.UNIT_PX and int(_marks[i]) < 8:
 			_trav[i] = 0.0
 			_marks[i] += 1
-			schedule_strike(pos, 0.3, s("petal_r", 1.0) * K.UNIT_PX * area_mult(), s("petal_dmg", 10.0), 0.0, fx_name("fx_petal"), 1)
+			var pr: float = s("petal_r", 1.0) * K.UNIT_PX * area_mult()
+			schedule_strike(pos, 0.3, pr, s("petal_dmg", 10.0), 0.0, _strike_fx("fx_petal", pr), 1)
 	if bool(params.get("mirrors", false)) and tag == TAG_MAIN and _marks[i] == 0:
 		var nm: int = maxi(1, int(s("mirrors", 4)))
 		for k in nm:
@@ -305,8 +416,11 @@ func on_projectile_step(tag: int, i: int, pos: Vector2) -> void:
 				var d: Vector2 = (enemies().pos_of(t) - mp).normalized() if t >= 0 else (mp - player_pos()).normalized()
 				var spd: float = s("spd", 14.0) * K.UNIT_PX * speed_mult()
 				pp.spawn_player(slot, mp, d * spd, s("area", 8.0) * K.UNIT_PX / spd, maxf(s("width", 1.0) * 0.5, 0.3) * K.UNIT_PX, s("dmg", 30.0), -1, false, TAG_REFLECT, false, false)
+				# 칠성: 거울에서 빛으로 꺾이는 순간(렌더 전용) — 거울 그림 가운데(_mirror_pos + (0,-14))에서 나가는 방향 줄로 한 번
+				_play_evo(fx_name("fx_reflect"), mp + Vector2(0, -14), d.angle())
 				if t >= 0:
-					schedule_strike(enemies().pos_of(t), 0.25, s("bolt_r", 1.3) * K.UNIT_PX, s("bolt_dmg", 28.0), 0.0, fx_name("fx_bolt"))
+					var mr: float = s("bolt_r", 1.3) * K.UNIT_PX
+					schedule_strike(enemies().pos_of(t), 0.25, mr, s("bolt_dmg", 28.0), 0.0, _strike_fx("fx_bolt", mr))
 				break
 
 
@@ -333,9 +447,10 @@ func tick(dt: float) -> void:
 
 func proj_visual(tag: int) -> Dictionary:
 	var out: Dictionary = super.proj_visual(tag)
-	if not _m7.is_empty() and tag == TAG_MAIN:
+	if not _m7.is_empty() and (tag == TAG_MAIN or (tag == TAG_REFLECT and _m7.has("fx_reflect_proj"))):
 		# M7: 16 방향 줄 시트를 1배로(풀이 탄마다 속도 각도 줄·rad[i] 사다리 칸을 고른다). 옛 신칼 구간 orient(dir8/spin)·배율은 쓰지 않는다.
-		out["fx"] = _m7["fx"]
+		# 칠성 반사 검기(TAG_REFLECT): 붉은 날 없이 빛으로만 된 같은 가족 검기 — 거울을 지나 '빛이 된 칼'.
+		out["fx"] = _m7["fx_reflect_proj"] if tag == TAG_REFLECT else _m7["fx"]
 		out["orient"] = &"dir16"
 		for k: String in ["orient_out", "orient_apex", "orient_ret", "apex_frac", "scale", "fps"]:
 			out.erase(k)
@@ -591,10 +706,12 @@ func draw(ci: CanvasItem) -> void:
 			if ha == 0 and em5 != null and _hs_killed(em5, _hs_slot[k5]) and not hole5.intersects(Rect2(_hs_pos[k5] - Vector2(24, 24), Vector2(48, 48))):
 				sc5 = 3
 			draw_sheet_frame(ci, sfx5, _hs_pos[k5], 0, sc5)
-	if fx_name("fx_cast") != &"" and sf < 0.6 and not bool(params.get("catch", false)):
+	# 손 시전 시트. 신장칼(catch)은 예전 data 의 fx_cast 가 귀환 참격이라 막았다 — M7 은 귀환 참격을 fx_catch 로 따로 둔다.
+	if fx_name("fx_cast") != &"" and sf < 0.6 and (not bool(params.get("catch", false)) or _m7.has("fx_catch")):
 		var cid: StringName = fx_name("fx_cast")
 		if VfxLib.get_fx(cid).has("dir_rows"):
-			draw_sheet(ci, cid, hand_point(fire_dir, 4.0), sf, 0, Color.WHITE, false, -1.0, fire_dir.angle())   # M7: 16 방향 줄 1배
+			if not _cast_on_markers():   # 기본 무구 M7 시전은 draw_markers(상태 표 층)에서 그린다
+				draw_sheet(ci, cid, hand_point(_cast_dir, 4.0), sf, 0, Color.WHITE, false, -1.0, _cast_dir.angle())   # M7: 16 방향 줄 1배
 		else:
 			draw_sheet(ci, cid, hand_point(fire_dir, 4.0), sf, dir4_of(fire_dir))
 	if _m7.has("fx_turn"):
@@ -603,10 +720,15 @@ func draw(ci: CanvasItem) -> void:
 	if bool(params.get("catch", false)):
 		var ct: float = float(now - _catch_tick) / K.TICK_HZ
 		if ct >= 0.0 and ct < 0.4:
-			if not draw_sheet(ci, fx_name("fx_cast"), render_origin() + Vector2(0, -12), ct):
-				draw_ring(ci, render_origin(), s("catch_r", 1.5) * K.UNIT_PX * area_mult(), col_hi())
+			var cr: float = s("catch_r", 1.5) * K.UNIT_PX * area_mult()
+			if _m7.has("fx_catch"):
+				# M7: 판정 원 = deal_circle(player_pos(), catch_r × area_mult) — 발(피벗 = 캔버스 가운데)에 catch_r 사다리 칸, 1배
+				if not draw_sheet(ci, fx_name("fx_catch"), render_origin(), ct, 0, Color.WHITE, false, cr):
+					draw_ring(ci, render_origin(), cr, col_hi())
+			elif not draw_sheet(ci, fx_name("fx_cast"), render_origin() + Vector2(0, -12), ct):
+				draw_ring(ci, render_origin(), cr, col_hi())
 	# 노잣돈 연쇄선(종이돈 줄)
-	if now - _chain_tick < 12:
+	if now - _chain_tick < 12 and not _chain_fx:
 		var a: Vector2 = K.rndv(_chain_a + Vector2(0, -10))
 		var b: Vector2 = K.rndv(_chain_b + Vector2(0, -10))
 		var steps: int = maxi(1, int(a.distance_to(b) / 4.0))
@@ -618,7 +740,10 @@ func draw(ci: CanvasItem) -> void:
 		var nm: int = maxi(1, int(s("mirrors", 4)))
 		for k2 in nm:
 			var mp: Vector2 = _mirror_pos(k2, nm) + Vector2(0, -14)
-			if not draw_sheet(ci, &"vfx_myeongdu_mirror", mp, Game.anim_time() + float(k2) * 0.1):
+			# M7 칠성 거울(fx_prop): 일곱 별 징이 거울마다 어긋나게 켜지도록 위상 0.29초씩(14f @12fps 루프 1.17초)
+			var mid: StringName = fx_name("fx_prop") if _m7.has("fx_prop") else &"vfx_myeongdu_mirror"
+			var mph: float = 0.29 if _m7.has("fx_prop") else 0.1
+			if not draw_sheet(ci, mid, mp, Game.anim_time() + float(k2) * mph):
 				ci.draw_rect(Rect2(K.rndv(mp) - Vector2(3, 3), Vector2(7, 7)), K.COL_HWANG)
 	# 근접 적중: 발사 틱 1f 스미어(3px, 무구 팔레트) + 접촉점 칼 2틱 (신칼 계열)
 	if stem != "sinkal":
@@ -685,4 +810,7 @@ func _turn_marks() -> void:
 			var v0: Vector2 = _turn_v[i] if _turn_born[i] == b else Vector2(pp.vx[i], pp.vy[i])
 			var gv: VfxPlayer = Game.vfx as VfxPlayer
 			if gv != null and v0.length_squared() > 1.0:
-				gv.play(_m7["fx_turn"], Vector2(pp.px[i], pp.py[i]) + lift, 0.0, 1.0, {"value": pp.rad[i], "angle": v0.angle()})
+				if kind != KIND_WEAPON:
+					_play_evo(_m7["fx_turn"], Vector2(pp.px[i], pp.py[i]) + lift, v0.angle(), pp.rad[i])
+				else:
+					gv.play(_m7["fx_turn"], Vector2(pp.px[i], pp.py[i]) + lift, 0.0, 1.0, {"value": pp.rad[i], "angle": v0.angle()})

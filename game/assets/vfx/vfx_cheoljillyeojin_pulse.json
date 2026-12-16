@@ -5,132 +5,330 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 221,
+    "h": 221
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 221,
+    "h": 221
    },
    "sourceSize": {
-    "w": 64,
-    "h": 64
+    "w": 221,
+    "h": 221
    },
-   "duration": 83
+   "duration": 50
   },
   {
    "filename": "vfx_cheoljillyeojin_pulse 1",
    "frame": {
-    "x": 64,
+    "x": 221,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 221,
+    "h": 221
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 221,
+    "h": 221
    },
    "sourceSize": {
-    "w": 64,
-    "h": 64
+    "w": 221,
+    "h": 221
    },
-   "duration": 83
+   "duration": 50
   },
   {
    "filename": "vfx_cheoljillyeojin_pulse 2",
    "frame": {
-    "x": 128,
+    "x": 442,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 221,
+    "h": 221
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 221,
+    "h": 221
    },
    "sourceSize": {
-    "w": 64,
-    "h": 64
+    "w": 221,
+    "h": 221
    },
-   "duration": 83
+   "duration": 50
   },
   {
    "filename": "vfx_cheoljillyeojin_pulse 3",
    "frame": {
-    "x": 0,
-    "y": 64,
-    "w": 64,
-    "h": 64
+    "x": 663,
+    "y": 0,
+    "w": 221,
+    "h": 221
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 221,
+    "h": 221
    },
    "sourceSize": {
-    "w": 64,
-    "h": 64
+    "w": 221,
+    "h": 221
    },
-   "duration": 83
+   "duration": 50
   },
   {
    "filename": "vfx_cheoljillyeojin_pulse 4",
    "frame": {
-    "x": 64,
-    "y": 64,
-    "w": 64,
-    "h": 64
+    "x": 884,
+    "y": 0,
+    "w": 221,
+    "h": 221
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 221,
+    "h": 221
    },
    "sourceSize": {
-    "w": 64,
-    "h": 64
+    "w": 221,
+    "h": 221
    },
-   "duration": 83
+   "duration": 50
   },
   {
    "filename": "vfx_cheoljillyeojin_pulse 5",
    "frame": {
-    "x": 128,
-    "y": 64,
-    "w": 64,
-    "h": 64
+    "x": 1105,
+    "y": 0,
+    "w": 221,
+    "h": 221
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 221,
+    "h": 221
    },
    "sourceSize": {
-    "w": 64,
-    "h": 64
+    "w": 221,
+    "h": 221
    },
-   "duration": 83
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_pulse 6",
+   "frame": {
+    "x": 1326,
+    "y": 0,
+    "w": 221,
+    "h": 221
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 221,
+    "h": 221
+   },
+   "sourceSize": {
+    "w": 221,
+    "h": 221
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_pulse 7",
+   "frame": {
+    "x": 1547,
+    "y": 0,
+    "w": 221,
+    "h": 221
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 221,
+    "h": 221
+   },
+   "sourceSize": {
+    "w": 221,
+    "h": 221
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_pulse 8",
+   "frame": {
+    "x": 1768,
+    "y": 0,
+    "w": 221,
+    "h": 221
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 221,
+    "h": 221
+   },
+   "sourceSize": {
+    "w": 221,
+    "h": 221
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_pulse 9",
+   "frame": {
+    "x": 1989,
+    "y": 0,
+    "w": 221,
+    "h": 221
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 221,
+    "h": 221
+   },
+   "sourceSize": {
+    "w": 221,
+    "h": 221
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_pulse 10",
+   "frame": {
+    "x": 2210,
+    "y": 0,
+    "w": 221,
+    "h": 221
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 221,
+    "h": 221
+   },
+   "sourceSize": {
+    "w": 221,
+    "h": 221
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_pulse 11",
+   "frame": {
+    "x": 2431,
+    "y": 0,
+    "w": 221,
+    "h": 221
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 221,
+    "h": 221
+   },
+   "sourceSize": {
+    "w": 221,
+    "h": 221
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_pulse 12",
+   "frame": {
+    "x": 2652,
+    "y": 0,
+    "w": 221,
+    "h": 221
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 221,
+    "h": 221
+   },
+   "sourceSize": {
+    "w": 221,
+    "h": 221
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_pulse 13",
+   "frame": {
+    "x": 2873,
+    "y": 0,
+    "w": 221,
+    "h": 221
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 221,
+    "h": 221
+   },
+   "sourceSize": {
+    "w": 221,
+    "h": 221
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_pulse 14",
+   "frame": {
+    "x": 3094,
+    "y": 0,
+    "w": 221,
+    "h": 221
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 221,
+    "h": 221
+   },
+   "sourceSize": {
+    "w": 221,
+    "h": 221
+   },
+   "duration": 50
   }
  ],
  "meta": {
@@ -139,58 +337,43 @@
   "image": "vfx_cheoljillyeojin_pulse.png",
   "format": "RGBA8888",
   "size": {
-   "w": 192,
-   "h": 128
+   "w": 3315,
+   "h": 221
   },
   "scale": "1",
   "frameTags": [
    {
     "name": "vfx_cheoljillyeojin_pulse",
     "from": 0,
-    "to": 5,
+    "to": 14,
     "direction": "forward"
    }
   ],
   "pixelfx": {
-   "id": "korean/vfx_cheoljillyeojin_pulse",
-   "name": "Cheoljillyeojin pulse",
-   "fps": 12,
+   "id": "vfx_cheoljillyeojin_pulse",
+   "name": "Cheoljillyeojin formation (evolution, M7)",
+   "fps": 20,
    "loop": false,
-   "frames": 6,
+   "frames": 15,
    "frameSize": [
-    64,
-    64
+    221,
+    221
    ],
+   "frameWidth": 221,
+   "frameHeight": 221,
    "pivot": [
-    32,
-    32
+    110,
+    110
    ],
-   "columns": 3,
-   "frameWidth": 64,
-   "frameHeight": 64,
-   "art_fix": {
-    "tool": "game/vfx/tools/vfx_art_fix.py",
-    "colors": [
-     5,
-     5
-    ],
-    "semi_before": 0,
-    "blend": "add",
-    "size": "ok"
-   }
+   "columns": 15,
+   "blend": "normal",
+   "layer": null,
+   "src": "evo_cheoljillyeojin_pulse",
+   "m7": true
   },
   "korealike": {
-   "category": "weapon_red",
-   "owner": "evo_cheoljillyeojin",
-   "color_role": "R",
-   "spec_canvas": "64x64",
-   "spec_frames": 6,
-   "timing": "beat:1",
-   "blend": "add",
-   "layer": "L03",
-   "beat_snap": true,
-   "max_concurrent": 6,
-   "scope": "v1"
+   "impact_frame": 0,
+   "impact_hold": 1
   }
  }
 }

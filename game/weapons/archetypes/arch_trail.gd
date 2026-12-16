@@ -12,6 +12,15 @@ const FX_BREAK: StringName = &"vfx_cheoljillyeo_break"
 const FLY_T: int = 3                       # 손 → 바닥 비행 틱(판정은 착지 뒤부터 — tick() 의 3 과 같다)
 const LAND_T: int = 21                     # 착지 시트 7f @20fps = 0.35초(틱)
 const SNAP_T: int = 18                     # 조임 시트 6f @20fps = 0.3초(틱)
+## M7 재제작 4차(docs/redesign/10): 진화의 새 시트(판정 반경 사다리 11~21px, 1배). 진화 feel 은 원본 무구 feel 위에 덮이므로
+## 진화 자기 feel 에 없는 키는 원본 마름쇠·착지·조임·부서짐을 물려받아 철질려진 바닥이 철질려와 똑같이 보였다.
+## 철질려진 = 25% 큰 금 능선 마름쇠 + 어두운 붉은 결계 꺾쇠 넷, 착지·조임·부서짐은 금 매듭·금 별. data 진화 feel(또는 params.feel)에
+## 같은 키가 있으면 그 값이 먼저 — weapons.json 이 이 키들로 바뀌면 이 표는 같은 값을 넣을 뿐이다. 시트가 없으면(placeholder) 넣지 않는다.
+## 착지 7f · 조임 6f @20fps — LAND_T·SNAP_T 그대로.
+const M7_FEEL: Dictionary = {
+	"evo_cheoljillyeojin": {"fx_prop": &"vfx_cheoljillyeojin_caltrop", "fx_land": &"vfx_cheoljillyeojin_land",
+		"fx_hit": &"vfx_cheoljillyeojin_snap", "fx_break": &"vfx_cheoljillyeojin_break"},
+}
 
 const MAX_ITEMS: int = 128
 var ix: PackedFloat32Array = PackedFloat32Array()
@@ -36,6 +45,7 @@ var _snap_n: int = 0
 
 
 func _on_setup() -> void:
+	_apply_m7_feel()
 	ix.resize(MAX_ITEMS)
 	iy.resize(MAX_ITEMS)
 	ilife.resize(MAX_ITEMS)
@@ -47,6 +57,29 @@ func _on_setup() -> void:
 	isnap.resize(MAX_ITEMS)
 	ilife.fill(0.0)
 	_q2.resize(32)
+
+
+## M7_FEEL 을 진화 feel 에 넣는다(진화 자기 feel·params.feel 에 없는 키만, 시트가 있을 때만).
+func _apply_m7_feel() -> void:
+	if kind == KIND_WEAPON or is_sub:
+		return
+	var t: Dictionary = M7_FEEL.get(String(id), {})
+	if t.is_empty():
+		return
+	var own: Variant = def.get("feel", null)
+	var pf: Variant = params.get("feel", null)
+	for k: String in t:
+		if (own is Dictionary and (own as Dictionary).has(k)) or (pf is Dictionary and (pf as Dictionary).has(k)):
+			continue
+		if bool(VfxLib.get_fx(t[k]).get("placeholder", true)):
+			continue
+		feel[k] = String(t[k])
+
+
+## feel 키 시트, 없으면 원본 상수(철질려).
+func _fx_or(key: String, fallback: StringName) -> StringName:
+	var f: StringName = fx_name(key)
+	return f if f != &"" else fallback
 
 
 func _cap() -> int:
@@ -127,7 +160,7 @@ func _break_fx(p: Vector2, hr: float) -> void:
 	if _brk_n >= BRK_CAP:
 		return
 	_brk_n += 1
-	v.play(FX_BREAK, p, 0.0, 1.0, {"value": hr})
+	v.play(_fx_or("fx_break", FX_BREAK), p, 0.0, 1.0, {"value": hr})
 
 
 ## 조임 시트 칸(렌더 전용): 6틱 창에 SNAP_CAP 장까지.
@@ -176,6 +209,8 @@ func draw(ci: CanvasItem) -> void:
 	var now: int = Game.anim_tick()
 	var at: float = Game.anim_time()
 	var fx: StringName = fx_name("fx_prop")
+	var fx_snap: StringName = _fx_or("fx_hit", FX_SNAP)
+	var fx_land: StringName = _fx_or("fx_land", FX_LAND)
 	var hr: float = _hit_r()
 	for z in MAX_ITEMS:
 		if ilife[z] <= 0.0:
@@ -191,14 +226,16 @@ func draw(ci: CanvasItem) -> void:
 		var drawn: bool = false
 		if ht >= 0 and ht < SNAP_T and isnap[z] == 1:
 			# 밟힘: 판정 반경 고리 + 가시가 안으로 조인다(마름쇠 포함 — 바닥 그림 대신)
-			drawn = draw_sheet(ci, FX_SNAP, p, float(ht) / K.TICK_HZ, 0, Color.WHITE, false, hr)
+			drawn = draw_sheet(ci, fx_snap, p, float(ht) / K.TICK_HZ, 0, Color.WHITE, false, hr)
 		if not drawn and age < FLY_T + LAND_T:
 			# 착지: 0f 흰 달군 마름쇠 + 판정 반경 고리 → 식으며 바닥 루프로 넘긴다
-			drawn = draw_sheet(ci, FX_LAND, p, float(age - FLY_T) / K.TICK_HZ, 0, Color.WHITE, false, hr)
+			drawn = draw_sheet(ci, fx_land, p, float(age - FLY_T) / K.TICK_HZ, 0, Color.WHITE, false, hr)
 		if not drawn and _top_phase(z, now):
 			draw_sheet(ci, fx, p, at + float(z) * 0.31, 0, Color.WHITE, true, hr)   # 바닥 층이 건너뛴 자리(시트 끝 ~ 틱 끝)
+	# 진형 고리: fx_ring 진형 시트(철질려진 = 0f 에 판정 96px 진형 원 + 마름쇠 12개 자리 매듭을 발밑 시전 자리에 그린다)가 있으면
+	# 같은 원을 또 긋지 않는다 — 예전 0.3초 붉은 1px 고리는 무당을 따라가 시트 원과 두 겹으로 어긋났다. 시트가 없을 때만.
 	var ft: float = float(now - _form_tick) / K.TICK_HZ
-	if ft >= 0.0 and ft < 0.3:
+	if ft >= 0.0 and ft < 0.3 and bool(VfxLib.get_fx(fx_name("fx_ring")).get("placeholder", true)):
 		draw_ring(ci, render_origin(), s("formation_r", 3.0) * K.UNIT_PX, col_hi())
 
 
@@ -215,3 +252,9 @@ func footprint(fp: TierFx) -> void:
 			fp.circle(Vector2(ix[z], iy[z]), hr, t, col_hi(), TierFx.M_SMALL)
 		else:
 			fp.mcircle(Vector2(ix[z], iy[z]), hr)
+
+
+## 원샷 시트 겹침(고리 정리 켬일 때): 이 원형의 시트는 전부 M7 1배 그림(판정 크기 사다리·방향 줄)이다 — 진화 ×2 겹침(ff2)을 뺀다.
+## ff2 는 첫 2f 를 두 배로 키워 판정의 두 배 자리에 가짜 고리를 그렸다(철질려진 착지·조임 판정 고리가 반경 두 배로). 첫 프레임 1배 가산 겹침(ovl)은 그대로.
+func sheet_overlay_mask(_fx_id: StringName) -> int:
+	return 1

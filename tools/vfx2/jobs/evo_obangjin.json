@@ -1,0 +1,15 @@
+[
+ {"id": "vfx_obangjin_zone", "src": "evo_obangjin_zone", "ladder": {"key": "r", "values": [91, 104, 120, 138, 158, 178], "base": 104}, "allow_white": true},
+ {"id": "vfx_obangjin_cast", "src": "evo_obangjin_cast", "ladder": {"key": "r", "values": [91, 104, 120, 138, 158, 178], "base": 104}, "allow_white": true, "impact_frame": 0, "impact_hold": 1},
+ {"id": "vfx_obangjin_pillar", "src": "evo_obangjin_pillar", "opts": {"color": "hwang"}, "allow_white": true, "impact_frame": 0, "impact_hold": 1},
+ {"id": "vfx_obangjin_pillar_cheong", "src": "evo_obangjin_pillar", "opts": {"color": "cheong"}, "allow_white": true},
+ {"id": "vfx_obangjin_pillar_jeok", "src": "evo_obangjin_pillar", "opts": {"color": "jeok"}, "allow_white": true},
+ {"id": "vfx_obangjin_pillar_hwang", "src": "evo_obangjin_pillar", "opts": {"color": "hwang"}, "allow_white": true, "impact_frame": 0, "impact_hold": 1},
+ {"id": "vfx_obangjin_pillar_baek", "src": "evo_obangjin_pillar", "opts": {"color": "baek"}, "allow_white": true},
+ {"id": "vfx_obangjin_pillar_heuk", "src": "evo_obangjin_pillar", "opts": {"color": "heuk"}, "allow_white": true},
+ {"id": "vfx_obangjin_pillar_cheong_idle", "src": "evo_obangjin_pillar_idle", "opts": {"color": "cheong"}, "allow_white": true},
+ {"id": "vfx_obangjin_pillar_jeok_idle", "src": "evo_obangjin_pillar_idle", "opts": {"color": "jeok"}, "allow_white": true},
+ {"id": "vfx_obangjin_pillar_hwang_idle", "src": "evo_obangjin_pillar_idle", "opts": {"color": "hwang"}, "allow_white": true},
+ {"id": "vfx_obangjin_pillar_baek_idle", "src": "evo_obangjin_pillar_idle", "opts": {"color": "baek"}, "allow_white": true},
+ {"id": "vfx_obangjin_pillar_heuk_idle", "src": "evo_obangjin_pillar_idle", "opts": {"color": "heuk"}, "allow_white": true}
+]

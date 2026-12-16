@@ -1,0 +1,203 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_chilseonggeom_hit 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 31,
+    "h": 31
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 31,
+    "h": 31
+   },
+   "sourceSize": {
+    "w": 31,
+    "h": 31
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_chilseonggeom_hit 1",
+   "frame": {
+    "x": 31,
+    "y": 0,
+    "w": 31,
+    "h": 31
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 31,
+    "h": 31
+   },
+   "sourceSize": {
+    "w": 31,
+    "h": 31
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_chilseonggeom_hit 2",
+   "frame": {
+    "x": 62,
+    "y": 0,
+    "w": 31,
+    "h": 31
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 31,
+    "h": 31
+   },
+   "sourceSize": {
+    "w": 31,
+    "h": 31
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_chilseonggeom_hit 3",
+   "frame": {
+    "x": 93,
+    "y": 0,
+    "w": 31,
+    "h": 31
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 31,
+    "h": 31
+   },
+   "sourceSize": {
+    "w": 31,
+    "h": 31
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_chilseonggeom_hit 4",
+   "frame": {
+    "x": 124,
+    "y": 0,
+    "w": 31,
+    "h": 31
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 31,
+    "h": 31
+   },
+   "sourceSize": {
+    "w": 31,
+    "h": 31
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_chilseonggeom_hit 5",
+   "frame": {
+    "x": 155,
+    "y": 0,
+    "w": 31,
+    "h": 31
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 31,
+    "h": 31
+   },
+   "sourceSize": {
+    "w": 31,
+    "h": 31
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_chilseonggeom_hit 6",
+   "frame": {
+    "x": 186,
+    "y": 0,
+    "w": 31,
+    "h": 31
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 31,
+    "h": 31
+   },
+   "sourceSize": {
+    "w": 31,
+    "h": 31
+   },
+   "duration": 42
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_chilseonggeom_hit.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 217,
+   "h": 31
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_chilseonggeom_hit",
+    "from": 0,
+    "to": 6,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_chilseonggeom_hit",
+   "name": "Chilseong pierce hit (union M7)",
+   "fps": 24,
+   "loop": false,
+   "frames": 7,
+   "frameSize": [
+    31,
+    31
+   ],
+   "frameWidth": 31,
+   "frameHeight": 31,
+   "pivot": [
+    15,
+    15
+   ],
+   "columns": 7,
+   "blend": "normal",
+   "layer": null,
+   "src": "union_chilseong_myeonggyeonggeom_hit",
+   "m7": true
+  },
+  "korealike": {
+   "impact_frame": 1,
+   "impact_hold": 1
+  }
+ }
+}

@@ -1,0 +1,11 @@
+[
+ {"id": "vfx_begareugi_cloth", "src": "evo_begareugi_cloth", "dirs": 16, "allow_white": true, "preview_r": 0,
+  "ladder": {"key": "w", "values": [49, 54, 60, 66, 72], "base": 54}},
+ {"id": "vfx_begareugi_cloth_unfold", "src": "evo_begareugi_unfold", "dirs": 16, "allow_white": true, "preview_r": 0,
+  "ladder": {"key": "w", "values": [49, 54, 60, 66, 72], "base": 54}},
+ {"id": "vfx_begareugi_cloth_head", "src": "evo_begareugi_head", "dirs": 16, "allow_white": true, "preview_r": 0,
+  "ladder": {"key": "w", "values": [49, 54, 60, 66, 72], "base": 54}},
+ {"id": "vfx_begareugi_cloth_roll", "src": "evo_begareugi_roll", "dirs": 16, "allow_white": true, "preview_r": 0,
+  "ladder": {"key": "w", "values": [49, 54, 60, 66, 72], "base": 54}},
+ {"id": "vfx_begareugi_shimmer", "src": "evo_begareugi_shimmer", "allow_white": true, "preview_r": 13}
+]

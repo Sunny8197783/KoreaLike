@@ -1,0 +1,7 @@
+[
+ {"id": "vfx_cheoljillyeojin_pulse", "src": "evo_cheoljillyeojin_pulse", "impact_frame": 0, "impact_hold": 1, "preview_r": 96},
+ {"id": "vfx_cheoljillyeojin_caltrop", "src": "evo_cheoljillyeojin_caltrop", "ladder": {"key": "r", "values": [11, 12, 14, 16, 18, 21], "base": 12}},
+ {"id": "vfx_cheoljillyeojin_land", "src": "evo_cheoljillyeojin_land", "ladder": {"key": "r", "values": [11, 12, 14, 16, 18, 21], "base": 12}, "impact_frame": 0, "impact_hold": 1},
+ {"id": "vfx_cheoljillyeojin_snap", "src": "evo_cheoljillyeojin_snap", "ladder": {"key": "r", "values": [11, 12, 14, 16, 18, 21], "base": 12}, "impact_frame": 0, "impact_hold": 1},
+ {"id": "vfx_cheoljillyeojin_break", "src": "evo_cheoljillyeojin_break", "ladder": {"key": "r", "values": [11, 12, 14, 16, 18, 21], "base": 12}, "impact_frame": 0, "impact_hold": 1}
+]

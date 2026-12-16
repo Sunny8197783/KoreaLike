@@ -1,0 +1,104 @@
+[
+ {
+  "id": "vfx_irwolseonpung_whirl",
+  "src": "evo_irwolseonpung_whirl",
+  "allow_white": true,
+  "opts": {
+   "kind": "sun"
+  },
+  "ladder": {
+   "key": "r",
+   "values": [
+    48,
+    56,
+    64
+   ],
+   "base": 56
+  }
+ },
+ {
+  "id": "vfx_irwolseonpung_whirl_moon",
+  "src": "evo_irwolseonpung_whirl",
+  "allow_white": true,
+  "opts": {
+   "kind": "moon",
+   "seed": 23
+  },
+  "ladder": {
+   "key": "r",
+   "values": [
+    48,
+    56,
+    64
+   ],
+   "base": 56
+  }
+ },
+ {
+  "id": "vfx_irwolseonpung_gust",
+  "src": "evo_irwolseonpung_gust",
+  "dirs": 16,
+  "allow_white": true,
+  "opts": {
+   "deg": 130
+  },
+  "ladder": {
+   "key": "r",
+   "values": [
+    228
+   ],
+   "base": 228
+  },
+  "impact_frame": 0,
+  "impact_hold": 2
+ },
+ {
+  "id": "vfx_irwolseonpung_gust_a120",
+  "src": "evo_irwolseonpung_gust",
+  "dirs": 16,
+  "allow_white": true,
+  "opts": {
+   "deg": 130
+  },
+  "ladder": {
+   "key": "r",
+   "values": [
+    196,
+    228,
+    264
+   ],
+   "base": 196
+  },
+  "impact_frame": 0,
+  "impact_hold": 2
+ },
+ {
+  "id": "vfx_irwolseonpung_gust_a150",
+  "src": "evo_irwolseonpung_gust",
+  "dirs": 16,
+  "allow_white": true,
+  "opts": {
+   "deg": 155
+  },
+  "ladder": {
+   "key": "r",
+   "values": [
+    196,
+    228,
+    264
+   ],
+   "base": 228
+  },
+  "impact_frame": 0,
+  "impact_hold": 2
+ },
+ {
+  "id": "vfx_irwolseonpung_gather",
+  "src": "evo_irwolseonpung_gather",
+  "dirs": 16,
+  "allow_white": true,
+  "preview_r": 96,
+  "impact_frame": 0,
+  "impact_hold": 2
+ }
+]

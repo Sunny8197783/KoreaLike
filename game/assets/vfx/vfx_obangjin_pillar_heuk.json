@@ -5,7 +5,7 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 16,
+    "w": 40,
     "h": 64
    },
    "rotated": false,
@@ -13,21 +13,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
+    "w": 40,
     "h": 64
    },
    "sourceSize": {
-    "w": 16,
+    "w": 40,
     "h": 64
    },
-   "duration": 71
+   "duration": 63
   },
   {
    "filename": "vfx_obangjin_pillar_heuk 1",
    "frame": {
-    "x": 16,
+    "x": 40,
     "y": 0,
-    "w": 16,
+    "w": 40,
     "h": 64
    },
    "rotated": false,
@@ -35,21 +35,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
+    "w": 40,
     "h": 64
    },
    "sourceSize": {
-    "w": 16,
+    "w": 40,
     "h": 64
    },
-   "duration": 71
+   "duration": 63
   },
   {
    "filename": "vfx_obangjin_pillar_heuk 2",
    "frame": {
-    "x": 32,
+    "x": 80,
     "y": 0,
-    "w": 16,
+    "w": 40,
     "h": 64
    },
    "rotated": false,
@@ -57,21 +57,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
+    "w": 40,
     "h": 64
    },
    "sourceSize": {
-    "w": 16,
+    "w": 40,
     "h": 64
    },
-   "duration": 71
+   "duration": 63
   },
   {
    "filename": "vfx_obangjin_pillar_heuk 3",
    "frame": {
-    "x": 48,
+    "x": 120,
     "y": 0,
-    "w": 16,
+    "w": 40,
     "h": 64
    },
    "rotated": false,
@@ -79,21 +79,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
+    "w": 40,
     "h": 64
    },
    "sourceSize": {
-    "w": 16,
+    "w": 40,
     "h": 64
    },
-   "duration": 71
+   "duration": 63
   },
   {
    "filename": "vfx_obangjin_pillar_heuk 4",
    "frame": {
-    "x": 64,
+    "x": 160,
     "y": 0,
-    "w": 16,
+    "w": 40,
     "h": 64
    },
    "rotated": false,
@@ -101,21 +101,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
+    "w": 40,
     "h": 64
    },
    "sourceSize": {
-    "w": 16,
+    "w": 40,
     "h": 64
    },
-   "duration": 71
+   "duration": 63
   },
   {
    "filename": "vfx_obangjin_pillar_heuk 5",
    "frame": {
-    "x": 80,
+    "x": 200,
     "y": 0,
-    "w": 16,
+    "w": 40,
     "h": 64
    },
    "rotated": false,
@@ -123,14 +123,146 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
+    "w": 40,
     "h": 64
    },
    "sourceSize": {
-    "w": 16,
+    "w": 40,
     "h": 64
    },
-   "duration": 71
+   "duration": 63
+  },
+  {
+   "filename": "vfx_obangjin_pillar_heuk 6",
+   "frame": {
+    "x": 240,
+    "y": 0,
+    "w": 40,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 64
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_obangjin_pillar_heuk 7",
+   "frame": {
+    "x": 280,
+    "y": 0,
+    "w": 40,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 64
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_obangjin_pillar_heuk 8",
+   "frame": {
+    "x": 320,
+    "y": 0,
+    "w": 40,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 64
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_obangjin_pillar_heuk 9",
+   "frame": {
+    "x": 360,
+    "y": 0,
+    "w": 40,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 64
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_obangjin_pillar_heuk 10",
+   "frame": {
+    "x": 400,
+    "y": 0,
+    "w": 40,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 64
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_obangjin_pillar_heuk 11",
+   "frame": {
+    "x": 440,
+    "y": 0,
+    "w": 40,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 64
+   },
+   "duration": 63
   }
  ],
  "meta": {
@@ -139,7 +271,7 @@
   "image": "vfx_obangjin_pillar_heuk.png",
   "format": "RGBA8888",
   "size": {
-   "w": 96,
+   "w": 480,
    "h": 64
   },
   "scale": "1",
@@ -147,59 +279,31 @@
    {
     "name": "vfx_obangjin_pillar_heuk",
     "from": 0,
-    "to": 5,
+    "to": 11,
     "direction": "forward"
    }
   ],
   "pixelfx": {
-   "id": "korean/vfx_obangjin_pillar",
-   "name": "Obangjin pillar",
-   "fps": 14,
+   "id": "vfx_obangjin_pillar_heuk",
+   "name": "Obangjin pillar (evo, M7)",
+   "fps": 16,
    "loop": false,
-   "frames": 6,
-   "frameWidth": 16,
-   "frameHeight": 64,
+   "frames": 12,
    "frameSize": [
-    16,
+    40,
     64
    ],
+   "frameWidth": 40,
+   "frameHeight": 64,
    "pivot": [
-    8,
-    62
+    11,
+    61
    ],
-   "columns": 6,
-   "spec": {
-    "id": "vfx_obangjin_pillar",
-    "category": "weapon_white",
-    "trigger_or_owner": "evo_obangjin",
-    "color_role": "D+P",
-    "canvas": "16x64",
-    "frames": 6,
-    "timing": "beat:1",
-    "blend": "normal",
-    "layer": "L10",
-    "beat_snap": true,
-    "max_concurrent": 5,
-    "scope": "v1"
-   },
+   "columns": 12,
    "blend": "normal",
-   "maxRelLuminance": 0.715,
-   "layer": "L10",
-   "color_role": "D+P",
-   "max_concurrent": 5,
-   "beat_sync": "beat:1",
-   "note": "one-shot: last frame is empty (effect has ended)",
-   "variant": "heuk",
-   "art_fix": {
-    "tool": "game/vfx/tools/vfx_art_fix.py",
-    "colors": [
-     9,
-     6
-    ],
-    "semi_before": 658,
-    "blend": "normal",
-    "size": "ok"
-   }
+   "layer": null,
+   "src": "evo_obangjin_pillar",
+   "m7": true
   }
  }
 }

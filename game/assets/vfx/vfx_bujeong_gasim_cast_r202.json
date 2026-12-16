@@ -1,0 +1,377 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_bujeong_gasim_cast_r202 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 456,
+    "h": 456
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 456,
+    "h": 456
+   },
+   "sourceSize": {
+    "w": 456,
+    "h": 456
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_bujeong_gasim_cast_r202 1",
+   "frame": {
+    "x": 456,
+    "y": 0,
+    "w": 456,
+    "h": 456
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 456,
+    "h": 456
+   },
+   "sourceSize": {
+    "w": 456,
+    "h": 456
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_bujeong_gasim_cast_r202 2",
+   "frame": {
+    "x": 912,
+    "y": 0,
+    "w": 456,
+    "h": 456
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 456,
+    "h": 456
+   },
+   "sourceSize": {
+    "w": 456,
+    "h": 456
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_bujeong_gasim_cast_r202 3",
+   "frame": {
+    "x": 1368,
+    "y": 0,
+    "w": 456,
+    "h": 456
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 456,
+    "h": 456
+   },
+   "sourceSize": {
+    "w": 456,
+    "h": 456
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_bujeong_gasim_cast_r202 4",
+   "frame": {
+    "x": 1824,
+    "y": 0,
+    "w": 456,
+    "h": 456
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 456,
+    "h": 456
+   },
+   "sourceSize": {
+    "w": 456,
+    "h": 456
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_bujeong_gasim_cast_r202 5",
+   "frame": {
+    "x": 2280,
+    "y": 0,
+    "w": 456,
+    "h": 456
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 456,
+    "h": 456
+   },
+   "sourceSize": {
+    "w": 456,
+    "h": 456
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_bujeong_gasim_cast_r202 6",
+   "frame": {
+    "x": 2736,
+    "y": 0,
+    "w": 456,
+    "h": 456
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 456,
+    "h": 456
+   },
+   "sourceSize": {
+    "w": 456,
+    "h": 456
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_bujeong_gasim_cast_r202 7",
+   "frame": {
+    "x": 3192,
+    "y": 0,
+    "w": 456,
+    "h": 456
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 456,
+    "h": 456
+   },
+   "sourceSize": {
+    "w": 456,
+    "h": 456
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_bujeong_gasim_cast_r202 8",
+   "frame": {
+    "x": 3648,
+    "y": 0,
+    "w": 456,
+    "h": 456
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 456,
+    "h": 456
+   },
+   "sourceSize": {
+    "w": 456,
+    "h": 456
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_bujeong_gasim_cast_r202 9",
+   "frame": {
+    "x": 4104,
+    "y": 0,
+    "w": 456,
+    "h": 456
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 456,
+    "h": 456
+   },
+   "sourceSize": {
+    "w": 456,
+    "h": 456
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_bujeong_gasim_cast_r202 10",
+   "frame": {
+    "x": 4560,
+    "y": 0,
+    "w": 456,
+    "h": 456
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 456,
+    "h": 456
+   },
+   "sourceSize": {
+    "w": 456,
+    "h": 456
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_bujeong_gasim_cast_r202 11",
+   "frame": {
+    "x": 5016,
+    "y": 0,
+    "w": 456,
+    "h": 456
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 456,
+    "h": 456
+   },
+   "sourceSize": {
+    "w": 456,
+    "h": 456
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_bujeong_gasim_cast_r202 12",
+   "frame": {
+    "x": 5472,
+    "y": 0,
+    "w": 456,
+    "h": 456
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 456,
+    "h": 456
+   },
+   "sourceSize": {
+    "w": 456,
+    "h": 456
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_bujeong_gasim_cast_r202 13",
+   "frame": {
+    "x": 5928,
+    "y": 0,
+    "w": 456,
+    "h": 456
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 456,
+    "h": 456
+   },
+   "sourceSize": {
+    "w": 456,
+    "h": 456
+   },
+   "duration": 63
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_bujeong_gasim_cast_r202.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 6384,
+   "h": 456
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_bujeong_gasim_cast_r202",
+    "from": 0,
+    "to": 13,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_bujeong_gasim_cast_r202",
+   "name": "Bujeong-gasim barrier rising (M7 evolution)",
+   "fps": 16,
+   "loop": false,
+   "frames": 14,
+   "frameSize": [
+    456,
+    456
+   ],
+   "frameWidth": 456,
+   "frameHeight": 456,
+   "pivot": [
+    228,
+    228
+   ],
+   "columns": 14,
+   "blend": "normal",
+   "layer": null,
+   "src": "evo_bujeong_gasim_cast",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     104,
+     115,
+     132,
+     152,
+     175,
+     202
+    ],
+    "ids": [
+     "vfx_bujeong_gasim_cast_r104",
+     "vfx_bujeong_gasim_cast_r115",
+     "vfx_bujeong_gasim_cast_r132",
+     "vfx_bujeong_gasim_cast_r152",
+     "vfx_bujeong_gasim_cast_r175",
+     "vfx_bujeong_gasim_cast_r202"
+    ]
+   },
+   "ladder_value": 202
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 2
+  }
+ }
+}

@@ -425,7 +425,7 @@ func _weapon_move(move: String) -> bool:
 			var gz: float = clampf((t - 0.25) / 0.2, 0.0, 1.0)
 			ellipse(zc, Vector2(34, 10) * gz, Color(UiKit.HWANG_DK, 0.22 * a), Color(UiKit.HWANG_HI, 0.7 * a))
 			if fx != "":
-				sheet(fx, t, zc + Vector2(14, -10))
+				sheet(fx, t, zc + Vector2(14, 4))     # M7 깃발 32×56, 중심 = 깃대 발(장판 안에 선다)
 			if t > 0.5:
 				STATS.up_arrow(self, P + Vector2(8, -22))
 			foe(zc + Vector2(26, -2), 0.95)

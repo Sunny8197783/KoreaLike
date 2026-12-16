@@ -1,0 +1,4 @@
+[
+ {"id": "vfx_daejakdu_shockwave", "src": "evo_daejakdu_shockwave", "ladder": {"key": "r", "values": [132, 152, 175, 201, 231, 266, 306, 340], "base": 152}, "impact_frame": 0, "impact_hold": 2},
+ {"id": "vfx_daejakdu_blades", "src": "evo_daejakdu_blades", "impact_frame": 5, "impact_hold": 2}
+]

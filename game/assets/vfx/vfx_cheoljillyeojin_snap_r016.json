@@ -1,0 +1,201 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_cheoljillyeojin_snap_r016 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 45,
+    "h": 45
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 45,
+    "h": 45
+   },
+   "sourceSize": {
+    "w": 45,
+    "h": 45
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_snap_r016 1",
+   "frame": {
+    "x": 45,
+    "y": 0,
+    "w": 45,
+    "h": 45
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 45,
+    "h": 45
+   },
+   "sourceSize": {
+    "w": 45,
+    "h": 45
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_snap_r016 2",
+   "frame": {
+    "x": 90,
+    "y": 0,
+    "w": 45,
+    "h": 45
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 45,
+    "h": 45
+   },
+   "sourceSize": {
+    "w": 45,
+    "h": 45
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_snap_r016 3",
+   "frame": {
+    "x": 135,
+    "y": 0,
+    "w": 45,
+    "h": 45
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 45,
+    "h": 45
+   },
+   "sourceSize": {
+    "w": 45,
+    "h": 45
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_snap_r016 4",
+   "frame": {
+    "x": 180,
+    "y": 0,
+    "w": 45,
+    "h": 45
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 45,
+    "h": 45
+   },
+   "sourceSize": {
+    "w": 45,
+    "h": 45
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_snap_r016 5",
+   "frame": {
+    "x": 225,
+    "y": 0,
+    "w": 45,
+    "h": 45
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 45,
+    "h": 45
+   },
+   "sourceSize": {
+    "w": 45,
+    "h": 45
+   },
+   "duration": 50
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_cheoljillyeojin_snap_r016.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 270,
+   "h": 45
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_cheoljillyeojin_snap_r016",
+    "from": 0,
+    "to": 5,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_cheoljillyeojin_snap_r016",
+   "name": "Cheoljillyeojin caltrop bite (evolution, M7)",
+   "fps": 20,
+   "loop": false,
+   "frames": 6,
+   "frameSize": [
+    45,
+    45
+   ],
+   "frameWidth": 45,
+   "frameHeight": 45,
+   "pivot": [
+    22,
+    22
+   ],
+   "columns": 6,
+   "blend": "normal",
+   "layer": null,
+   "src": "evo_cheoljillyeojin_snap",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     11,
+     12,
+     14,
+     16,
+     18,
+     21
+    ],
+    "ids": [
+     "vfx_cheoljillyeojin_snap_r011",
+     "vfx_cheoljillyeojin_snap_r012",
+     "vfx_cheoljillyeojin_snap_r014",
+     "vfx_cheoljillyeojin_snap_r016",
+     "vfx_cheoljillyeojin_snap_r018",
+     "vfx_cheoljillyeojin_snap_r021"
+    ]
+   },
+   "ladder_value": 16
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 1
+  }
+ }
+}

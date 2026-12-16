@@ -1,0 +1,5 @@
+[
+ {"id": "vfx_sinjangkal_proj", "src": "evo_sinjangkal_proj", "dirs": 16, "ladder": {"key": "r", "values": [24, 27, 30], "base": 24}},
+ {"id": "vfx_sinjangkal_return_arc", "src": "evo_sinjangkal_catch", "ladder": {"key": "r", "values": [60, 68, 76, 84], "base": 60}, "impact_frame": 0, "impact_hold": 1},
+ {"id": "vfx_sinjangkal_turn", "src": "sinkal_turn", "dirs": 16, "ladder": {"key": "r", "values": [24, 27, 30], "base": 24}, "impact_frame": 0, "impact_hold": 1}
+]

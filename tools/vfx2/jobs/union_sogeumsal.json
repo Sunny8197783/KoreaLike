@@ -1,0 +1,5 @@
+[
+ {"id": "vfx_union_sogeumsal", "src": "union_sogeumsal_arrow", "dirs": 16, "allow_white": true, "preview_r": 10},
+ {"id": "vfx_union_sogeumsal_blast", "src": "union_sogeumsal_blast", "allow_white": true, "ladder": {"key": "r", "values": [52, 58, 66, 75, 86, 99], "base": 58}, "impact_frame": 0, "impact_hold": 2},
+ {"id": "vfx_union_sogeumsal_barrier", "src": "union_sogeumsal_barrier", "allow_white": true, "ladder": {"key": "r", "values": [75, 83, 95, 108, 122, 140], "base": 83}}
+]

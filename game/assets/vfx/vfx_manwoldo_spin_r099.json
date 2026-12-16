@@ -1,0 +1,311 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_manwoldo_spin_r099 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 242,
+    "h": 242
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 242,
+    "h": 242
+   },
+   "sourceSize": {
+    "w": 242,
+    "h": 242
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_manwoldo_spin_r099 1",
+   "frame": {
+    "x": 242,
+    "y": 0,
+    "w": 242,
+    "h": 242
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 242,
+    "h": 242
+   },
+   "sourceSize": {
+    "w": 242,
+    "h": 242
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_manwoldo_spin_r099 2",
+   "frame": {
+    "x": 484,
+    "y": 0,
+    "w": 242,
+    "h": 242
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 242,
+    "h": 242
+   },
+   "sourceSize": {
+    "w": 242,
+    "h": 242
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_manwoldo_spin_r099 3",
+   "frame": {
+    "x": 726,
+    "y": 0,
+    "w": 242,
+    "h": 242
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 242,
+    "h": 242
+   },
+   "sourceSize": {
+    "w": 242,
+    "h": 242
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_manwoldo_spin_r099 4",
+   "frame": {
+    "x": 968,
+    "y": 0,
+    "w": 242,
+    "h": 242
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 242,
+    "h": 242
+   },
+   "sourceSize": {
+    "w": 242,
+    "h": 242
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_manwoldo_spin_r099 5",
+   "frame": {
+    "x": 1210,
+    "y": 0,
+    "w": 242,
+    "h": 242
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 242,
+    "h": 242
+   },
+   "sourceSize": {
+    "w": 242,
+    "h": 242
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_manwoldo_spin_r099 6",
+   "frame": {
+    "x": 1452,
+    "y": 0,
+    "w": 242,
+    "h": 242
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 242,
+    "h": 242
+   },
+   "sourceSize": {
+    "w": 242,
+    "h": 242
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_manwoldo_spin_r099 7",
+   "frame": {
+    "x": 1694,
+    "y": 0,
+    "w": 242,
+    "h": 242
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 242,
+    "h": 242
+   },
+   "sourceSize": {
+    "w": 242,
+    "h": 242
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_manwoldo_spin_r099 8",
+   "frame": {
+    "x": 1936,
+    "y": 0,
+    "w": 242,
+    "h": 242
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 242,
+    "h": 242
+   },
+   "sourceSize": {
+    "w": 242,
+    "h": 242
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_manwoldo_spin_r099 9",
+   "frame": {
+    "x": 2178,
+    "y": 0,
+    "w": 242,
+    "h": 242
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 242,
+    "h": 242
+   },
+   "sourceSize": {
+    "w": 242,
+    "h": 242
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_manwoldo_spin_r099 10",
+   "frame": {
+    "x": 2420,
+    "y": 0,
+    "w": 242,
+    "h": 242
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 242,
+    "h": 242
+   },
+   "sourceSize": {
+    "w": 242,
+    "h": 242
+   },
+   "duration": 50
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_manwoldo_spin_r099.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2662,
+   "h": 242
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_manwoldo_spin_r099",
+    "from": 0,
+    "to": 10,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_manwoldo_spin_r099",
+   "name": "Manwoldo spin (evolution, M7)",
+   "fps": 20,
+   "loop": false,
+   "frames": 11,
+   "frameSize": [
+    242,
+    242
+   ],
+   "frameWidth": 242,
+   "frameHeight": 242,
+   "pivot": [
+    121,
+    121
+   ],
+   "columns": 11,
+   "blend": "normal",
+   "layer": null,
+   "src": "evo_manwoldo_spin",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     89,
+     99,
+     114,
+     131,
+     151,
+     174
+    ],
+    "ids": [
+     "vfx_manwoldo_spin_r089",
+     "vfx_manwoldo_spin_r099",
+     "vfx_manwoldo_spin_r114",
+     "vfx_manwoldo_spin_r131",
+     "vfx_manwoldo_spin_r151",
+     "vfx_manwoldo_spin_r174"
+    ]
+   },
+   "ladder_value": 99
+  },
+  "korealike": {
+   "impact_frame": 1,
+   "impact_hold": 2
+  }
+ }
+}

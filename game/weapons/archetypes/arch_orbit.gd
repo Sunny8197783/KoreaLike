@@ -12,6 +12,13 @@ const FX_CAST: StringName = &"vfx_neokjeon_cast"
 const FX_VANISH: StringName = &"vfx_neokjeon_vanish"
 const CAST_S: float = 7.0 / 16.0                 # 발동 고리 시트 길이(7f @16fps)
 const HIT_FX_GAP: int = 6                        # 같은 넋전의 접촉 꽃 간격(틱) — 무리 속에서 꽃이 겹겹이 쌓이지 않게
+## M7 재제작 4차(docs/redesign/10): 진화의 새 시트(1배). 진화 feel 은 원본 무구 feel 위에 덮이므로 진화 자기 feel 에 없는 키는
+## 원본 넋전 인형·발동 고리·접촉 꽃을 물려받아 넋꽃비가 넋전과 똑같이 보였다. data 진화 feel(또는 params.feel)에 같은 키가 있으면
+## 그 값이 먼저다 — weapons.json 이 이 키들로 바뀌면 이 표는 같은 값을 넣을 뿐이다. 시트가 없으면(placeholder) 넣지 않는다.
+## 넋꽃비 = 산호 종이꽃 관 + 금 테·금 후광(판정 반경)을 두른 같은 흰 넋전, 발동 = 손잡은 넋전·종이꽃 화환 고리(판정 공전 반경 사다리).
+const M7_FEEL: Dictionary = {
+	"evo_neokkkotbi": {"fx_prop": &"vfx_neokkkotbi_doll", "fx_cast": &"vfx_neokkkotbi_cast", "fx_hit": &"vfx_neokkkotbi_hit"},
+}
 
 var _active_t: float = 0.0
 var _phase: float = 0.0
@@ -27,6 +34,7 @@ var _hitfx_tick: PackedInt32Array = PackedInt32Array()   # 넋전마다 마지�
 
 
 func _on_setup() -> void:
+	_apply_m7_feel()
 	_contact_tick.resize(16)
 	_contact_tick.fill(-100000)
 	_hitfx_tick.resize(16)
@@ -34,6 +42,52 @@ func _on_setup() -> void:
 	if _permanent():
 		_active_t = 1e9
 		_spawn_tick = Game.game_tick
+
+
+## M7_FEEL 을 진화 feel 에 넣는다(진화 자기 feel·params.feel 에 없는 키만, 시트가 있을 때만).
+func _apply_m7_feel() -> void:
+	if kind == KIND_WEAPON or is_sub:
+		return
+	var t: Dictionary = M7_FEEL.get(String(id), {})
+	if t.is_empty():
+		return
+	var own: Variant = def.get("feel", null)
+	var pf: Variant = params.get("feel", null)
+	for k: String in t:
+		if (own is Dictionary and (own as Dictionary).has(k)) or (pf is Dictionary and (pf as Dictionary).has(k)):
+			continue
+		if bool(VfxLib.get_fx(t[k]).get("placeholder", true)):
+			continue
+		feel[k] = String(t[k])
+
+
+## feel 키 시트, 없으면 원본 상수(넋전).
+func _fx_or(key: String, fallback: StringName) -> StringName:
+	var f: StringName = fx_name(key)
+	return f if f != &"" else fallback
+
+
+## 원샷 시트 길이(초, 사다리 칸 기준). 시트가 없으면 fallback.
+func _sheet_len(fx_id: StringName, value: float, fallback: float) -> float:
+	var fx: Dictionary = VfxLib.get_fx(VfxLib.variant(fx_id, value))
+	if bool(fx.get("placeholder", true)):
+		return fallback
+	return float((fx["regions"] as Array).size()) / maxf(1.0, float(fx["fps"]))
+
+
+## 꽃잎 낙하(넋꽃비): schedule_strike → _tick_strikes 가 play_fx(id, 자리) 로 부른다(값 없음 → 바탕 칸 r040 고정이었다).
+## 꽃잎 판정 반경(petal_r × 도량 — schedule_strike 에 넘긴 값과 같은 식)을 value 로 넘겨 그림 고리 = 판정 고리(사다리 36~70px). 렌더 전용.
+func play_fx(fx_id: StringName, pos: Vector2, flip: int = 0, angle: float = INF) -> void:
+	if not bool(params.get("petals", false)) or fx_id != fx_name("fx_petal") or is_finite(angle):
+		super.play_fx(fx_id, pos, flip, angle)
+		return
+	var v: VfxPlayer = Game.vfx as VfxPlayer
+	if v == null or fx_id == &"":
+		return
+	var fx: Dictionary = VfxLib.get_fx(fx_id)
+	if bool(fx.get("loop", false)) or bool(fx.get("placeholder", true)):
+		return
+	v.play(fx_id, pos, 0.0, 1.0, {"flip": flip, "value": s("petal_r", 1.0) * K.UNIT_PX * area_mult()})
 
 
 func _permanent() -> bool:
@@ -94,7 +148,7 @@ func tick(dt: float) -> void:
 				deal(i, s("dmg", 5.0), (em.pos_of(i) - player_pos()).normalized(), 0.3)
 				if k < 16 and Game.game_tick - _hitfx_tick[k] >= HIT_FX_GAP:
 					_hitfx_tick[k] = Game.game_tick
-					_play_fx(FX_HIT, p.lerp(em.pos_of(i), 0.35) + Vector2(0, -12), -1.0)
+					_play_fx(_fx_or("fx_hit", FX_HIT), p.lerp(em.pos_of(i), 0.35) + Vector2(0, -12), -1.0)
 				_contact_tick[k] = Game.game_tick
 				_c_hist[_c_head] = Game.game_tick
 				_c_head = (_c_head + 1) % 3
@@ -205,9 +259,11 @@ func draw(ci: CanvasItem) -> void:
 	var big: bool = flare and fx_big()                       # 크게(2회차): 번쩍 동안 궤도 고리 2px
 	var hr: float = _hit_r()
 	var r_orbit: float = s("area", 1.6) * K.UNIT_PX * area_mult()
-	# 발동: 판정 공전 반경 그대로 고리 → 이어진 종이 인형 띠(7f). 0f 가 궤도 전체를 뜨겁게 보여 준다. 기준점 = 공전 중심(붓 획과 같은 oc).
-	if age >= 0.0 and age < CAST_S:
-		draw_sheet(ci, FX_CAST, render_origin() + Vector2(0, -12), age, 0, Color.WHITE, false, r_orbit)
+	# 발동: 판정 공전 반경 그대로 고리 → 이어진 종이 인형 띠(넋전 7f · 넋꽃비 9f 화환). 0f 가 궤도 전체를 뜨겁게 보여 준다.
+	# 기준점 = 공전 중심(붓 획과 같은 oc). 넋꽃비(상시 공전)는 진화를 얻은 순간 한 번.
+	var fc: StringName = _fx_or("fx_cast", FX_CAST)
+	if age >= 0.0 and age < _sheet_len(fc, r_orbit, CAST_S):
+		draw_sheet(ci, fc, render_origin() + Vector2(0, -12), age, 0, Color.WHITE, false, r_orbit)
 	if _active_t <= 0.0:
 		return                                               # 끝: 넋전은 VfxPlayer 소멸 시트(_vanish_fx)가 이어 그린다
 	var fx: StringName = _doll_fx()
@@ -275,3 +331,9 @@ func footprint(fp: TierFx) -> void:
 	var om: float = maxf(0.1, _omega_eff())
 	for k2 in n:
 		BrushBatch.measure_arc(fp, c, r, _phase + TAU * float(k2) / float(n), span, 0.0, om, te, w, TRAIL_TAIL)
+
+
+## 원샷 시트 겹침(고리 정리 켬일 때): 이 원형의 시트는 전부 M7 1배 그림(판정 크기 사다리·방향 줄)이다 — 진화 ×2 겹침(ff2)을 뺀다.
+## ff2 는 첫 2f 를 두 배로 키워 판정의 두 배 자리에 가짜 고리를 그렸다(캡처 misc_evo_neokkkotbi f2~5: 넋꽃비 발동 화환이 공전 반경 144px 의 두 배 ~290px 에 갈색 고리로). 첫 프레임 1배 가산 겹침(ovl)은 그대로.
+func sheet_overlay_mask(_fx_id: StringName) -> int:
+	return 1

@@ -1,0 +1,9 @@
+[
+ {"id": "vfx_sammul_pool_clear", "src": "evo_sammul_ssitgim_pool", "opts": {"tone": "malgeun"}, "allow_white": true, "ladder": {"key": "r", "values": [70, 80, 92, 106, 122, 138], "base": 80}},
+ {"id": "vfx_sammul_pool_ssuk", "src": "evo_sammul_ssitgim_pool", "opts": {"tone": "ssuk"}, "ladder": {"key": "r", "values": [70, 80, 92, 106, 122, 138], "base": 80}},
+ {"id": "vfx_sammul_pool_hyang", "src": "evo_sammul_ssitgim_pool", "opts": {"tone": "hyang"}, "ladder": {"key": "r", "values": [70, 80, 92, 106, 122, 138], "base": 80}},
+ {"id": "vfx_sammul_splash_clear", "src": "evo_sammul_ssitgim_splash", "opts": {"tone": "malgeun"}, "allow_white": true, "ladder": {"key": "r", "values": [70, 80, 92, 106, 122, 138], "base": 80}, "impact_frame": 0, "impact_hold": 2},
+ {"id": "vfx_sammul_splash_ssuk", "src": "evo_sammul_ssitgim_splash", "opts": {"tone": "ssuk"}, "ladder": {"key": "r", "values": [70, 80, 92, 106, 122, 138], "base": 80}, "impact_frame": 0, "impact_hold": 2},
+ {"id": "vfx_sammul_splash_hyang", "src": "evo_sammul_ssitgim_splash", "opts": {"tone": "hyang"}, "ladder": {"key": "r", "values": [70, 80, 92, 106, 122, 138], "base": 80}, "impact_frame": 0, "impact_hold": 2},
+ {"id": "vfx_sammul_glob", "src": "evo_sammul_ssitgim_glob", "allow_white": true}
+]

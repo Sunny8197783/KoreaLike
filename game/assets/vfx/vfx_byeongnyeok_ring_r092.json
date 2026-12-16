@@ -1,0 +1,285 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_byeongnyeok_ring_r092 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 240
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 240
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 240
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_byeongnyeok_ring_r092 1",
+   "frame": {
+    "x": 196,
+    "y": 0,
+    "w": 196,
+    "h": 240
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 240
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 240
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_byeongnyeok_ring_r092 2",
+   "frame": {
+    "x": 392,
+    "y": 0,
+    "w": 196,
+    "h": 240
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 240
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 240
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_byeongnyeok_ring_r092 3",
+   "frame": {
+    "x": 588,
+    "y": 0,
+    "w": 196,
+    "h": 240
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 240
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 240
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_byeongnyeok_ring_r092 4",
+   "frame": {
+    "x": 784,
+    "y": 0,
+    "w": 196,
+    "h": 240
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 240
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 240
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_byeongnyeok_ring_r092 5",
+   "frame": {
+    "x": 980,
+    "y": 0,
+    "w": 196,
+    "h": 240
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 240
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 240
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_byeongnyeok_ring_r092 6",
+   "frame": {
+    "x": 1176,
+    "y": 0,
+    "w": 196,
+    "h": 240
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 240
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 240
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_byeongnyeok_ring_r092 7",
+   "frame": {
+    "x": 1372,
+    "y": 0,
+    "w": 196,
+    "h": 240
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 240
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 240
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_byeongnyeok_ring_r092 8",
+   "frame": {
+    "x": 1568,
+    "y": 0,
+    "w": 196,
+    "h": 240
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 240
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 240
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_byeongnyeok_ring_r092 9",
+   "frame": {
+    "x": 1764,
+    "y": 0,
+    "w": 196,
+    "h": 240
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 196,
+    "h": 240
+   },
+   "sourceSize": {
+    "w": 196,
+    "h": 240
+   },
+   "duration": 50
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_byeongnyeok_ring_r092.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1960,
+   "h": 240
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_byeongnyeok_ring_r092",
+    "from": 0,
+    "to": 9,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_byeongnyeok_ring_r092",
+   "name": "Byeongnyeok thunder ring (evolution, M7)",
+   "fps": 20,
+   "loop": false,
+   "frames": 10,
+   "frameSize": [
+    196,
+    240
+   ],
+   "frameWidth": 196,
+   "frameHeight": 240,
+   "pivot": [
+    98,
+    142
+   ],
+   "columns": 10,
+   "blend": "normal",
+   "layer": null,
+   "src": "evo_byeongnyeok_pyeongon_ring",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     80,
+     92,
+     104,
+     114
+    ],
+    "ids": [
+     "vfx_byeongnyeok_ring_r080",
+     "vfx_byeongnyeok_ring_r092",
+     "vfx_byeongnyeok_ring_r104",
+     "vfx_byeongnyeok_ring_r114"
+    ]
+   },
+   "ladder_value": 92
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 1
+  }
+ }
+}

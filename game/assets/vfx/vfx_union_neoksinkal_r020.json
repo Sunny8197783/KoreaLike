@@ -1,0 +1,2878 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_union_neoksinkal_r020 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 1",
+   "frame": {
+    "x": 60,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 2",
+   "frame": {
+    "x": 120,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 3",
+   "frame": {
+    "x": 180,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 4",
+   "frame": {
+    "x": 240,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 5",
+   "frame": {
+    "x": 300,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 6",
+   "frame": {
+    "x": 360,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 7",
+   "frame": {
+    "x": 420,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 8",
+   "frame": {
+    "x": 0,
+    "y": 60,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 9",
+   "frame": {
+    "x": 60,
+    "y": 60,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 10",
+   "frame": {
+    "x": 120,
+    "y": 60,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 11",
+   "frame": {
+    "x": 180,
+    "y": 60,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 12",
+   "frame": {
+    "x": 240,
+    "y": 60,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 13",
+   "frame": {
+    "x": 300,
+    "y": 60,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 14",
+   "frame": {
+    "x": 360,
+    "y": 60,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 15",
+   "frame": {
+    "x": 420,
+    "y": 60,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 16",
+   "frame": {
+    "x": 0,
+    "y": 120,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 17",
+   "frame": {
+    "x": 60,
+    "y": 120,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 18",
+   "frame": {
+    "x": 120,
+    "y": 120,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 19",
+   "frame": {
+    "x": 180,
+    "y": 120,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 20",
+   "frame": {
+    "x": 240,
+    "y": 120,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 21",
+   "frame": {
+    "x": 300,
+    "y": 120,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 22",
+   "frame": {
+    "x": 360,
+    "y": 120,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 23",
+   "frame": {
+    "x": 420,
+    "y": 120,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 24",
+   "frame": {
+    "x": 0,
+    "y": 180,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 25",
+   "frame": {
+    "x": 60,
+    "y": 180,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 26",
+   "frame": {
+    "x": 120,
+    "y": 180,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 27",
+   "frame": {
+    "x": 180,
+    "y": 180,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 28",
+   "frame": {
+    "x": 240,
+    "y": 180,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 29",
+   "frame": {
+    "x": 300,
+    "y": 180,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 30",
+   "frame": {
+    "x": 360,
+    "y": 180,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 31",
+   "frame": {
+    "x": 420,
+    "y": 180,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 32",
+   "frame": {
+    "x": 0,
+    "y": 240,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 33",
+   "frame": {
+    "x": 60,
+    "y": 240,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 34",
+   "frame": {
+    "x": 120,
+    "y": 240,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 35",
+   "frame": {
+    "x": 180,
+    "y": 240,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 36",
+   "frame": {
+    "x": 240,
+    "y": 240,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 37",
+   "frame": {
+    "x": 300,
+    "y": 240,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 38",
+   "frame": {
+    "x": 360,
+    "y": 240,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 39",
+   "frame": {
+    "x": 420,
+    "y": 240,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 40",
+   "frame": {
+    "x": 0,
+    "y": 300,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 41",
+   "frame": {
+    "x": 60,
+    "y": 300,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 42",
+   "frame": {
+    "x": 120,
+    "y": 300,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 43",
+   "frame": {
+    "x": 180,
+    "y": 300,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 44",
+   "frame": {
+    "x": 240,
+    "y": 300,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 45",
+   "frame": {
+    "x": 300,
+    "y": 300,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 46",
+   "frame": {
+    "x": 360,
+    "y": 300,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 47",
+   "frame": {
+    "x": 420,
+    "y": 300,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 48",
+   "frame": {
+    "x": 0,
+    "y": 360,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 49",
+   "frame": {
+    "x": 60,
+    "y": 360,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 50",
+   "frame": {
+    "x": 120,
+    "y": 360,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 51",
+   "frame": {
+    "x": 180,
+    "y": 360,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 52",
+   "frame": {
+    "x": 240,
+    "y": 360,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 53",
+   "frame": {
+    "x": 300,
+    "y": 360,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 54",
+   "frame": {
+    "x": 360,
+    "y": 360,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 55",
+   "frame": {
+    "x": 420,
+    "y": 360,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 56",
+   "frame": {
+    "x": 0,
+    "y": 420,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 57",
+   "frame": {
+    "x": 60,
+    "y": 420,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 58",
+   "frame": {
+    "x": 120,
+    "y": 420,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 59",
+   "frame": {
+    "x": 180,
+    "y": 420,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 60",
+   "frame": {
+    "x": 240,
+    "y": 420,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 61",
+   "frame": {
+    "x": 300,
+    "y": 420,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 62",
+   "frame": {
+    "x": 360,
+    "y": 420,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 63",
+   "frame": {
+    "x": 420,
+    "y": 420,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 64",
+   "frame": {
+    "x": 0,
+    "y": 480,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 65",
+   "frame": {
+    "x": 60,
+    "y": 480,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 66",
+   "frame": {
+    "x": 120,
+    "y": 480,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 67",
+   "frame": {
+    "x": 180,
+    "y": 480,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 68",
+   "frame": {
+    "x": 240,
+    "y": 480,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 69",
+   "frame": {
+    "x": 300,
+    "y": 480,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 70",
+   "frame": {
+    "x": 360,
+    "y": 480,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 71",
+   "frame": {
+    "x": 420,
+    "y": 480,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 72",
+   "frame": {
+    "x": 0,
+    "y": 540,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 73",
+   "frame": {
+    "x": 60,
+    "y": 540,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 74",
+   "frame": {
+    "x": 120,
+    "y": 540,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 75",
+   "frame": {
+    "x": 180,
+    "y": 540,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 76",
+   "frame": {
+    "x": 240,
+    "y": 540,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 77",
+   "frame": {
+    "x": 300,
+    "y": 540,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 78",
+   "frame": {
+    "x": 360,
+    "y": 540,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 79",
+   "frame": {
+    "x": 420,
+    "y": 540,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 80",
+   "frame": {
+    "x": 0,
+    "y": 600,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 81",
+   "frame": {
+    "x": 60,
+    "y": 600,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 82",
+   "frame": {
+    "x": 120,
+    "y": 600,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 83",
+   "frame": {
+    "x": 180,
+    "y": 600,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 84",
+   "frame": {
+    "x": 240,
+    "y": 600,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 85",
+   "frame": {
+    "x": 300,
+    "y": 600,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 86",
+   "frame": {
+    "x": 360,
+    "y": 600,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 87",
+   "frame": {
+    "x": 420,
+    "y": 600,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 88",
+   "frame": {
+    "x": 0,
+    "y": 660,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 89",
+   "frame": {
+    "x": 60,
+    "y": 660,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 90",
+   "frame": {
+    "x": 120,
+    "y": 660,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 91",
+   "frame": {
+    "x": 180,
+    "y": 660,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 92",
+   "frame": {
+    "x": 240,
+    "y": 660,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 93",
+   "frame": {
+    "x": 300,
+    "y": 660,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 94",
+   "frame": {
+    "x": 360,
+    "y": 660,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 95",
+   "frame": {
+    "x": 420,
+    "y": 660,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 96",
+   "frame": {
+    "x": 0,
+    "y": 720,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 97",
+   "frame": {
+    "x": 60,
+    "y": 720,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 98",
+   "frame": {
+    "x": 120,
+    "y": 720,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 99",
+   "frame": {
+    "x": 180,
+    "y": 720,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 100",
+   "frame": {
+    "x": 240,
+    "y": 720,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 101",
+   "frame": {
+    "x": 300,
+    "y": 720,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 102",
+   "frame": {
+    "x": 360,
+    "y": 720,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 103",
+   "frame": {
+    "x": 420,
+    "y": 720,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 104",
+   "frame": {
+    "x": 0,
+    "y": 780,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 105",
+   "frame": {
+    "x": 60,
+    "y": 780,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 106",
+   "frame": {
+    "x": 120,
+    "y": 780,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 107",
+   "frame": {
+    "x": 180,
+    "y": 780,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 108",
+   "frame": {
+    "x": 240,
+    "y": 780,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 109",
+   "frame": {
+    "x": 300,
+    "y": 780,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 110",
+   "frame": {
+    "x": 360,
+    "y": 780,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 111",
+   "frame": {
+    "x": 420,
+    "y": 780,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 112",
+   "frame": {
+    "x": 0,
+    "y": 840,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 113",
+   "frame": {
+    "x": 60,
+    "y": 840,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 114",
+   "frame": {
+    "x": 120,
+    "y": 840,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 115",
+   "frame": {
+    "x": 180,
+    "y": 840,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 116",
+   "frame": {
+    "x": 240,
+    "y": 840,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 117",
+   "frame": {
+    "x": 300,
+    "y": 840,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 118",
+   "frame": {
+    "x": 360,
+    "y": 840,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 119",
+   "frame": {
+    "x": 420,
+    "y": 840,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 120",
+   "frame": {
+    "x": 0,
+    "y": 900,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 121",
+   "frame": {
+    "x": 60,
+    "y": 900,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 122",
+   "frame": {
+    "x": 120,
+    "y": 900,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 123",
+   "frame": {
+    "x": 180,
+    "y": 900,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 124",
+   "frame": {
+    "x": 240,
+    "y": 900,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 125",
+   "frame": {
+    "x": 300,
+    "y": 900,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 126",
+   "frame": {
+    "x": 360,
+    "y": 900,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_r020 127",
+   "frame": {
+    "x": 420,
+    "y": 900,
+    "w": 60,
+    "h": 60
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 60
+   },
+   "duration": 42
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_union_neoksinkal_r020.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 480,
+   "h": 960
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_union_neoksinkal_r020",
+    "from": 0,
+    "to": 127,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_union_neoksinkal_r020",
+   "name": "Neoksinkal union projectile (M7)",
+   "fps": 24,
+   "loop": true,
+   "frames": 8,
+   "frameSize": [
+    60,
+    60
+   ],
+   "frameWidth": 60,
+   "frameHeight": 60,
+   "pivot": [
+    30,
+    30
+   ],
+   "columns": 8,
+   "blend": "normal",
+   "layer": null,
+   "src": "union_neoksinkal_proj",
+   "m7": true,
+   "dirs": 16,
+   "ladder": {
+    "key": "r",
+    "values": [
+     20,
+     23,
+     26,
+     30
+    ],
+    "ids": [
+     "vfx_union_neoksinkal_r020",
+     "vfx_union_neoksinkal_r023",
+     "vfx_union_neoksinkal_r026",
+     "vfx_union_neoksinkal_r030"
+    ]
+   },
+   "ladder_value": 20
+  }
+ }
+}

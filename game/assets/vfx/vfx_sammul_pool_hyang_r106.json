@@ -373,7 +373,7 @@
   ],
   "pixelfx": {
    "id": "vfx_sammul_pool_hyang_r106",
-   "name": "Ssukmul pool (M7)",
+   "name": "Sammul pool (evo, M7)",
    "fps": 10,
    "loop": true,
    "frames": 16,
@@ -390,29 +390,25 @@
    "columns": 16,
    "blend": "normal",
    "layer": null,
-   "src": "ssukmul_pool",
+   "src": "evo_sammul_ssitgim_pool",
    "m7": true,
    "ladder": {
     "key": "r",
     "values": [
-     46,
-     53,
-     61,
      70,
      80,
      92,
      106,
-     122
+     122,
+     138
     ],
     "ids": [
-     "vfx_sammul_pool_hyang_r046",
-     "vfx_sammul_pool_hyang_r053",
-     "vfx_sammul_pool_hyang_r061",
      "vfx_sammul_pool_hyang_r070",
      "vfx_sammul_pool_hyang_r080",
      "vfx_sammul_pool_hyang_r092",
      "vfx_sammul_pool_hyang_r106",
-     "vfx_sammul_pool_hyang_r122"
+     "vfx_sammul_pool_hyang_r122",
+     "vfx_sammul_pool_hyang_r138"
     ]
    },
    "ladder_value": 106

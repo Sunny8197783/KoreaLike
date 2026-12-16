@@ -1,0 +1,3600 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_nojatdon_chain_len068 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 1",
+   "frame": {
+    "x": 98,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 2",
+   "frame": {
+    "x": 196,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 3",
+   "frame": {
+    "x": 294,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 4",
+   "frame": {
+    "x": 392,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 5",
+   "frame": {
+    "x": 490,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 6",
+   "frame": {
+    "x": 588,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 7",
+   "frame": {
+    "x": 686,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 8",
+   "frame": {
+    "x": 784,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 9",
+   "frame": {
+    "x": 882,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 10",
+   "frame": {
+    "x": 0,
+    "y": 98,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 11",
+   "frame": {
+    "x": 98,
+    "y": 98,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 12",
+   "frame": {
+    "x": 196,
+    "y": 98,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 13",
+   "frame": {
+    "x": 294,
+    "y": 98,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 14",
+   "frame": {
+    "x": 392,
+    "y": 98,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 15",
+   "frame": {
+    "x": 490,
+    "y": 98,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 16",
+   "frame": {
+    "x": 588,
+    "y": 98,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 17",
+   "frame": {
+    "x": 686,
+    "y": 98,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 18",
+   "frame": {
+    "x": 784,
+    "y": 98,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 19",
+   "frame": {
+    "x": 882,
+    "y": 98,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 20",
+   "frame": {
+    "x": 0,
+    "y": 196,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 21",
+   "frame": {
+    "x": 98,
+    "y": 196,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 22",
+   "frame": {
+    "x": 196,
+    "y": 196,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 23",
+   "frame": {
+    "x": 294,
+    "y": 196,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 24",
+   "frame": {
+    "x": 392,
+    "y": 196,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 25",
+   "frame": {
+    "x": 490,
+    "y": 196,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 26",
+   "frame": {
+    "x": 588,
+    "y": 196,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 27",
+   "frame": {
+    "x": 686,
+    "y": 196,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 28",
+   "frame": {
+    "x": 784,
+    "y": 196,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 29",
+   "frame": {
+    "x": 882,
+    "y": 196,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 30",
+   "frame": {
+    "x": 0,
+    "y": 294,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 31",
+   "frame": {
+    "x": 98,
+    "y": 294,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 32",
+   "frame": {
+    "x": 196,
+    "y": 294,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 33",
+   "frame": {
+    "x": 294,
+    "y": 294,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 34",
+   "frame": {
+    "x": 392,
+    "y": 294,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 35",
+   "frame": {
+    "x": 490,
+    "y": 294,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 36",
+   "frame": {
+    "x": 588,
+    "y": 294,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 37",
+   "frame": {
+    "x": 686,
+    "y": 294,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 38",
+   "frame": {
+    "x": 784,
+    "y": 294,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 39",
+   "frame": {
+    "x": 882,
+    "y": 294,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 40",
+   "frame": {
+    "x": 0,
+    "y": 392,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 41",
+   "frame": {
+    "x": 98,
+    "y": 392,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 42",
+   "frame": {
+    "x": 196,
+    "y": 392,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 43",
+   "frame": {
+    "x": 294,
+    "y": 392,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 44",
+   "frame": {
+    "x": 392,
+    "y": 392,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 45",
+   "frame": {
+    "x": 490,
+    "y": 392,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 46",
+   "frame": {
+    "x": 588,
+    "y": 392,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 47",
+   "frame": {
+    "x": 686,
+    "y": 392,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 48",
+   "frame": {
+    "x": 784,
+    "y": 392,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 49",
+   "frame": {
+    "x": 882,
+    "y": 392,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 50",
+   "frame": {
+    "x": 0,
+    "y": 490,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 51",
+   "frame": {
+    "x": 98,
+    "y": 490,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 52",
+   "frame": {
+    "x": 196,
+    "y": 490,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 53",
+   "frame": {
+    "x": 294,
+    "y": 490,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 54",
+   "frame": {
+    "x": 392,
+    "y": 490,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 55",
+   "frame": {
+    "x": 490,
+    "y": 490,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 56",
+   "frame": {
+    "x": 588,
+    "y": 490,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 57",
+   "frame": {
+    "x": 686,
+    "y": 490,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 58",
+   "frame": {
+    "x": 784,
+    "y": 490,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 59",
+   "frame": {
+    "x": 882,
+    "y": 490,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 60",
+   "frame": {
+    "x": 0,
+    "y": 588,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 61",
+   "frame": {
+    "x": 98,
+    "y": 588,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 62",
+   "frame": {
+    "x": 196,
+    "y": 588,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 63",
+   "frame": {
+    "x": 294,
+    "y": 588,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 64",
+   "frame": {
+    "x": 392,
+    "y": 588,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 65",
+   "frame": {
+    "x": 490,
+    "y": 588,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 66",
+   "frame": {
+    "x": 588,
+    "y": 588,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 67",
+   "frame": {
+    "x": 686,
+    "y": 588,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 68",
+   "frame": {
+    "x": 784,
+    "y": 588,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 69",
+   "frame": {
+    "x": 882,
+    "y": 588,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 70",
+   "frame": {
+    "x": 0,
+    "y": 686,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 71",
+   "frame": {
+    "x": 98,
+    "y": 686,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 72",
+   "frame": {
+    "x": 196,
+    "y": 686,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 73",
+   "frame": {
+    "x": 294,
+    "y": 686,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 74",
+   "frame": {
+    "x": 392,
+    "y": 686,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 75",
+   "frame": {
+    "x": 490,
+    "y": 686,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 76",
+   "frame": {
+    "x": 588,
+    "y": 686,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 77",
+   "frame": {
+    "x": 686,
+    "y": 686,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 78",
+   "frame": {
+    "x": 784,
+    "y": 686,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 79",
+   "frame": {
+    "x": 882,
+    "y": 686,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 80",
+   "frame": {
+    "x": 0,
+    "y": 784,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 81",
+   "frame": {
+    "x": 98,
+    "y": 784,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 82",
+   "frame": {
+    "x": 196,
+    "y": 784,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 83",
+   "frame": {
+    "x": 294,
+    "y": 784,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 84",
+   "frame": {
+    "x": 392,
+    "y": 784,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 85",
+   "frame": {
+    "x": 490,
+    "y": 784,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 86",
+   "frame": {
+    "x": 588,
+    "y": 784,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 87",
+   "frame": {
+    "x": 686,
+    "y": 784,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 88",
+   "frame": {
+    "x": 784,
+    "y": 784,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 89",
+   "frame": {
+    "x": 882,
+    "y": 784,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 90",
+   "frame": {
+    "x": 0,
+    "y": 882,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 91",
+   "frame": {
+    "x": 98,
+    "y": 882,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 92",
+   "frame": {
+    "x": 196,
+    "y": 882,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 93",
+   "frame": {
+    "x": 294,
+    "y": 882,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 94",
+   "frame": {
+    "x": 392,
+    "y": 882,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 95",
+   "frame": {
+    "x": 490,
+    "y": 882,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 96",
+   "frame": {
+    "x": 588,
+    "y": 882,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 97",
+   "frame": {
+    "x": 686,
+    "y": 882,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 98",
+   "frame": {
+    "x": 784,
+    "y": 882,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 99",
+   "frame": {
+    "x": 882,
+    "y": 882,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 100",
+   "frame": {
+    "x": 0,
+    "y": 980,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 101",
+   "frame": {
+    "x": 98,
+    "y": 980,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 102",
+   "frame": {
+    "x": 196,
+    "y": 980,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 103",
+   "frame": {
+    "x": 294,
+    "y": 980,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 104",
+   "frame": {
+    "x": 392,
+    "y": 980,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 105",
+   "frame": {
+    "x": 490,
+    "y": 980,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 106",
+   "frame": {
+    "x": 588,
+    "y": 980,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 107",
+   "frame": {
+    "x": 686,
+    "y": 980,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 108",
+   "frame": {
+    "x": 784,
+    "y": 980,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 109",
+   "frame": {
+    "x": 882,
+    "y": 980,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 110",
+   "frame": {
+    "x": 0,
+    "y": 1078,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 111",
+   "frame": {
+    "x": 98,
+    "y": 1078,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 112",
+   "frame": {
+    "x": 196,
+    "y": 1078,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 113",
+   "frame": {
+    "x": 294,
+    "y": 1078,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 114",
+   "frame": {
+    "x": 392,
+    "y": 1078,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 115",
+   "frame": {
+    "x": 490,
+    "y": 1078,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 116",
+   "frame": {
+    "x": 588,
+    "y": 1078,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 117",
+   "frame": {
+    "x": 686,
+    "y": 1078,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 118",
+   "frame": {
+    "x": 784,
+    "y": 1078,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 119",
+   "frame": {
+    "x": 882,
+    "y": 1078,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 120",
+   "frame": {
+    "x": 0,
+    "y": 1176,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 121",
+   "frame": {
+    "x": 98,
+    "y": 1176,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 122",
+   "frame": {
+    "x": 196,
+    "y": 1176,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 123",
+   "frame": {
+    "x": 294,
+    "y": 1176,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 124",
+   "frame": {
+    "x": 392,
+    "y": 1176,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 125",
+   "frame": {
+    "x": 490,
+    "y": 1176,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 126",
+   "frame": {
+    "x": 588,
+    "y": 1176,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 127",
+   "frame": {
+    "x": 686,
+    "y": 1176,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 128",
+   "frame": {
+    "x": 784,
+    "y": 1176,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 129",
+   "frame": {
+    "x": 882,
+    "y": 1176,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 130",
+   "frame": {
+    "x": 0,
+    "y": 1274,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 131",
+   "frame": {
+    "x": 98,
+    "y": 1274,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 132",
+   "frame": {
+    "x": 196,
+    "y": 1274,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 133",
+   "frame": {
+    "x": 294,
+    "y": 1274,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 134",
+   "frame": {
+    "x": 392,
+    "y": 1274,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 135",
+   "frame": {
+    "x": 490,
+    "y": 1274,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 136",
+   "frame": {
+    "x": 588,
+    "y": 1274,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 137",
+   "frame": {
+    "x": 686,
+    "y": 1274,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 138",
+   "frame": {
+    "x": 784,
+    "y": 1274,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 139",
+   "frame": {
+    "x": 882,
+    "y": 1274,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 140",
+   "frame": {
+    "x": 0,
+    "y": 1372,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 141",
+   "frame": {
+    "x": 98,
+    "y": 1372,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 142",
+   "frame": {
+    "x": 196,
+    "y": 1372,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 143",
+   "frame": {
+    "x": 294,
+    "y": 1372,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 144",
+   "frame": {
+    "x": 392,
+    "y": 1372,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 145",
+   "frame": {
+    "x": 490,
+    "y": 1372,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 146",
+   "frame": {
+    "x": 588,
+    "y": 1372,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 147",
+   "frame": {
+    "x": 686,
+    "y": 1372,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 148",
+   "frame": {
+    "x": 784,
+    "y": 1372,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 149",
+   "frame": {
+    "x": 882,
+    "y": 1372,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 150",
+   "frame": {
+    "x": 0,
+    "y": 1470,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 151",
+   "frame": {
+    "x": 98,
+    "y": 1470,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 152",
+   "frame": {
+    "x": 196,
+    "y": 1470,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 153",
+   "frame": {
+    "x": 294,
+    "y": 1470,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 154",
+   "frame": {
+    "x": 392,
+    "y": 1470,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 155",
+   "frame": {
+    "x": 490,
+    "y": 1470,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 156",
+   "frame": {
+    "x": 588,
+    "y": 1470,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 157",
+   "frame": {
+    "x": 686,
+    "y": 1470,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 158",
+   "frame": {
+    "x": 784,
+    "y": 1470,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_nojatdon_chain_len068 159",
+   "frame": {
+    "x": 882,
+    "y": 1470,
+    "w": 98,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 98,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 98,
+    "h": 98
+   },
+   "duration": 50
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_nojatdon_chain_len068.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 980,
+   "h": 1568
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_nojatdon_chain_len068",
+    "from": 0,
+    "to": 159,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_nojatdon_chain_len068",
+   "name": "Nojatdon chain (evo M7)",
+   "fps": 20,
+   "loop": false,
+   "frames": 10,
+   "frameSize": [
+    98,
+    98
+   ],
+   "frameWidth": 98,
+   "frameHeight": 98,
+   "pivot": [
+    49,
+    49
+   ],
+   "columns": 10,
+   "blend": "normal",
+   "layer": null,
+   "src": "evo_nojatdon_chain",
+   "m7": true,
+   "dirs": 16,
+   "ladder": {
+    "key": "len",
+    "values": [
+     12,
+     16,
+     20,
+     25,
+     31,
+     38,
+     46,
+     56,
+     68,
+     82,
+     98
+    ],
+    "ids": [
+     "vfx_nojatdon_chain_len012",
+     "vfx_nojatdon_chain_len016",
+     "vfx_nojatdon_chain_len020",
+     "vfx_nojatdon_chain_len025",
+     "vfx_nojatdon_chain_len031",
+     "vfx_nojatdon_chain_len038",
+     "vfx_nojatdon_chain_len046",
+     "vfx_nojatdon_chain_len056",
+     "vfx_nojatdon_chain_len068",
+     "vfx_nojatdon_chain_len082",
+     "vfx_nojatdon_chain_len098"
+    ]
+   },
+   "ladder_value": 68
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 1
+  }
+ }
+}

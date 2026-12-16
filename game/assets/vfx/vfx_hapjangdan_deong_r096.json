@@ -1,0 +1,383 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_hapjangdan_deong_r096 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 204,
+    "h": 204
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 204,
+    "h": 204
+   },
+   "sourceSize": {
+    "w": 204,
+    "h": 204
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_deong_r096 1",
+   "frame": {
+    "x": 204,
+    "y": 0,
+    "w": 204,
+    "h": 204
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 204,
+    "h": 204
+   },
+   "sourceSize": {
+    "w": 204,
+    "h": 204
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_deong_r096 2",
+   "frame": {
+    "x": 408,
+    "y": 0,
+    "w": 204,
+    "h": 204
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 204,
+    "h": 204
+   },
+   "sourceSize": {
+    "w": 204,
+    "h": 204
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_deong_r096 3",
+   "frame": {
+    "x": 612,
+    "y": 0,
+    "w": 204,
+    "h": 204
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 204,
+    "h": 204
+   },
+   "sourceSize": {
+    "w": 204,
+    "h": 204
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_deong_r096 4",
+   "frame": {
+    "x": 816,
+    "y": 0,
+    "w": 204,
+    "h": 204
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 204,
+    "h": 204
+   },
+   "sourceSize": {
+    "w": 204,
+    "h": 204
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_deong_r096 5",
+   "frame": {
+    "x": 1020,
+    "y": 0,
+    "w": 204,
+    "h": 204
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 204,
+    "h": 204
+   },
+   "sourceSize": {
+    "w": 204,
+    "h": 204
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_deong_r096 6",
+   "frame": {
+    "x": 1224,
+    "y": 0,
+    "w": 204,
+    "h": 204
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 204,
+    "h": 204
+   },
+   "sourceSize": {
+    "w": 204,
+    "h": 204
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_deong_r096 7",
+   "frame": {
+    "x": 1428,
+    "y": 0,
+    "w": 204,
+    "h": 204
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 204,
+    "h": 204
+   },
+   "sourceSize": {
+    "w": 204,
+    "h": 204
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_deong_r096 8",
+   "frame": {
+    "x": 1632,
+    "y": 0,
+    "w": 204,
+    "h": 204
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 204,
+    "h": 204
+   },
+   "sourceSize": {
+    "w": 204,
+    "h": 204
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_deong_r096 9",
+   "frame": {
+    "x": 1836,
+    "y": 0,
+    "w": 204,
+    "h": 204
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 204,
+    "h": 204
+   },
+   "sourceSize": {
+    "w": 204,
+    "h": 204
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_deong_r096 10",
+   "frame": {
+    "x": 2040,
+    "y": 0,
+    "w": 204,
+    "h": 204
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 204,
+    "h": 204
+   },
+   "sourceSize": {
+    "w": 204,
+    "h": 204
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_deong_r096 11",
+   "frame": {
+    "x": 2244,
+    "y": 0,
+    "w": 204,
+    "h": 204
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 204,
+    "h": 204
+   },
+   "sourceSize": {
+    "w": 204,
+    "h": 204
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_deong_r096 12",
+   "frame": {
+    "x": 2448,
+    "y": 0,
+    "w": 204,
+    "h": 204
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 204,
+    "h": 204
+   },
+   "sourceSize": {
+    "w": 204,
+    "h": 204
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_deong_r096 13",
+   "frame": {
+    "x": 2652,
+    "y": 0,
+    "w": 204,
+    "h": 204
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 204,
+    "h": 204
+   },
+   "sourceSize": {
+    "w": 204,
+    "h": 204
+   },
+   "duration": 50
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_hapjangdan_deong_r096.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2856,
+   "h": 204
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_hapjangdan_deong_r096",
+    "from": 0,
+    "to": 13,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_hapjangdan_deong_r096",
+   "name": "Hapjangdan deong (evo, M7)",
+   "fps": 20,
+   "loop": false,
+   "frames": 14,
+   "frameSize": [
+    204,
+    204
+   ],
+   "frameWidth": 204,
+   "frameHeight": 204,
+   "pivot": [
+    102,
+    102
+   ],
+   "columns": 14,
+   "blend": "normal",
+   "layer": null,
+   "src": "evo_hapjangdan_deong",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     96,
+     110,
+     126,
+     144,
+     162,
+     180,
+     206,
+     236,
+     270
+    ],
+    "ids": [
+     "vfx_hapjangdan_deong_r096",
+     "vfx_hapjangdan_deong_r110",
+     "vfx_hapjangdan_deong_r126",
+     "vfx_hapjangdan_deong_r144",
+     "vfx_hapjangdan_deong_r162",
+     "vfx_hapjangdan_deong_r180",
+     "vfx_hapjangdan_deong_r206",
+     "vfx_hapjangdan_deong_r236",
+     "vfx_hapjangdan_deong_r270"
+    ]
+   },
+   "ladder_value": 96
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 2
+  }
+ }
+}

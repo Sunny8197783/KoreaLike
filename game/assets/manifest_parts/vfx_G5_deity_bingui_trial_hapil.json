@@ -477,85 +477,112 @@
    "path": "game/assets/vfx/vfx_union_neoksinkal.png",
    "json": "game/assets/vfx/vfx_union_neoksinkal.json",
    "kind": "vfx",
-   "source": "pixelfx",
-   "source_file": "tools/vendor/pixelfx/src/fx/korean/vfx_union_neoksinkal.js",
+   "source": "pixelfx (M7 tools/vfx2)",
+   "source_file": "tools/vfx2/fx/union_neoksinkal_proj.js",
    "license": "original (project-made; pixelfx tool MIT)",
    "status": "done",
-   "timing": "fps:16",
-   "blend": "add",
+   "timing": "fps:24",
+   "blend": "normal",
    "layer": "L10",
    "beat_snap": true,
    "max_concurrent": 20,
    "color_role": "R+P",
    "scope": "v1",
-   "frames": 6,
+   "frames": 8,
    "frame_size": [
-    32,
-    32
+    68,
+    68
    ],
-   "fps": 16,
+   "fps": 24,
    "loop": true,
    "pivot": [
-    16,
-    16
-   ]
+    34,
+    34
+   ],
+   "dirs": 16,
+   "ladder": {
+    "key": "r",
+    "values": [
+     20,
+     23,
+     26,
+     30
+    ]
+   },
+   "note": "M7 재제작 2026-12-16(docs/redesign/10-vfx-rebuild.md): job tools/vfx2/jobs/union_neoksinkal.json · 16 방향 줄(frames = 방향 하나, 시트 칸 128) · 크기 사다리 r 20..30 (4칸: vfx_union_neoksinkal_r020 … vfx_union_neoksinkal_r030, 바탕 = vfx_union_neoksinkal_r023; 칸 크기 60x60..80x80)"
   },
   {
    "id": "vfx_union_sogeumsal",
    "path": "game/assets/vfx/vfx_union_sogeumsal.png",
    "json": "game/assets/vfx/vfx_union_sogeumsal.json",
    "kind": "vfx",
-   "source": "pixelfx",
-   "source_file": "tools/vendor/pixelfx/src/fx/korean/vfx_union_sogeumsal.js",
+   "source": "pixelfx (M7 tools/vfx2)",
+   "source_file": "tools/vfx2/fx/union_sogeumsal_arrow.js",
    "license": "original (project-made; pixelfx tool MIT)",
    "status": "done",
-   "timing": "rot16",
-   "blend": "add",
+   "timing": "fps:20",
+   "blend": "normal",
    "layer": "L10",
    "beat_snap": true,
    "max_concurrent": 40,
-   "color_role": "R+P",
+   "color_role": "R+P+W",
    "scope": "v1",
-   "frames": 2,
+   "frames": 4,
    "frame_size": [
-    20,
-    8
+    88,
+    88
    ],
-   "fps": 12,
+   "fps": 20,
    "loop": true,
    "pivot": [
-    10,
-    4
+    44,
+    44
    ],
-   "rotate": 16
+   "dirs": 16,
+   "allow_white": true,
+   "note": "M7 재제작 2026-12-16(docs/redesign/10-vfx-rebuild.md): job tools/vfx2/jobs/union_sogeumsal.json · 16 방향 줄(frames = 방향 하나, 시트 칸 64)"
   },
   {
    "id": "vfx_union_jakdu_dari_ring",
    "path": "game/assets/vfx/vfx_union_jakdu_dari_ring.png",
    "json": "game/assets/vfx/vfx_union_jakdu_dari_ring.json",
    "kind": "vfx",
-   "source": "pixelfx",
-   "source_file": "tools/vendor/pixelfx/src/fx/korean/vfx_union_jakdu_dari_ring.js",
+   "source": "pixelfx (M7 tools/vfx2)",
+   "source_file": "tools/vfx2/fx/union_jakdu_dari_ring.js",
    "license": "original (project-made; pixelfx tool MIT)",
    "status": "done",
-   "timing": "fps:14",
-   "blend": "add",
+   "timing": "fps:20",
+   "blend": "normal",
    "layer": "L03",
    "beat_snap": true,
    "max_concurrent": 2,
-   "color_role": "R+P",
+   "color_role": "R+P+W",
    "scope": "v1",
-   "frames": 8,
+   "frames": 16,
    "frame_size": [
-    128,
-    128
+    324,
+    324
    ],
-   "fps": 14,
-   "loop": true,
+   "fps": 20,
+   "loop": false,
    "pivot": [
-    64,
-    64
-   ]
+    162,
+    162
+   ],
+   "ladder": {
+    "key": "r",
+    "values": [
+     130,
+     144,
+     166,
+     191,
+     220,
+     253,
+     291
+    ]
+   },
+   "allow_white": true,
+   "note": "M7 재제작 2026-12-16(docs/redesign/10-vfx-rebuild.md): job tools/vfx2/jobs/union_jakdu_dari.json · 크기 사다리 r 130..291 (7칸: vfx_union_jakdu_dari_ring_r130 … vfx_union_jakdu_dari_ring_r291, 바탕 = vfx_union_jakdu_dari_ring_r144; 칸 크기 296x296..618x618)"
   },
   {
    "id": "vfx_union_chilseong_mgg",
@@ -641,6 +668,490 @@
     96,
     96
    ]
+  },
+  {
+   "id": "vfx_chilseonggeom_blade",
+   "path": "game/assets/vfx/vfx_chilseonggeom_blade.png",
+   "json": "game/assets/vfx/vfx_chilseonggeom_blade.json",
+   "kind": "vfx",
+   "source": "pixelfx (M7 tools/vfx2)",
+   "source_file": "tools/vfx2/fx/union_chilseong_myeonggyeonggeom_blade.js",
+   "license": "original (project-made; pixelfx tool MIT)",
+   "status": "done",
+   "frames": 8,
+   "frame_size": [
+    59,
+    59
+   ],
+   "fps": 14,
+   "loop": true,
+   "pivot": [
+    29,
+    29
+   ],
+   "blend": "normal",
+   "layer": "L10",
+   "timing": "fps:14",
+   "beat_snap": false,
+   "max_concurrent": 30,
+   "color_role": "R+P+Y+W",
+   "dirs": 16,
+   "ladder": {
+    "key": "r",
+    "values": [
+     17,
+     19,
+     22,
+     25,
+     29,
+     34
+    ]
+   },
+   "allow_white": true,
+   "note": "M7 재제작 2026-12-16(docs/redesign/10-vfx-rebuild.md): job tools/vfx2/jobs/union_chilseong_myeonggyeonggeom.json · 16 방향 줄(frames = 방향 하나, 시트 칸 128) · 크기 사다리 r 17..34 (6칸: vfx_chilseonggeom_blade_r017 … vfx_chilseonggeom_blade_r034, 바탕 = vfx_chilseonggeom_blade_r019; 칸 크기 57x57..77x77)"
+  },
+  {
+   "id": "vfx_chilseonggeom_reflect",
+   "path": "game/assets/vfx/vfx_chilseonggeom_reflect.png",
+   "json": "game/assets/vfx/vfx_chilseonggeom_reflect.json",
+   "kind": "vfx",
+   "source": "pixelfx (M7 tools/vfx2)",
+   "source_file": "tools/vfx2/fx/union_chilseong_myeonggyeonggeom_reflect.js",
+   "license": "original (project-made; pixelfx tool MIT)",
+   "status": "done",
+   "frames": 8,
+   "frame_size": [
+    59,
+    59
+   ],
+   "fps": 14,
+   "loop": true,
+   "pivot": [
+    29,
+    29
+   ],
+   "blend": "normal",
+   "layer": "L10",
+   "timing": "fps:14",
+   "beat_snap": false,
+   "max_concurrent": 30,
+   "color_role": "R+P+Y+W",
+   "dirs": 16,
+   "ladder": {
+    "key": "r",
+    "values": [
+     17,
+     19,
+     22,
+     25,
+     29,
+     34
+    ]
+   },
+   "allow_white": true,
+   "note": "M7 재제작 2026-12-16(docs/redesign/10-vfx-rebuild.md): job tools/vfx2/jobs/union_chilseong_myeonggyeonggeom.json · 16 방향 줄(frames = 방향 하나, 시트 칸 128) · 크기 사다리 r 17..34 (6칸: vfx_chilseonggeom_reflect_r017 … vfx_chilseonggeom_reflect_r034, 바탕 = vfx_chilseonggeom_reflect_r019; 칸 크기 59x59..77x77)"
+  },
+  {
+   "id": "vfx_chilseonggeom_mirror",
+   "path": "game/assets/vfx/vfx_chilseonggeom_mirror.png",
+   "json": "game/assets/vfx/vfx_chilseonggeom_mirror.json",
+   "kind": "vfx",
+   "source": "pixelfx (M7 tools/vfx2)",
+   "source_file": "tools/vfx2/fx/union_chilseong_myeonggyeonggeom_mirror.js",
+   "license": "original (project-made; pixelfx tool MIT)",
+   "status": "done",
+   "frames": 14,
+   "frame_size": [
+    34,
+    42
+   ],
+   "fps": 12,
+   "loop": true,
+   "pivot": [
+    17,
+    16
+   ],
+   "blend": "normal",
+   "layer": "L10",
+   "timing": "fps:12",
+   "beat_snap": false,
+   "max_concurrent": 4,
+   "color_role": "R+P+Y+W",
+   "allow_white": true,
+   "note": "M7 재제작 2026-12-16(docs/redesign/10-vfx-rebuild.md): job tools/vfx2/jobs/union_chilseong_myeonggyeonggeom.json"
+  },
+  {
+   "id": "vfx_chilseonggeom_bounce",
+   "path": "game/assets/vfx/vfx_chilseonggeom_bounce.png",
+   "json": "game/assets/vfx/vfx_chilseonggeom_bounce.json",
+   "kind": "vfx",
+   "source": "pixelfx (M7 tools/vfx2)",
+   "source_file": "tools/vfx2/fx/union_chilseong_myeonggyeonggeom_bounce.js",
+   "license": "original (project-made; pixelfx tool MIT)",
+   "status": "done",
+   "frames": 6,
+   "frame_size": [
+    121,
+    121
+   ],
+   "fps": 20,
+   "loop": false,
+   "pivot": [
+    60,
+    60
+   ],
+   "blend": "normal",
+   "layer": "L10",
+   "timing": "fps:20",
+   "beat_snap": false,
+   "max_concurrent": 8,
+   "color_role": "R+P+Y+W",
+   "dirs": 16,
+   "allow_white": true,
+   "note": "M7 재제작 2026-12-16(docs/redesign/10-vfx-rebuild.md): job tools/vfx2/jobs/union_chilseong_myeonggyeonggeom.json · 16 방향 줄(frames = 방향 하나, 시트 칸 96)"
+  },
+  {
+   "id": "vfx_chilseonggeom_bolt",
+   "path": "game/assets/vfx/vfx_chilseonggeom_bolt.png",
+   "json": "game/assets/vfx/vfx_chilseonggeom_bolt.json",
+   "kind": "vfx",
+   "source": "pixelfx (M7 tools/vfx2)",
+   "source_file": "tools/vfx2/fx/union_chilseong_myeonggyeonggeom_bolt.js",
+   "license": "original (project-made; pixelfx tool MIT)",
+   "status": "done",
+   "frames": 9,
+   "frame_size": [
+    97,
+    151
+   ],
+   "fps": 16,
+   "loop": false,
+   "pivot": [
+    48,
+    102
+   ],
+   "blend": "normal",
+   "layer": "L10",
+   "timing": "fps:16",
+   "beat_snap": false,
+   "max_concurrent": 28,
+   "color_role": "R+P+Y+W",
+   "ladder": {
+    "key": "r",
+    "values": [
+     36,
+     42,
+     48,
+     56,
+     64,
+     73
+    ]
+   },
+   "allow_white": true,
+   "note": "M7 재제작 2026-12-16(docs/redesign/10-vfx-rebuild.md): job tools/vfx2/jobs/union_chilseong_myeonggyeonggeom.json · 크기 사다리 r 36..73 (6칸: vfx_chilseonggeom_bolt_r036 … vfx_chilseonggeom_bolt_r073, 바탕 = vfx_chilseonggeom_bolt_r042; 칸 크기 85x145..159x182)"
+  },
+  {
+   "id": "vfx_chilseonggeom_cast",
+   "path": "game/assets/vfx/vfx_chilseonggeom_cast.png",
+   "json": "game/assets/vfx/vfx_chilseonggeom_cast.json",
+   "kind": "vfx",
+   "source": "pixelfx (M7 tools/vfx2)",
+   "source_file": "tools/vfx2/fx/union_chilseong_myeonggyeonggeom_cast.js",
+   "license": "original (project-made; pixelfx tool MIT)",
+   "status": "done",
+   "frames": 11,
+   "frame_size": [
+    201,
+    201
+   ],
+   "fps": 20,
+   "loop": false,
+   "pivot": [
+    100,
+    100
+   ],
+   "blend": "normal",
+   "layer": "L10",
+   "timing": "fps:20",
+   "beat_snap": false,
+   "max_concurrent": 8,
+   "color_role": "R+P+Y+W",
+   "dirs": 16,
+   "allow_white": true,
+   "note": "M7 재제작 2026-12-16(docs/redesign/10-vfx-rebuild.md): job tools/vfx2/jobs/union_chilseong_myeonggyeonggeom.json · 16 방향 줄(frames = 방향 하나, 시트 칸 176)"
+  },
+  {
+   "id": "vfx_chilseonggeom_hit",
+   "path": "game/assets/vfx/vfx_chilseonggeom_hit.png",
+   "json": "game/assets/vfx/vfx_chilseonggeom_hit.json",
+   "kind": "vfx",
+   "source": "pixelfx (M7 tools/vfx2)",
+   "source_file": "tools/vfx2/fx/union_chilseong_myeonggyeonggeom_hit.js",
+   "license": "original (project-made; pixelfx tool MIT)",
+   "status": "done",
+   "frames": 7,
+   "frame_size": [
+    31,
+    31
+   ],
+   "fps": 24,
+   "loop": false,
+   "pivot": [
+    15,
+    15
+   ],
+   "blend": "normal",
+   "layer": "L10",
+   "timing": "fps:24",
+   "beat_snap": false,
+   "max_concurrent": 32,
+   "color_role": "R+P+Y+W",
+   "allow_white": true,
+   "note": "M7 재제작 2026-12-16(docs/redesign/10-vfx-rebuild.md): job tools/vfx2/jobs/union_chilseong_myeonggyeonggeom.json"
+  },
+  {
+   "id": "vfx_union_jakdu_dari_blades",
+   "path": "game/assets/vfx/vfx_union_jakdu_dari_blades.png",
+   "json": "game/assets/vfx/vfx_union_jakdu_dari_blades.json",
+   "kind": "vfx",
+   "source": "pixelfx (M7 tools/vfx2)",
+   "source_file": "tools/vfx2/fx/union_jakdu_dari_blades.js",
+   "license": "original (project-made; pixelfx tool MIT)",
+   "status": "done",
+   "frames": 29,
+   "frame_size": [
+    32,
+    32
+   ],
+   "fps": 20,
+   "loop": false,
+   "pivot": [
+    16,
+    19
+   ],
+   "blend": "normal",
+   "layer": "L10",
+   "timing": "fps:20",
+   "beat_snap": false,
+   "max_concurrent": 1,
+   "color_role": "R+P+Y+W",
+   "allow_white": true,
+   "note": "M7 재제작 2026-12-16(docs/redesign/10-vfx-rebuild.md): job tools/vfx2/jobs/union_jakdu_dari.json"
+  },
+  {
+   "id": "vfx_union_neoksinkal_petal",
+   "path": "game/assets/vfx/vfx_union_neoksinkal_petal.png",
+   "json": "game/assets/vfx/vfx_union_neoksinkal_petal.json",
+   "kind": "vfx",
+   "source": "pixelfx (M7 tools/vfx2)",
+   "source_file": "tools/vfx2/fx/union_neoksinkal_petal.js",
+   "license": "original (project-made; pixelfx tool MIT)",
+   "status": "done",
+   "frames": 9,
+   "frame_size": [
+    88,
+    88
+   ],
+   "fps": 24,
+   "loop": false,
+   "pivot": [
+    44,
+    44
+   ],
+   "blend": "normal",
+   "layer": "L10",
+   "timing": "fps:24",
+   "beat_snap": false,
+   "max_concurrent": 32,
+   "color_role": "R+P+Y",
+   "ladder": {
+    "key": "r",
+    "values": [
+     29,
+     32,
+     37,
+     43,
+     50,
+     56
+    ]
+   },
+   "note": "M7 재제작 2026-12-16(docs/redesign/10-vfx-rebuild.md): job tools/vfx2/jobs/union_neoksinkal.json · 크기 사다리 r 29..56 (6칸: vfx_union_neoksinkal_petal_r029 … vfx_union_neoksinkal_petal_r056, 바탕 = vfx_union_neoksinkal_petal_r032; 칸 크기 82x82..136x136)"
+  },
+  {
+   "id": "vfx_union_neoksinkal_hit",
+   "path": "game/assets/vfx/vfx_union_neoksinkal_hit.png",
+   "json": "game/assets/vfx/vfx_union_neoksinkal_hit.json",
+   "kind": "vfx",
+   "source": "pixelfx (M7 tools/vfx2)",
+   "source_file": "tools/vfx2/fx/union_neoksinkal_hit.js",
+   "license": "original (project-made; pixelfx tool MIT)",
+   "status": "done",
+   "frames": 7,
+   "frame_size": [
+    56,
+    56
+   ],
+   "fps": 30,
+   "loop": false,
+   "pivot": [
+    28,
+    28
+   ],
+   "blend": "normal",
+   "layer": "L10",
+   "timing": "fps:30",
+   "beat_snap": false,
+   "max_concurrent": 32,
+   "color_role": "R+P+Y",
+   "dirs": 16,
+   "note": "M7 재제작 2026-12-16(docs/redesign/10-vfx-rebuild.md): job tools/vfx2/jobs/union_neoksinkal.json · 16 방향 줄(frames = 방향 하나, 시트 칸 112)"
+  },
+  {
+   "id": "vfx_union_neoksinkal_turn",
+   "path": "game/assets/vfx/vfx_union_neoksinkal_turn.png",
+   "json": "game/assets/vfx/vfx_union_neoksinkal_turn.json",
+   "kind": "vfx",
+   "source": "pixelfx (M7 tools/vfx2)",
+   "source_file": "tools/vfx2/fx/union_neoksinkal_turn.js",
+   "license": "original (project-made; pixelfx tool MIT)",
+   "status": "done",
+   "frames": 10,
+   "frame_size": [
+    70,
+    70
+   ],
+   "fps": 24,
+   "loop": false,
+   "pivot": [
+    35,
+    35
+   ],
+   "blend": "normal",
+   "layer": "L10",
+   "timing": "fps:24",
+   "beat_snap": false,
+   "max_concurrent": 16,
+   "color_role": "R+P+Y",
+   "dirs": 16,
+   "ladder": {
+    "key": "r",
+    "values": [
+     20,
+     23,
+     26,
+     30
+    ]
+   },
+   "note": "M7 재제작 2026-12-16(docs/redesign/10-vfx-rebuild.md): job tools/vfx2/jobs/union_neoksinkal.json · 16 방향 줄(frames = 방향 하나, 시트 칸 160) · 크기 사다리 r 20..30 (4칸: vfx_union_neoksinkal_turn_r020 … vfx_union_neoksinkal_turn_r030, 바탕 = vfx_union_neoksinkal_turn_r023; 칸 크기 64x64..84x84)"
+  },
+  {
+   "id": "vfx_union_neoksinkal_cast",
+   "path": "game/assets/vfx/vfx_union_neoksinkal_cast.png",
+   "json": "game/assets/vfx/vfx_union_neoksinkal_cast.json",
+   "kind": "vfx",
+   "source": "pixelfx (M7 tools/vfx2)",
+   "source_file": "tools/vfx2/fx/union_neoksinkal_cast.js",
+   "license": "original (project-made; pixelfx tool MIT)",
+   "status": "done",
+   "frames": 7,
+   "frame_size": [
+    80,
+    80
+   ],
+   "fps": 30,
+   "loop": false,
+   "pivot": [
+    40,
+    40
+   ],
+   "blend": "normal",
+   "layer": "L10",
+   "timing": "fps:30",
+   "beat_snap": false,
+   "max_concurrent": 8,
+   "color_role": "R+P+Y",
+   "dirs": 16,
+   "note": "M7 재제작 2026-12-16(docs/redesign/10-vfx-rebuild.md): job tools/vfx2/jobs/union_neoksinkal.json · 16 방향 줄(frames = 방향 하나, 시트 칸 112)"
+  },
+  {
+   "id": "vfx_union_sogeumsal_blast",
+   "path": "game/assets/vfx/vfx_union_sogeumsal_blast.png",
+   "json": "game/assets/vfx/vfx_union_sogeumsal_blast.json",
+   "kind": "vfx",
+   "source": "pixelfx (M7 tools/vfx2)",
+   "source_file": "tools/vfx2/fx/union_sogeumsal_blast.js",
+   "license": "original (project-made; pixelfx tool MIT)",
+   "status": "done",
+   "frames": 12,
+   "frame_size": [
+    140,
+    140
+   ],
+   "fps": 16,
+   "loop": false,
+   "pivot": [
+    70,
+    70
+   ],
+   "blend": "normal",
+   "layer": "L10",
+   "timing": "fps:16",
+   "beat_snap": false,
+   "max_concurrent": 12,
+   "color_role": "R+P+Y+W",
+   "ladder": {
+    "key": "r",
+    "values": [
+     52,
+     58,
+     66,
+     75,
+     86,
+     99
+    ]
+   },
+   "allow_white": true,
+   "note": "M7 재제작 2026-12-16(docs/redesign/10-vfx-rebuild.md): job tools/vfx2/jobs/union_sogeumsal.json · 크기 사다리 r 52..99 (6칸: vfx_union_sogeumsal_blast_r052 … vfx_union_sogeumsal_blast_r099, 바탕 = vfx_union_sogeumsal_blast_r058; 칸 크기 128x128..222x222)"
+  },
+  {
+   "id": "vfx_union_sogeumsal_barrier",
+   "path": "game/assets/vfx/vfx_union_sogeumsal_barrier.png",
+   "json": "game/assets/vfx/vfx_union_sogeumsal_barrier.json",
+   "kind": "vfx",
+   "source": "pixelfx (M7 tools/vfx2)",
+   "source_file": "tools/vfx2/fx/union_sogeumsal_barrier.js",
+   "license": "original (project-made; pixelfx tool MIT)",
+   "status": "done",
+   "frames": 12,
+   "frame_size": [
+    206,
+    206
+   ],
+   "fps": 10,
+   "loop": true,
+   "pivot": [
+    103,
+    103
+   ],
+   "blend": "normal",
+   "layer": "L03",
+   "timing": "fps:10",
+   "beat_snap": false,
+   "max_concurrent": 3,
+   "color_role": "R+P+W",
+   "ladder": {
+    "key": "r",
+    "values": [
+     75,
+     83,
+     95,
+     108,
+     122,
+     140
+    ]
+   },
+   "allow_white": true,
+   "note": "M7 재제작 2026-12-16(docs/redesign/10-vfx-rebuild.md): job tools/vfx2/jobs/union_sogeumsal.json · 크기 사다리 r 75..140 (6칸: vfx_union_sogeumsal_barrier_r075 … vfx_union_sogeumsal_barrier_r140, 바탕 = vfx_union_sogeumsal_barrier_r083; 칸 크기 190x190..320x320)"
   }
  ],
  "known_issues": [

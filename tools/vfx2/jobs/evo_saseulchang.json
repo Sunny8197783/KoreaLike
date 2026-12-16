@@ -1,0 +1,4 @@
+[
+ {"id": "vfx_saseulchang_thrust", "src": "evo_saseulchang_thrust", "dirs": 8, "ladder": {"key": "len", "values": [175, 201, 231, 266, 306, 336], "base": 201}, "impact_frame": 1, "impact_hold": 2},
+ {"id": "vfx_saseulchang_verdict", "src": "evo_saseulchang_verdict", "impact_frame": 2, "impact_hold": 2}
+]

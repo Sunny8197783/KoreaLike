@@ -1,0 +1,267 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_chilseonggeom_bolt_r036 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 85,
+    "h": 145
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 85,
+    "h": 145
+   },
+   "sourceSize": {
+    "w": 85,
+    "h": 145
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_chilseonggeom_bolt_r036 1",
+   "frame": {
+    "x": 85,
+    "y": 0,
+    "w": 85,
+    "h": 145
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 85,
+    "h": 145
+   },
+   "sourceSize": {
+    "w": 85,
+    "h": 145
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_chilseonggeom_bolt_r036 2",
+   "frame": {
+    "x": 170,
+    "y": 0,
+    "w": 85,
+    "h": 145
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 85,
+    "h": 145
+   },
+   "sourceSize": {
+    "w": 85,
+    "h": 145
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_chilseonggeom_bolt_r036 3",
+   "frame": {
+    "x": 255,
+    "y": 0,
+    "w": 85,
+    "h": 145
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 85,
+    "h": 145
+   },
+   "sourceSize": {
+    "w": 85,
+    "h": 145
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_chilseonggeom_bolt_r036 4",
+   "frame": {
+    "x": 340,
+    "y": 0,
+    "w": 85,
+    "h": 145
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 85,
+    "h": 145
+   },
+   "sourceSize": {
+    "w": 85,
+    "h": 145
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_chilseonggeom_bolt_r036 5",
+   "frame": {
+    "x": 425,
+    "y": 0,
+    "w": 85,
+    "h": 145
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 85,
+    "h": 145
+   },
+   "sourceSize": {
+    "w": 85,
+    "h": 145
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_chilseonggeom_bolt_r036 6",
+   "frame": {
+    "x": 510,
+    "y": 0,
+    "w": 85,
+    "h": 145
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 85,
+    "h": 145
+   },
+   "sourceSize": {
+    "w": 85,
+    "h": 145
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_chilseonggeom_bolt_r036 7",
+   "frame": {
+    "x": 595,
+    "y": 0,
+    "w": 85,
+    "h": 145
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 85,
+    "h": 145
+   },
+   "sourceSize": {
+    "w": 85,
+    "h": 145
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_chilseonggeom_bolt_r036 8",
+   "frame": {
+    "x": 680,
+    "y": 0,
+    "w": 85,
+    "h": 145
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 85,
+    "h": 145
+   },
+   "sourceSize": {
+    "w": 85,
+    "h": 145
+   },
+   "duration": 63
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_chilseonggeom_bolt_r036.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 765,
+   "h": 145
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_chilseonggeom_bolt_r036",
+    "from": 0,
+    "to": 8,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_chilseonggeom_bolt_r036",
+   "name": "Chilseong bolt (union M7)",
+   "fps": 16,
+   "loop": false,
+   "frames": 9,
+   "frameSize": [
+    85,
+    145
+   ],
+   "frameWidth": 85,
+   "frameHeight": 145,
+   "pivot": [
+    42,
+    102
+   ],
+   "columns": 9,
+   "blend": "normal",
+   "layer": null,
+   "src": "union_chilseong_myeonggyeonggeom_bolt",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     36,
+     42,
+     48,
+     56,
+     64,
+     73
+    ],
+    "ids": [
+     "vfx_chilseonggeom_bolt_r036",
+     "vfx_chilseonggeom_bolt_r042",
+     "vfx_chilseonggeom_bolt_r048",
+     "vfx_chilseonggeom_bolt_r056",
+     "vfx_chilseonggeom_bolt_r064",
+     "vfx_chilseonggeom_bolt_r073"
+    ]
+   },
+   "ladder_value": 36
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 2
+  }
+ }
+}

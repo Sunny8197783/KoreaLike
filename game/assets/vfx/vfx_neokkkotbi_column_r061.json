@@ -1,0 +1,311 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_neokkkotbi_column_r061 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 138,
+    "h": 162
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 138,
+    "h": 162
+   },
+   "sourceSize": {
+    "w": 138,
+    "h": 162
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokkkotbi_column_r061 1",
+   "frame": {
+    "x": 138,
+    "y": 0,
+    "w": 138,
+    "h": 162
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 138,
+    "h": 162
+   },
+   "sourceSize": {
+    "w": 138,
+    "h": 162
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokkkotbi_column_r061 2",
+   "frame": {
+    "x": 276,
+    "y": 0,
+    "w": 138,
+    "h": 162
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 138,
+    "h": 162
+   },
+   "sourceSize": {
+    "w": 138,
+    "h": 162
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokkkotbi_column_r061 3",
+   "frame": {
+    "x": 414,
+    "y": 0,
+    "w": 138,
+    "h": 162
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 138,
+    "h": 162
+   },
+   "sourceSize": {
+    "w": 138,
+    "h": 162
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokkkotbi_column_r061 4",
+   "frame": {
+    "x": 552,
+    "y": 0,
+    "w": 138,
+    "h": 162
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 138,
+    "h": 162
+   },
+   "sourceSize": {
+    "w": 138,
+    "h": 162
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokkkotbi_column_r061 5",
+   "frame": {
+    "x": 690,
+    "y": 0,
+    "w": 138,
+    "h": 162
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 138,
+    "h": 162
+   },
+   "sourceSize": {
+    "w": 138,
+    "h": 162
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokkkotbi_column_r061 6",
+   "frame": {
+    "x": 828,
+    "y": 0,
+    "w": 138,
+    "h": 162
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 138,
+    "h": 162
+   },
+   "sourceSize": {
+    "w": 138,
+    "h": 162
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokkkotbi_column_r061 7",
+   "frame": {
+    "x": 966,
+    "y": 0,
+    "w": 138,
+    "h": 162
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 138,
+    "h": 162
+   },
+   "sourceSize": {
+    "w": 138,
+    "h": 162
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokkkotbi_column_r061 8",
+   "frame": {
+    "x": 1104,
+    "y": 0,
+    "w": 138,
+    "h": 162
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 138,
+    "h": 162
+   },
+   "sourceSize": {
+    "w": 138,
+    "h": 162
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokkkotbi_column_r061 9",
+   "frame": {
+    "x": 1242,
+    "y": 0,
+    "w": 138,
+    "h": 162
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 138,
+    "h": 162
+   },
+   "sourceSize": {
+    "w": 138,
+    "h": 162
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokkkotbi_column_r061 10",
+   "frame": {
+    "x": 1380,
+    "y": 0,
+    "w": 138,
+    "h": 162
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 138,
+    "h": 162
+   },
+   "sourceSize": {
+    "w": 138,
+    "h": 162
+   },
+   "duration": 63
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_neokkkotbi_column_r061.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1518,
+   "h": 162
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_neokkkotbi_column_r061",
+    "from": 0,
+    "to": 10,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_neokkkotbi_column_r061",
+   "name": "Neokkkotbi petal strike (M7 evo)",
+   "fps": 16,
+   "loop": false,
+   "frames": 11,
+   "frameSize": [
+    138,
+    162
+   ],
+   "frameWidth": 138,
+   "frameHeight": 162,
+   "pivot": [
+    69,
+    91
+   ],
+   "columns": 11,
+   "blend": "normal",
+   "layer": null,
+   "src": "evo_neokkkotbi_column",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     36,
+     40,
+     46,
+     53,
+     61,
+     70
+    ],
+    "ids": [
+     "vfx_neokkkotbi_column_r036",
+     "vfx_neokkkotbi_column_r040",
+     "vfx_neokkkotbi_column_r046",
+     "vfx_neokkkotbi_column_r053",
+     "vfx_neokkkotbi_column_r061",
+     "vfx_neokkkotbi_column_r070"
+    ]
+   },
+   "ladder_value": 61
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 1
+  }
+ }
+}

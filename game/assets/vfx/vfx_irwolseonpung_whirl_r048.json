@@ -1,0 +1,323 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_irwolseonpung_whirl_r048 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 102,
+    "h": 102
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 102,
+    "h": 102
+   },
+   "sourceSize": {
+    "w": 102,
+    "h": 102
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_irwolseonpung_whirl_r048 1",
+   "frame": {
+    "x": 102,
+    "y": 0,
+    "w": 102,
+    "h": 102
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 102,
+    "h": 102
+   },
+   "sourceSize": {
+    "w": 102,
+    "h": 102
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_irwolseonpung_whirl_r048 2",
+   "frame": {
+    "x": 204,
+    "y": 0,
+    "w": 102,
+    "h": 102
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 102,
+    "h": 102
+   },
+   "sourceSize": {
+    "w": 102,
+    "h": 102
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_irwolseonpung_whirl_r048 3",
+   "frame": {
+    "x": 306,
+    "y": 0,
+    "w": 102,
+    "h": 102
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 102,
+    "h": 102
+   },
+   "sourceSize": {
+    "w": 102,
+    "h": 102
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_irwolseonpung_whirl_r048 4",
+   "frame": {
+    "x": 408,
+    "y": 0,
+    "w": 102,
+    "h": 102
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 102,
+    "h": 102
+   },
+   "sourceSize": {
+    "w": 102,
+    "h": 102
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_irwolseonpung_whirl_r048 5",
+   "frame": {
+    "x": 510,
+    "y": 0,
+    "w": 102,
+    "h": 102
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 102,
+    "h": 102
+   },
+   "sourceSize": {
+    "w": 102,
+    "h": 102
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_irwolseonpung_whirl_r048 6",
+   "frame": {
+    "x": 612,
+    "y": 0,
+    "w": 102,
+    "h": 102
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 102,
+    "h": 102
+   },
+   "sourceSize": {
+    "w": 102,
+    "h": 102
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_irwolseonpung_whirl_r048 7",
+   "frame": {
+    "x": 714,
+    "y": 0,
+    "w": 102,
+    "h": 102
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 102,
+    "h": 102
+   },
+   "sourceSize": {
+    "w": 102,
+    "h": 102
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_irwolseonpung_whirl_r048 8",
+   "frame": {
+    "x": 816,
+    "y": 0,
+    "w": 102,
+    "h": 102
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 102,
+    "h": 102
+   },
+   "sourceSize": {
+    "w": 102,
+    "h": 102
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_irwolseonpung_whirl_r048 9",
+   "frame": {
+    "x": 918,
+    "y": 0,
+    "w": 102,
+    "h": 102
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 102,
+    "h": 102
+   },
+   "sourceSize": {
+    "w": 102,
+    "h": 102
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_irwolseonpung_whirl_r048 10",
+   "frame": {
+    "x": 1020,
+    "y": 0,
+    "w": 102,
+    "h": 102
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 102,
+    "h": 102
+   },
+   "sourceSize": {
+    "w": 102,
+    "h": 102
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_irwolseonpung_whirl_r048 11",
+   "frame": {
+    "x": 1122,
+    "y": 0,
+    "w": 102,
+    "h": 102
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 102,
+    "h": 102
+   },
+   "sourceSize": {
+    "w": 102,
+    "h": 102
+   },
+   "duration": 63
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_irwolseonpung_whirl_r048.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1224,
+   "h": 102
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_irwolseonpung_whirl_r048",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_irwolseonpung_whirl_r048",
+   "name": "Irwolseonpung whirl (M7 evo)",
+   "fps": 16,
+   "loop": true,
+   "frames": 12,
+   "frameSize": [
+    102,
+    102
+   ],
+   "frameWidth": 102,
+   "frameHeight": 102,
+   "pivot": [
+    51,
+    51
+   ],
+   "columns": 12,
+   "blend": "normal",
+   "layer": null,
+   "src": "evo_irwolseonpung_whirl",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     48,
+     56,
+     64
+    ],
+    "ids": [
+     "vfx_irwolseonpung_whirl_r048",
+     "vfx_irwolseonpung_whirl_r056",
+     "vfx_irwolseonpung_whirl_r064"
+    ]
+   },
+   "ladder_value": 48
+  }
+ }
+}

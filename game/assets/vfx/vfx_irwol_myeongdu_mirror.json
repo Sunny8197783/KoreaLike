@@ -1,0 +1,309 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_irwol_myeongdu_mirror 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 46
+   },
+   "duration": 83
+  },
+  {
+   "filename": "vfx_irwol_myeongdu_mirror 1",
+   "frame": {
+    "x": 36,
+    "y": 0,
+    "w": 36,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 46
+   },
+   "duration": 83
+  },
+  {
+   "filename": "vfx_irwol_myeongdu_mirror 2",
+   "frame": {
+    "x": 72,
+    "y": 0,
+    "w": 36,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 46
+   },
+   "duration": 83
+  },
+  {
+   "filename": "vfx_irwol_myeongdu_mirror 3",
+   "frame": {
+    "x": 108,
+    "y": 0,
+    "w": 36,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 46
+   },
+   "duration": 83
+  },
+  {
+   "filename": "vfx_irwol_myeongdu_mirror 4",
+   "frame": {
+    "x": 144,
+    "y": 0,
+    "w": 36,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 46
+   },
+   "duration": 83
+  },
+  {
+   "filename": "vfx_irwol_myeongdu_mirror 5",
+   "frame": {
+    "x": 180,
+    "y": 0,
+    "w": 36,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 46
+   },
+   "duration": 83
+  },
+  {
+   "filename": "vfx_irwol_myeongdu_mirror 6",
+   "frame": {
+    "x": 216,
+    "y": 0,
+    "w": 36,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 46
+   },
+   "duration": 83
+  },
+  {
+   "filename": "vfx_irwol_myeongdu_mirror 7",
+   "frame": {
+    "x": 252,
+    "y": 0,
+    "w": 36,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 46
+   },
+   "duration": 83
+  },
+  {
+   "filename": "vfx_irwol_myeongdu_mirror 8",
+   "frame": {
+    "x": 288,
+    "y": 0,
+    "w": 36,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 46
+   },
+   "duration": 83
+  },
+  {
+   "filename": "vfx_irwol_myeongdu_mirror 9",
+   "frame": {
+    "x": 324,
+    "y": 0,
+    "w": 36,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 46
+   },
+   "duration": 83
+  },
+  {
+   "filename": "vfx_irwol_myeongdu_mirror 10",
+   "frame": {
+    "x": 360,
+    "y": 0,
+    "w": 36,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 46
+   },
+   "duration": 83
+  },
+  {
+   "filename": "vfx_irwol_myeongdu_mirror 11",
+   "frame": {
+    "x": 396,
+    "y": 0,
+    "w": 36,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 46
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_irwol_myeongdu_mirror.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 432,
+   "h": 46
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_irwol_myeongdu_mirror",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_irwol_myeongdu_mirror",
+   "name": "Irwol Myeongdu mirror (M7 evolution)",
+   "fps": 12,
+   "loop": true,
+   "frames": 12,
+   "frameSize": [
+    36,
+    46
+   ],
+   "frameWidth": 36,
+   "frameHeight": 46,
+   "pivot": [
+    18,
+    17
+   ],
+   "columns": 12,
+   "blend": "normal",
+   "layer": null,
+   "src": "evo_irwol_myeongdu_mirror",
+   "m7": true
+  }
+ }
+}

@@ -1056,14 +1056,18 @@ func _windup_start() -> void:
 
 # ─── 연출 도우미(정수 좌표·90° 회전·배율 1) ──────────────────────
 
-func play_fx(fx_id: StringName, pos: Vector2, flip: int = 0) -> void:
+## angle(라디안, 유한할 때만): M7 방향 줄 시트(꽂힘·파편 등)가 그 방향 줄을 고른다 — VfxPlayer.play opts "angle".
+func play_fx(fx_id: StringName, pos: Vector2, flip: int = 0, angle: float = INF) -> void:
 	var v: VfxPlayer = Game.vfx as VfxPlayer
 	if v == null or fx_id == &"":
 		return
 	var fx: Dictionary = VfxLib.get_fx(fx_id)
 	if bool(fx.get("loop", false)) or bool(fx.get("placeholder", true)):
 		return                                   # 원샷 재생기에 루프 시트를 넣으면 끝나지 않는다
-	v.play(fx_id, pos, 0.0, 1.0, {"flip": flip})
+	if is_finite(angle):
+		v.play(fx_id, pos, 0.0, 1.0, {"flip": flip, "angle": angle})
+	else:
+		v.play(fx_id, pos, 0.0, 1.0, {"flip": flip})
 
 
 func fx_name(key: String) -> StringName:
@@ -1085,8 +1089,10 @@ func render_origin() -> Vector2:
 ## 시트 한 프레임 그리기. d4: 0 E(원본), 1 S(+90°), 2 W(좌우 반전), 3 N(−90°). t: 재생 시각(초).
 ## 반환 false = 비루프 시트가 끝났거나 시트 없음.
 ## M7: value > 0 이면 크기 사다리에서 판정 크기(px)에 맞는 칸을, dir_ang 이 유한하면 16 방향 줄을 골라 1배로 그린다(회전·배율 없음).
+## hole(월드 사각형, 넓이 있을 때만): 피벗이 무당에서 멀어도(장창 찌르기 = 판정 선분 가운데) 그 안을 비우고 그린다 — 보통 tidy_hole().
+## 비우면 피벗이 무당 20px 안인 큰 시트만 tidy_hole() 로 비운다(예전 그대로).
 func draw_sheet(ci: CanvasItem, fx_id: StringName, pos: Vector2, t: float, d4: int = 0, tint: Color = Color.WHITE, force_loop: bool = false,
-		value: float = -1.0, dir_ang: float = INF) -> bool:
+		value: float = -1.0, dir_ang: float = INF, hole: Rect2 = Rect2()) -> bool:
 	if fx_id == &"":
 		return false
 	if value > 0.0:
@@ -1128,11 +1134,17 @@ func draw_sheet(ci: CanvasItem, fx_id: StringName, pos: Vector2, t: float, d4: i
 	if sheet_mul > 1.0 and not m7:
 		sclf = maxf(sclf, minf(sheet_mul, SHEET_MUL_MAX_PX / maxf(big_side, 1.0)))
 	# 64px 넘는 원샷 시트 동시 4장(군중 3) — 넘치면 이번 프레임은 그리지 않는다(재생은 계속: true).
+	# M7 시트(사다리·방향 줄)는 한 무구의 한 프레임 묶음(한 번 쏜 장창 1+신장 4 · 삼지창 두 세트+신장 · 편곤 덧치기·뒤치기)을
+	# 한 장으로 센다 — 묶음 첫 장이 칸을 받으면 나머지도 그린다(덧 창만 프레임이 빠지지 않게). 전체 상한 M7_BIG_MAX(군중 _CROWD).
 	var wm: WeaponManager = mgr as WeaponManager
 	if one_shot and wm != null and big_side * sclf > 64.0:
-		if wm.big_sheets >= (3 if fx_crowd() else 4):
-			return true
-		wm.big_sheets += 1
+		if m7:
+			if not _m7_big_ok(wm):
+				return true
+		else:
+			if wm.big_sheets >= (3 if fx_crowd() else 4):
+				return true
+			wm.big_sheets += 1
 	# 가산 지정(art_vfx_list add) 시트도 본체는 일반 블렌드로 그린다 — 붉은 시트의 먹 테두리가 무리 위에서 선을 지켜 준다(11-26 전후 비교).
 	# 대신 첫 1~2f 를 가산 층(_add_ci)에 한 번 더 얹어 '강한 첫 프레임'을 낸다(design/19 §5.0 ②) — 붉은 무구·진화·결합 원샷 시트 공통.
 	# 무당 발밑에 놓이는 큰 시트(오라 맥동·공명·결합 고리, 작두 충격파): 몸 상자를 비우고 네 조각으로 — 고리가 무당 몸·홍철릭을
@@ -1141,8 +1153,9 @@ func draw_sheet(ci: CanvasItem, fx_id: StringName, pos: Vector2, t: float, d4: i
 	var dst0: Rect2 = Rect2(-K.rndv(fx["pivot"]), r.size)
 	# 고리 정리(4회차): 구멍을 몸 상자+16 으로(tidy_hole), 오라형 시트는 ovl·ff2 를 뺀다(sheet_overlay_mask).
 	var tidy: bool = ring_tidy()
-	if big_side * sclf > 32.0 and pos.distance_squared_to(render_origin()) < 400.0:
-		_draw_holed(ci, fx["texture"], dst0, r, xf0, tint, tidy_hole())
+	var hole_on: bool = hole.has_area()
+	if hole_on or (big_side * sclf > 32.0 and pos.distance_squared_to(render_origin()) < 400.0):
+		_draw_holed(ci, fx["texture"], dst0, r, xf0, tint, hole if hole_on else tidy_hole())
 	else:
 		ci.draw_set_transform_matrix(xf0)
 		ci.draw_texture_rect_region(fx["texture"], dst0, r, tint)
@@ -1150,15 +1163,63 @@ func draw_sheet(ci: CanvasItem, fx_id: StringName, pos: Vector2, t: float, d4: i
 	var om: int = sheet_overlay_mask(fx_id) if tidy else 3
 	if one_shot and (is_red() or kind != KIND_WEAPON) and (om & 1) != 0:
 		var two_f: bool = kind != KIND_WEAPON and big_side > 32.0
-		if fi <= (1 if two_f else 0) and _first_frame_ok(fx_id, t):
-			add_overlay(fx_id, pos, fi, d4, 0.6, sclf, tidy_hole())
+		# 진화·결합의 M7 방향 줄 시트(명두 빛줄기 조각 ~15장 · 찌르기 묶음): 겹침 두 층은 한 묶음(같은 프레임·같은 시작 시각)에 한 번만 —
+		# 조각마다 얹으면 겹친 조각끼리 가산이 포화되고 ×2 겹침이 15장 생겼다(검토 misc shared_requests).
+		var vol_ok: bool = kind == KIND_WEAPON or not fx.has("dir_rows") or _ovl_volley_first(t)
+		if vol_ok and fi <= (1 if two_f else 0) and _first_frame_ok(fx_id, t):
+			add_overlay(fx_id, pos, fi, d4, 0.6, sclf, hole if hole_on else tidy_hole())
 			# 진화·결합 발동 순간(크게, 2회차): 32px 넘는 시트는 첫 2f 겹침을 scale 2 로 한 장 더 — 화면 전체 1초에 2번까지(WeaponManager.evo_ff_grant).
 			# 바깥 고리만: 안쪽(본 겹침 자리)과 무당 몸 상자 +16px 은 비운다(가산 두 겹 포화·순백 방지). α0.5.
-			if two_f and scl == 1 and sclf <= 1.0 and fx_big() and (om & 2) != 0 and _evo_ff_ok(wm, fx_id, t):
+			# M7 시트(사다리·방향 줄)는 빼다 — 그림 = 판정이라 ×2 겹침은 판정 밖을 칠하고 1배 격자를 깬다(M7 2차 통합: 원형 전부 공통).
+			if two_f and not m7 and scl == 1 and sclf <= 1.0 and fx_big() and (om & 2) != 0 and _evo_ff_ok(wm, fx_id, t):
 				var inner: Rect2 = xf0 * dst0
 				var bh: Rect2 = body_hole().grow(16.0)
 				var big_r: Rect2 = Rect2(K.rndv(pos) - dst0.size, dst0.size * 2.0)
 				add_overlay(fx_id, pos, fi, d4, 0.5, 2, inner.merge(bh) if big_r.intersects(bh) else inner)
+	return true
+
+
+## M7 큰 원샷 시트 묶음 예산(렌더 전용): 한 무구의 한 프레임 M7 큰 시트 = big_sheets 한 칸(첫 장이 받으면 묶음 전부, 못 받으면 묶음 전부 쉼).
+## 병적인 수(신장·덧치기가 쌓인 진화 여럿)를 막는 전체 상한: 프레임당 M7_BIG_MAX 장(군중 M7_BIG_MAX_CROWD).
+const M7_BIG_MAX: int = 20
+const M7_BIG_MAX_CROWD: int = 14
+static var _m7b_frame: int = -1          # 전체 상한을 센 프레임(Engine process frame)
+static var _m7b_n: int = 0
+var _m7b_own_frame: int = -1             # 이 무구 묶음이 칸을 물어본 프레임
+var _m7b_own_ok: bool = false
+
+
+func _m7_big_ok(wm: WeaponManager) -> bool:
+	var fr: int = Engine.get_process_frames()
+	if fr != _m7b_frame:
+		_m7b_frame = fr
+		_m7b_n = 0
+	if _m7b_own_frame != fr:
+		_m7b_own_frame = fr
+		_m7b_own_ok = wm.big_sheets < (3 if fx_crowd() else 4)
+		if _m7b_own_ok:
+			wm.big_sheets += 1
+	if not _m7b_own_ok or _m7b_n >= (M7_BIG_MAX_CROWD if fx_crowd() else M7_BIG_MAX):
+		return false
+	_m7b_n += 1
+	return true
+
+
+## 진화·결합 M7 방향 줄 시트의 첫 프레임 겹침: 이 무구가 이번 프레임 같은 시작 시각(재생 묶음)에 처음 그리는 장이면 true(기록).
+var _ovv_frame: int = -1
+var _ovv_t0: PackedFloat32Array = PackedFloat32Array()
+
+
+func _ovl_volley_first(t: float) -> bool:
+	var fr: int = Engine.get_process_frames()
+	if fr != _ovv_frame:
+		_ovv_frame = fr
+		_ovv_t0.clear()
+	var t0: float = Game.anim_time() - maxf(t, 0.0)
+	for v: float in _ovv_t0:
+		if absf(v - t0) < 0.02:
+			return false
+	_ovv_t0.append(t0)
 	return true
 
 
@@ -1471,16 +1532,6 @@ func proj_visual(_tag: int) -> Dictionary:
 	for k: String in ["fps", "scale", "lift_px", "recoil_px"]:
 		if feel.has(k):
 			out[k] = int(feel[k])
-	if id == &"wpn_sinkal" and not out.has("fx"):
-		# 파일럿 P3: 신칼 spin 8f @16fps(사전 렌더, 회전 금지), 16×16
-		out["fx"] = &"vfx_sinkal_proj"
-		out["orient"] = &"spin"
-		out["fps"] = 16
-		# r3: 나갈 때 dir8(칼끝 = 진행 방향, 술이 뒤로 → '던진 칼'), 정점(사거리 70% 이후)·귀환은 spin
-		out["orient_out"] = &"dir8"
-		out["orient_apex"] = &"spin"
-		out["orient_ret"] = &"spin"
-		out["apex_frac"] = 0.7
 	return out
 
 

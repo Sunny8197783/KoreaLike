@@ -1,0 +1,223 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_cheoljillyeojin_land_r014 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 47,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 47,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 47,
+    "h": 47
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_land_r014 1",
+   "frame": {
+    "x": 47,
+    "y": 0,
+    "w": 47,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 47,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 47,
+    "h": 47
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_land_r014 2",
+   "frame": {
+    "x": 94,
+    "y": 0,
+    "w": 47,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 47,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 47,
+    "h": 47
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_land_r014 3",
+   "frame": {
+    "x": 141,
+    "y": 0,
+    "w": 47,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 47,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 47,
+    "h": 47
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_land_r014 4",
+   "frame": {
+    "x": 188,
+    "y": 0,
+    "w": 47,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 47,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 47,
+    "h": 47
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_land_r014 5",
+   "frame": {
+    "x": 235,
+    "y": 0,
+    "w": 47,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 47,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 47,
+    "h": 47
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_land_r014 6",
+   "frame": {
+    "x": 282,
+    "y": 0,
+    "w": 47,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 47,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 47,
+    "h": 47
+   },
+   "duration": 50
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_cheoljillyeojin_land_r014.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 329,
+   "h": 47
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_cheoljillyeojin_land_r014",
+    "from": 0,
+    "to": 6,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_cheoljillyeojin_land_r014",
+   "name": "Cheoljillyeojin caltrop landing (evolution, M7)",
+   "fps": 20,
+   "loop": false,
+   "frames": 7,
+   "frameSize": [
+    47,
+    47
+   ],
+   "frameWidth": 47,
+   "frameHeight": 47,
+   "pivot": [
+    23,
+    23
+   ],
+   "columns": 7,
+   "blend": "normal",
+   "layer": null,
+   "src": "evo_cheoljillyeojin_land",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     11,
+     12,
+     14,
+     16,
+     18,
+     21
+    ],
+    "ids": [
+     "vfx_cheoljillyeojin_land_r011",
+     "vfx_cheoljillyeojin_land_r012",
+     "vfx_cheoljillyeojin_land_r014",
+     "vfx_cheoljillyeojin_land_r016",
+     "vfx_cheoljillyeojin_land_r018",
+     "vfx_cheoljillyeojin_land_r021"
+    ]
+   },
+   "ladder_value": 14
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 1
+  }
+ }
+}

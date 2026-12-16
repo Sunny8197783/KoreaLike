@@ -1,0 +1,333 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_union_sogeumsal_blast_r099 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 222,
+    "h": 222
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 222,
+    "h": 222
+   },
+   "sourceSize": {
+    "w": 222,
+    "h": 222
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_union_sogeumsal_blast_r099 1",
+   "frame": {
+    "x": 222,
+    "y": 0,
+    "w": 222,
+    "h": 222
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 222,
+    "h": 222
+   },
+   "sourceSize": {
+    "w": 222,
+    "h": 222
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_union_sogeumsal_blast_r099 2",
+   "frame": {
+    "x": 444,
+    "y": 0,
+    "w": 222,
+    "h": 222
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 222,
+    "h": 222
+   },
+   "sourceSize": {
+    "w": 222,
+    "h": 222
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_union_sogeumsal_blast_r099 3",
+   "frame": {
+    "x": 666,
+    "y": 0,
+    "w": 222,
+    "h": 222
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 222,
+    "h": 222
+   },
+   "sourceSize": {
+    "w": 222,
+    "h": 222
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_union_sogeumsal_blast_r099 4",
+   "frame": {
+    "x": 888,
+    "y": 0,
+    "w": 222,
+    "h": 222
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 222,
+    "h": 222
+   },
+   "sourceSize": {
+    "w": 222,
+    "h": 222
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_union_sogeumsal_blast_r099 5",
+   "frame": {
+    "x": 1110,
+    "y": 0,
+    "w": 222,
+    "h": 222
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 222,
+    "h": 222
+   },
+   "sourceSize": {
+    "w": 222,
+    "h": 222
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_union_sogeumsal_blast_r099 6",
+   "frame": {
+    "x": 1332,
+    "y": 0,
+    "w": 222,
+    "h": 222
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 222,
+    "h": 222
+   },
+   "sourceSize": {
+    "w": 222,
+    "h": 222
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_union_sogeumsal_blast_r099 7",
+   "frame": {
+    "x": 1554,
+    "y": 0,
+    "w": 222,
+    "h": 222
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 222,
+    "h": 222
+   },
+   "sourceSize": {
+    "w": 222,
+    "h": 222
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_union_sogeumsal_blast_r099 8",
+   "frame": {
+    "x": 1776,
+    "y": 0,
+    "w": 222,
+    "h": 222
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 222,
+    "h": 222
+   },
+   "sourceSize": {
+    "w": 222,
+    "h": 222
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_union_sogeumsal_blast_r099 9",
+   "frame": {
+    "x": 1998,
+    "y": 0,
+    "w": 222,
+    "h": 222
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 222,
+    "h": 222
+   },
+   "sourceSize": {
+    "w": 222,
+    "h": 222
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_union_sogeumsal_blast_r099 10",
+   "frame": {
+    "x": 2220,
+    "y": 0,
+    "w": 222,
+    "h": 222
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 222,
+    "h": 222
+   },
+   "sourceSize": {
+    "w": 222,
+    "h": 222
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_union_sogeumsal_blast_r099 11",
+   "frame": {
+    "x": 2442,
+    "y": 0,
+    "w": 222,
+    "h": 222
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 222,
+    "h": 222
+   },
+   "sourceSize": {
+    "w": 222,
+    "h": 222
+   },
+   "duration": 63
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_union_sogeumsal_blast_r099.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2664,
+   "h": 222
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_union_sogeumsal_blast_r099",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_union_sogeumsal_blast_r099",
+   "name": "Sogeumsal salt blast (union, M7)",
+   "fps": 16,
+   "loop": false,
+   "frames": 12,
+   "frameSize": [
+    222,
+    222
+   ],
+   "frameWidth": 222,
+   "frameHeight": 222,
+   "pivot": [
+    111,
+    111
+   ],
+   "columns": 12,
+   "blend": "normal",
+   "layer": null,
+   "src": "union_sogeumsal_blast",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     52,
+     58,
+     66,
+     75,
+     86,
+     99
+    ],
+    "ids": [
+     "vfx_union_sogeumsal_blast_r052",
+     "vfx_union_sogeumsal_blast_r058",
+     "vfx_union_sogeumsal_blast_r066",
+     "vfx_union_sogeumsal_blast_r075",
+     "vfx_union_sogeumsal_blast_r086",
+     "vfx_union_sogeumsal_blast_r099"
+    ]
+   },
+   "ladder_value": 99
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 2
+  }
+ }
+}

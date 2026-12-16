@@ -1,0 +1,245 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_cheoneum_aura_r214 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "sourceSize": {
+    "w": 476,
+    "h": 476
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoneum_aura_r214 1",
+   "frame": {
+    "x": 476,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "sourceSize": {
+    "w": 476,
+    "h": 476
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoneum_aura_r214 2",
+   "frame": {
+    "x": 952,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "sourceSize": {
+    "w": 476,
+    "h": 476
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoneum_aura_r214 3",
+   "frame": {
+    "x": 1428,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "sourceSize": {
+    "w": 476,
+    "h": 476
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoneum_aura_r214 4",
+   "frame": {
+    "x": 1904,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "sourceSize": {
+    "w": 476,
+    "h": 476
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoneum_aura_r214 5",
+   "frame": {
+    "x": 2380,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "sourceSize": {
+    "w": 476,
+    "h": 476
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoneum_aura_r214 6",
+   "frame": {
+    "x": 2856,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "sourceSize": {
+    "w": 476,
+    "h": 476
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoneum_aura_r214 7",
+   "frame": {
+    "x": 3332,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "sourceSize": {
+    "w": 476,
+    "h": 476
+   },
+   "duration": 50
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_cheoneum_aura_r214.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 3808,
+   "h": 476
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_cheoneum_aura_r214",
+    "from": 0,
+    "to": 7,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_cheoneum_aura_r214",
+   "name": "Cheoneum bangul beat (evo M7)",
+   "fps": 20,
+   "loop": false,
+   "frames": 8,
+   "frameSize": [
+    476,
+    476
+   ],
+   "frameWidth": 476,
+   "frameHeight": 476,
+   "pivot": [
+    238,
+    238
+   ],
+   "columns": 8,
+   "blend": "normal",
+   "layer": null,
+   "src": "evo_cheoneum_bangul_beat",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     116,
+     128,
+     145,
+     165,
+     188,
+     214
+    ],
+    "ids": [
+     "vfx_cheoneum_aura_r116",
+     "vfx_cheoneum_aura_r128",
+     "vfx_cheoneum_aura_r145",
+     "vfx_cheoneum_aura_r165",
+     "vfx_cheoneum_aura_r188",
+     "vfx_cheoneum_aura_r214"
+    ]
+   },
+   "ladder_value": 214
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 1
+  }
+ }
+}

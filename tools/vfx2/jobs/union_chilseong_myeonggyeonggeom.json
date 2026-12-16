@@ -1,0 +1,15 @@
+[
+ {"id": "vfx_chilseonggeom_blade", "src": "union_chilseong_myeonggyeonggeom_blade", "dirs": 16, "allow_white": true,
+  "ladder": {"key": "r", "values": [17, 19, 22, 25, 29, 34], "base": 19}},
+ {"id": "vfx_chilseonggeom_reflect", "src": "union_chilseong_myeonggyeonggeom_reflect", "dirs": 16, "allow_white": true,
+  "ladder": {"key": "r", "values": [17, 19, 22, 25, 29, 34], "base": 19}},
+ {"id": "vfx_chilseonggeom_mirror", "src": "union_chilseong_myeonggyeonggeom_mirror", "allow_white": true, "preview_r": 0},
+ {"id": "vfx_chilseonggeom_bounce", "src": "union_chilseong_myeonggyeonggeom_bounce", "dirs": 16, "allow_white": true, "preview_r": 0,
+  "impact_frame": 0, "impact_hold": 1},
+ {"id": "vfx_chilseonggeom_bolt", "src": "union_chilseong_myeonggyeonggeom_bolt", "allow_white": true,
+  "ladder": {"key": "r", "values": [36, 42, 48, 56, 64, 73], "base": 42}, "impact_frame": 0, "impact_hold": 2},
+ {"id": "vfx_chilseonggeom_cast", "src": "union_chilseong_myeonggyeonggeom_cast", "dirs": 16, "allow_white": true, "preview_r": 0,
+  "impact_frame": 0, "impact_hold": 2},
+ {"id": "vfx_chilseonggeom_hit", "src": "union_chilseong_myeonggyeonggeom_hit", "allow_white": true, "preview_r": 0,
+  "impact_frame": 1, "impact_hold": 1}
+]

@@ -5,176 +5,440 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 341,
+    "h": 341
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 341,
+    "h": 341
    },
    "sourceSize": {
-    "w": 64,
-    "h": 64
+    "w": 341,
+    "h": 341
    },
-   "duration": 100
+   "duration": 50
   },
   {
    "filename": "vfx_isippalsu_constellation 1",
    "frame": {
-    "x": 64,
+    "x": 341,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 341,
+    "h": 341
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 341,
+    "h": 341
    },
    "sourceSize": {
-    "w": 64,
-    "h": 64
+    "w": 341,
+    "h": 341
    },
-   "duration": 100
+   "duration": 50
   },
   {
    "filename": "vfx_isippalsu_constellation 2",
    "frame": {
-    "x": 128,
+    "x": 682,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 341,
+    "h": 341
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 341,
+    "h": 341
    },
    "sourceSize": {
-    "w": 64,
-    "h": 64
+    "w": 341,
+    "h": 341
    },
-   "duration": 100
+   "duration": 50
   },
   {
    "filename": "vfx_isippalsu_constellation 3",
    "frame": {
-    "x": 0,
-    "y": 64,
-    "w": 64,
-    "h": 64
+    "x": 1023,
+    "y": 0,
+    "w": 341,
+    "h": 341
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 341,
+    "h": 341
    },
    "sourceSize": {
-    "w": 64,
-    "h": 64
+    "w": 341,
+    "h": 341
    },
-   "duration": 100
+   "duration": 50
   },
   {
    "filename": "vfx_isippalsu_constellation 4",
    "frame": {
-    "x": 64,
-    "y": 64,
-    "w": 64,
-    "h": 64
+    "x": 1364,
+    "y": 0,
+    "w": 341,
+    "h": 341
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 341,
+    "h": 341
    },
    "sourceSize": {
-    "w": 64,
-    "h": 64
+    "w": 341,
+    "h": 341
    },
-   "duration": 100
+   "duration": 50
   },
   {
    "filename": "vfx_isippalsu_constellation 5",
    "frame": {
-    "x": 128,
-    "y": 64,
-    "w": 64,
-    "h": 64
+    "x": 1705,
+    "y": 0,
+    "w": 341,
+    "h": 341
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 341,
+    "h": 341
    },
    "sourceSize": {
-    "w": 64,
-    "h": 64
+    "w": 341,
+    "h": 341
    },
-   "duration": 100
+   "duration": 50
   },
   {
    "filename": "vfx_isippalsu_constellation 6",
    "frame": {
-    "x": 0,
-    "y": 128,
-    "w": 64,
-    "h": 64
+    "x": 2046,
+    "y": 0,
+    "w": 341,
+    "h": 341
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 341,
+    "h": 341
    },
    "sourceSize": {
-    "w": 64,
-    "h": 64
+    "w": 341,
+    "h": 341
    },
-   "duration": 100
+   "duration": 50
   },
   {
    "filename": "vfx_isippalsu_constellation 7",
    "frame": {
-    "x": 64,
-    "y": 128,
-    "w": 64,
-    "h": 64
+    "x": 2387,
+    "y": 0,
+    "w": 341,
+    "h": 341
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 341,
+    "h": 341
    },
    "sourceSize": {
-    "w": 64,
-    "h": 64
+    "w": 341,
+    "h": 341
    },
-   "duration": 100
+   "duration": 50
+  },
+  {
+   "filename": "vfx_isippalsu_constellation 8",
+   "frame": {
+    "x": 2728,
+    "y": 0,
+    "w": 341,
+    "h": 341
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 341,
+    "h": 341
+   },
+   "sourceSize": {
+    "w": 341,
+    "h": 341
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_isippalsu_constellation 9",
+   "frame": {
+    "x": 3069,
+    "y": 0,
+    "w": 341,
+    "h": 341
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 341,
+    "h": 341
+   },
+   "sourceSize": {
+    "w": 341,
+    "h": 341
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_isippalsu_constellation 10",
+   "frame": {
+    "x": 3410,
+    "y": 0,
+    "w": 341,
+    "h": 341
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 341,
+    "h": 341
+   },
+   "sourceSize": {
+    "w": 341,
+    "h": 341
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_isippalsu_constellation 11",
+   "frame": {
+    "x": 3751,
+    "y": 0,
+    "w": 341,
+    "h": 341
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 341,
+    "h": 341
+   },
+   "sourceSize": {
+    "w": 341,
+    "h": 341
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_isippalsu_constellation 12",
+   "frame": {
+    "x": 4092,
+    "y": 0,
+    "w": 341,
+    "h": 341
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 341,
+    "h": 341
+   },
+   "sourceSize": {
+    "w": 341,
+    "h": 341
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_isippalsu_constellation 13",
+   "frame": {
+    "x": 4433,
+    "y": 0,
+    "w": 341,
+    "h": 341
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 341,
+    "h": 341
+   },
+   "sourceSize": {
+    "w": 341,
+    "h": 341
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_isippalsu_constellation 14",
+   "frame": {
+    "x": 4774,
+    "y": 0,
+    "w": 341,
+    "h": 341
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 341,
+    "h": 341
+   },
+   "sourceSize": {
+    "w": 341,
+    "h": 341
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_isippalsu_constellation 15",
+   "frame": {
+    "x": 5115,
+    "y": 0,
+    "w": 341,
+    "h": 341
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 341,
+    "h": 341
+   },
+   "sourceSize": {
+    "w": 341,
+    "h": 341
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_isippalsu_constellation 16",
+   "frame": {
+    "x": 5456,
+    "y": 0,
+    "w": 341,
+    "h": 341
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 341,
+    "h": 341
+   },
+   "sourceSize": {
+    "w": 341,
+    "h": 341
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_isippalsu_constellation 17",
+   "frame": {
+    "x": 5797,
+    "y": 0,
+    "w": 341,
+    "h": 341
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 341,
+    "h": 341
+   },
+   "sourceSize": {
+    "w": 341,
+    "h": 341
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_isippalsu_constellation 18",
+   "frame": {
+    "x": 6138,
+    "y": 0,
+    "w": 341,
+    "h": 341
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 341,
+    "h": 341
+   },
+   "sourceSize": {
+    "w": 341,
+    "h": 341
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_isippalsu_constellation 19",
+   "frame": {
+    "x": 6479,
+    "y": 0,
+    "w": 341,
+    "h": 341
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 341,
+    "h": 341
+   },
+   "sourceSize": {
+    "w": 341,
+    "h": 341
+   },
+   "duration": 50
   }
  ],
  "meta": {
@@ -183,61 +447,43 @@
   "image": "vfx_isippalsu_constellation.png",
   "format": "RGBA8888",
   "size": {
-   "w": 192,
-   "h": 192
+   "w": 6820,
+   "h": 341
   },
   "scale": "1",
   "frameTags": [
    {
     "name": "vfx_isippalsu_constellation",
     "from": 0,
-    "to": 7,
+    "to": 19,
     "direction": "forward"
    }
   ],
   "pixelfx": {
-   "id": "korean/vfx_isippalsu_constellation",
-   "name": "Isippalsu constellation",
-   "fps": 10.0,
+   "id": "vfx_isippalsu_constellation",
+   "name": "Isippalsu grand constellation (M7)",
+   "fps": 20,
    "loop": false,
-   "frames": 8,
+   "frames": 20,
    "frameSize": [
-    64,
-    64
+    341,
+    341
    ],
+   "frameWidth": 341,
+   "frameHeight": 341,
    "pivot": [
-    32,
-    32
+    170,
+    170
    ],
-   "columns": 3,
-   "frameWidth": 64,
-   "frameHeight": 64,
-   "art_fix": {
-    "tool": "game/vfx/tools/vfx_art_fix.py",
-    "colors": [
-     6,
-     6
-    ],
-    "semi_before": 0,
-    "blend": "add",
-    "size": "ok"
-   }
+   "columns": 20,
+   "blend": "normal",
+   "layer": null,
+   "src": "evo_isippalsugeom_grand",
+   "m7": true
   },
   "korealike": {
-   "category": "weapon_red",
-   "owner": "evo_isippalsugeom",
-   "color_role": "R+H",
-   "spec_canvas": "64x64",
-   "spec_frames": 8,
-   "timing": "fps:10",
-   "blend": "add",
-   "layer": "L03",
-   "beat_snap": false,
-   "max_concurrent": 2,
-   "scope": "v1",
-   "impact_frame": 4,
-   "impact_hold": 2.0,
-   "impact_note": "auto 2026-11-24 vfx: 첫 60% 중 불투명·hj/jk 밝은 픽셀 최대 프레임(파일럿 신칼 규약 따름)"
+   "impact_frame": 0,
+   "impact_hold": 2
   }
  }
 }

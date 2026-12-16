@@ -1,0 +1,4 @@
+[
+ {"id": "vfx_union_jakdu_dari_ring", "src": "union_jakdu_dari_ring", "allow_white": true, "ladder": {"key": "r", "values": [130, 144, 166, 191, 220, 253, 291], "base": 144}, "impact_frame": 0, "impact_hold": 2},
+ {"id": "vfx_union_jakdu_dari_blades", "src": "union_jakdu_dari_blades", "allow_white": true, "impact_frame": 5, "impact_hold": 2}
+]

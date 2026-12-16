@@ -1,0 +1,5 @@
+[
+ {"id": "vfx_bujeong_gasim_cast", "src": "evo_bujeong_gasim_cast", "allow_white": true, "ladder": {"key": "r", "values": [104, 115, 132, 152, 175, 202], "base": 115}, "impact_frame": 0, "impact_hold": 2},
+ {"id": "vfx_bujeong_gasim_barrier", "src": "evo_bujeong_gasim_barrier", "allow_white": true, "ladder": {"key": "r", "values": [104, 115, 132, 152, 175, 202], "base": 115}},
+ {"id": "vfx_bujeong_gasim_blast", "src": "evo_bujeong_gasim_blast", "allow_white": true, "layer": "L10", "ladder": {"key": "r", "values": [34, 38, 44, 50, 58, 67], "base": 38}, "impact_frame": 0, "impact_hold": 2}
+]

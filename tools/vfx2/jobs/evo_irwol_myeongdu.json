@@ -1,0 +1,8 @@
+[
+ {"id": "vfx_irwol_myeongdu_beam", "src": "evo_irwol_myeongdu_beam", "dirs": 32, "allow_white": true, "opts": {"part": "tile"}, "ladder": {"key": "w", "values": [27, 30, 34, 38, 43], "base": 30}, "preview_r": 0, "impact_frame": 0, "impact_hold": 2},
+ {"id": "vfx_irwol_myeongdu_beam_tip", "src": "evo_irwol_myeongdu_beam", "dirs": 32, "allow_white": true, "opts": {"part": "tip"}, "ladder": {"key": "w", "values": [27, 30, 34, 38, 43], "base": 30}, "preview_r": 0, "impact_frame": 0, "impact_hold": 2},
+ {"id": "vfx_irwol_myeongdu_mirror", "src": "evo_irwol_myeongdu_mirror", "allow_white": true, "preview_r": 0},
+ {"id": "vfx_irwol_myeongdu_flash", "src": "evo_irwol_myeongdu_flash", "allow_white": true, "preview_r": 0, "impact_frame": 0, "impact_hold": 1},
+ {"id": "vfx_irwol_myeongdu_hit", "src": "evo_irwol_myeongdu_hit", "allow_white": true, "preview_r": 0, "impact_frame": 0, "impact_hold": 1},
+ {"id": "vfx_irwol_myeongdu_zone", "src": "evo_irwol_myeongdu_zone", "preview_r": 64}
+]

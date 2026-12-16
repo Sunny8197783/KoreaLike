@@ -1,0 +1,423 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_union_jakdu_dari_ring_r220 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "sourceSize": {
+    "w": 476,
+    "h": 476
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_union_jakdu_dari_ring_r220 1",
+   "frame": {
+    "x": 476,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "sourceSize": {
+    "w": 476,
+    "h": 476
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_union_jakdu_dari_ring_r220 2",
+   "frame": {
+    "x": 952,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "sourceSize": {
+    "w": 476,
+    "h": 476
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_union_jakdu_dari_ring_r220 3",
+   "frame": {
+    "x": 1428,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "sourceSize": {
+    "w": 476,
+    "h": 476
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_union_jakdu_dari_ring_r220 4",
+   "frame": {
+    "x": 1904,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "sourceSize": {
+    "w": 476,
+    "h": 476
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_union_jakdu_dari_ring_r220 5",
+   "frame": {
+    "x": 2380,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "sourceSize": {
+    "w": 476,
+    "h": 476
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_union_jakdu_dari_ring_r220 6",
+   "frame": {
+    "x": 2856,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "sourceSize": {
+    "w": 476,
+    "h": 476
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_union_jakdu_dari_ring_r220 7",
+   "frame": {
+    "x": 3332,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "sourceSize": {
+    "w": 476,
+    "h": 476
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_union_jakdu_dari_ring_r220 8",
+   "frame": {
+    "x": 3808,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "sourceSize": {
+    "w": 476,
+    "h": 476
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_union_jakdu_dari_ring_r220 9",
+   "frame": {
+    "x": 4284,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "sourceSize": {
+    "w": 476,
+    "h": 476
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_union_jakdu_dari_ring_r220 10",
+   "frame": {
+    "x": 4760,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "sourceSize": {
+    "w": 476,
+    "h": 476
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_union_jakdu_dari_ring_r220 11",
+   "frame": {
+    "x": 5236,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "sourceSize": {
+    "w": 476,
+    "h": 476
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_union_jakdu_dari_ring_r220 12",
+   "frame": {
+    "x": 5712,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "sourceSize": {
+    "w": 476,
+    "h": 476
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_union_jakdu_dari_ring_r220 13",
+   "frame": {
+    "x": 6188,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "sourceSize": {
+    "w": 476,
+    "h": 476
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_union_jakdu_dari_ring_r220 14",
+   "frame": {
+    "x": 6664,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "sourceSize": {
+    "w": 476,
+    "h": 476
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_union_jakdu_dari_ring_r220 15",
+   "frame": {
+    "x": 7140,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 476,
+    "h": 476
+   },
+   "sourceSize": {
+    "w": 476,
+    "h": 476
+   },
+   "duration": 50
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_union_jakdu_dari_ring_r220.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 7616,
+   "h": 476
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_union_jakdu_dari_ring_r220",
+    "from": 0,
+    "to": 15,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_union_jakdu_dari_ring_r220",
+   "name": "Union jakdu-dari shockwave (M7)",
+   "fps": 20,
+   "loop": false,
+   "frames": 16,
+   "frameSize": [
+    476,
+    476
+   ],
+   "frameWidth": 476,
+   "frameHeight": 476,
+   "pivot": [
+    238,
+    238
+   ],
+   "columns": 16,
+   "blend": "normal",
+   "layer": null,
+   "src": "union_jakdu_dari_ring",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     130,
+     144,
+     166,
+     191,
+     220,
+     253,
+     291
+    ],
+    "ids": [
+     "vfx_union_jakdu_dari_ring_r130",
+     "vfx_union_jakdu_dari_ring_r144",
+     "vfx_union_jakdu_dari_ring_r166",
+     "vfx_union_jakdu_dari_ring_r191",
+     "vfx_union_jakdu_dari_ring_r220",
+     "vfx_union_jakdu_dari_ring_r253",
+     "vfx_union_jakdu_dari_ring_r291"
+    ]
+   },
+   "ladder_value": 220
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 2
+  }
+ }
+}

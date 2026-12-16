@@ -1,0 +1,265 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_cheoneum_pulse_r196 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 412,
+    "h": 412
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 412,
+    "h": 412
+   },
+   "sourceSize": {
+    "w": 412,
+    "h": 412
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoneum_pulse_r196 1",
+   "frame": {
+    "x": 412,
+    "y": 0,
+    "w": 412,
+    "h": 412
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 412,
+    "h": 412
+   },
+   "sourceSize": {
+    "w": 412,
+    "h": 412
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoneum_pulse_r196 2",
+   "frame": {
+    "x": 824,
+    "y": 0,
+    "w": 412,
+    "h": 412
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 412,
+    "h": 412
+   },
+   "sourceSize": {
+    "w": 412,
+    "h": 412
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoneum_pulse_r196 3",
+   "frame": {
+    "x": 1236,
+    "y": 0,
+    "w": 412,
+    "h": 412
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 412,
+    "h": 412
+   },
+   "sourceSize": {
+    "w": 412,
+    "h": 412
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoneum_pulse_r196 4",
+   "frame": {
+    "x": 1648,
+    "y": 0,
+    "w": 412,
+    "h": 412
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 412,
+    "h": 412
+   },
+   "sourceSize": {
+    "w": 412,
+    "h": 412
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoneum_pulse_r196 5",
+   "frame": {
+    "x": 2060,
+    "y": 0,
+    "w": 412,
+    "h": 412
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 412,
+    "h": 412
+   },
+   "sourceSize": {
+    "w": 412,
+    "h": 412
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoneum_pulse_r196 6",
+   "frame": {
+    "x": 2472,
+    "y": 0,
+    "w": 412,
+    "h": 412
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 412,
+    "h": 412
+   },
+   "sourceSize": {
+    "w": 412,
+    "h": 412
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoneum_pulse_r196 7",
+   "frame": {
+    "x": 2884,
+    "y": 0,
+    "w": 412,
+    "h": 412
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 412,
+    "h": 412
+   },
+   "sourceSize": {
+    "w": 412,
+    "h": 412
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_cheoneum_pulse_r196 8",
+   "frame": {
+    "x": 3296,
+    "y": 0,
+    "w": 412,
+    "h": 412
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 412,
+    "h": 412
+   },
+   "sourceSize": {
+    "w": 412,
+    "h": 412
+   },
+   "duration": 50
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_cheoneum_pulse_r196.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 3708,
+   "h": 412
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_cheoneum_pulse_r196",
+    "from": 0,
+    "to": 8,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_cheoneum_pulse_r196",
+   "name": "Cheoneum resonance (evo M7)",
+   "fps": 20,
+   "loop": false,
+   "frames": 9,
+   "frameSize": [
+    412,
+    412
+   ],
+   "frameWidth": 412,
+   "frameHeight": 412,
+   "pivot": [
+    206,
+    206
+   ],
+   "columns": 9,
+   "blend": "normal",
+   "layer": null,
+   "src": "evo_cheoneum_bangul_pulse",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     196,
+     216,
+     244,
+     276,
+     312
+    ],
+    "ids": [
+     "vfx_cheoneum_pulse_r196",
+     "vfx_cheoneum_pulse_r216",
+     "vfx_cheoneum_pulse_r244",
+     "vfx_cheoneum_pulse_r276",
+     "vfx_cheoneum_pulse_r312"
+    ]
+   },
+   "ladder_value": 196
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 1
+  }
+ }
+}

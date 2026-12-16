@@ -1,0 +1,4 @@
+[
+ {"id": "vfx_byeongnyeok_swing", "src": "evo_byeongnyeok_pyeongon_swing", "dirs": 16, "opts": {"deg": 180}, "ladder": {"key": "r", "values": [160, 184, 208, 230], "base": 160}, "impact_frame": 0, "impact_hold": 2},
+ {"id": "vfx_byeongnyeok_ring", "src": "evo_byeongnyeok_pyeongon_ring", "opts": {}, "ladder": {"key": "r", "values": [80, 92, 104, 114], "base": 80}, "impact_frame": 0, "impact_hold": 1}
+]

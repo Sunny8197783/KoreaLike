@@ -1,354 +1,354 @@
 {
  "frames": [
   {
-   "filename": "vfx_sammul_pool_hyang_r061 0",
+   "filename": "vfx_sammul_pool_hyang_r080 0",
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "sourceSize": {
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "duration": 100
   },
   {
-   "filename": "vfx_sammul_pool_hyang_r061 1",
+   "filename": "vfx_sammul_pool_hyang_r080 1",
    "frame": {
-    "x": 128,
+    "x": 166,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "sourceSize": {
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "duration": 100
   },
   {
-   "filename": "vfx_sammul_pool_hyang_r061 2",
+   "filename": "vfx_sammul_pool_hyang_r080 2",
    "frame": {
-    "x": 256,
+    "x": 332,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "sourceSize": {
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "duration": 100
   },
   {
-   "filename": "vfx_sammul_pool_hyang_r061 3",
+   "filename": "vfx_sammul_pool_hyang_r080 3",
    "frame": {
-    "x": 384,
+    "x": 498,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "sourceSize": {
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "duration": 100
   },
   {
-   "filename": "vfx_sammul_pool_hyang_r061 4",
+   "filename": "vfx_sammul_pool_hyang_r080 4",
    "frame": {
-    "x": 512,
+    "x": 664,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "sourceSize": {
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "duration": 100
   },
   {
-   "filename": "vfx_sammul_pool_hyang_r061 5",
+   "filename": "vfx_sammul_pool_hyang_r080 5",
    "frame": {
-    "x": 640,
+    "x": 830,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "sourceSize": {
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "duration": 100
   },
   {
-   "filename": "vfx_sammul_pool_hyang_r061 6",
+   "filename": "vfx_sammul_pool_hyang_r080 6",
    "frame": {
-    "x": 768,
+    "x": 996,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "sourceSize": {
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "duration": 100
   },
   {
-   "filename": "vfx_sammul_pool_hyang_r061 7",
+   "filename": "vfx_sammul_pool_hyang_r080 7",
    "frame": {
-    "x": 896,
+    "x": 1162,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "sourceSize": {
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "duration": 100
   },
   {
-   "filename": "vfx_sammul_pool_hyang_r061 8",
+   "filename": "vfx_sammul_pool_hyang_r080 8",
    "frame": {
-    "x": 1024,
+    "x": 1328,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "sourceSize": {
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "duration": 100
   },
   {
-   "filename": "vfx_sammul_pool_hyang_r061 9",
+   "filename": "vfx_sammul_pool_hyang_r080 9",
    "frame": {
-    "x": 1152,
+    "x": 1494,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "sourceSize": {
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "duration": 100
   },
   {
-   "filename": "vfx_sammul_pool_hyang_r061 10",
+   "filename": "vfx_sammul_pool_hyang_r080 10",
    "frame": {
-    "x": 1280,
+    "x": 1660,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "sourceSize": {
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "duration": 100
   },
   {
-   "filename": "vfx_sammul_pool_hyang_r061 11",
+   "filename": "vfx_sammul_pool_hyang_r080 11",
    "frame": {
-    "x": 1408,
+    "x": 1826,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "sourceSize": {
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "duration": 100
   },
   {
-   "filename": "vfx_sammul_pool_hyang_r061 12",
+   "filename": "vfx_sammul_pool_hyang_r080 12",
    "frame": {
-    "x": 1536,
+    "x": 1992,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "sourceSize": {
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "duration": 100
   },
   {
-   "filename": "vfx_sammul_pool_hyang_r061 13",
+   "filename": "vfx_sammul_pool_hyang_r080 13",
    "frame": {
-    "x": 1664,
+    "x": 2158,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "sourceSize": {
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "duration": 100
   },
   {
-   "filename": "vfx_sammul_pool_hyang_r061 14",
+   "filename": "vfx_sammul_pool_hyang_r080 14",
    "frame": {
-    "x": 1792,
+    "x": 2324,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "sourceSize": {
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "duration": 100
   },
   {
-   "filename": "vfx_sammul_pool_hyang_r061 15",
+   "filename": "vfx_sammul_pool_hyang_r080 15",
    "frame": {
-    "x": 1920,
+    "x": 2490,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "sourceSize": {
-    "w": 128,
-    "h": 128
+    "w": 166,
+    "h": 166
    },
    "duration": 100
   }
@@ -359,13 +359,13 @@
   "image": "vfx_sammul_pool_hyang.png",
   "format": "RGBA8888",
   "size": {
-   "w": 2048,
-   "h": 128
+   "w": 2656,
+   "h": 166
   },
   "scale": "1",
   "frameTags": [
    {
-    "name": "vfx_sammul_pool_hyang_r061",
+    "name": "vfx_sammul_pool_hyang_r080",
     "from": 0,
     "to": 15,
     "direction": "forward"
@@ -373,50 +373,46 @@
   ],
   "pixelfx": {
    "id": "vfx_sammul_pool_hyang",
-   "name": "Ssukmul pool (M7)",
+   "name": "Sammul pool (evo, M7)",
    "fps": 10,
    "loop": true,
    "frames": 16,
    "frameSize": [
-    128,
-    128
+    166,
+    166
    ],
-   "frameWidth": 128,
-   "frameHeight": 128,
+   "frameWidth": 166,
+   "frameHeight": 166,
    "pivot": [
-    64,
-    64
+    83,
+    83
    ],
    "columns": 16,
    "blend": "normal",
    "layer": null,
-   "src": "ssukmul_pool",
+   "src": "evo_sammul_ssitgim_pool",
    "m7": true,
    "ladder": {
     "key": "r",
     "values": [
-     46,
-     53,
-     61,
      70,
      80,
      92,
      106,
-     122
+     122,
+     138
     ],
     "ids": [
-     "vfx_sammul_pool_hyang_r046",
-     "vfx_sammul_pool_hyang_r053",
-     "vfx_sammul_pool_hyang_r061",
      "vfx_sammul_pool_hyang_r070",
      "vfx_sammul_pool_hyang_r080",
      "vfx_sammul_pool_hyang_r092",
      "vfx_sammul_pool_hyang_r106",
-     "vfx_sammul_pool_hyang_r122"
+     "vfx_sammul_pool_hyang_r122",
+     "vfx_sammul_pool_hyang_r138"
     ]
    },
-   "ladder_value": 61,
-   "ladder_base_of": "vfx_sammul_pool_hyang_r061"
+   "ladder_value": 80,
+   "ladder_base_of": "vfx_sammul_pool_hyang_r080"
   }
  }
 }

@@ -31,6 +31,9 @@ var _dash_from: Vector2 = Vector2.ZERO
 var _dash_to: Vector2 = Vector2.ZERO
 var _dash_tick: int = -100000
 var _spin_n: int = 0
+# 파진창(진화, M7): 한 번 쏜 연타의 첫 찌르기 틱 — 2번째부터는 시트 f0(판정 띠 전체 번쩍)을 건너뛴다(0.1초마다 5번 번쩍이던 점멸). 렌더 전용.
+var _vol_tick: int = -100000
+var _thr_late: bool = false
 # 큰 호(후반 보강, 렌더 전용 기록): 한 번에 4마리 이상 베면 54틱에 한 번 바깥 3겹 호 + 검광. 예산은 WeaponManager.moment_grant.
 var _ba_tick: int = -100000
 var _ba_dir: Vector2 = Vector2.RIGHT
@@ -48,9 +51,22 @@ var _mk_slot: PackedInt32Array = PackedInt32Array()
 var _mk_h: PackedInt32Array = PackedInt32Array()
 var _mk_t0: PackedFloat32Array = PackedFloat32Array()
 const PULL_FX_CAP: int = 6               # 부채 끌어오기 바람 올가미: 한 번 부칠 때 최대 수
+## M7 재제작 2차(docs/redesign/10): 진화 5종의 새 시트(크기 사다리·방향 줄, 1배). 진화 feel 은 원본 무구 feel 위에 덮이므로
+## 진화 자기 feel 에 없는 키는 원본 시트(월도·삼지창·편곤·부채)를 물려받아 그림 ≠ 판정이었다. data 진화 feel(또는 params.feel)에
+## 같은 키가 있으면 그 값이 먼저다 — weapons.json 이 이 키들로 바뀌면 이 표는 같은 값을 넣을 뿐이다. 시트가 없으면(placeholder) 넣지 않는다.
+const M7_FEEL: Dictionary = {
+	"evo_manwoldo": {"fx_cast": &"vfx_manwoldo_spin"},
+	"evo_saseulchang": {"fx_cast": &"vfx_saseulchang_thrust"},
+	"evo_pajinchang": {"fx_wave": &"vfx_pajinchang_wave"},
+	"evo_byeongnyeok_pyeongon": {"fx_cast": &"vfx_byeongnyeok_swing"},
+	"evo_irwolseonpung": {"fx_cast": &"vfx_irwolseonpung_gust", "fx_whirl_moon": &"vfx_irwolseonpung_whirl_moon", "fx_gather": &"vfx_irwolseonpung_gather"},
+}
+## 갈래 시트가 구워 둔 최대 갈래각(도, 15° 간격): 삼지창 ±15°, 사슬창 ±30°(5갈래 전부). 이 각 안의 15° 배수 갈래는 정수 획을 더하지 않는다.
+const PRONG_BAKED_DEG: Dictionary = {&"vfx_saseulchang_thrust": 30.0}
 
 
 func _on_setup() -> void:
+	_apply_m7_feel()
 	sw_tick.resize(SW_CAP)
 	sw_tick.fill(-100000)
 	sw_dir.resize(SW_CAP)
@@ -63,6 +79,23 @@ func _on_setup() -> void:
 	_mk_slot.fill(-1)
 	_mk_h.resize(MK_CAP)
 	_mk_t0.resize(MK_CAP)
+
+
+## M7_FEEL 을 진화 feel 에 넣는다(진화 자기 feel·params.feel 에 없는 키만, 시트가 있을 때만).
+func _apply_m7_feel() -> void:
+	if kind == KIND_WEAPON:
+		return
+	var t: Dictionary = M7_FEEL.get(String(id), {})
+	if t.is_empty():
+		return
+	var own: Variant = def.get("feel", null)
+	var pf: Variant = params.get("feel", null)
+	for k: String in t:
+		if (own is Dictionary and (own as Dictionary).has(k)) or (pf is Dictionary and (pf as Dictionary).has(k)):
+			continue
+		if bool(VfxLib.get_fx(t[k]).get("placeholder", true)):
+			continue
+		feel[k] = String(t[k])
 
 
 func _shape() -> String:
@@ -187,6 +220,7 @@ func fire() -> void:
 					break
 				schedule_action(0.05 * float(k2 + 1), C_PRONG, d2, 1.0)
 		"thrust":
+			_vol_tick = Game.game_tick
 			var th2: int = maxi(1, int(s("thrusts", 3)))
 			var iv: float = maxf(0.05, s("thrust_iv", 0.1))
 			for k in th2:
@@ -228,8 +262,24 @@ func _action(code: int, dir: Vector2, mult: float) -> void:
 				for k in n:
 					apply_status(_q[k], &"st_gyeongjik", s("ring_stun", 0.6))
 			deal_circle(c, r, _dmg() * s("ring_mult", 0.5), 0.6)
-			play_fx(fx_name("fx_ring"), c)
+			_play_ring_fx(c, r)
 			Juice.add_trauma(0.15)
+
+
+## 벽력편곤 착지 고리(M7): 판정 반경 r(도량·단계 곱한 값) 사다리 칸 — 그림 테 = 판정 원. 렌더 전용.
+## 새 시트는 먹 테두리가 있는 일반 블렌드(옛 목록 행은 add) — 사다리 시트면 일반으로 못 박는다. 루프·placeholder 는 원샷 재생기에 넣지 않는다.
+func _play_ring_fx(c: Vector2, r: float) -> void:
+	var fid: StringName = fx_name("fx_ring")
+	var v: VfxPlayer = Game.vfx as VfxPlayer
+	if v == null or fid == &"":
+		return
+	var fx: Dictionary = VfxLib.get_fx(fid)
+	if bool(fx.get("loop", false)) or bool(fx.get("placeholder", true)):
+		return
+	if fx.has("ladder_ids"):
+		v.play(fid, c, 0.0, 1.0, {"value": r, "additive": false})
+	else:
+		v.play(fid, c, 0.0, 1.0, {})
 
 
 func _record(kind_v: int, o: Vector2, dir: Vector2, ln: float, flip: bool) -> void:
@@ -317,6 +367,7 @@ func _crescents() -> void:
 
 ## 장창 직선 찌르기(관통). 신장 수 1당 ±20° 창 추가(상한 +4).
 func _thrust(dir: Vector2, mult: float) -> void:
+	_thr_late = kind != KIND_WEAPON and Game.game_tick != _vol_tick
 	dir = _sheet_dir(fx_name("fx_cast"), dir)        # M7 16 방향 줄에 판정 방향을 맞춘다(그림 = 판정)
 	var extra: int = mini(sinjang(), 4)
 	# 덧 창 간격: 20°(옛) → M7 16 방향 시트면 22.5°(한 줄 간격) — 덧 창도 그림 = 판정
@@ -381,7 +432,7 @@ func _line_hit(dir: Vector2, ln: float, width: float, mult: float, mark: bool, r
 			wm.set_mark(i, 5.0 * dur_mult(), s("mark", 0.15))
 	batch_feedback(hits, dir)
 	if rec:
-		_record(C_THRUST, origin, dir, ln, false)
+		_record(C_THRUST, origin, dir, ln, _thr_late and _shape() == "thrust")   # flip = 연타 뒤 찌르기(f0 건너뜀)
 	# 큰 찌름 기록(렌더 전용 — 판정·난수 무관). 크게 층에서만 그린다.
 	if hits >= 3 and mgr != null and WeaponBase.fx_big():
 		if Game.game_tick == _bt_tick:
@@ -502,6 +553,18 @@ func _pull_cluster() -> void:
 	_dash_from = o
 	_dash_to = center
 	_dash_tick = Game.game_tick
+	_play_gather_fx(center, o)
+
+
+## 일월선풍 무리 올가미(M7, 렌더 전용): 끌어온 무리 중심에 끌어오기 반경(pull_r, area_mult 없음 — 판정과 같은 값) 고리 +
+## 무당 쪽(+x) 깔때기. 16 방향 줄. 시트가 없으면 아무것도 하지 않는다(10틱 점선은 그대로).
+func _play_gather_fx(center: Vector2, o: Vector2) -> void:
+	var fid: StringName = fx_name("fx_gather")
+	var v: VfxPlayer = Game.vfx as VfxPlayer
+	if v == null or fid == &"" or bool(VfxLib.get_fx(fid).get("placeholder", true)):
+		return
+	var ang: float = (o - center).angle() if o.distance_squared_to(center) > 1.0 else 0.0
+	v.play(fid, center, 0.0, 1.0, {"angle": ang, "snap": false, "additive": false})
 
 
 # ─── 연출 ────────────────────────────────────────────────────────────
@@ -509,6 +572,11 @@ func _pull_cluster() -> void:
 ## 보조탄(tag 1): 만월도 반달 검기(시트) / 파진창 창기 잔상(절차적 창날).
 func proj_visual(tag: int) -> Dictionary:
 	# 검기·창기(design/19 §5.3 만월도·파진창): 한지 심 + 잔상 2(내 탄 60개·군중이면 끔은 풀이 본다)
+	if tag == 1 and _is_m7(fx_name("fx_wave")):
+		# M7(만월도 반달·파진창 창기): 16 방향 줄 시트를 1배로 — 풀이 속도 각도로 줄을 고르고 심·잔상은 끈다(시트가 제 꼬리를 그린다).
+		# vis_r_px = 판정 반경(검기 wave_width/2 · 창기 0.4u — area_mult 와 무관, _crescents·_thrust 의 spawn 반경과 같은 값).
+		var vr: float = s("wave_width", 1.0) * 0.5 * K.UNIT_PX if bool(params.get("crescents", false)) else 0.4 * K.UNIT_PX
+		return {"fx": fx_name("fx_wave"), "orient": &"dir16", "vis_r_px": roundi(vr), "core_len": 0, "ghosts": 0, "ghost_col": K.COL_HANJI}
 	if tag == 1 and fx_name("fx_wave") != &"":
 		return {"fx": fx_name("fx_wave"), "orient": &"dir4", "core_len": 10, "ghosts": 2, "ghost_col": K.COL_HANJI}   # M3 반복 2: 잔상은 한지(붉음은 탄 그림만)
 	if tag == 1:
@@ -553,7 +621,10 @@ func draw(ci: CanvasItem) -> void:
 		var org: Vector2 = o if _shape() != "thrust" else K.rndv(sw_org[k] - player_pos() + o)
 		match sw_kind[k]:
 			C_THRUST:
-				_draw_thrust(ci, org, d, sw_len[k], age)
+				var a0: float = age
+				if sw_flip[k] == 1 and _is_m7(fx_name("fx_cast")):
+					a0 += 1.0 / maxf(1.0, sheet_fps(fx_name("fx_cast")))   # 연타 2번째부터 f1(창·나선)부터 — 첫 찌르기만 판정 띠 번쩍
+				_draw_thrust(ci, org, d, sw_len[k], a0)
 			C_PRONG:
 				_draw_prong(ci, org, d, sw_len[k], age)
 			_:
@@ -561,10 +632,22 @@ func draw(ci: CanvasItem) -> void:
 	# 일월선풍 회오리·끌어오기
 	if bool(params.get("whirls", false)):
 		var nw: int = maxi(1, int(s("whirl", 2)))
-		for k2 in nw:
-			var wp2: Vector2 = _whirl_pos(k2, nw) - player_pos() + o + Vector2(0, -8)
-			if not draw_sheet_t(ci, fx_name("fx_whirl"), wp2, Game.anim_time() + float(k2) * 0.2, 0, Color.WHITE, false, tier_scale()):
-				draw_ring(ci, wp2, 8.0, K.COL_HANJI)
+		var wfx: StringName = fx_name("fx_whirl")
+		if _is_m7(wfx):
+			# M7: 회오리 판정 원 중심(= _whirl_pos, -8 없음)에 판정 반경(deal_circle 과 같은 값) 사다리 칸을 1배로, 루프 시트라 수명 내내.
+			# 짝수 = 해(日), 홀수 = 달(月) 회오리(fx_whirl_moon 이 있을 때).
+			var wr: float = s("whirl_r", 1.2) * K.UNIT_PX * area_mult()
+			var moon: StringName = fx_name("fx_whirl_moon")
+			for k2 in nw:
+				var wc: Vector2 = K.rndv(_whirl_pos(k2, nw) - player_pos() + o)
+				var wid: StringName = moon if (k2 % 2 == 1 and _is_m7(moon)) else wfx
+				if not draw_sheet(ci, wid, wc, Game.anim_time() + float(k2) * 0.2, 0, Color.WHITE, true, wr):
+					draw_ring(ci, wc, wr, K.COL_HANJI)
+		else:
+			for k2 in nw:
+				var wp2: Vector2 = _whirl_pos(k2, nw) - player_pos() + o + Vector2(0, -8)
+				if not draw_sheet_t(ci, wfx, wp2, Game.anim_time() + float(k2) * 0.2, 0, Color.WHITE, false, tier_scale()):
+					draw_ring(ci, wp2, 8.0, K.COL_HANJI)
 		if now - _dash_tick < 10:
 			_stroke(ci, _dash_to, (_dash_from - _dash_to).normalized(), _dash_from.distance_to(_dash_to), K.COL_HANJI, K.COL_HANJI_DK, 1)
 	if s("mark", 0.0) > 0.0:
@@ -736,6 +819,38 @@ func _draw_swing(ci: CanvasItem, body: Vector2, d: Vector2, r: float, age: float
 			_judge_arc(ci, feet, r, a - half, a + half, 24)
 
 
+## 원샷 시트 겹침(고리 정리 켬일 때): M7 시트(사다리 칸·방향 줄)는 ×2 겹침(ff2)을 뺀다 — 1배 그림을 두 배로 키워
+## 판정 원 바깥(만월도 r·2 의 흐린 금 고리·큰 날 조각)에 그렸다(캡처 melee_evo_mw f57·f59, docs/redesign/10 §2 '배율 금지', §6-1 '그림 끝 = 판정 끝').
+## 첫 프레임 1배 가산 겹침(ovl)은 그대로 — 뜨거운 첫 프레임.
+var _ovm_cache: Dictionary = {}
+
+
+func sheet_overlay_mask(fx_id: StringName) -> int:
+	var c: Variant = _ovm_cache.get(fx_id, null)
+	if c != null:
+		return int(c)
+	var m: int = 3
+	if _is_m7(_ladder_base(fx_id)):
+		# 흰 무구 진화(일월선풍 돌풍) M7 시트: 첫 프레임이 이미 연금·한지 부채살이 번갈아 가는 가장 밝은 그림이다.
+		# 1배 가산 겹침까지 얹으면 한지(210,193,156)·연금(255,241,184)이 둘 다 (255,242~248,158~185)로 포화돼
+		# 부채살·해·달이 사라진 납작한 노란 판이 됐다(캡처 review2_melee_iw f56~58). 붉은 진화는 첫 프레임 겹침을 그대로 둔다.
+		m = 1 if is_red() else 0
+	_ovm_cache[fx_id] = m
+	return m
+
+
+## 사다리 칸 id(…_r131 · …_len266)면 바탕 id, 아니면 그대로.
+static func _ladder_base(fx_id: StringName) -> StringName:
+	var sid: String = String(fx_id)
+	var cut: int = sid.rfind("_")
+	if cut > 0:
+		var tail: String = sid.substr(cut + 1)
+		var num: String = tail.trim_prefix("len").trim_prefix("r")
+		if num != tail and num.is_valid_int():
+			return StringName(sid.substr(0, cut))
+	return fx_id
+
+
 ## M7 재제작 시트인가(크기 사다리 또는 방향 줄). get_fx 는 캐시.
 func _is_m7(fx_id: StringName) -> bool:
 	if fx_id == &"":
@@ -801,7 +916,8 @@ func _draw_thrust(ci: CanvasItem, org: Vector2, d: Vector2, ln: float, age: floa
 	var fx: StringName = fx_name("fx_cast")
 	if _is_m7(fx):
 		# M7(장창): 피벗 = 판정 선분 가운데(손 + d·ln/2), 판정 길이 사다리 칸 · 16 방향 줄. 창끝 = 판정 끝. 시트가 끝나면 끝.
-		draw_sheet(ci, fx, K.rndv(hand + d * ln * 0.5), age, 0, Color.WHITE, false, ln, d.angle())
+		# 피벗이 무당에서 멀어 draw_sheet 의 자동 구멍(피벗 20px 안)이 안 걸린다 — 몸 상자 구멍을 직접 넘겨 창 자루가 무당 몸을 덮지 않게.
+		draw_sheet(ci, fx, K.rndv(hand + d * ln * 0.5), age, 0, Color.WHITE, false, ln, d.angle(), tidy_hole())
 		return
 	if age > hold_s() + recovery_s():
 		return
@@ -844,20 +960,22 @@ func _thrust_stroke(ci: CanvasItem, hand: Vector2, d: Vector2, ln: float, age: f
 
 
 ## 삼지창 한 세트(M7): 손(피벗)에서 세 갈래(±15°)가 구워진 시트 1장 — 판정 길이 사다리 칸 · 8 방향 줄(세트 방향은 늘 8방위).
-## 시트에 없는 갈래(진화 사슬창 ±30° 등)는 정수 획으로 더한다.
+## 시트에 없는 갈래(삼지창 시트일 때 ±7.5°·±30° 등)는 정수 획으로 더한다. 사슬창 시트(PRONG_BAKED_DEG)는 5갈래 ±30° 를 다 그렸다.
 func _draw_prong(ci: CanvasItem, org: Vector2, d: Vector2, ln: float, age: float) -> void:
 	var hand: Vector2 = org + Vector2(0, -14)
 	var fx: StringName = fx_name("fx_cast")
 	var n: int = maxi(1, int(s("prongs", 3)))
 	var m7: bool = _is_m7(fx)
 	var tot: float = -1.0
+	var baked: float = deg_to_rad(float(PRONG_BAKED_DEG.get(fx, 15.0))) + 0.02
 	if m7:
 		draw_sheet(ci, fx, hand, age, 0, Color.WHITE, false, ln, d.angle())
 		tot = float(VfxLib.get_fx(VfxLib.variant(fx, ln)).get("total", 0.0))   # 덧 갈래 획도 시트만큼 남는다
 	for k in n:
 		var pa: float = _prong_ang(k, n)
-		if m7 and (absf(pa) < 0.02 or absf(absf(pa) - PI / 12.0) < 0.02):
-			continue                             # 시트가 그린 갈래(0°, ±15°)
+		var st15: float = absf(pa) / (PI / 12.0)
+		if m7 and absf(pa) <= baked and absf(st15 - roundf(st15)) * (PI / 12.0) < 0.02:
+			continue                             # 시트가 그린 갈래(15° 배수 — 삼지창 0°·±15°, 사슬창 0°·±15°·±30°)
 		if m7:
 			_thrust_stroke(ci, hand, d.rotated(pa), ln, age, tot)
 		else:
@@ -917,7 +1035,8 @@ func footprint(fp: TierFx) -> void:
 			var half: float = deg_to_rad(_cone_deg()) * 0.5
 			var a: float = d.angle()
 			fp.arc(o, sw_len[k], a - half, a + half, t, ch, life, age)      # 꼭짓점 = 발(판정 중심, M7 시트와 같은 자리)
-	if bool(params.get("whirls", false)):
+	# M7 회오리 시트는 판정 원 테(2px 빛 고리)를 수명 내내 그린다 — 같은 원을 TierFx 로 또(옛 −8px 어긋난 자리) 그리지 않는다.
+	if bool(params.get("whirls", false)) and not _is_m7(fx_name("fx_whirl")):
 		var nw: int = maxi(1, int(s("whirl", 2)))
 		for k2 in nw:
 			fp.circle(_whirl_pos(k2, nw) - player_pos() + o + Vector2(0, -8), s("whirl_r", 1.2) * K.UNIT_PX * area_mult(), t, ch, TierFx.M_SMALL)

@@ -90,10 +90,39 @@ var _fm_head: int = 0
 const PV_CAP: int = 8
 var _pv_tick: PackedInt32Array = PackedInt32Array()
 var _pv_r: PackedFloat32Array = PackedFloat32Array()
+var _pv_fx: Array[StringName] = []      # 펄스마다 그릴 시트(빈 값 = fx_cast) — 합장단 기덕은 가벼운 기덕 시트
 var _pv_head: int = 0
+var _m7_res: int = -1                   # fx_ring(천음 공명)이 크기 사다리 시트인가(-1 아직 모름)
+var _res_len: float = 0.0               # 공명 시트 길이(초)
+## M7 재제작 3차(docs/redesign/10): 진화·결합 5종의 새 시트(크기 사다리, 1배). 진화 feel 은 원본 무구 feel 위에 덮이므로
+## 진화 자기 feel 에 없는 키는 원본 시트(방울 박·장구 덩·작두 충격파·호작도 세화)를 물려받아 진화가 원본과 똑같이 보였다.
+## 진화·결합은 이 표가 먼저 — data feel 에 남은 옛 id(작두다리 fx_prop = 대작두 날)를 덮는다. params.feel(런타임 덮어쓰기)이 있으면 그것이 먼저.
+## weapons.json 이 이 키들로 바뀌면 이 표는 같은 값을 넣을 뿐이다. 시트가 없으면(placeholder) 넣지 않는다.
+const M7_FEEL: Dictionary = {
+	"evo_cheoneum_bangul": {"fx_cast": &"vfx_cheoneum_aura", "fx_field": &"vfx_cheoneum_aura_field", "fx_ring": &"vfx_cheoneum_pulse"},
+	"evo_hapjangdan": {"fx_cast": &"vfx_hapjangdan_deong", "fx_gideok": &"vfx_hapjangdan_gideok"},
+	"evo_sangun_pohyodo": {"fx_cast": &"vfx_sangun_roar", "fx_prop": &"vfx_sangun_sehwa"},
+	"evo_daejakdu": {"fx_cast": &"vfx_daejakdu_shockwave", "fx_prop": &"vfx_daejakdu_blades"},
+	"union_jakdu_dari": {"fx_cast": &"vfx_union_jakdu_dari_ring", "fx_prop": &"vfx_union_jakdu_dari_blades"},
+}
+
+
+## M7_FEEL 을 진화·결합 feel 에 넣는다(params.feel 에 없는 키만, 시트가 있을 때만).
+func _apply_m7_feel() -> void:
+	if kind == KIND_WEAPON:
+		return
+	var t: Dictionary = M7_FEEL.get(String(id), {})
+	var pf: Variant = params.get("feel", null)
+	for k: String in t:
+		if pf is Dictionary and (pf as Dictionary).has(k):
+			continue
+		if bool(VfxLib.get_fx(t[k]).get("placeholder", true)):
+			continue
+		feel[k] = String(t[k])
 
 
 func _on_setup() -> void:
+	_apply_m7_feel()
 	if bool(params.get("fear", false)) and _sehwa_tex == null and not _sheet_ok(fx_name("fx_prop")):
 		_sehwa_tex = _build_sehwa()
 	if bool(params.get("fear", false)):
@@ -115,6 +144,8 @@ func _on_setup() -> void:
 	_pv_tick.resize(PV_CAP)
 	_pv_tick.fill(-100000)
 	_pv_r.resize(PV_CAP)
+	_pv_fx.resize(PV_CAP)
+	_pv_fx.fill(&"")
 	_hit_pulse.resize(PULSE_CAP * EnemyManager.CAPACITY)
 	_bh_pos.resize(BH_CAP)
 	_bh_d.resize(BH_CAP)
@@ -243,6 +274,9 @@ func _action(code: int, _dir: Vector2, mult: float) -> void:
 			_start_pulse(_radius(), s("dmg", 8.0) * mult, s("kb", 0.5) * 0.5)
 		2:
 			_start_pulse(s("gideok_r", 3.6) * K.UNIT_PX * area_mult(), s("gideok_dmg", 12.0), 0.3)
+			var gfx: StringName = fx_name("fx_gideok")
+			if _sheet_ok(gfx):
+				_pv_fx[(_pv_head + PV_CAP - 1) % PV_CAP] = gfx   # 덩-기-덕: 기덕은 가벼운 고리 시트(렌더 기록 — 판정 무관)
 			Audio.play_sfx(&"sfx_wpn_janggu", &"SFX", -10.0, 0.15)
 		3:
 			var w2: int = _start_pulse(_radius() * s("wave2_area", 1.3), s("dmg", 30.0) * _jakdu_mult() * mult, s("kb", 1.0) * 0.6)
@@ -269,6 +303,7 @@ func _start_pulse(r: float, dmg: float, kb: float) -> int:
 	p_slam[best] = 0
 	_pv_tick[_pv_head] = Game.game_tick      # 렌더 기록(M7 시트 끝까지) — 판정 무관
 	_pv_r[_pv_head] = r
+	_pv_fx[_pv_head] = &""
 	_pv_head = (_pv_head + 1) % PV_CAP
 	var b0: int = best * EnemyManager.CAPACITY
 	for k2 in EnemyManager.CAPACITY:
@@ -448,7 +483,9 @@ func draw_ground(ci: CanvasItem) -> void:
 		if wp0 >= 0.0:
 			draw_sheet(ci, fx_name("fx_prop"), _blades_pos(o), (Game.anim_time() - wu_anim_t0) * 0.5, 0, Color.WHITE, true)
 		elif bool(params.get("jakdu", false)) and since_fire() < _blades_keep():
-			draw_sheet(ci, fx_name("fx_prop"), _blades_pos(o), since_fire() + 0.25)
+			# value 1.0 = M7 1배 경로(사다리 없는 시트라 variant 는 그대로): 진화·결합의 32px 원샷 시트는 draw_sheet 가 ×2 로 키우고
+			# 몸 상자+16 을 비워, 작두다리 날이 2배 조각 + 1배 앞줄(_draw_blades_front)이 겹친 '줄무늬 받침대'로 보였다(리뷰 2차).
+			draw_sheet(ci, fx_name("fx_prop"), _blades_pos(o), since_fire() + 0.25, 0, Color.WHITE, false, 1.0)
 	if _is_aura() and _cast_m7():
 		return                          # M7: 상시 범위는 무기 층의 방울 끈 루프(_draw_aura_m7) — 점선·원판·물결 띠는 그 그림이 대신한다
 	if _is_aura():
@@ -552,19 +589,18 @@ func draw(ci: CanvasItem) -> void:
 		_draw_slam(ci, o, Game.anim_tick_cur)
 		if not m7:
 			_draw_crack(ci, Game.anim_tick_cur)     # M7 충격파 시트가 테까지 닿는 갈라짐을 직접 그린다
-		_draw_blades_front(ci, o)
 	if bool(params.get("fear", false)):
-		_draw_sehwa_front(ci, o)
 		_draw_fear_marks(ci)
 	var fxc: StringName = fx_name("fx_cast")
 	if m7:
 		# M7: 발밑(판정 중심)에 펄스마다 실제 반경(도량·후속 ×1.2·기덕 반경 포함) 사다리 칸을 1배로 — 그림 끝 = 판정 끝.
 		# 첫 프레임이 판정 원 전체, 띠 앞쪽이 판정 앞쪽과 같이 퍼진다. 절차 고리(같은 정보의 겹)는 그리지 않는다.
 		# 판정 칸(p_*)은 퍼짐이 끝나면 다음 펄스가 다시 쓰므로(장구 '쿵'·작두 후속) 시트는 렌더 기록(_pv_*)에서 끝까지 그린다.
+		# 합장단 기덕 펄스는 자기 시트(_pv_fx — 덩보다 짧아 끝나면 draw_sheet 가 스스로 그친다).
 		for k in PV_CAP:
 			var pa: float = float(now - _pv_tick[k]) / K.TICK_HZ
 			if pa >= 0.0 and pa < _cast_len:
-				draw_sheet(ci, fxc, o, pa, 0, Color.WHITE, false, _pv_r[k])
+				draw_sheet(ci, fxc if _pv_fx[k] == &"" else _pv_fx[k], o, pa, 0, Color.WHITE, false, _pv_r[k])
 		return
 	for p in PULSE_CAP:
 		var age: float = float(now - p_tick[p]) / K.TICK_HZ
@@ -804,6 +840,8 @@ func strong_want() -> int:
 			return 0
 		var bgm: int = nowc - _big_tick
 		var ra0: int = Game.anim_tick() - _res_tick - int(rt_num("res_delay_ticks", 6.0))
+		if _res_m7():
+			ra0 = -1                        # 공명 시트가 범위 고리를 대신한다 — 진한 고리 칸은 큰 박 빛살만
 		if (bgm >= 0 and bgm < int(rt_num("beat_strong_ticks", 6.0)) + int(rt_num("beat_fade_ticks", 4.0))) or (ra0 >= 0 and ra0 < 12):
 			return 2
 		return 0
@@ -830,6 +868,12 @@ func strong_want() -> int:
 
 
 func sheet_overlay_mask(_fx_id: StringName) -> int:
+	if _cast_m7():
+		# M7 사다리 시트(박·공명·펄스): 첫 프레임 1배 가산 겹침만 — ×2 겹침(진화 발동 '크게')은 판정의 두 배 반경에 금 고리를 내
+		# '그림 끝 = 판정 끝'(docs/redesign/10 §2)을 깼다. 방울·천음의 1배 겹침은 예전처럼 rt 값으로.
+		if _is_aura():
+			return 1 if rt_num("aura_sheet_ovl", 0.0) > 0.0 else 0
+		return 1
 	if _is_aura():
 		return (1 if rt_num("aura_sheet_ovl", 0.0) > 0.0 else 0) | (2 if rt_num("aura_sheet_ff2", 0.0) > 0.0 else 0)
 	if bool(params.get("jakdu", false)):
@@ -980,8 +1024,44 @@ func _draw_aura_m7(ci: CanvasItem, o: Vector2, sf: float) -> void:
 					rb.ink_lines(ray, 4, hole)
 				rb.lines(ray, Color(K.COL_HANJI, snappedf(FXB.sec, 0.1)), 2.0, hole)
 			_draw_bh_crosses_tidy(rb, re, bage, ns, hole)
-		_draw_res_tidy(ci, rb, o, hole, strong)
+		if not _res_m7():
+			_draw_res_tidy(ci, rb, o, hole, strong)
+	if _res_m7():
+		_draw_res_m7(ci, o)
 	_draw_flowers(ci, nowc)
+
+
+## fx_ring(천음 공명)이 크기 사다리(M7) 시트인가. 처음 부를 때 길이도 정한다.
+func _res_m7() -> bool:
+	if _m7_res < 0:
+		var fxr: StringName = fx_name("fx_ring")
+		var fx: Dictionary = VfxLib.get_fx(fxr) if fxr != &"" else {}
+		_m7_res = 1 if (bool(params.get("resonance", false)) and not bool(fx.get("placeholder", true)) and fx.has("ladder_ids")) else 0
+		if _m7_res == 1:
+			_res_len = float((fx["regions"] as Array).size()) / maxf(float(fx["fps"]), 1.0)
+	return _m7_res == 1
+
+
+## 천음 공명(M7): 박과 res_delay_ticks 시차를 두고 공명 시트를 f0 부터 끝까지(0.45초) — 발밑 중심, value = 실제 공명 반경(res_r × 도량).
+## f0 = 공명 원 전체가 흰 띠로 번쩍(어디까지 끌어오는지) → 소리 띠가 원까지 → 방울·갈고리 → 갈고리가 무당 쪽으로 미끄러짐(끌어오기).
+## 예전 절차 범위 고리(88 → res_r)는 시트 f0~f4 와 같은 정보의 겹이라 그리지 않는다.
+func _draw_res_m7(ci: CanvasItem, o: Vector2) -> void:
+	var ra: int = Game.anim_tick() - _res_tick - int(rt_num("res_delay_ticks", 6.0))
+	if ra < 0 or float(ra) / K.TICK_HZ >= _res_len:
+		return
+	draw_sheet(ci, fx_name("fx_ring"), o, float(ra) / K.TICK_HZ, 0, Color.WHITE, false, s("res_r", 6.0) * K.UNIT_PX * area_mult())
+
+
+## 무당 곁 상태 표(WeaponManager 'Markers' 층 — 무당 둘레 흐림 없음, 무당 z6 아래): 작두 무적 날 · 호작도 세화의 몸 밖 줄.
+## 바닥 층 전체 그림(흐림 받음)은 그대로 두고, 몸 상자 밖으로 나온 줄만 여기서 제 세기로 한 번 더 — 무당 몸은 덮지 않는다.
+func draw_markers(ci: CanvasItem) -> void:
+	if _is_aura():
+		return
+	var o: Vector2 = render_origin()
+	if bool(params.get("jakdu", false)):
+		_draw_blades_front(ci, o)
+	if bool(params.get("fear", false)):
+		_draw_sehwa_front(ci, o)
 
 
 ## 호작도 세화(M7 시트): 선딜 동안 f0~2 풀림 → 발사 순간 f3 범 눈 번쩍 → 노려봄 → 말려 올라감(시트 0.8초, 끝나면 스스로 사라짐).
@@ -1004,7 +1084,7 @@ func _draw_sehwa_sheet(ci: CanvasItem, o: Vector2) -> void:
 		draw_sheet(ci, fx_name("fx_prop"), _sehwa_pos(o), t)
 
 
-## 세화 앞쪽(무기 층): 흑립 꼭대기(발밑 −47)보다 위 줄 + 그 아래는 흑립 폭(±14) 바깥 열만 한 번 더 — 뒤쪽 잡귀가 족자·범 눈 번쩍을 가리지 않게. 무당 몸은 덮지 않는다.
+## 세화 앞쪽(상태 표 층): 흑립 꼭대기(발밑 −47)보다 위 줄 + 그 아래는 흑립 폭(±14) 바깥 열만 한 번 더 — 뒤쪽 잡귀가 족자·범 눈 번쩍을 가리지 않게. 무당 몸은 덮지 않는다.
 func _draw_sehwa_front(ci: CanvasItem, o: Vector2) -> void:
 	if not _sheet_ok(fx_name("fx_prop")):
 		return
@@ -1026,7 +1106,7 @@ func _blades_pos(o: Vector2) -> Vector2:
 	return o + Vector2(0, 7 if small else 2)
 
 
-## 작두 날 앞쪽(무기 층): 바닥 층 날 시트 중 무당 몸 상자 아래(발밑 +5 부터) 줄만 한 번 더 — 몸·다리는 덮지 않고
+## 작두 날 앞쪽(상태 표 층): 바닥 층 날 시트 중 무당 몸 상자 아래(발밑 +5 부터) 줄만 한 번 더 — 몸·다리는 덮지 않고
 ## 무당 그림자·발밑 금 테 위로 달아오른 아래 날·불티가 보이게(무적 표지, 시트 f6~15 = 무적 0.5초).
 func _draw_blades_front(ci: CanvasItem, o: Vector2) -> void:
 	if windup_prog() >= 0.0:
@@ -1087,7 +1167,7 @@ func _draw_fear_marks(ci: CanvasItem) -> void:
 		var i: int = _fm_slot[k]
 		if i < 0:
 			continue
-		if gt >= _fm_until[k] or em.handle_of(i) != _fm_h[k] or not em.is_alive(i):
+		if gt >= _fm_until[k] or em.handle_of(i) != _fm_h[k] or not em.is_feared(i):   # 실제 경악과 같은 때 꺼짐(정예 ×0.5·보스 면역)
 			_fm_slot[k] = -1
 			continue
 		if n >= cap:

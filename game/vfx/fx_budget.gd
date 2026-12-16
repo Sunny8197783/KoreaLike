@@ -5,6 +5,8 @@ extends RefCounted
 ##     첫 소리(베는 획·터지는 몸·큰 물결)는 그대로 — 작은 것 여러 개 대신 큰 것 하나.
 ##  ② 무당 둘레 1.6u 안 · 살아 있는 위협 위에서 내 VFX 를 옅게(shaders/my_fx*.gdshader, 재질 2개를 모든 내 VFX 노드가 같이 쓴다).
 ##  ③ 흑룡 처치 연출(WeaponManager.fire_hold) 동안 무구 그림·영가 행렬·길베를 거둔다(주인공은 용).
+##  ④ M7: 무당 곁 상태 표(오방기 버프·작두 무적 날·호작도 세화)는 WeaponManager 'Markers' 층(mat_mark)에 — ② 무당 둘레 흐림은 끄고
+##     위협 위 흐림만 남긴다(위협이 먼저). 표는 작고 몸 상자를 덮지 않게 원형이 그린다(무당 z6 아래 층 z4).
 ## 렌더 전용: 시뮬 상태를 읽기만 하고 난수를 쓰지 않는다. 수치 = data/feedback_matrix.json fx_budget.
 
 const HZ = preload("res://enemies/enemy_hazards.gd")
@@ -24,6 +26,8 @@ static var hush: float = 0.0
 
 var mat: ShaderMaterial = null
 var mat_add: ShaderMaterial = null
+## 상태 표 층(WeaponManager 'Markers') 재질: 같은 셰이더, near_f.z = 1(무당 둘레 흐림 끔) — 위협 위 흐림(th_*)은 그대로.
+var mat_mark: ShaderMaterial = null
 
 var _p: PackedVector4Array = PackedVector4Array()
 var _q: PackedVector4Array = PackedVector4Array()
@@ -62,6 +66,8 @@ func _init() -> void:
 	_near = Vector4(_num("near_r0_px", _near.x), _num("near_r1_px", _near.y), _num("near_a", _near.z), _num("near_tall", _near.w))
 	mat = _make("res://shaders/my_fx.gdshader")
 	mat_add = _make("res://shaders/my_fx_add.gdshader")
+	mat_mark = _make("res://shaders/my_fx.gdshader")
+	mat_mark.set_shader_parameter(P_NEAR, Vector4(_near.x, _near.y, 1.0, _near.w))
 	load_k = 0.0
 	sec = 1.0
 	hush = 0.0
@@ -93,7 +99,7 @@ func attach(vfx: VfxPlayer, kfx: CanvasItem, mfx: CanvasItem, procs: CanvasItem)
 		_wm.material = mat
 		for c: Node in _wm.get_children():
 			if c is CanvasItem and c.name != &"PowerFx":
-				(c as CanvasItem).material = mat_add if c.name == &"WeaponAdd" else mat
+				(c as CanvasItem).material = mat_add if c.name == &"WeaponAdd" else (mat_mark if c.name == &"Markers" else mat)
 	if _pool != null:
 		_pool.material = mat
 		var g: CanvasItem = _pool.get_node_or_null(^"PlayerShotGlow") as CanvasItem
@@ -137,6 +143,7 @@ func _send_player() -> void:
 	var c: Vector2 = p.render_pos + Vector2(0.0, -18.0)
 	mat.set_shader_parameter(P_PL, c)
 	mat_add.set_shader_parameter(P_PL, c)
+	mat_mark.set_shader_parameter(P_PL, c)
 
 
 ## 화면에 걸린 위협 모양(최대 TH_MAX)을 재질에 보낸다. 위협 층이 그리는 것과 같은 배열을 읽기만 한다.
@@ -151,6 +158,7 @@ func _send_threats() -> void:
 	_n_sent = _n
 	_send_to(mat)
 	_send_to(mat_add)
+	_send_to(mat_mark)
 
 
 func _send_to(m: ShaderMaterial) -> void:

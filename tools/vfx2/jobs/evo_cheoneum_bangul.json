@@ -1,0 +1,5 @@
+[
+ {"id": "vfx_cheoneum_aura", "src": "evo_cheoneum_bangul_beat", "ladder": {"key": "r", "values": [116, 128, 145, 165, 188, 214], "base": 128}, "allow_white": true, "impact_frame": 0, "impact_hold": 1},
+ {"id": "vfx_cheoneum_aura_field", "src": "evo_cheoneum_bangul_field", "ladder": {"key": "r", "values": [116, 128, 145, 165, 188, 214], "base": 128}, "allow_white": true},
+ {"id": "vfx_cheoneum_pulse", "src": "evo_cheoneum_bangul_pulse", "ladder": {"key": "r", "values": [196, 216, 244, 276, 312], "base": 216}, "allow_white": true, "impact_frame": 0, "impact_hold": 1}
+]

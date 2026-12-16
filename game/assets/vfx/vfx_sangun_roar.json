@@ -1,180 +1,312 @@
 {
  "frames": [
   {
-   "filename": "vfx_sangun_roar 0",
+   "filename": "vfx_sangun_roar_r230 0",
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 64
+    "w": 512,
+    "h": 512
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 64
+    "w": 512,
+    "h": 512
    },
    "sourceSize": {
-    "w": 128,
-    "h": 64
+    "w": 512,
+    "h": 512
    },
-   "duration": 83
+   "duration": 50
   },
   {
-   "filename": "vfx_sangun_roar 1",
+   "filename": "vfx_sangun_roar_r230 1",
    "frame": {
-    "x": 128,
+    "x": 512,
     "y": 0,
-    "w": 128,
-    "h": 64
+    "w": 512,
+    "h": 512
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 64
+    "w": 512,
+    "h": 512
    },
    "sourceSize": {
-    "w": 128,
-    "h": 64
+    "w": 512,
+    "h": 512
    },
-   "duration": 83
+   "duration": 50
   },
   {
-   "filename": "vfx_sangun_roar 2",
+   "filename": "vfx_sangun_roar_r230 2",
    "frame": {
-    "x": 256,
+    "x": 1024,
     "y": 0,
-    "w": 128,
-    "h": 64
+    "w": 512,
+    "h": 512
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 64
+    "w": 512,
+    "h": 512
    },
    "sourceSize": {
-    "w": 128,
-    "h": 64
+    "w": 512,
+    "h": 512
    },
-   "duration": 83
+   "duration": 50
   },
   {
-   "filename": "vfx_sangun_roar 3",
+   "filename": "vfx_sangun_roar_r230 3",
    "frame": {
-    "x": 0,
-    "y": 64,
-    "w": 128,
-    "h": 64
+    "x": 1536,
+    "y": 0,
+    "w": 512,
+    "h": 512
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 64
+    "w": 512,
+    "h": 512
    },
    "sourceSize": {
-    "w": 128,
-    "h": 64
+    "w": 512,
+    "h": 512
    },
-   "duration": 83
+   "duration": 50
   },
   {
-   "filename": "vfx_sangun_roar 4",
+   "filename": "vfx_sangun_roar_r230 4",
    "frame": {
-    "x": 128,
-    "y": 64,
-    "w": 128,
-    "h": 64
+    "x": 2048,
+    "y": 0,
+    "w": 512,
+    "h": 512
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 64
+    "w": 512,
+    "h": 512
    },
    "sourceSize": {
-    "w": 128,
-    "h": 64
+    "w": 512,
+    "h": 512
    },
-   "duration": 83
+   "duration": 50
   },
   {
-   "filename": "vfx_sangun_roar 5",
+   "filename": "vfx_sangun_roar_r230 5",
    "frame": {
-    "x": 256,
-    "y": 64,
-    "w": 128,
-    "h": 64
+    "x": 2560,
+    "y": 0,
+    "w": 512,
+    "h": 512
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 64
+    "w": 512,
+    "h": 512
    },
    "sourceSize": {
-    "w": 128,
-    "h": 64
+    "w": 512,
+    "h": 512
    },
-   "duration": 83
+   "duration": 50
   },
   {
-   "filename": "vfx_sangun_roar 6",
+   "filename": "vfx_sangun_roar_r230 6",
    "frame": {
-    "x": 0,
-    "y": 128,
-    "w": 128,
-    "h": 64
+    "x": 3072,
+    "y": 0,
+    "w": 512,
+    "h": 512
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 64
+    "w": 512,
+    "h": 512
    },
    "sourceSize": {
-    "w": 128,
-    "h": 64
+    "w": 512,
+    "h": 512
    },
-   "duration": 83
+   "duration": 50
   },
   {
-   "filename": "vfx_sangun_roar 7",
+   "filename": "vfx_sangun_roar_r230 7",
    "frame": {
-    "x": 128,
-    "y": 128,
-    "w": 128,
-    "h": 64
+    "x": 3584,
+    "y": 0,
+    "w": 512,
+    "h": 512
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 64
+    "w": 512,
+    "h": 512
    },
    "sourceSize": {
-    "w": 128,
-    "h": 64
+    "w": 512,
+    "h": 512
    },
-   "duration": 83
+   "duration": 50
+  },
+  {
+   "filename": "vfx_sangun_roar_r230 8",
+   "frame": {
+    "x": 4096,
+    "y": 0,
+    "w": 512,
+    "h": 512
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 512,
+    "h": 512
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_sangun_roar_r230 9",
+   "frame": {
+    "x": 4608,
+    "y": 0,
+    "w": 512,
+    "h": 512
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 512,
+    "h": 512
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_sangun_roar_r230 10",
+   "frame": {
+    "x": 5120,
+    "y": 0,
+    "w": 512,
+    "h": 512
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 512,
+    "h": 512
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_sangun_roar_r230 11",
+   "frame": {
+    "x": 5632,
+    "y": 0,
+    "w": 512,
+    "h": 512
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 512,
+    "h": 512
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_sangun_roar_r230 12",
+   "frame": {
+    "x": 6144,
+    "y": 0,
+    "w": 512,
+    "h": 512
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 512,
+    "h": 512
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_sangun_roar_r230 13",
+   "frame": {
+    "x": 6656,
+    "y": 0,
+    "w": 512,
+    "h": 512
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 512,
+    "h": 512
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "duration": 50
   }
  ],
  "meta": {
@@ -183,61 +315,64 @@
   "image": "vfx_sangun_roar.png",
   "format": "RGBA8888",
   "size": {
-   "w": 384,
-   "h": 192
+   "w": 7168,
+   "h": 512
   },
   "scale": "1",
   "frameTags": [
    {
-    "name": "vfx_sangun_roar",
+    "name": "vfx_sangun_roar_r230",
     "from": 0,
-    "to": 7,
+    "to": 13,
     "direction": "forward"
    }
   ],
   "pixelfx": {
-   "id": "korean/vfx_sangun_roar",
-   "name": "Sangun roar",
-   "fps": 12.0,
+   "id": "vfx_sangun_roar",
+   "name": "Sangun pohyodo roar (evo, M7)",
+   "fps": 20,
    "loop": false,
-   "frames": 8,
+   "frames": 14,
    "frameSize": [
-    128,
-    64
+    512,
+    512
    ],
+   "frameWidth": 512,
+   "frameHeight": 512,
    "pivot": [
-    42,
-    52
+    256,
+    256
    ],
-   "columns": 3,
-   "frameWidth": 96,
-   "frameHeight": 64,
-   "art_fix": {
-    "tool": "game/vfx/tools/vfx_art_fix.py",
-    "colors": [
-     7,
-     6
+   "columns": 14,
+   "blend": "normal",
+   "layer": null,
+   "src": "evo_sangun_pohyodo_roar",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     200,
+     230,
+     260,
+     292,
+     328,
+     368
     ],
-    "semi_before": 0,
-    "blend": "normal",
-    "size": "96x64->128x64"
-   }
+    "ids": [
+     "vfx_sangun_roar_r200",
+     "vfx_sangun_roar_r230",
+     "vfx_sangun_roar_r260",
+     "vfx_sangun_roar_r292",
+     "vfx_sangun_roar_r328",
+     "vfx_sangun_roar_r368"
+    ]
+   },
+   "ladder_value": 230,
+   "ladder_base_of": "vfx_sangun_roar_r230"
   },
   "korealike": {
-   "category": "weapon_red",
-   "owner": "evo_sangun_pohyodo",
-   "color_role": "M+R",
-   "spec_canvas": "96x64",
-   "spec_frames": 8,
-   "timing": "fps:12",
-   "blend": "normal",
-   "layer": "L10",
-   "beat_snap": true,
-   "max_concurrent": 1,
-   "scope": "v1",
-   "impact_frame": 4,
-   "impact_hold": 2.0,
-   "impact_note": "auto 2026-11-24 vfx: 첫 60% 중 불투명·hj/jk 밝은 픽셀 최대 프레임(파일럿 신칼 규약 따름)"
+   "impact_frame": 0,
+   "impact_hold": 1
   }
  }
 }

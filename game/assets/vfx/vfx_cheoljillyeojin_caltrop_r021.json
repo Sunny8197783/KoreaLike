@@ -1,0 +1,241 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_cheoljillyeojin_caltrop_r021 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 45,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 45,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 45,
+    "h": 47
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_caltrop_r021 1",
+   "frame": {
+    "x": 45,
+    "y": 0,
+    "w": 45,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 45,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 45,
+    "h": 47
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_caltrop_r021 2",
+   "frame": {
+    "x": 90,
+    "y": 0,
+    "w": 45,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 45,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 45,
+    "h": 47
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_caltrop_r021 3",
+   "frame": {
+    "x": 135,
+    "y": 0,
+    "w": 45,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 45,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 45,
+    "h": 47
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_caltrop_r021 4",
+   "frame": {
+    "x": 180,
+    "y": 0,
+    "w": 45,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 45,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 45,
+    "h": 47
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_caltrop_r021 5",
+   "frame": {
+    "x": 225,
+    "y": 0,
+    "w": 45,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 45,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 45,
+    "h": 47
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_caltrop_r021 6",
+   "frame": {
+    "x": 270,
+    "y": 0,
+    "w": 45,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 45,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 45,
+    "h": 47
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_cheoljillyeojin_caltrop_r021 7",
+   "frame": {
+    "x": 315,
+    "y": 0,
+    "w": 45,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 45,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 45,
+    "h": 47
+   },
+   "duration": 125
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_cheoljillyeojin_caltrop_r021.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 360,
+   "h": 47
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_cheoljillyeojin_caltrop_r021",
+    "from": 0,
+    "to": 7,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_cheoljillyeojin_caltrop_r021",
+   "name": "Cheoljillyeojin caltrop (evolution, M7)",
+   "fps": 8,
+   "loop": true,
+   "frames": 8,
+   "frameSize": [
+    45,
+    47
+   ],
+   "frameWidth": 45,
+   "frameHeight": 47,
+   "pivot": [
+    22,
+    24
+   ],
+   "columns": 8,
+   "blend": "normal",
+   "layer": null,
+   "src": "evo_cheoljillyeojin_caltrop",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     11,
+     12,
+     14,
+     16,
+     18,
+     21
+    ],
+    "ids": [
+     "vfx_cheoljillyeojin_caltrop_r011",
+     "vfx_cheoljillyeojin_caltrop_r012",
+     "vfx_cheoljillyeojin_caltrop_r014",
+     "vfx_cheoljillyeojin_caltrop_r016",
+     "vfx_cheoljillyeojin_caltrop_r018",
+     "vfx_cheoljillyeojin_caltrop_r021"
+    ]
+   },
+   "ladder_value": 21
+  }
+ }
+}

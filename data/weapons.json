@@ -545,7 +545,10 @@
         "impact_hold_f": 2,
         "recovery_f": 3,
         "recoil_px": 2,
-        "fx_hit": "vfx_hit_spark_red"
+        "fx_hit": "vfx_sinkal_hit",
+        "fx": "vfx_sinkal_proj",
+        "orient": "dir16",
+        "fx_cast": "vfx_sinkal_cast"
       }
     },
     {
@@ -863,7 +866,8 @@
         "recoil_px": 0,
         "lunge_px": 1,
         "fx_cast": "vfx_samjichang_thrust",
-        "fx_mark": "vfx_samjichang_mark"
+        "fx_mark": "vfx_samjichang_mark",
+        "fx_mark_on": "vfx_samjichang_mark_on"
       }
     },
     {
@@ -1058,11 +1062,11 @@
           0.85
         ],
         "stroke_w": [
-          1.2,
-          2.0,
-          2.2,
-          1.85,
-          2.0
+          0.6,
+          1.0,
+          1.1,
+          0.95,
+          1.0
         ],
         "stroke_fade": [
           0.15,
@@ -1206,7 +1210,8 @@
         "impact_hold_f": 2,
         "recovery_f": 5,
         "recoil_px": 2,
-        "fx_cast": "vfx_sainsageom_wave"
+        "fx_cast": "vfx_sainsageom_wave",
+        "fx_hit": "vfx_sainsageom_hit"
       }
     },
     {
@@ -1232,18 +1237,18 @@
       "cover": {
         "family": "projectile",
         "stroke_s": [
-          0.3,
-          0.45,
-          0.5,
-          0.7,
-          0.6
+          0.15,
+          0.22,
+          0.25,
+          0.35,
+          0.3
         ],
         "stroke_w": [
-          1.6,
-          2.2,
-          2.4,
-          2.3,
-          2.4
+          1.0,
+          1.3,
+          1.4,
+          1.4,
+          1.4
         ],
         "stroke_fade": [
           0.1,
@@ -1380,7 +1385,7 @@
         "recovery_f": 3,
         "recoil_px": 2,
         "fx": "vfx_gakgung_arrow",
-        "orient": "dir4",
+        "orient": "dir16",
         "fx_hit": "vfx_gakgung_hit"
       }
     },
@@ -2012,7 +2017,8 @@
         "recovery_f": 4,
         "recoil_px": 0,
         "fx_cast": "vfx_hojakdo_fear_ring",
-        "fx_prop": "vfx_hojakdo_sehwa"
+        "fx_prop": "vfx_hojakdo_sehwa",
+        "fx_mark": "vfx_hojakdo_fear_mark"
       }
     },
     {
@@ -2149,7 +2155,8 @@
         "impact_hold_f": 1,
         "recovery_f": 2,
         "recoil_px": 0,
-        "fx_cast": "vfx_bangul_aura"
+        "fx_cast": "vfx_bangul_aura",
+        "fx_field": "vfx_bangul_aura_field"
       }
     },
     {
@@ -2309,7 +2316,8 @@
         "impact_hold_f": 2,
         "recovery_f": 4,
         "recoil_px": 0,
-        "fx_cast": "vfx_buchae_gust"
+        "fx_cast": "vfx_buchae_gust",
+        "fx_pull": "vfx_buchae_pull"
       }
     },
     {
@@ -2659,8 +2667,9 @@
         "recovery_f": 4,
         "recoil_px": 1,
         "fx": "vfx_jijeon_bill",
-        "orient": "spin",
-        "fps": 12
+        "orient": "dir16",
+        "fx_cast": "vfx_jijeon_cast",
+        "fx_hit": "vfx_jijeon_hit"
       }
     },
     {
@@ -3157,7 +3166,8 @@
         "impact_hold_f": 2,
         "recovery_f": 3,
         "recoil_px": 0,
-        "fx_cast": "vfx_sogeum_ring"
+        "fx_cast": "vfx_sogeum_ring",
+        "fx_zone": "vfx_sogeum_barrier"
       }
     },
     {
@@ -3695,9 +3705,12 @@
       "est_dps_crowd": 525.9,
       "feel": {
         "fx": "vfx_sinjangkal_proj",
-        "orient": "spin",
-        "fps": 16,
-        "fx_cast": "vfx_sinjangkal_return_arc"
+        "orient": "dir16",
+        "fx_cast": "vfx_sinkal_cast",
+        "fx_catch": "vfx_sinjangkal_return_arc",
+        "fx_hit": "vfx_sinkal_hit",
+        "fx_turn": "vfx_sinjangkal_turn",
+        "fx_windup": "vfx_sinkal_windup"
       }
     },
     {
@@ -3735,7 +3748,8 @@
       "est_dps_boss": 68.6,
       "est_dps_crowd": 596.4,
       "feel": {
-        "fx_wave": "vfx_manwoldo_crescent"
+        "fx_wave": "vfx_manwoldo_crescent",
+        "fx_cast": "vfx_manwoldo_spin"
       }
     },
     {
@@ -3772,7 +3786,8 @@
       "est_dps_boss": 204.8,
       "est_dps_crowd": 519.8,
       "feel": {
-        "fx_verdict": "vfx_saseulchang_verdict"
+        "fx_verdict": "vfx_saseulchang_verdict",
+        "fx_cast": "vfx_saseulchang_thrust"
       }
     },
     {
@@ -3807,7 +3822,8 @@
       "est_dps_boss": 33.6,
       "est_dps_crowd": 575.6,
       "feel": {
-        "fx_prop": "vfx_daejakdu_blades"
+        "fx_prop": "vfx_daejakdu_blades",
+        "fx_cast": "vfx_daejakdu_shockwave"
       }
     },
     {
@@ -3848,7 +3864,11 @@
       "est_dps_crowd": 614.5,
       "feel": {
         "fx_bolt": "vfx_isippalsu_bolt",
-        "fx_grand": "vfx_isippalsu_constellation"
+        "fx_grand": "vfx_isippalsu_constellation",
+        "fx": "vfx_isippalsu_blade",
+        "orient": "dir16",
+        "fx_cast": "vfx_isippalsu_wave",
+        "fx_hit": "vfx_sainsageom_hit"
       }
     },
     {
@@ -3887,8 +3907,9 @@
       "est_dps_crowd": 592.8,
       "feel": {
         "fx": "vfx_jusahwajeon_arrow",
-        "orient": "dir4",
-        "fx_blast": "vfx_jusahwajeon_blast"
+        "orient": "dir16",
+        "fx_blast": "vfx_jusahwajeon_blast",
+        "fx_hit": "vfx_jusahwajeon_hit"
       }
     },
     {
@@ -3927,7 +3948,8 @@
       "est_dps_boss": 105.0,
       "est_dps_crowd": 415.8,
       "feel": {
-        "fx_cast": "vfx_pajinchang_dash"
+        "fx_cast": "vfx_pajinchang_dash",
+        "fx_wave": "vfx_pajinchang_wave"
       }
     },
     {
@@ -3965,7 +3987,8 @@
       "est_dps_boss": 63.0,
       "est_dps_crowd": 468.1,
       "feel": {
-        "fx_ring": "vfx_byeongnyeok_ring"
+        "fx_ring": "vfx_byeongnyeok_ring",
+        "fx_cast": "vfx_byeongnyeok_swing"
       }
     },
     {
@@ -4004,7 +4027,11 @@
       "est_dps_boss": 31.9,
       "est_dps_crowd": 464.4,
       "feel": {
-        "fx_ring": "vfx_cheoljillyeojin_pulse"
+        "fx_ring": "vfx_cheoljillyeojin_pulse",
+        "fx_prop": "vfx_cheoljillyeojin_caltrop",
+        "fx_land": "vfx_cheoljillyeojin_land",
+        "fx_hit": "vfx_cheoljillyeojin_snap",
+        "fx_break": "vfx_cheoljillyeojin_break"
       }
     },
     {
@@ -4037,7 +4064,8 @@
       "est_dps_boss": 5.7,
       "est_dps_crowd": 331.6,
       "feel": {
-        "fx_cast": "vfx_sangun_roar"
+        "fx_cast": "vfx_sangun_roar",
+        "fx_prop": "vfx_sangun_sehwa"
       }
     },
     {
@@ -4073,7 +4101,9 @@
       "est_dps_boss": 21.3,
       "est_dps_crowd": 333.0,
       "feel": {
-        "fx_ring": "vfx_cheoneum_pulse"
+        "fx_ring": "vfx_cheoneum_pulse",
+        "fx_cast": "vfx_cheoneum_aura",
+        "fx_field": "vfx_cheoneum_aura_field"
       }
     },
     {
@@ -4112,7 +4142,10 @@
       "est_dps_boss": 45.9,
       "est_dps_crowd": 232.1,
       "feel": {
-        "fx_whirl": "vfx_irwolseonpung_whirl"
+        "fx_whirl": "vfx_irwolseonpung_whirl",
+        "fx_cast": "vfx_irwolseonpung_gust",
+        "fx_whirl_moon": "vfx_irwolseonpung_whirl_moon",
+        "fx_gather": "vfx_irwolseonpung_gather"
       }
     },
     {
@@ -4151,7 +4184,10 @@
       "est_dps_crowd": 270.6,
       "feel": {
         "fx_petal": "vfx_neokkkotbi_column",
-        "fx_column": "vfx_neokkkotbi_column"
+        "fx_column": "vfx_neokkkotbi_column",
+        "fx_prop": "vfx_neokkkotbi_doll",
+        "fx_cast": "vfx_neokkkotbi_cast",
+        "fx_hit": "vfx_neokkkotbi_hit"
       }
     },
     {
@@ -4186,7 +4222,10 @@
       "est_dps_boss": 141.8,
       "est_dps_crowd": 217.2,
       "feel": {
-        "fx_chain": "vfx_nojatdon_chain"
+        "fx_chain": "vfx_nojatdon_chain",
+        "fx": "vfx_nojatdon_bill",
+        "fx_cast": "vfx_nojatdon_cast",
+        "fx_hit": "vfx_nojatdon_hit"
       }
     },
     {
@@ -4224,7 +4263,11 @@
       "est_dps_boss": 32.2,
       "est_dps_crowd": 339.1,
       "feel": {
-        "fx_trail": "vfx_begareugi_shimmer"
+        "fx_trail": "vfx_begareugi_shimmer",
+        "fx_zone": "vfx_begareugi_cloth",
+        "fx_cast": "vfx_begareugi_cloth_unfold",
+        "fx_prop": "vfx_begareugi_cloth_head",
+        "fx_pillar": "vfx_begareugi_cloth_roll"
       }
     },
     {
@@ -4261,7 +4304,7 @@
       "est_dps_boss": 16.0,
       "est_dps_crowd": 350.3,
       "feel": {
-        "fx_zone": "vfx_sammul_triple"
+        "fx_zone": "vfx_sammul_pool_ssuk"
       }
     },
     {
@@ -4298,7 +4341,9 @@
       "est_dps_boss": 20.0,
       "est_dps_crowd": 121.7,
       "feel": {
-        "fx_blast": "vfx_bujeong_gasim_blast"
+        "fx_blast": "vfx_bujeong_gasim_blast",
+        "fx_cast": "vfx_bujeong_gasim_cast",
+        "fx_zone": "vfx_bujeong_gasim_barrier"
       }
     },
     {
@@ -4333,7 +4378,14 @@
       "ritual_ref": 36,
       "est_dps_boss": 53.3,
       "est_dps_crowd": 306.9,
-      "feel": {}
+      "feel": {
+        "fx_beam": "vfx_irwol_myeongdu_beam",
+        "fx_prop": "vfx_irwol_myeongdu_mirror",
+        "fx_beam_tip": "vfx_irwol_myeongdu_beam_tip",
+        "fx_cast": "vfx_irwol_myeongdu_flash",
+        "fx_hit": "vfx_irwol_myeongdu_hit",
+        "fx_zone": "vfx_irwol_myeongdu_zone"
+      }
     },
     {
       "id": "evo_hapjangdan",
@@ -4366,7 +4418,10 @@
       "ritual_ref": 36,
       "est_dps_boss": 22.9,
       "est_dps_crowd": 387.8,
-      "feel": {}
+      "feel": {
+        "fx_cast": "vfx_hapjangdan_deong",
+        "fx_gideok": "vfx_hapjangdan_gideok"
+      }
     },
     {
       "id": "evo_obangjin",
@@ -4399,7 +4454,9 @@
       "est_dps_boss": 12.0,
       "est_dps_crowd": 194.0,
       "feel": {
-        "fx_pillar": "vfx_obangjin_pillar"
+        "fx_pillar": "vfx_obangjin_pillar",
+        "fx_zone": "vfx_obangjin_zone",
+        "fx_cast": "vfx_obangjin_cast"
       }
     }
   ],
@@ -4439,9 +4496,12 @@
       "est_dps_crowd": 903.9,
       "feel": {
         "fx": "vfx_union_neoksinkal",
-        "orient": "spin",
-        "fps": 16,
-        "fx_petal": "vfx_neokkkotbi_column"
+        "orient": "dir16",
+        "fx_petal": "vfx_union_neoksinkal_petal",
+        "fx_hit": "vfx_union_neoksinkal_hit",
+        "fx_turn": "vfx_union_neoksinkal_turn",
+        "fx_cast": "vfx_union_neoksinkal_cast",
+        "fx_windup": "vfx_sinkal_windup"
       },
       "cover": {
         "family": "union",
@@ -4485,8 +4545,10 @@
       "est_dps_crowd": 860.3,
       "feel": {
         "fx": "vfx_union_sogeumsal",
-        "orient": "dir4",
-        "fx_blast": "vfx_bujeong_gasim_blast"
+        "orient": "dir16",
+        "fx_blast": "vfx_union_sogeumsal_blast",
+        "fx_hit": "vfx_gakgung_hit",
+        "fx_zone": "vfx_union_sogeumsal_barrier"
       },
       "cover": {
         "family": "union",
@@ -4527,7 +4589,7 @@
       "est_dps_crowd": 840.4,
       "feel": {
         "fx_cast": "vfx_union_jakdu_dari_ring",
-        "fx_prop": "vfx_daejakdu_blades"
+        "fx_prop": "vfx_union_jakdu_dari_blades"
       }
     },
     {
@@ -4565,8 +4627,13 @@
       "est_dps_boss": 198.8,
       "est_dps_crowd": 784.2,
       "feel": {
-        "fx_bolt": "vfx_isippalsu_bolt",
-        "fx_prop": "vfx_myeongdu_mirror"
+        "fx_bolt": "vfx_chilseonggeom_bolt",
+        "fx_prop": "vfx_chilseonggeom_mirror",
+        "fx": "vfx_chilseonggeom_blade",
+        "fx_reflect_proj": "vfx_chilseonggeom_reflect",
+        "fx_cast": "vfx_chilseonggeom_cast",
+        "fx_hit": "vfx_chilseonggeom_hit",
+        "fx_reflect": "vfx_chilseonggeom_bounce"
       }
     },
     {

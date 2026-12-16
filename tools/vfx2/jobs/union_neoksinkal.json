@@ -1,0 +1,7 @@
+[
+ {"id": "vfx_union_neoksinkal", "src": "union_neoksinkal_proj", "dirs": 16, "ladder": {"key": "r", "values": [20, 23, 26, 30], "base": 23}},
+ {"id": "vfx_union_neoksinkal_petal", "src": "union_neoksinkal_petal", "ladder": {"key": "r", "values": [29, 32, 37, 43, 50, 56], "base": 32}, "impact_frame": 0, "impact_hold": 1},
+ {"id": "vfx_union_neoksinkal_hit", "src": "union_neoksinkal_hit", "dirs": 16, "impact_frame": 0, "impact_hold": 1, "preview_r": 15},
+ {"id": "vfx_union_neoksinkal_turn", "src": "union_neoksinkal_turn", "dirs": 16, "ladder": {"key": "r", "values": [20, 23, 26, 30], "base": 23}, "impact_frame": 0, "impact_hold": 1},
+ {"id": "vfx_union_neoksinkal_cast", "src": "union_neoksinkal_cast", "dirs": 16, "impact_frame": 0, "impact_hold": 1}
+]

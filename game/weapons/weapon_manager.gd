@@ -87,6 +87,10 @@ var _m_kinds: Dictionary = {}            # kind -> 허락 수(로그)
 var tier_fx: TierFx = null
 var power_fx: Node2D = null
 const POWER_FX = preload("res://vfx/power_fx.gd")
+## M7 상태 표 층(렌더 전용 자식 'Markers', z4 = 무당 z6 아래): 무구가 무당 곁에 그리는 작은 상태·버프 표(오방기 버프, 작두 무적 날,
+## 호작도 세화)를 fx_budget 무당 둘레 흐림 없이 그린다(재질 fx_budget.mat_mark — 위협 위 흐림만). 무구(또는 subs)에
+## draw_markers(ci) 가 있으면 매 프레임 이 층의 draw 에서 부른다. 표는 작게, 무당 몸 상자를 덮지 않게(원형이 지킨다).
+var markers: Node2D = null
 ## 진화 사건(재설계 M2-F): 0.6초 0.2배 슬로모션 + 무당 둘레 EVO_R_U 안 잡귀 밀어내기 + 흰 금 고리·섬광 ≤0.3·화음.
 const EVO_R_U: float = 6.5
 const EVO_PUSH_U: float = 2.5
@@ -129,6 +133,10 @@ func _ready() -> void:
 	power_fx = POWER_FX.new()
 	power_fx.name = "PowerFx"
 	add_child(power_fx)
+	markers = Node2D.new()
+	markers.name = "Markers"
+	add_child(markers)
+	markers.draw.connect(_draw_markers)
 	Events.levelup_chosen.connect(_on_levelup_chosen)
 	Events.enemy_killed.connect(_on_enemy_killed)
 	Events.ring_closed.connect(_on_ring_closed_fx)
@@ -427,8 +435,8 @@ func target_mult(enemy_slot: int) -> float:
 	var t: int = Game.game_tick
 	if _mark_h[enemy_slot] == h and t < _mark_until[enemy_slot]:
 		m *= 1.0 + _mark_amp[enemy_slot]
-	if _fear_h[enemy_slot] == h and t < _fear_until[enemy_slot]:
-		m *= 1.0 + _fear_amp[enemy_slot]
+	if _fear_h[enemy_slot] == h and t < _fear_until[enemy_slot] and em.is_feared(enemy_slot):
+		m *= 1.0 + _fear_amp[enemy_slot]   # 실제로 겁먹은 동안만(정예 지속 ×0.5, 중간보스·보스 면역 — EnemyManager.apply_status)
 	return m
 
 
@@ -1431,6 +1439,7 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 	_ground.queue_redraw()
 	_add_ci.queue_redraw()
+	markers.queue_redraw()
 
 
 ## TierFx 등 자식 층이 자기 _draw 비용을 더한다(렌더 전용 측정).
@@ -1600,6 +1609,18 @@ func _draw_add() -> void:
 	note_draw_us(Time.get_ticks_usec() - t0)
 	if _pf:
 		DebugTools.perf_add(&"w_add", Time.get_ticks_usec() - t0)
+
+
+## 상태 표 층(Markers) 그리기: draw_markers(ci) 가 있는 무구·subs 만(오리 타이핑 — WeaponBase 공용 계약은 그대로).
+func _draw_markers() -> void:
+	var t0: int = Time.get_ticks_usec()
+	for w in slots:
+		if w.has_method(&"draw_markers"):
+			w.call(&"draw_markers", markers)
+		for sw in w.subs:
+			if sw.has_method(&"draw_markers"):
+				sw.call(&"draw_markers", markers)
+	note_draw_us(Time.get_ticks_usec() - t0)
 
 
 func _draw_ground() -> void:

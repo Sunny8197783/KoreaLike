@@ -1,0 +1,2880 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_sinjangkal_turn_r024 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 1",
+   "frame": {
+    "x": 70,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 2",
+   "frame": {
+    "x": 140,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 3",
+   "frame": {
+    "x": 210,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 4",
+   "frame": {
+    "x": 280,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 5",
+   "frame": {
+    "x": 350,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 6",
+   "frame": {
+    "x": 420,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 7",
+   "frame": {
+    "x": 490,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 8",
+   "frame": {
+    "x": 0,
+    "y": 70,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 9",
+   "frame": {
+    "x": 70,
+    "y": 70,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 10",
+   "frame": {
+    "x": 140,
+    "y": 70,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 11",
+   "frame": {
+    "x": 210,
+    "y": 70,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 12",
+   "frame": {
+    "x": 280,
+    "y": 70,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 13",
+   "frame": {
+    "x": 350,
+    "y": 70,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 14",
+   "frame": {
+    "x": 420,
+    "y": 70,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 15",
+   "frame": {
+    "x": 490,
+    "y": 70,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 16",
+   "frame": {
+    "x": 0,
+    "y": 140,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 17",
+   "frame": {
+    "x": 70,
+    "y": 140,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 18",
+   "frame": {
+    "x": 140,
+    "y": 140,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 19",
+   "frame": {
+    "x": 210,
+    "y": 140,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 20",
+   "frame": {
+    "x": 280,
+    "y": 140,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 21",
+   "frame": {
+    "x": 350,
+    "y": 140,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 22",
+   "frame": {
+    "x": 420,
+    "y": 140,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 23",
+   "frame": {
+    "x": 490,
+    "y": 140,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 24",
+   "frame": {
+    "x": 0,
+    "y": 210,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 25",
+   "frame": {
+    "x": 70,
+    "y": 210,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 26",
+   "frame": {
+    "x": 140,
+    "y": 210,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 27",
+   "frame": {
+    "x": 210,
+    "y": 210,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 28",
+   "frame": {
+    "x": 280,
+    "y": 210,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 29",
+   "frame": {
+    "x": 350,
+    "y": 210,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 30",
+   "frame": {
+    "x": 420,
+    "y": 210,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 31",
+   "frame": {
+    "x": 490,
+    "y": 210,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 32",
+   "frame": {
+    "x": 0,
+    "y": 280,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 33",
+   "frame": {
+    "x": 70,
+    "y": 280,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 34",
+   "frame": {
+    "x": 140,
+    "y": 280,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 35",
+   "frame": {
+    "x": 210,
+    "y": 280,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 36",
+   "frame": {
+    "x": 280,
+    "y": 280,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 37",
+   "frame": {
+    "x": 350,
+    "y": 280,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 38",
+   "frame": {
+    "x": 420,
+    "y": 280,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 39",
+   "frame": {
+    "x": 490,
+    "y": 280,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 40",
+   "frame": {
+    "x": 0,
+    "y": 350,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 41",
+   "frame": {
+    "x": 70,
+    "y": 350,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 42",
+   "frame": {
+    "x": 140,
+    "y": 350,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 43",
+   "frame": {
+    "x": 210,
+    "y": 350,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 44",
+   "frame": {
+    "x": 280,
+    "y": 350,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 45",
+   "frame": {
+    "x": 350,
+    "y": 350,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 46",
+   "frame": {
+    "x": 420,
+    "y": 350,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 47",
+   "frame": {
+    "x": 490,
+    "y": 350,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 48",
+   "frame": {
+    "x": 0,
+    "y": 420,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 49",
+   "frame": {
+    "x": 70,
+    "y": 420,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 50",
+   "frame": {
+    "x": 140,
+    "y": 420,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 51",
+   "frame": {
+    "x": 210,
+    "y": 420,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 52",
+   "frame": {
+    "x": 280,
+    "y": 420,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 53",
+   "frame": {
+    "x": 350,
+    "y": 420,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 54",
+   "frame": {
+    "x": 420,
+    "y": 420,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 55",
+   "frame": {
+    "x": 490,
+    "y": 420,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 56",
+   "frame": {
+    "x": 0,
+    "y": 490,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 57",
+   "frame": {
+    "x": 70,
+    "y": 490,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 58",
+   "frame": {
+    "x": 140,
+    "y": 490,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 59",
+   "frame": {
+    "x": 210,
+    "y": 490,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 60",
+   "frame": {
+    "x": 280,
+    "y": 490,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 61",
+   "frame": {
+    "x": 350,
+    "y": 490,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 62",
+   "frame": {
+    "x": 420,
+    "y": 490,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 63",
+   "frame": {
+    "x": 490,
+    "y": 490,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 64",
+   "frame": {
+    "x": 0,
+    "y": 560,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 65",
+   "frame": {
+    "x": 70,
+    "y": 560,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 66",
+   "frame": {
+    "x": 140,
+    "y": 560,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 67",
+   "frame": {
+    "x": 210,
+    "y": 560,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 68",
+   "frame": {
+    "x": 280,
+    "y": 560,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 69",
+   "frame": {
+    "x": 350,
+    "y": 560,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 70",
+   "frame": {
+    "x": 420,
+    "y": 560,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 71",
+   "frame": {
+    "x": 490,
+    "y": 560,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 72",
+   "frame": {
+    "x": 0,
+    "y": 630,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 73",
+   "frame": {
+    "x": 70,
+    "y": 630,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 74",
+   "frame": {
+    "x": 140,
+    "y": 630,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 75",
+   "frame": {
+    "x": 210,
+    "y": 630,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 76",
+   "frame": {
+    "x": 280,
+    "y": 630,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 77",
+   "frame": {
+    "x": 350,
+    "y": 630,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 78",
+   "frame": {
+    "x": 420,
+    "y": 630,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 79",
+   "frame": {
+    "x": 490,
+    "y": 630,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 80",
+   "frame": {
+    "x": 0,
+    "y": 700,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 81",
+   "frame": {
+    "x": 70,
+    "y": 700,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 82",
+   "frame": {
+    "x": 140,
+    "y": 700,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 83",
+   "frame": {
+    "x": 210,
+    "y": 700,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 84",
+   "frame": {
+    "x": 280,
+    "y": 700,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 85",
+   "frame": {
+    "x": 350,
+    "y": 700,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 86",
+   "frame": {
+    "x": 420,
+    "y": 700,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 87",
+   "frame": {
+    "x": 490,
+    "y": 700,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 88",
+   "frame": {
+    "x": 0,
+    "y": 770,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 89",
+   "frame": {
+    "x": 70,
+    "y": 770,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 90",
+   "frame": {
+    "x": 140,
+    "y": 770,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 91",
+   "frame": {
+    "x": 210,
+    "y": 770,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 92",
+   "frame": {
+    "x": 280,
+    "y": 770,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 93",
+   "frame": {
+    "x": 350,
+    "y": 770,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 94",
+   "frame": {
+    "x": 420,
+    "y": 770,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 95",
+   "frame": {
+    "x": 490,
+    "y": 770,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 96",
+   "frame": {
+    "x": 0,
+    "y": 840,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 97",
+   "frame": {
+    "x": 70,
+    "y": 840,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 98",
+   "frame": {
+    "x": 140,
+    "y": 840,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 99",
+   "frame": {
+    "x": 210,
+    "y": 840,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 100",
+   "frame": {
+    "x": 280,
+    "y": 840,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 101",
+   "frame": {
+    "x": 350,
+    "y": 840,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 102",
+   "frame": {
+    "x": 420,
+    "y": 840,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 103",
+   "frame": {
+    "x": 490,
+    "y": 840,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 104",
+   "frame": {
+    "x": 0,
+    "y": 910,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 105",
+   "frame": {
+    "x": 70,
+    "y": 910,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 106",
+   "frame": {
+    "x": 140,
+    "y": 910,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 107",
+   "frame": {
+    "x": 210,
+    "y": 910,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 108",
+   "frame": {
+    "x": 280,
+    "y": 910,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 109",
+   "frame": {
+    "x": 350,
+    "y": 910,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 110",
+   "frame": {
+    "x": 420,
+    "y": 910,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 111",
+   "frame": {
+    "x": 490,
+    "y": 910,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 112",
+   "frame": {
+    "x": 0,
+    "y": 980,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 113",
+   "frame": {
+    "x": 70,
+    "y": 980,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 114",
+   "frame": {
+    "x": 140,
+    "y": 980,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 115",
+   "frame": {
+    "x": 210,
+    "y": 980,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 116",
+   "frame": {
+    "x": 280,
+    "y": 980,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 117",
+   "frame": {
+    "x": 350,
+    "y": 980,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 118",
+   "frame": {
+    "x": 420,
+    "y": 980,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 119",
+   "frame": {
+    "x": 490,
+    "y": 980,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 120",
+   "frame": {
+    "x": 0,
+    "y": 1050,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 121",
+   "frame": {
+    "x": 70,
+    "y": 1050,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 122",
+   "frame": {
+    "x": 140,
+    "y": 1050,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 123",
+   "frame": {
+    "x": 210,
+    "y": 1050,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 124",
+   "frame": {
+    "x": 280,
+    "y": 1050,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 125",
+   "frame": {
+    "x": 350,
+    "y": 1050,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 126",
+   "frame": {
+    "x": 420,
+    "y": 1050,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_sinjangkal_turn_r024 127",
+   "frame": {
+    "x": 490,
+    "y": 1050,
+    "w": 70,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 70,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 70,
+    "h": 70
+   },
+   "duration": 42
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_sinjangkal_turn_r024.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 560,
+   "h": 1120
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_sinjangkal_turn_r024",
+    "from": 0,
+    "to": 127,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_sinjangkal_turn_r024",
+   "name": "Sinkal turn (M7)",
+   "fps": 24,
+   "loop": false,
+   "frames": 8,
+   "frameSize": [
+    70,
+    70
+   ],
+   "frameWidth": 70,
+   "frameHeight": 70,
+   "pivot": [
+    35,
+    35
+   ],
+   "columns": 8,
+   "blend": "normal",
+   "layer": null,
+   "src": "sinkal_turn",
+   "m7": true,
+   "dirs": 16,
+   "ladder": {
+    "key": "r",
+    "values": [
+     24,
+     27,
+     30
+    ],
+    "ids": [
+     "vfx_sinjangkal_turn_r024",
+     "vfx_sinjangkal_turn_r027",
+     "vfx_sinjangkal_turn_r030"
+    ]
+   },
+   "ladder_value": 24
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 1
+  }
+ }
+}

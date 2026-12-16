@@ -69,13 +69,16 @@ func ring(pos: Vector2, seed: int = 0) -> void:
 
 # ─── 큰 쓸기 앞머리(M5 반복 2 V) ───
 ## 무당 발밑에서 한 번 퍼지는 앞머리: 밝은 1px + 금 2px + 뒤따르는 옅은 금 띠(안으로 갈수록 옅게). 죽은 몸이 이 앞머리 차례대로 튄다.
+## M7(docs/redesign/10 §6 규칙 1 '그림 끝 = 판정 끝'): 물결은 이번에 죽은 몸 가운데 가장 먼 것까지만 간다 — 예전 최소 130px·+28/+60px 여유는
+## 월도·삼지창 Lv4/Lv8 판정 반경 너머까지 금 원판을 키워 '내 무구가 여기까지 닿는다'로 읽혔다. 물결이 켜지기 전(같은 틱) 처치 거리도 모아 둔다.
 var _f_c: Vector2 = Vector2.ZERO
 var _f_t: float = -10.0
 var _f_r0: float = 26.0
 var _f_v: float = 840.0
 var _f_end: float = 140.0
+var _pre_r: float = 0.0                    # 물결이 켜지기 전 같은 틱 처치 거리 최댓값
+var _pre_tick: int = -1
 const F_FADE: float = 0.16
-const F_RMIN: float = 130.0
 const F_RMAX: float = 300.0
 
 
@@ -84,14 +87,19 @@ func front(c: Vector2, r0: float, px_s: float) -> void:
 	_f_t = Game.anim_time()
 	_f_r0 = r0
 	_f_v = maxf(60.0, px_s)
-	_f_end = F_RMIN
+	_f_end = clampf(_pre_r if _pre_tick == Game.game_tick else 0.0, r0 + 8.0, F_RMAX)
 	FXB.hush = 1.0
 
 
-## 이번 물결이 닿아야 할 거리(죽은 몸 가운데 가장 먼 것).
+## 이번 물결이 닿아야 할 거리(죽은 몸 가운데 가장 먼 것, 무당 발에서 px — 여유를 더하지 않는다).
 func front_reach(r: float) -> void:
 	if front_live():
 		_f_end = clampf(r, _f_end, F_RMAX)
+		return
+	if _pre_tick != Game.game_tick:
+		_pre_tick = Game.game_tick
+		_pre_r = 0.0
+	_pre_r = maxf(_pre_r, r)
 
 
 func front_live() -> bool:

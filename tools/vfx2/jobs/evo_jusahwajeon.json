@@ -1,0 +1,5 @@
+[
+ {"id": "vfx_jusahwajeon_arrow", "src": "evo_jusahwajeon_arrow", "dirs": 16, "preview_r": 11},
+ {"id": "vfx_jusahwajeon_hit", "src": "evo_jusahwajeon_hit", "dirs": 16, "preview_r": 11, "impact_frame": 0, "impact_hold": 2},
+ {"id": "vfx_jusahwajeon_blast", "src": "evo_jusahwajeon_blast", "ladder": {"key": "r", "values": [44, 51, 60, 69, 79, 90], "base": 60}, "impact_frame": 0, "impact_hold": 2}
+]

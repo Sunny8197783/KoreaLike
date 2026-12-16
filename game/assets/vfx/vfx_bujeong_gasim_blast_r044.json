@@ -1,0 +1,245 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_bujeong_gasim_blast_r044 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 116,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 116,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 116,
+    "h": 116
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_bujeong_gasim_blast_r044 1",
+   "frame": {
+    "x": 116,
+    "y": 0,
+    "w": 116,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 116,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 116,
+    "h": 116
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_bujeong_gasim_blast_r044 2",
+   "frame": {
+    "x": 232,
+    "y": 0,
+    "w": 116,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 116,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 116,
+    "h": 116
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_bujeong_gasim_blast_r044 3",
+   "frame": {
+    "x": 348,
+    "y": 0,
+    "w": 116,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 116,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 116,
+    "h": 116
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_bujeong_gasim_blast_r044 4",
+   "frame": {
+    "x": 464,
+    "y": 0,
+    "w": 116,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 116,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 116,
+    "h": 116
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_bujeong_gasim_blast_r044 5",
+   "frame": {
+    "x": 580,
+    "y": 0,
+    "w": 116,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 116,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 116,
+    "h": 116
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_bujeong_gasim_blast_r044 6",
+   "frame": {
+    "x": 696,
+    "y": 0,
+    "w": 116,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 116,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 116,
+    "h": 116
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_bujeong_gasim_blast_r044 7",
+   "frame": {
+    "x": 812,
+    "y": 0,
+    "w": 116,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 116,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 116,
+    "h": 116
+   },
+   "duration": 63
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_bujeong_gasim_blast_r044.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 928,
+   "h": 116
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_bujeong_gasim_blast_r044",
+    "from": 0,
+    "to": 7,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_bujeong_gasim_blast_r044",
+   "name": "Bujeong-gasim purify blast (M7 evolution)",
+   "fps": 16,
+   "loop": false,
+   "frames": 8,
+   "frameSize": [
+    116,
+    116
+   ],
+   "frameWidth": 116,
+   "frameHeight": 116,
+   "pivot": [
+    58,
+    58
+   ],
+   "columns": 8,
+   "blend": "normal",
+   "layer": "L10",
+   "src": "evo_bujeong_gasim_blast",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     34,
+     38,
+     44,
+     50,
+     58,
+     67
+    ],
+    "ids": [
+     "vfx_bujeong_gasim_blast_r034",
+     "vfx_bujeong_gasim_blast_r038",
+     "vfx_bujeong_gasim_blast_r044",
+     "vfx_bujeong_gasim_blast_r050",
+     "vfx_bujeong_gasim_blast_r058",
+     "vfx_bujeong_gasim_blast_r067"
+    ]
+   },
+   "ladder_value": 44
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 2
+  }
+ }
+}

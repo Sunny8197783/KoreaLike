@@ -709,7 +709,7 @@ func _sweep_one(em: EnemyManager, pl: Player, h: int, pos: Vector2) -> int:
 	var w: int = clampi(int((dl - _sw_r0) / _sw_v), 0, _sw_max)
 	em.kr_wave(h, w, d / dl if dl > 1.0 else Vector2.DOWN, _sw_push)
 	if mfx != null:
-		mfx.front_reach(dl + 28.0)
+		mfx.front_reach(dl)                      # M7: 물결 끝 = 가장 먼 죽은 몸(판정 끝) — 여유 +28 없앰
 	return w
 
 
@@ -750,6 +750,8 @@ func _mass_note(pos: Vector2) -> void:
 	var n: int = 0
 	var sx: float = 0.0
 	var sy: float = 0.0
+	var far2: float = 0.0
+	var pp: Vector2 = Game.player.global_position if Game.player != null else Vector2.ZERO
 	for k in MK_RING:
 		var j: int = (_mkr_head - 1 - k + MK_RING) % MK_RING
 		if t - _mkr_t[j] >= _mass_win:
@@ -757,6 +759,7 @@ func _mass_note(pos: Vector2) -> void:
 		n += 1
 		sx += _mkr_x[j]
 		sy += _mkr_y[j]
+		far2 = maxf(far2, pp.distance_squared_to(Vector2(_mkr_x[j], _mkr_y[j])))
 	if n < _mass_min:
 		return
 	_mass_last = t
@@ -771,7 +774,7 @@ func _mass_note(pos: Vector2) -> void:
 		# 큰 쓸기 앞머리가 이미 퍼지는 중이면 무게중심 고리는 겹치지 않는다(한 번에 한 모양)
 		if n >= _sw_win_n:
 			_sweep_front(Game.player as Player)
-			mfx.front_reach(away.length() + 60.0)
+			mfx.front_reach(sqrt(far2))          # M7: 창 안 가장 먼 처치까지만(예전 무게중심 +60px 은 판정 너머로 나갔다)
 		if not mfx.front_live():
 			mfx.ring(c, n * 31 + t)
 	Juice.light_pulse(c + Vector2(0, -12), 3.0 * K.UNIT_PX, 0.8, 2, 0.4)   # 황(금) 빛 한 번

@@ -1,136 +1,290 @@
 {
  "frames": [
   {
-   "filename": "vfx_isippalsu_bolt 0",
+   "filename": "vfx_isippalsu_bolt_r048 0",
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 128
+    "w": 103,
+    "h": 134
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 128
+    "w": 103,
+    "h": 134
    },
    "sourceSize": {
-    "w": 16,
-    "h": 128
+    "w": 103,
+    "h": 134
    },
-   "duration": 62
+   "duration": 50
   },
   {
-   "filename": "vfx_isippalsu_bolt 1",
+   "filename": "vfx_isippalsu_bolt_r048 1",
    "frame": {
-    "x": 16,
+    "x": 103,
     "y": 0,
-    "w": 16,
-    "h": 128
+    "w": 103,
+    "h": 134
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 128
+    "w": 103,
+    "h": 134
    },
    "sourceSize": {
-    "w": 16,
-    "h": 128
+    "w": 103,
+    "h": 134
    },
-   "duration": 62
+   "duration": 50
   },
   {
-   "filename": "vfx_isippalsu_bolt 2",
+   "filename": "vfx_isippalsu_bolt_r048 2",
    "frame": {
-    "x": 32,
+    "x": 206,
     "y": 0,
-    "w": 16,
-    "h": 128
+    "w": 103,
+    "h": 134
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 128
+    "w": 103,
+    "h": 134
    },
    "sourceSize": {
-    "w": 16,
-    "h": 128
+    "w": 103,
+    "h": 134
    },
-   "duration": 62
+   "duration": 50
   },
   {
-   "filename": "vfx_isippalsu_bolt 3",
+   "filename": "vfx_isippalsu_bolt_r048 3",
    "frame": {
-    "x": 48,
+    "x": 309,
     "y": 0,
-    "w": 16,
-    "h": 128
+    "w": 103,
+    "h": 134
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 128
+    "w": 103,
+    "h": 134
    },
    "sourceSize": {
-    "w": 16,
-    "h": 128
+    "w": 103,
+    "h": 134
    },
-   "duration": 62
+   "duration": 50
   },
   {
-   "filename": "vfx_isippalsu_bolt 4",
+   "filename": "vfx_isippalsu_bolt_r048 4",
    "frame": {
-    "x": 64,
+    "x": 412,
     "y": 0,
-    "w": 16,
-    "h": 128
+    "w": 103,
+    "h": 134
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 128
+    "w": 103,
+    "h": 134
    },
    "sourceSize": {
-    "w": 16,
-    "h": 128
+    "w": 103,
+    "h": 134
    },
-   "duration": 62
+   "duration": 50
   },
   {
-   "filename": "vfx_isippalsu_bolt 5",
+   "filename": "vfx_isippalsu_bolt_r048 5",
    "frame": {
-    "x": 80,
+    "x": 515,
     "y": 0,
-    "w": 16,
-    "h": 128
+    "w": 103,
+    "h": 134
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 16,
-    "h": 128
+    "w": 103,
+    "h": 134
    },
    "sourceSize": {
-    "w": 16,
-    "h": 128
+    "w": 103,
+    "h": 134
    },
-   "duration": 62
+   "duration": 50
+  },
+  {
+   "filename": "vfx_isippalsu_bolt_r048 6",
+   "frame": {
+    "x": 618,
+    "y": 0,
+    "w": 103,
+    "h": 134
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 103,
+    "h": 134
+   },
+   "sourceSize": {
+    "w": 103,
+    "h": 134
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_isippalsu_bolt_r048 7",
+   "frame": {
+    "x": 721,
+    "y": 0,
+    "w": 103,
+    "h": 134
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 103,
+    "h": 134
+   },
+   "sourceSize": {
+    "w": 103,
+    "h": 134
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_isippalsu_bolt_r048 8",
+   "frame": {
+    "x": 824,
+    "y": 0,
+    "w": 103,
+    "h": 134
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 103,
+    "h": 134
+   },
+   "sourceSize": {
+    "w": 103,
+    "h": 134
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_isippalsu_bolt_r048 9",
+   "frame": {
+    "x": 927,
+    "y": 0,
+    "w": 103,
+    "h": 134
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 103,
+    "h": 134
+   },
+   "sourceSize": {
+    "w": 103,
+    "h": 134
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_isippalsu_bolt_r048 10",
+   "frame": {
+    "x": 1030,
+    "y": 0,
+    "w": 103,
+    "h": 134
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 103,
+    "h": 134
+   },
+   "sourceSize": {
+    "w": 103,
+    "h": 134
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_isippalsu_bolt_r048 11",
+   "frame": {
+    "x": 1133,
+    "y": 0,
+    "w": 103,
+    "h": 134
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 103,
+    "h": 134
+   },
+   "sourceSize": {
+    "w": 103,
+    "h": 134
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_isippalsu_bolt_r048 12",
+   "frame": {
+    "x": 1236,
+    "y": 0,
+    "w": 103,
+    "h": 134
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 103,
+    "h": 134
+   },
+   "sourceSize": {
+    "w": 103,
+    "h": 134
+   },
+   "duration": 50
   }
  ],
  "meta": {
@@ -139,61 +293,64 @@
   "image": "vfx_isippalsu_bolt.png",
   "format": "RGBA8888",
   "size": {
-   "w": 96,
-   "h": 128
+   "w": 1339,
+   "h": 134
   },
   "scale": "1",
   "frameTags": [
    {
-    "name": "vfx_isippalsu_bolt",
+    "name": "vfx_isippalsu_bolt_r048",
     "from": 0,
-    "to": 5,
+    "to": 12,
     "direction": "forward"
    }
   ],
   "pixelfx": {
-   "id": "korean/vfx_isippalsu_bolt",
-   "name": "Isippalsu bolt",
-   "fps": 16.0,
+   "id": "vfx_isippalsu_bolt",
+   "name": "Isippalsu star bolt (M7)",
+   "fps": 20,
    "loop": false,
-   "frames": 6,
+   "frames": 13,
    "frameSize": [
-    16,
-    128
+    103,
+    134
    ],
+   "frameWidth": 103,
+   "frameHeight": 134,
    "pivot": [
-    8,
-    106
+    51,
+    82
    ],
-   "columns": 6,
-   "frameWidth": 16,
-   "frameHeight": 96,
-   "art_fix": {
-    "tool": "game/vfx/tools/vfx_art_fix.py",
-    "colors": [
-     6,
-     6
+   "columns": 13,
+   "blend": "normal",
+   "layer": null,
+   "src": "evo_isippalsugeom_bolt",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     38,
+     42,
+     48,
+     54,
+     61,
+     68
     ],
-    "semi_before": 0,
-    "blend": "add",
-    "size": "16x96->16x128"
-   }
+    "ids": [
+     "vfx_isippalsu_bolt_r038",
+     "vfx_isippalsu_bolt_r042",
+     "vfx_isippalsu_bolt_r048",
+     "vfx_isippalsu_bolt_r054",
+     "vfx_isippalsu_bolt_r061",
+     "vfx_isippalsu_bolt_r068"
+    ]
+   },
+   "ladder_value": 48,
+   "ladder_base_of": "vfx_isippalsu_bolt_r048"
   },
   "korealike": {
-   "category": "weapon_red",
-   "owner": "evo_isippalsugeom",
-   "color_role": "R+H",
-   "spec_canvas": "16x96",
-   "spec_frames": 6,
-   "timing": "fps:16",
-   "blend": "add",
-   "layer": "L10",
-   "beat_snap": true,
-   "max_concurrent": 28,
-   "scope": "v1",
    "impact_frame": 0,
-   "impact_hold": 2.0,
-   "impact_note": "auto 2026-11-24 vfx: 첫 60% 중 불투명·hj/jk 밝은 픽셀 최대 프레임(파일럿 신칼 규약 따름)"
+   "impact_hold": 2
   }
  }
 }

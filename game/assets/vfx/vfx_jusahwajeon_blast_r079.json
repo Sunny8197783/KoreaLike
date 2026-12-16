@@ -1,0 +1,377 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_jusahwajeon_blast_r079 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 190,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 190,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 190,
+    "h": 190
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_jusahwajeon_blast_r079 1",
+   "frame": {
+    "x": 190,
+    "y": 0,
+    "w": 190,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 190,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 190,
+    "h": 190
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_jusahwajeon_blast_r079 2",
+   "frame": {
+    "x": 380,
+    "y": 0,
+    "w": 190,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 190,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 190,
+    "h": 190
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_jusahwajeon_blast_r079 3",
+   "frame": {
+    "x": 570,
+    "y": 0,
+    "w": 190,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 190,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 190,
+    "h": 190
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_jusahwajeon_blast_r079 4",
+   "frame": {
+    "x": 760,
+    "y": 0,
+    "w": 190,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 190,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 190,
+    "h": 190
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_jusahwajeon_blast_r079 5",
+   "frame": {
+    "x": 950,
+    "y": 0,
+    "w": 190,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 190,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 190,
+    "h": 190
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_jusahwajeon_blast_r079 6",
+   "frame": {
+    "x": 1140,
+    "y": 0,
+    "w": 190,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 190,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 190,
+    "h": 190
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_jusahwajeon_blast_r079 7",
+   "frame": {
+    "x": 1330,
+    "y": 0,
+    "w": 190,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 190,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 190,
+    "h": 190
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_jusahwajeon_blast_r079 8",
+   "frame": {
+    "x": 1520,
+    "y": 0,
+    "w": 190,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 190,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 190,
+    "h": 190
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_jusahwajeon_blast_r079 9",
+   "frame": {
+    "x": 1710,
+    "y": 0,
+    "w": 190,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 190,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 190,
+    "h": 190
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_jusahwajeon_blast_r079 10",
+   "frame": {
+    "x": 1900,
+    "y": 0,
+    "w": 190,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 190,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 190,
+    "h": 190
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_jusahwajeon_blast_r079 11",
+   "frame": {
+    "x": 2090,
+    "y": 0,
+    "w": 190,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 190,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 190,
+    "h": 190
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_jusahwajeon_blast_r079 12",
+   "frame": {
+    "x": 2280,
+    "y": 0,
+    "w": 190,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 190,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 190,
+    "h": 190
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_jusahwajeon_blast_r079 13",
+   "frame": {
+    "x": 2470,
+    "y": 0,
+    "w": 190,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 190,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 190,
+    "h": 190
+   },
+   "duration": 42
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_jusahwajeon_blast_r079.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2660,
+   "h": 190
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_jusahwajeon_blast_r079",
+    "from": 0,
+    "to": 13,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_jusahwajeon_blast_r079",
+   "name": "Jusahwajeon blast (M7 evolution)",
+   "fps": 24,
+   "loop": false,
+   "frames": 14,
+   "frameSize": [
+    190,
+    190
+   ],
+   "frameWidth": 190,
+   "frameHeight": 190,
+   "pivot": [
+    95,
+    95
+   ],
+   "columns": 14,
+   "blend": "normal",
+   "layer": null,
+   "src": "evo_jusahwajeon_blast",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     44,
+     51,
+     60,
+     69,
+     79,
+     90
+    ],
+    "ids": [
+     "vfx_jusahwajeon_blast_r044",
+     "vfx_jusahwajeon_blast_r051",
+     "vfx_jusahwajeon_blast_r060",
+     "vfx_jusahwajeon_blast_r069",
+     "vfx_jusahwajeon_blast_r079",
+     "vfx_jusahwajeon_blast_r090"
+    ]
+   },
+   "ladder_value": 79
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 2
+  }
+ }
+}

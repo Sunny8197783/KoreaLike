@@ -1,0 +1,6 @@
+[
+ {"id": "vfx_isippalsu_blade", "src": "evo_isippalsugeom_blade", "dirs": 16, "ladder": {"key": "r", "values": [26, 29, 32, 35, 39], "base": 29}},
+ {"id": "vfx_isippalsu_wave", "src": "evo_isippalsugeom_cast", "dirs": 16, "impact_frame": 0, "impact_hold": 2},
+ {"id": "vfx_isippalsu_bolt", "src": "evo_isippalsugeom_bolt", "ladder": {"key": "r", "values": [38, 42, 48, 54, 61, 68], "base": 48}, "impact_frame": 0, "impact_hold": 2},
+ {"id": "vfx_isippalsu_constellation", "src": "evo_isippalsugeom_grand", "impact_frame": 0, "impact_hold": 2, "preview_r": 164}
+]

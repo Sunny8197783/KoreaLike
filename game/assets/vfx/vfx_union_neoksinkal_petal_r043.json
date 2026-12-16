@@ -1,0 +1,267 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_union_neoksinkal_petal_r043 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 110,
+    "h": 110
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 110,
+    "h": 110
+   },
+   "sourceSize": {
+    "w": 110,
+    "h": 110
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_petal_r043 1",
+   "frame": {
+    "x": 110,
+    "y": 0,
+    "w": 110,
+    "h": 110
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 110,
+    "h": 110
+   },
+   "sourceSize": {
+    "w": 110,
+    "h": 110
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_petal_r043 2",
+   "frame": {
+    "x": 220,
+    "y": 0,
+    "w": 110,
+    "h": 110
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 110,
+    "h": 110
+   },
+   "sourceSize": {
+    "w": 110,
+    "h": 110
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_petal_r043 3",
+   "frame": {
+    "x": 330,
+    "y": 0,
+    "w": 110,
+    "h": 110
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 110,
+    "h": 110
+   },
+   "sourceSize": {
+    "w": 110,
+    "h": 110
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_petal_r043 4",
+   "frame": {
+    "x": 440,
+    "y": 0,
+    "w": 110,
+    "h": 110
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 110,
+    "h": 110
+   },
+   "sourceSize": {
+    "w": 110,
+    "h": 110
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_petal_r043 5",
+   "frame": {
+    "x": 550,
+    "y": 0,
+    "w": 110,
+    "h": 110
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 110,
+    "h": 110
+   },
+   "sourceSize": {
+    "w": 110,
+    "h": 110
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_petal_r043 6",
+   "frame": {
+    "x": 660,
+    "y": 0,
+    "w": 110,
+    "h": 110
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 110,
+    "h": 110
+   },
+   "sourceSize": {
+    "w": 110,
+    "h": 110
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_petal_r043 7",
+   "frame": {
+    "x": 770,
+    "y": 0,
+    "w": 110,
+    "h": 110
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 110,
+    "h": 110
+   },
+   "sourceSize": {
+    "w": 110,
+    "h": 110
+   },
+   "duration": 42
+  },
+  {
+   "filename": "vfx_union_neoksinkal_petal_r043 8",
+   "frame": {
+    "x": 880,
+    "y": 0,
+    "w": 110,
+    "h": 110
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 110,
+    "h": 110
+   },
+   "sourceSize": {
+    "w": 110,
+    "h": 110
+   },
+   "duration": 42
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_union_neoksinkal_petal_r043.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 990,
+   "h": 110
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_union_neoksinkal_petal_r043",
+    "from": 0,
+    "to": 8,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_union_neoksinkal_petal_r043",
+   "name": "Neoksinkal petal strike (M7)",
+   "fps": 24,
+   "loop": false,
+   "frames": 9,
+   "frameSize": [
+    110,
+    110
+   ],
+   "frameWidth": 110,
+   "frameHeight": 110,
+   "pivot": [
+    55,
+    55
+   ],
+   "columns": 9,
+   "blend": "normal",
+   "layer": null,
+   "src": "union_neoksinkal_petal",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     29,
+     32,
+     37,
+     43,
+     50,
+     56
+    ],
+    "ids": [
+     "vfx_union_neoksinkal_petal_r029",
+     "vfx_union_neoksinkal_petal_r032",
+     "vfx_union_neoksinkal_petal_r037",
+     "vfx_union_neoksinkal_petal_r043",
+     "vfx_union_neoksinkal_petal_r050",
+     "vfx_union_neoksinkal_petal_r056"
+    ]
+   },
+   "ladder_value": 43
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 1
+  }
+ }
+}

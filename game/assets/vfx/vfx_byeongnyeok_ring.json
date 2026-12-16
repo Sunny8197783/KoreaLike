@@ -1,136 +1,224 @@
 {
  "frames": [
   {
-   "filename": "vfx_byeongnyeok_ring 0",
+   "filename": "vfx_byeongnyeok_ring_r080 0",
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 172,
+    "h": 216
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 172,
+    "h": 216
    },
    "sourceSize": {
-    "w": 128,
-    "h": 128
+    "w": 172,
+    "h": 216
    },
-   "duration": 62
+   "duration": 50
   },
   {
-   "filename": "vfx_byeongnyeok_ring 1",
+   "filename": "vfx_byeongnyeok_ring_r080 1",
    "frame": {
-    "x": 128,
+    "x": 172,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 172,
+    "h": 216
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 172,
+    "h": 216
    },
    "sourceSize": {
-    "w": 128,
-    "h": 128
+    "w": 172,
+    "h": 216
    },
-   "duration": 62
+   "duration": 50
   },
   {
-   "filename": "vfx_byeongnyeok_ring 2",
+   "filename": "vfx_byeongnyeok_ring_r080 2",
    "frame": {
-    "x": 256,
+    "x": 344,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 172,
+    "h": 216
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 172,
+    "h": 216
    },
    "sourceSize": {
-    "w": 128,
-    "h": 128
+    "w": 172,
+    "h": 216
    },
-   "duration": 62
+   "duration": 50
   },
   {
-   "filename": "vfx_byeongnyeok_ring 3",
+   "filename": "vfx_byeongnyeok_ring_r080 3",
    "frame": {
-    "x": 0,
-    "y": 128,
-    "w": 128,
-    "h": 128
+    "x": 516,
+    "y": 0,
+    "w": 172,
+    "h": 216
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 172,
+    "h": 216
    },
    "sourceSize": {
-    "w": 128,
-    "h": 128
+    "w": 172,
+    "h": 216
    },
-   "duration": 62
+   "duration": 50
   },
   {
-   "filename": "vfx_byeongnyeok_ring 4",
+   "filename": "vfx_byeongnyeok_ring_r080 4",
    "frame": {
-    "x": 128,
-    "y": 128,
-    "w": 128,
-    "h": 128
+    "x": 688,
+    "y": 0,
+    "w": 172,
+    "h": 216
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 172,
+    "h": 216
    },
    "sourceSize": {
-    "w": 128,
-    "h": 128
+    "w": 172,
+    "h": 216
    },
-   "duration": 62
+   "duration": 50
   },
   {
-   "filename": "vfx_byeongnyeok_ring 5",
+   "filename": "vfx_byeongnyeok_ring_r080 5",
    "frame": {
-    "x": 256,
-    "y": 128,
-    "w": 128,
-    "h": 128
+    "x": 860,
+    "y": 0,
+    "w": 172,
+    "h": 216
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 128,
-    "h": 128
+    "w": 172,
+    "h": 216
    },
    "sourceSize": {
-    "w": 128,
-    "h": 128
+    "w": 172,
+    "h": 216
    },
-   "duration": 62
+   "duration": 50
+  },
+  {
+   "filename": "vfx_byeongnyeok_ring_r080 6",
+   "frame": {
+    "x": 1032,
+    "y": 0,
+    "w": 172,
+    "h": 216
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 172,
+    "h": 216
+   },
+   "sourceSize": {
+    "w": 172,
+    "h": 216
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_byeongnyeok_ring_r080 7",
+   "frame": {
+    "x": 1204,
+    "y": 0,
+    "w": 172,
+    "h": 216
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 172,
+    "h": 216
+   },
+   "sourceSize": {
+    "w": 172,
+    "h": 216
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_byeongnyeok_ring_r080 8",
+   "frame": {
+    "x": 1376,
+    "y": 0,
+    "w": 172,
+    "h": 216
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 172,
+    "h": 216
+   },
+   "sourceSize": {
+    "w": 172,
+    "h": 216
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_byeongnyeok_ring_r080 9",
+   "frame": {
+    "x": 1548,
+    "y": 0,
+    "w": 172,
+    "h": 216
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 172,
+    "h": 216
+   },
+   "sourceSize": {
+    "w": 172,
+    "h": 216
+   },
+   "duration": 50
   }
  ],
  "meta": {
@@ -139,61 +227,60 @@
   "image": "vfx_byeongnyeok_ring.png",
   "format": "RGBA8888",
   "size": {
-   "w": 384,
-   "h": 256
+   "w": 1720,
+   "h": 216
   },
   "scale": "1",
   "frameTags": [
    {
-    "name": "vfx_byeongnyeok_ring",
+    "name": "vfx_byeongnyeok_ring_r080",
     "from": 0,
-    "to": 5,
+    "to": 9,
     "direction": "forward"
    }
   ],
   "pixelfx": {
-   "id": "korean/vfx_byeongnyeok_ring",
-   "name": "Byeongnyeok ring",
-   "fps": 16.0,
+   "id": "vfx_byeongnyeok_ring",
+   "name": "Byeongnyeok thunder ring (evolution, M7)",
+   "fps": 20,
    "loop": false,
-   "frames": 6,
+   "frames": 10,
    "frameSize": [
-    128,
-    128
+    172,
+    216
    ],
+   "frameWidth": 172,
+   "frameHeight": 216,
    "pivot": [
-    64,
-    64
+    86,
+    130
    ],
-   "columns": 3,
-   "frameWidth": 96,
-   "frameHeight": 96,
-   "art_fix": {
-    "tool": "game/vfx/tools/vfx_art_fix.py",
-    "colors": [
-     7,
-     6
+   "columns": 10,
+   "blend": "normal",
+   "layer": null,
+   "src": "evo_byeongnyeok_pyeongon_ring",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     80,
+     92,
+     104,
+     114
     ],
-    "semi_before": 0,
-    "blend": "add",
-    "size": "96x96->128x128"
-   }
+    "ids": [
+     "vfx_byeongnyeok_ring_r080",
+     "vfx_byeongnyeok_ring_r092",
+     "vfx_byeongnyeok_ring_r104",
+     "vfx_byeongnyeok_ring_r114"
+    ]
+   },
+   "ladder_value": 80,
+   "ladder_base_of": "vfx_byeongnyeok_ring_r080"
   },
   "korealike": {
-   "category": "weapon_red",
-   "owner": "evo_byeongnyeok_pyeongon",
-   "color_role": "R",
-   "spec_canvas": "96x96",
-   "spec_frames": 6,
-   "timing": "fps:16",
-   "blend": "add",
-   "layer": "L10",
-   "beat_snap": false,
-   "max_concurrent": 6,
-   "scope": "v1",
-   "impact_frame": 1,
-   "impact_hold": 2.0,
-   "impact_note": "auto 2026-11-24 vfx: 첫 60% 중 불투명·hj/jk 밝은 픽셀 최대 프레임(파일럿 신칼 규약 따름)"
+   "impact_frame": 0,
+   "impact_hold": 1
   }
  }
 }

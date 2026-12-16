@@ -1,0 +1,329 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_obangjin_zone_r138 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 284,
+    "h": 284
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 284,
+    "h": 284
+   },
+   "sourceSize": {
+    "w": 284,
+    "h": 284
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_obangjin_zone_r138 1",
+   "frame": {
+    "x": 284,
+    "y": 0,
+    "w": 284,
+    "h": 284
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 284,
+    "h": 284
+   },
+   "sourceSize": {
+    "w": 284,
+    "h": 284
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_obangjin_zone_r138 2",
+   "frame": {
+    "x": 568,
+    "y": 0,
+    "w": 284,
+    "h": 284
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 284,
+    "h": 284
+   },
+   "sourceSize": {
+    "w": 284,
+    "h": 284
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_obangjin_zone_r138 3",
+   "frame": {
+    "x": 852,
+    "y": 0,
+    "w": 284,
+    "h": 284
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 284,
+    "h": 284
+   },
+   "sourceSize": {
+    "w": 284,
+    "h": 284
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_obangjin_zone_r138 4",
+   "frame": {
+    "x": 1136,
+    "y": 0,
+    "w": 284,
+    "h": 284
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 284,
+    "h": 284
+   },
+   "sourceSize": {
+    "w": 284,
+    "h": 284
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_obangjin_zone_r138 5",
+   "frame": {
+    "x": 1420,
+    "y": 0,
+    "w": 284,
+    "h": 284
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 284,
+    "h": 284
+   },
+   "sourceSize": {
+    "w": 284,
+    "h": 284
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_obangjin_zone_r138 6",
+   "frame": {
+    "x": 1704,
+    "y": 0,
+    "w": 284,
+    "h": 284
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 284,
+    "h": 284
+   },
+   "sourceSize": {
+    "w": 284,
+    "h": 284
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_obangjin_zone_r138 7",
+   "frame": {
+    "x": 1988,
+    "y": 0,
+    "w": 284,
+    "h": 284
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 284,
+    "h": 284
+   },
+   "sourceSize": {
+    "w": 284,
+    "h": 284
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_obangjin_zone_r138 8",
+   "frame": {
+    "x": 2272,
+    "y": 0,
+    "w": 284,
+    "h": 284
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 284,
+    "h": 284
+   },
+   "sourceSize": {
+    "w": 284,
+    "h": 284
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_obangjin_zone_r138 9",
+   "frame": {
+    "x": 2556,
+    "y": 0,
+    "w": 284,
+    "h": 284
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 284,
+    "h": 284
+   },
+   "sourceSize": {
+    "w": 284,
+    "h": 284
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_obangjin_zone_r138 10",
+   "frame": {
+    "x": 2840,
+    "y": 0,
+    "w": 284,
+    "h": 284
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 284,
+    "h": 284
+   },
+   "sourceSize": {
+    "w": 284,
+    "h": 284
+   },
+   "duration": 125
+  },
+  {
+   "filename": "vfx_obangjin_zone_r138 11",
+   "frame": {
+    "x": 3124,
+    "y": 0,
+    "w": 284,
+    "h": 284
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 284,
+    "h": 284
+   },
+   "sourceSize": {
+    "w": 284,
+    "h": 284
+   },
+   "duration": 125
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_obangjin_zone_r138.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 3408,
+   "h": 284
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_obangjin_zone_r138",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_obangjin_zone_r138",
+   "name": "Obangjin zone (evo, M7)",
+   "fps": 8,
+   "loop": true,
+   "frames": 12,
+   "frameSize": [
+    284,
+    284
+   ],
+   "frameWidth": 284,
+   "frameHeight": 284,
+   "pivot": [
+    142,
+    142
+   ],
+   "columns": 12,
+   "blend": "normal",
+   "layer": null,
+   "src": "evo_obangjin_zone",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     91,
+     104,
+     120,
+     138,
+     158,
+     178
+    ],
+    "ids": [
+     "vfx_obangjin_zone_r091",
+     "vfx_obangjin_zone_r104",
+     "vfx_obangjin_zone_r120",
+     "vfx_obangjin_zone_r138",
+     "vfx_obangjin_zone_r158",
+     "vfx_obangjin_zone_r178"
+    ]
+   },
+   "ladder_value": 138
+  }
+ }
+}

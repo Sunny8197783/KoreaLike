@@ -1566,7 +1566,7 @@ func _hapil_beat(pp: Vector2) -> void:
 	if Game.vfx != null:
 		for i in hapil_ids.size():
 			(Game.vfx as VfxPlayer).play(StringName("vfx_bingui_pillar_" + Defs.vfx_key(hapil_ids[i])), pp + hapil_pos[i], 0.0, 1.0, {"additive": true, "z": 1})   # z 3→1: 정예 층(무당 z2 아래, design/18 §1.3)
-		(Game.vfx as VfxPlayer).play(&"vfx_jakdu_shockwave", pp, 0.0, 2.0, {"additive": true})
+		(Game.vfx as VfxPlayer).play(&"vfx_jakdu_shockwave", pp, 0.0, 1.0, {"value": shock_r})   # M7 사다리 1배: 그림 끝 = 판정 반경(예전 2배 가산은 r126 시트를 252px 뭉툭하게 키웠다)
 	_hapil_feedback()
 	Audio.play_sfx(&"sfx_trl_hapil", &"SFX", 0.0)
 	_add_sinmyeong(0.5)

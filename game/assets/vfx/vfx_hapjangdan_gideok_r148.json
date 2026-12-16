@@ -1,0 +1,291 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_hapjangdan_gideok_r148 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 308,
+    "h": 308
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 308,
+    "h": 308
+   },
+   "sourceSize": {
+    "w": 308,
+    "h": 308
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_gideok_r148 1",
+   "frame": {
+    "x": 308,
+    "y": 0,
+    "w": 308,
+    "h": 308
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 308,
+    "h": 308
+   },
+   "sourceSize": {
+    "w": 308,
+    "h": 308
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_gideok_r148 2",
+   "frame": {
+    "x": 616,
+    "y": 0,
+    "w": 308,
+    "h": 308
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 308,
+    "h": 308
+   },
+   "sourceSize": {
+    "w": 308,
+    "h": 308
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_gideok_r148 3",
+   "frame": {
+    "x": 924,
+    "y": 0,
+    "w": 308,
+    "h": 308
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 308,
+    "h": 308
+   },
+   "sourceSize": {
+    "w": 308,
+    "h": 308
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_gideok_r148 4",
+   "frame": {
+    "x": 1232,
+    "y": 0,
+    "w": 308,
+    "h": 308
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 308,
+    "h": 308
+   },
+   "sourceSize": {
+    "w": 308,
+    "h": 308
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_gideok_r148 5",
+   "frame": {
+    "x": 1540,
+    "y": 0,
+    "w": 308,
+    "h": 308
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 308,
+    "h": 308
+   },
+   "sourceSize": {
+    "w": 308,
+    "h": 308
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_gideok_r148 6",
+   "frame": {
+    "x": 1848,
+    "y": 0,
+    "w": 308,
+    "h": 308
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 308,
+    "h": 308
+   },
+   "sourceSize": {
+    "w": 308,
+    "h": 308
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_gideok_r148 7",
+   "frame": {
+    "x": 2156,
+    "y": 0,
+    "w": 308,
+    "h": 308
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 308,
+    "h": 308
+   },
+   "sourceSize": {
+    "w": 308,
+    "h": 308
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_gideok_r148 8",
+   "frame": {
+    "x": 2464,
+    "y": 0,
+    "w": 308,
+    "h": 308
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 308,
+    "h": 308
+   },
+   "sourceSize": {
+    "w": 308,
+    "h": 308
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_gideok_r148 9",
+   "frame": {
+    "x": 2772,
+    "y": 0,
+    "w": 308,
+    "h": 308
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 308,
+    "h": 308
+   },
+   "sourceSize": {
+    "w": 308,
+    "h": 308
+   },
+   "duration": 50
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_hapjangdan_gideok_r148.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 3080,
+   "h": 308
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_hapjangdan_gideok_r148",
+    "from": 0,
+    "to": 9,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_hapjangdan_gideok_r148",
+   "name": "Hapjangdan gideok (evo, M7)",
+   "fps": 20,
+   "loop": false,
+   "frames": 10,
+   "frameSize": [
+    308,
+    308
+   ],
+   "frameWidth": 308,
+   "frameHeight": 308,
+   "pivot": [
+    154,
+    154
+   ],
+   "columns": 10,
+   "blend": "normal",
+   "layer": null,
+   "src": "evo_hapjangdan_gideok",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     104,
+     118,
+     130,
+     148,
+     168,
+     192,
+     220
+    ],
+    "ids": [
+     "vfx_hapjangdan_gideok_r104",
+     "vfx_hapjangdan_gideok_r118",
+     "vfx_hapjangdan_gideok_r130",
+     "vfx_hapjangdan_gideok_r148",
+     "vfx_hapjangdan_gideok_r168",
+     "vfx_hapjangdan_gideok_r192",
+     "vfx_hapjangdan_gideok_r220"
+    ]
+   },
+   "ladder_value": 148
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 1
+  }
+ }
+}

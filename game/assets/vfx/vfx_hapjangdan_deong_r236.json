@@ -1,0 +1,383 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_hapjangdan_deong_r236 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 484,
+    "h": 484
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 484,
+    "h": 484
+   },
+   "sourceSize": {
+    "w": 484,
+    "h": 484
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_deong_r236 1",
+   "frame": {
+    "x": 484,
+    "y": 0,
+    "w": 484,
+    "h": 484
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 484,
+    "h": 484
+   },
+   "sourceSize": {
+    "w": 484,
+    "h": 484
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_deong_r236 2",
+   "frame": {
+    "x": 968,
+    "y": 0,
+    "w": 484,
+    "h": 484
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 484,
+    "h": 484
+   },
+   "sourceSize": {
+    "w": 484,
+    "h": 484
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_deong_r236 3",
+   "frame": {
+    "x": 1452,
+    "y": 0,
+    "w": 484,
+    "h": 484
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 484,
+    "h": 484
+   },
+   "sourceSize": {
+    "w": 484,
+    "h": 484
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_deong_r236 4",
+   "frame": {
+    "x": 1936,
+    "y": 0,
+    "w": 484,
+    "h": 484
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 484,
+    "h": 484
+   },
+   "sourceSize": {
+    "w": 484,
+    "h": 484
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_deong_r236 5",
+   "frame": {
+    "x": 2420,
+    "y": 0,
+    "w": 484,
+    "h": 484
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 484,
+    "h": 484
+   },
+   "sourceSize": {
+    "w": 484,
+    "h": 484
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_deong_r236 6",
+   "frame": {
+    "x": 2904,
+    "y": 0,
+    "w": 484,
+    "h": 484
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 484,
+    "h": 484
+   },
+   "sourceSize": {
+    "w": 484,
+    "h": 484
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_deong_r236 7",
+   "frame": {
+    "x": 3388,
+    "y": 0,
+    "w": 484,
+    "h": 484
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 484,
+    "h": 484
+   },
+   "sourceSize": {
+    "w": 484,
+    "h": 484
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_deong_r236 8",
+   "frame": {
+    "x": 3872,
+    "y": 0,
+    "w": 484,
+    "h": 484
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 484,
+    "h": 484
+   },
+   "sourceSize": {
+    "w": 484,
+    "h": 484
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_deong_r236 9",
+   "frame": {
+    "x": 4356,
+    "y": 0,
+    "w": 484,
+    "h": 484
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 484,
+    "h": 484
+   },
+   "sourceSize": {
+    "w": 484,
+    "h": 484
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_deong_r236 10",
+   "frame": {
+    "x": 4840,
+    "y": 0,
+    "w": 484,
+    "h": 484
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 484,
+    "h": 484
+   },
+   "sourceSize": {
+    "w": 484,
+    "h": 484
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_deong_r236 11",
+   "frame": {
+    "x": 5324,
+    "y": 0,
+    "w": 484,
+    "h": 484
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 484,
+    "h": 484
+   },
+   "sourceSize": {
+    "w": 484,
+    "h": 484
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_deong_r236 12",
+   "frame": {
+    "x": 5808,
+    "y": 0,
+    "w": 484,
+    "h": 484
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 484,
+    "h": 484
+   },
+   "sourceSize": {
+    "w": 484,
+    "h": 484
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_hapjangdan_deong_r236 13",
+   "frame": {
+    "x": 6292,
+    "y": 0,
+    "w": 484,
+    "h": 484
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 484,
+    "h": 484
+   },
+   "sourceSize": {
+    "w": 484,
+    "h": 484
+   },
+   "duration": 50
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_hapjangdan_deong_r236.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 6776,
+   "h": 484
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_hapjangdan_deong_r236",
+    "from": 0,
+    "to": 13,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_hapjangdan_deong_r236",
+   "name": "Hapjangdan deong (evo, M7)",
+   "fps": 20,
+   "loop": false,
+   "frames": 14,
+   "frameSize": [
+    484,
+    484
+   ],
+   "frameWidth": 484,
+   "frameHeight": 484,
+   "pivot": [
+    242,
+    242
+   ],
+   "columns": 14,
+   "blend": "normal",
+   "layer": null,
+   "src": "evo_hapjangdan_deong",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     96,
+     110,
+     126,
+     144,
+     162,
+     180,
+     206,
+     236,
+     270
+    ],
+    "ids": [
+     "vfx_hapjangdan_deong_r096",
+     "vfx_hapjangdan_deong_r110",
+     "vfx_hapjangdan_deong_r126",
+     "vfx_hapjangdan_deong_r144",
+     "vfx_hapjangdan_deong_r162",
+     "vfx_hapjangdan_deong_r180",
+     "vfx_hapjangdan_deong_r206",
+     "vfx_hapjangdan_deong_r236",
+     "vfx_hapjangdan_deong_r270"
+    ]
+   },
+   "ladder_value": 236
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 2
+  }
+ }
+}

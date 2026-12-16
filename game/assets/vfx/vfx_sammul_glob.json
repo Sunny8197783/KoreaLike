@@ -1,0 +1,177 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_sammul_glob 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 22
+   },
+   "duration": 83
+  },
+  {
+   "filename": "vfx_sammul_glob 1",
+   "frame": {
+    "x": 24,
+    "y": 0,
+    "w": 24,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 22
+   },
+   "duration": 83
+  },
+  {
+   "filename": "vfx_sammul_glob 2",
+   "frame": {
+    "x": 48,
+    "y": 0,
+    "w": 24,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 22
+   },
+   "duration": 83
+  },
+  {
+   "filename": "vfx_sammul_glob 3",
+   "frame": {
+    "x": 72,
+    "y": 0,
+    "w": 24,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 22
+   },
+   "duration": 83
+  },
+  {
+   "filename": "vfx_sammul_glob 4",
+   "frame": {
+    "x": 96,
+    "y": 0,
+    "w": 24,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 22
+   },
+   "duration": 83
+  },
+  {
+   "filename": "vfx_sammul_glob 5",
+   "frame": {
+    "x": 120,
+    "y": 0,
+    "w": 24,
+    "h": 22
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 22
+   },
+   "sourceSize": {
+    "w": 24,
+    "h": 22
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_sammul_glob.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 144,
+   "h": 22
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_sammul_glob",
+    "from": 0,
+    "to": 5,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_sammul_glob",
+   "name": "Sammul glob (evo, M7)",
+   "fps": 12,
+   "loop": true,
+   "frames": 6,
+   "frameSize": [
+    24,
+    22
+   ],
+   "frameWidth": 24,
+   "frameHeight": 22,
+   "pivot": [
+    12,
+    11
+   ],
+   "columns": 6,
+   "blend": "normal",
+   "layer": null,
+   "src": "evo_sammul_ssitgim_glob",
+   "m7": true
+  }
+ }
+}

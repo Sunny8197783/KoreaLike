@@ -1,0 +1,6 @@
+[
+ {"id": "vfx_nojatdon_bill", "src": "evo_nojatdon_bill", "dirs": 16, "allow_white": true, "ladder": {"key": "r", "values": [9, 10, 12, 14], "base": 10}, "preview_r": 10},
+ {"id": "vfx_nojatdon_cast", "src": "evo_nojatdon_cast", "dirs": 16, "allow_white": true, "impact_frame": 0, "impact_hold": 1},
+ {"id": "vfx_nojatdon_hit", "src": "evo_nojatdon_hit", "allow_white": true, "impact_frame": 0, "impact_hold": 1, "preview_r": 10},
+ {"id": "vfx_nojatdon_chain", "src": "evo_nojatdon_chain", "dirs": 16, "allow_white": true, "ladder": {"key": "len", "values": [12, 16, 20, 25, 31, 38, 46, 56, 68, 82, 98], "base": 46}, "impact_frame": 0, "impact_hold": 1, "preview_r": 0}
+]

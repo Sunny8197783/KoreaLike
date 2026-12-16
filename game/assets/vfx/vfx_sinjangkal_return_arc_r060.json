@@ -1,0 +1,241 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_sinjangkal_return_arc_r060 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 136,
+    "h": 136
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 136,
+    "h": 136
+   },
+   "sourceSize": {
+    "w": 136,
+    "h": 136
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_sinjangkal_return_arc_r060 1",
+   "frame": {
+    "x": 136,
+    "y": 0,
+    "w": 136,
+    "h": 136
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 136,
+    "h": 136
+   },
+   "sourceSize": {
+    "w": 136,
+    "h": 136
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_sinjangkal_return_arc_r060 2",
+   "frame": {
+    "x": 272,
+    "y": 0,
+    "w": 136,
+    "h": 136
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 136,
+    "h": 136
+   },
+   "sourceSize": {
+    "w": 136,
+    "h": 136
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_sinjangkal_return_arc_r060 3",
+   "frame": {
+    "x": 408,
+    "y": 0,
+    "w": 136,
+    "h": 136
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 136,
+    "h": 136
+   },
+   "sourceSize": {
+    "w": 136,
+    "h": 136
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_sinjangkal_return_arc_r060 4",
+   "frame": {
+    "x": 544,
+    "y": 0,
+    "w": 136,
+    "h": 136
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 136,
+    "h": 136
+   },
+   "sourceSize": {
+    "w": 136,
+    "h": 136
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_sinjangkal_return_arc_r060 5",
+   "frame": {
+    "x": 680,
+    "y": 0,
+    "w": 136,
+    "h": 136
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 136,
+    "h": 136
+   },
+   "sourceSize": {
+    "w": 136,
+    "h": 136
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_sinjangkal_return_arc_r060 6",
+   "frame": {
+    "x": 816,
+    "y": 0,
+    "w": 136,
+    "h": 136
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 136,
+    "h": 136
+   },
+   "sourceSize": {
+    "w": 136,
+    "h": 136
+   },
+   "duration": 50
+  },
+  {
+   "filename": "vfx_sinjangkal_return_arc_r060 7",
+   "frame": {
+    "x": 952,
+    "y": 0,
+    "w": 136,
+    "h": 136
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 136,
+    "h": 136
+   },
+   "sourceSize": {
+    "w": 136,
+    "h": 136
+   },
+   "duration": 50
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_sinjangkal_return_arc_r060.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1088,
+   "h": 136
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_sinjangkal_return_arc_r060",
+    "from": 0,
+    "to": 7,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_sinjangkal_return_arc_r060",
+   "name": "Sinjangkal return slash (evo, M7)",
+   "fps": 20,
+   "loop": false,
+   "frames": 8,
+   "frameSize": [
+    136,
+    136
+   ],
+   "frameWidth": 136,
+   "frameHeight": 136,
+   "pivot": [
+    68,
+    68
+   ],
+   "columns": 8,
+   "blend": "normal",
+   "layer": null,
+   "src": "evo_sinjangkal_catch",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     60,
+     68,
+     76,
+     84
+    ],
+    "ids": [
+     "vfx_sinjangkal_return_arc_r060",
+     "vfx_sinjangkal_return_arc_r068",
+     "vfx_sinjangkal_return_arc_r076",
+     "vfx_sinjangkal_return_arc_r084"
+    ]
+   },
+   "ladder_value": 60
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 1
+  }
+ }
+}

@@ -1,0 +1,4 @@
+[
+ {"id": "vfx_hapjangdan_deong", "src": "evo_hapjangdan_deong", "allow_white": true, "ladder": {"key": "r", "values": [96, 110, 126, 144, 162, 180, 206, 236, 270], "base": 180}, "impact_frame": 0, "impact_hold": 2},
+ {"id": "vfx_hapjangdan_gideok", "src": "evo_hapjangdan_gideok", "allow_white": true, "ladder": {"key": "r", "values": [104, 118, 130, 148, 168, 192, 220], "base": 130}, "impact_frame": 0, "impact_hold": 1}
+]

@@ -1,0 +1,2880 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_begareugi_cloth_w072 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 1",
+   "frame": {
+    "x": 90,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 2",
+   "frame": {
+    "x": 180,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 3",
+   "frame": {
+    "x": 270,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 4",
+   "frame": {
+    "x": 360,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 5",
+   "frame": {
+    "x": 450,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 6",
+   "frame": {
+    "x": 540,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 7",
+   "frame": {
+    "x": 630,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 8",
+   "frame": {
+    "x": 0,
+    "y": 90,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 9",
+   "frame": {
+    "x": 90,
+    "y": 90,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 10",
+   "frame": {
+    "x": 180,
+    "y": 90,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 11",
+   "frame": {
+    "x": 270,
+    "y": 90,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 12",
+   "frame": {
+    "x": 360,
+    "y": 90,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 13",
+   "frame": {
+    "x": 450,
+    "y": 90,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 14",
+   "frame": {
+    "x": 540,
+    "y": 90,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 15",
+   "frame": {
+    "x": 630,
+    "y": 90,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 16",
+   "frame": {
+    "x": 0,
+    "y": 180,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 17",
+   "frame": {
+    "x": 90,
+    "y": 180,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 18",
+   "frame": {
+    "x": 180,
+    "y": 180,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 19",
+   "frame": {
+    "x": 270,
+    "y": 180,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 20",
+   "frame": {
+    "x": 360,
+    "y": 180,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 21",
+   "frame": {
+    "x": 450,
+    "y": 180,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 22",
+   "frame": {
+    "x": 540,
+    "y": 180,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 23",
+   "frame": {
+    "x": 630,
+    "y": 180,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 24",
+   "frame": {
+    "x": 0,
+    "y": 270,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 25",
+   "frame": {
+    "x": 90,
+    "y": 270,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 26",
+   "frame": {
+    "x": 180,
+    "y": 270,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 27",
+   "frame": {
+    "x": 270,
+    "y": 270,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 28",
+   "frame": {
+    "x": 360,
+    "y": 270,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 29",
+   "frame": {
+    "x": 450,
+    "y": 270,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 30",
+   "frame": {
+    "x": 540,
+    "y": 270,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 31",
+   "frame": {
+    "x": 630,
+    "y": 270,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 32",
+   "frame": {
+    "x": 0,
+    "y": 360,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 33",
+   "frame": {
+    "x": 90,
+    "y": 360,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 34",
+   "frame": {
+    "x": 180,
+    "y": 360,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 35",
+   "frame": {
+    "x": 270,
+    "y": 360,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 36",
+   "frame": {
+    "x": 360,
+    "y": 360,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 37",
+   "frame": {
+    "x": 450,
+    "y": 360,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 38",
+   "frame": {
+    "x": 540,
+    "y": 360,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 39",
+   "frame": {
+    "x": 630,
+    "y": 360,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 40",
+   "frame": {
+    "x": 0,
+    "y": 450,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 41",
+   "frame": {
+    "x": 90,
+    "y": 450,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 42",
+   "frame": {
+    "x": 180,
+    "y": 450,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 43",
+   "frame": {
+    "x": 270,
+    "y": 450,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 44",
+   "frame": {
+    "x": 360,
+    "y": 450,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 45",
+   "frame": {
+    "x": 450,
+    "y": 450,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 46",
+   "frame": {
+    "x": 540,
+    "y": 450,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 47",
+   "frame": {
+    "x": 630,
+    "y": 450,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 48",
+   "frame": {
+    "x": 0,
+    "y": 540,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 49",
+   "frame": {
+    "x": 90,
+    "y": 540,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 50",
+   "frame": {
+    "x": 180,
+    "y": 540,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 51",
+   "frame": {
+    "x": 270,
+    "y": 540,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 52",
+   "frame": {
+    "x": 360,
+    "y": 540,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 53",
+   "frame": {
+    "x": 450,
+    "y": 540,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 54",
+   "frame": {
+    "x": 540,
+    "y": 540,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 55",
+   "frame": {
+    "x": 630,
+    "y": 540,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 56",
+   "frame": {
+    "x": 0,
+    "y": 630,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 57",
+   "frame": {
+    "x": 90,
+    "y": 630,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 58",
+   "frame": {
+    "x": 180,
+    "y": 630,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 59",
+   "frame": {
+    "x": 270,
+    "y": 630,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 60",
+   "frame": {
+    "x": 360,
+    "y": 630,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 61",
+   "frame": {
+    "x": 450,
+    "y": 630,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 62",
+   "frame": {
+    "x": 540,
+    "y": 630,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 63",
+   "frame": {
+    "x": 630,
+    "y": 630,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 64",
+   "frame": {
+    "x": 0,
+    "y": 720,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 65",
+   "frame": {
+    "x": 90,
+    "y": 720,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 66",
+   "frame": {
+    "x": 180,
+    "y": 720,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 67",
+   "frame": {
+    "x": 270,
+    "y": 720,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 68",
+   "frame": {
+    "x": 360,
+    "y": 720,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 69",
+   "frame": {
+    "x": 450,
+    "y": 720,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 70",
+   "frame": {
+    "x": 540,
+    "y": 720,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 71",
+   "frame": {
+    "x": 630,
+    "y": 720,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 72",
+   "frame": {
+    "x": 0,
+    "y": 810,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 73",
+   "frame": {
+    "x": 90,
+    "y": 810,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 74",
+   "frame": {
+    "x": 180,
+    "y": 810,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 75",
+   "frame": {
+    "x": 270,
+    "y": 810,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 76",
+   "frame": {
+    "x": 360,
+    "y": 810,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 77",
+   "frame": {
+    "x": 450,
+    "y": 810,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 78",
+   "frame": {
+    "x": 540,
+    "y": 810,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 79",
+   "frame": {
+    "x": 630,
+    "y": 810,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 80",
+   "frame": {
+    "x": 0,
+    "y": 900,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 81",
+   "frame": {
+    "x": 90,
+    "y": 900,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 82",
+   "frame": {
+    "x": 180,
+    "y": 900,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 83",
+   "frame": {
+    "x": 270,
+    "y": 900,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 84",
+   "frame": {
+    "x": 360,
+    "y": 900,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 85",
+   "frame": {
+    "x": 450,
+    "y": 900,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 86",
+   "frame": {
+    "x": 540,
+    "y": 900,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 87",
+   "frame": {
+    "x": 630,
+    "y": 900,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 88",
+   "frame": {
+    "x": 0,
+    "y": 990,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 89",
+   "frame": {
+    "x": 90,
+    "y": 990,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 90",
+   "frame": {
+    "x": 180,
+    "y": 990,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 91",
+   "frame": {
+    "x": 270,
+    "y": 990,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 92",
+   "frame": {
+    "x": 360,
+    "y": 990,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 93",
+   "frame": {
+    "x": 450,
+    "y": 990,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 94",
+   "frame": {
+    "x": 540,
+    "y": 990,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 95",
+   "frame": {
+    "x": 630,
+    "y": 990,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 96",
+   "frame": {
+    "x": 0,
+    "y": 1080,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 97",
+   "frame": {
+    "x": 90,
+    "y": 1080,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 98",
+   "frame": {
+    "x": 180,
+    "y": 1080,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 99",
+   "frame": {
+    "x": 270,
+    "y": 1080,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 100",
+   "frame": {
+    "x": 360,
+    "y": 1080,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 101",
+   "frame": {
+    "x": 450,
+    "y": 1080,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 102",
+   "frame": {
+    "x": 540,
+    "y": 1080,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 103",
+   "frame": {
+    "x": 630,
+    "y": 1080,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 104",
+   "frame": {
+    "x": 0,
+    "y": 1170,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 105",
+   "frame": {
+    "x": 90,
+    "y": 1170,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 106",
+   "frame": {
+    "x": 180,
+    "y": 1170,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 107",
+   "frame": {
+    "x": 270,
+    "y": 1170,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 108",
+   "frame": {
+    "x": 360,
+    "y": 1170,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 109",
+   "frame": {
+    "x": 450,
+    "y": 1170,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 110",
+   "frame": {
+    "x": 540,
+    "y": 1170,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 111",
+   "frame": {
+    "x": 630,
+    "y": 1170,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 112",
+   "frame": {
+    "x": 0,
+    "y": 1260,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 113",
+   "frame": {
+    "x": 90,
+    "y": 1260,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 114",
+   "frame": {
+    "x": 180,
+    "y": 1260,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 115",
+   "frame": {
+    "x": 270,
+    "y": 1260,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 116",
+   "frame": {
+    "x": 360,
+    "y": 1260,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 117",
+   "frame": {
+    "x": 450,
+    "y": 1260,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 118",
+   "frame": {
+    "x": 540,
+    "y": 1260,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 119",
+   "frame": {
+    "x": 630,
+    "y": 1260,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 120",
+   "frame": {
+    "x": 0,
+    "y": 1350,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 121",
+   "frame": {
+    "x": 90,
+    "y": 1350,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 122",
+   "frame": {
+    "x": 180,
+    "y": 1350,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 123",
+   "frame": {
+    "x": 270,
+    "y": 1350,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 124",
+   "frame": {
+    "x": 360,
+    "y": 1350,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 125",
+   "frame": {
+    "x": 450,
+    "y": 1350,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 126",
+   "frame": {
+    "x": 540,
+    "y": 1350,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_begareugi_cloth_w072 127",
+   "frame": {
+    "x": 630,
+    "y": 1350,
+    "w": 90,
+    "h": 90
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 90
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 90
+   },
+   "duration": 100
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_begareugi_cloth_w072.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 720,
+   "h": 1440
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_begareugi_cloth_w072",
+    "from": 0,
+    "to": 127,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_begareugi_cloth_w072",
+   "name": "Begareugi cloth panel (M7 evo)",
+   "fps": 10,
+   "loop": true,
+   "frames": 8,
+   "frameSize": [
+    90,
+    90
+   ],
+   "frameWidth": 90,
+   "frameHeight": 90,
+   "pivot": [
+    45,
+    45
+   ],
+   "columns": 8,
+   "blend": "normal",
+   "layer": null,
+   "src": "evo_begareugi_cloth",
+   "m7": true,
+   "dirs": 16,
+   "ladder": {
+    "key": "w",
+    "values": [
+     49,
+     54,
+     60,
+     66,
+     72
+    ],
+    "ids": [
+     "vfx_begareugi_cloth_w049",
+     "vfx_begareugi_cloth_w054",
+     "vfx_begareugi_cloth_w060",
+     "vfx_begareugi_cloth_w066",
+     "vfx_begareugi_cloth_w072"
+    ]
+   },
+   "ladder_value": 72
+  }
+ }
+}

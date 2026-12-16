@@ -16,6 +16,15 @@ const HIT_CAP: int = 16
 ## 반사 선분은 조각 시트 2f(절반 폭 + 금 물결)부터 — 진화(거울 6·반사 3)에서 판정 폭 흰 막대 수십 개가 화면을 덮어
 ## 잡귀가 묻혔다(캡처 misc_irwol). 거울에서 나간 첫 선분만 0f 에 판정 폭·길이를 꽉 채워 보인다. 렌더 전용.
 const REFLECT_SKIP: float = 0.1
+## M7 재제작 4차(docs/redesign/10): 진화의 새 시트(1배). 진화 feel 이 비어 있어 원본 거울·흰 빛줄기·십자 별 끝·번쩍·햇살을 그대로
+## 물려받았다 → 일월명두가 명두와 똑같이 보였다. 일월명두 = 해·달 놋거울(21px) + 금·흰 두 가닥이 꼬인 빛 새끼줄(판정 폭 사다리 × 32 방향)
+## + 판정 끝의 붉은 해 + 광명 구역(light_r) 금 점선 테 루프 시트. data 진화 feel(또는 params.feel)에 같은 키가 있으면 그 값이 먼저 —
+## weapons.json 이 이 키들로 바뀌면 이 표는 같은 값을 넣을 뿐이다. 시트가 없으면(placeholder) 넣지 않는다.
+const M7_FEEL: Dictionary = {
+	"evo_irwol_myeongdu": {"fx_beam": &"vfx_irwol_myeongdu_beam", "fx_prop": &"vfx_irwol_myeongdu_mirror",
+		"fx_beam_tip": &"vfx_irwol_myeongdu_beam_tip", "fx_cast": &"vfx_irwol_myeongdu_flash",
+		"fx_hit": &"vfx_irwol_myeongdu_hit", "fx_zone": &"vfx_irwol_myeongdu_zone"},
+}
 
 const SEG_CAP: int = 32
 var seg_a: PackedVector2Array = PackedVector2Array()
@@ -33,6 +42,7 @@ var _hit_mark: PackedInt32Array = PackedInt32Array()
 
 
 func _on_setup() -> void:
+	_apply_m7_feel()
 	seg_a.resize(SEG_CAP)
 	seg_b.resize(SEG_CAP)
 	seg_c.resize(SEG_CAP)
@@ -40,6 +50,29 @@ func _on_setup() -> void:
 	_hit_p.resize(HIT_CAP)
 	_hit_mark.resize(EnemyManager.CAPACITY)
 	_hit_mark.fill(-1)
+
+
+## M7_FEEL 을 진화 feel 에 넣는다(진화 자기 feel·params.feel 에 없는 키만, 시트가 있을 때만).
+func _apply_m7_feel() -> void:
+	if kind == KIND_WEAPON or is_sub:
+		return
+	var t: Dictionary = M7_FEEL.get(String(id), {})
+	if t.is_empty():
+		return
+	var own: Variant = def.get("feel", null)
+	var pf: Variant = params.get("feel", null)
+	for k: String in t:
+		if (own is Dictionary and (own as Dictionary).has(k)) or (pf is Dictionary and (pf as Dictionary).has(k)):
+			continue
+		if bool(VfxLib.get_fx(t[k]).get("placeholder", true)):
+			continue
+		feel[k] = String(t[k])
+
+
+## feel 키 시트, 없으면 원본 상수(명두).
+func _fx_or(key: String, fallback: StringName) -> StringName:
+	var f: StringName = fx_name(key)
+	return f if f != &"" else fallback
 
 
 func _mirrors() -> int:
@@ -165,14 +198,20 @@ func _next_target(a: Vector2, r: float, stamp: int) -> int:
 	return best
 
 
+## 광명 구역(light_r): feel.fx_zone 루프 시트가 있으면 그것(돌아가는 금 점선 테 = 판정 반경 64px, 해·달 표식, 안에 오르는 빛 알갱이 —
+## 10 §5 '지속 구역은 수명 내내 루프 시트'), 없으면 예전 2px 점선 호. 기준점 = 거울 바닥 자리(빛줄기 높이 BEAM_Y 없음). 렌더 전용.
 func draw_ground(ci: CanvasItem) -> void:
 	if s("light_r", 0.0) <= 0.0:
 		return
 	var n: int = _mirrors()
 	var rp: Vector2 = render_origin() - player_pos()
+	var fz: StringName = fx_name("fx_zone")
+	var r_px: float = s("light_r", 2.0) * K.UNIT_PX
 	for k in n:
 		var p: Vector2 = _mirror_pos(k, n) + rp
-		var r: float = s("light_r", 2.0) * K.UNIT_PX
+		if fz != &"" and draw_sheet(ci, fz, K.rndv(p), Game.anim_time() + float(k) * 0.4, 0, Color.WHITE, true, r_px):
+			continue
+		var r: float = r_px
 		var seg: int = 24
 		for q in seg:
 			if q % 3 == 0:
@@ -191,8 +230,10 @@ func draw(ci: CanvasItem) -> void:
 	if live:
 		var w: float = _beam_w()
 		var fxb: StringName = fx_name("fx_beam")
+		var fx_tip: StringName = _fx_or("fx_beam_tip", FX_TIP)
 		var fxa: float = fx_alpha()
 		var hole: Rect2 = body_hole()
+		var vol_done: int = 0
 		for k2 in seg_n:
 			var bt: float = sf + (0.0 if seg_m[k2] == 1 else REFLECT_SKIP)
 			var tint: Color = Color.WHITE if bt < 0.05 else Color(1, 1, 1, fxa)   # 설정 '내 무기 효과' α — 첫 프레임 제외
@@ -204,10 +245,14 @@ func draw(ci: CanvasItem) -> void:
 			var st: Vector2 = Vector2(roundf(BEAM_STEP * cos(th)), roundf(BEAM_STEP * sin(th)))
 			var hv: Vector2 = Vector2(floorf(st.x * 0.5), floorf(st.y * 0.5))
 			var cnt: int = maxi(1, roundi(dv.length() / st.length()))
+			# 묶음(거울 선분 / 반사 선분)마다 첫 조각 한 장만 draw_sheet(첫 프레임 겹침) — 나머지 조각·끝 마개는 바로 그린다.
+			var vb: int = 1 if seg_m[k2] == 1 else 2
 			for i in cnt:
-				if not _beam_tile(ci, fxb, a + st * float(i) + hv, bt, tint, w, th, hole):
+				var via_sheet: bool = (vol_done & vb) == 0
+				vol_done |= vb
+				if not _beam_tile(ci, fxb, a + st * float(i) + hv, bt, tint, w, th, hole, not via_sheet):
 					break
-			_beam_tile(ci, FX_TIP, a + st * float(cnt) + hv, bt, tint, w, th, hole)
+			_beam_tile(ci, fx_tip, a + st * float(cnt) + hv, bt, tint, w, th, hole, true)
 	# 2) 거울(1배 루프 — 단계 배율 없음) + 선딜 번쩍 십자
 	for k in n:
 		var p: Vector2 = K.rndv(_mirror_pos(k, n) + rp + Vector2(0, BEAM_Y))
@@ -218,19 +263,25 @@ func draw(ci: CanvasItem) -> void:
 			ci.draw_rect(Rect2(p + Vector2(0, -5), Vector2(1, 11)), K.COL_HWANG)
 	if not live:
 		return
-	# 3) 쏜 거울 자리 번쩍(빛줄기가 시작한 자리 — 거울은 그새 공전으로 조금 옮겨 간다)
+	# 3) 쏜 거울 자리 번쩍(빛줄기가 시작한 자리 — 거울은 그새 공전으로 조금 옮겨 간다). 진화 = 붉은 해 번쩍.
+	var fx_fl: StringName = _fx_or("fx_cast", FX_FLASH)
+	var fx_ht: StringName = _fx_or("fx_hit", FX_HIT)
 	for k3 in seg_n:
 		if seg_m[k3] == 1:
-			draw_sheet(ci, FX_FLASH, K.rndv(seg_a[k3] + rp + Vector2(0, BEAM_Y)), sf)
-	# 4) 맞은 잡귀마다 햇살(놋 테두리라 흰 빛줄기 위에서도 읽힌다)
+			draw_sheet(ci, fx_fl, K.rndv(seg_a[k3] + rp + Vector2(0, BEAM_Y)), sf)
+	# 4) 맞은 잡귀마다 햇살(놋 테두리라 흰 빛줄기 위에서도 읽힌다). 진화 = 금 테 붉은 해 도장.
 	for h in _hit_n:
-		draw_sheet(ci, FX_HIT, K.rndv(_hit_p[h] + rp + Vector2(0, -12)), sf)
+		draw_sheet(ci, fx_ht, K.rndv(_hit_p[h] + rp + Vector2(0, -12)), sf)
 
 
 ## 빛줄기 조각 한 장(렌더 전용). 조각 상자가 무당 몸 상자(hole)에 걸리면 그 칸만 비우고 네 조각으로 그린다 —
 ## 거울이 무당 반대편 잡귀를 겨누면 판정 폭(Lv8 29px) 흰 띠가 무당 몸을 그대로 덮었다(검토 review_misc_md8, 10 §2 '몸 상자 위를 덮지 않는다').
 ## 띠는 무당 뒤로 지나가는 것처럼 끊김 없이 이어진다. 몸 상자에 안 걸리면 draw_sheet 그대로(진화 첫 프레임 겹침 포함).
-func _beam_tile(ci: CanvasItem, fx_id: StringName, pos: Vector2, t: float, tint: Color, w: float, th: float, hole: Rect2) -> bool:
+## direct(선분의 둘째 조각부터): draw_sheet 를 거치지 않고 바로 그린다 — 일월명두 조각(판정 폭 34px 이상 칸 = 66~76px)은 64px 를 넘어
+## M7 큰 시트 예산(무구당 프레임 20장)에 걸려 첫 빛줄기 하나(320px = 조각 20장+)만 그려지고 나머지 거울·반사 빛줄기가 통째로 빠졌다
+## (캡처 misc_evo_irwol). 조각 띠는 한 그림이라 예산 대상이 아니다. 첫 조각은 draw_sheet 로(첫 프레임 겹침·예산 한 칸).
+func _beam_tile(ci: CanvasItem, fx_id: StringName, pos: Vector2, t: float, tint: Color, w: float, th: float, hole: Rect2,
+		direct: bool = false) -> bool:
 	var fx: Dictionary = VfxLib.get_fx(VfxLib.variant(fx_id, w))
 	if bool(fx.get("placeholder", true)):
 		return false
@@ -240,13 +291,19 @@ func _beam_tile(ci: CanvasItem, fx_id: StringName, pos: Vector2, t: float, tint:
 	var r0: Rect2 = regions[0]
 	var xf: Transform2D = Transform2D(0.0, K.rndv(pos))
 	var dst: Rect2 = Rect2(-K.rndv(fx["pivot"]), r0.size)
-	if not (xf * dst).intersects(hole):
+	var holed: bool = (xf * dst).intersects(hole)
+	if not holed and not direct:
 		return draw_sheet(ci, fx_id, pos, t, 0, tint, false, w, th)
 	var fi: int = int(maxf(t, 0.0) * float(fx["fps"]))
 	if fi >= regions.size():
 		return false
 	var r: Rect2 = regions[fi]
-	_draw_holed(ci, fx["texture"], Rect2(dst.position, r.size), r, xf, tint, hole)
+	if holed:
+		_draw_holed(ci, fx["texture"], Rect2(dst.position, r.size), r, xf, tint, hole)
+	else:
+		ci.draw_set_transform_matrix(xf)
+		ci.draw_texture_rect_region(fx["texture"], Rect2(dst.position, r.size), r, tint)
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	return true
 
 
@@ -271,3 +328,9 @@ func footprint(fp: TierFx) -> void:
 	var w: float = maxf(3.0, _beam_w())
 	for k2 in seg_n:
 		fp.seg(seg_a[k2] + rp + Vector2(0, BEAM_Y), seg_c[k2] + rp + Vector2(0, BEAM_Y), w, t, col_hi(), life, false, sf)
+
+
+## 원샷 시트 겹침(고리 정리 켬일 때): 이 원형의 시트는 전부 M7 1배 그림(판정 크기 사다리·방향 줄)이다 — 진화 ×2 겹침(ff2)을 뺀다.
+## ff2 는 첫 2f 를 두 배로 키워 판정의 두 배 자리에 가짜 고리를 그렸다(일월명두 번쩍·햇살 60px 시트가 120px 로). 첫 프레임 1배 가산 겹침(ovl)은 그대로.
+func sheet_overlay_mask(_fx_id: StringName) -> int:
+	return 1

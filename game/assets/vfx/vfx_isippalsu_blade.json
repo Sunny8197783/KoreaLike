@@ -1,0 +1,2881 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_isippalsu_blade_r029 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 1",
+   "frame": {
+    "x": 79,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 2",
+   "frame": {
+    "x": 158,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 3",
+   "frame": {
+    "x": 237,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 4",
+   "frame": {
+    "x": 316,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 5",
+   "frame": {
+    "x": 395,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 6",
+   "frame": {
+    "x": 474,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 7",
+   "frame": {
+    "x": 553,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 8",
+   "frame": {
+    "x": 0,
+    "y": 79,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 9",
+   "frame": {
+    "x": 79,
+    "y": 79,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 10",
+   "frame": {
+    "x": 158,
+    "y": 79,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 11",
+   "frame": {
+    "x": 237,
+    "y": 79,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 12",
+   "frame": {
+    "x": 316,
+    "y": 79,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 13",
+   "frame": {
+    "x": 395,
+    "y": 79,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 14",
+   "frame": {
+    "x": 474,
+    "y": 79,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 15",
+   "frame": {
+    "x": 553,
+    "y": 79,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 16",
+   "frame": {
+    "x": 0,
+    "y": 158,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 17",
+   "frame": {
+    "x": 79,
+    "y": 158,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 18",
+   "frame": {
+    "x": 158,
+    "y": 158,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 19",
+   "frame": {
+    "x": 237,
+    "y": 158,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 20",
+   "frame": {
+    "x": 316,
+    "y": 158,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 21",
+   "frame": {
+    "x": 395,
+    "y": 158,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 22",
+   "frame": {
+    "x": 474,
+    "y": 158,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 23",
+   "frame": {
+    "x": 553,
+    "y": 158,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 24",
+   "frame": {
+    "x": 0,
+    "y": 237,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 25",
+   "frame": {
+    "x": 79,
+    "y": 237,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 26",
+   "frame": {
+    "x": 158,
+    "y": 237,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 27",
+   "frame": {
+    "x": 237,
+    "y": 237,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 28",
+   "frame": {
+    "x": 316,
+    "y": 237,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 29",
+   "frame": {
+    "x": 395,
+    "y": 237,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 30",
+   "frame": {
+    "x": 474,
+    "y": 237,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 31",
+   "frame": {
+    "x": 553,
+    "y": 237,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 32",
+   "frame": {
+    "x": 0,
+    "y": 316,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 33",
+   "frame": {
+    "x": 79,
+    "y": 316,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 34",
+   "frame": {
+    "x": 158,
+    "y": 316,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 35",
+   "frame": {
+    "x": 237,
+    "y": 316,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 36",
+   "frame": {
+    "x": 316,
+    "y": 316,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 37",
+   "frame": {
+    "x": 395,
+    "y": 316,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 38",
+   "frame": {
+    "x": 474,
+    "y": 316,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 39",
+   "frame": {
+    "x": 553,
+    "y": 316,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 40",
+   "frame": {
+    "x": 0,
+    "y": 395,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 41",
+   "frame": {
+    "x": 79,
+    "y": 395,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 42",
+   "frame": {
+    "x": 158,
+    "y": 395,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 43",
+   "frame": {
+    "x": 237,
+    "y": 395,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 44",
+   "frame": {
+    "x": 316,
+    "y": 395,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 45",
+   "frame": {
+    "x": 395,
+    "y": 395,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 46",
+   "frame": {
+    "x": 474,
+    "y": 395,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 47",
+   "frame": {
+    "x": 553,
+    "y": 395,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 48",
+   "frame": {
+    "x": 0,
+    "y": 474,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 49",
+   "frame": {
+    "x": 79,
+    "y": 474,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 50",
+   "frame": {
+    "x": 158,
+    "y": 474,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 51",
+   "frame": {
+    "x": 237,
+    "y": 474,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 52",
+   "frame": {
+    "x": 316,
+    "y": 474,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 53",
+   "frame": {
+    "x": 395,
+    "y": 474,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 54",
+   "frame": {
+    "x": 474,
+    "y": 474,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 55",
+   "frame": {
+    "x": 553,
+    "y": 474,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 56",
+   "frame": {
+    "x": 0,
+    "y": 553,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 57",
+   "frame": {
+    "x": 79,
+    "y": 553,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 58",
+   "frame": {
+    "x": 158,
+    "y": 553,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 59",
+   "frame": {
+    "x": 237,
+    "y": 553,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 60",
+   "frame": {
+    "x": 316,
+    "y": 553,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 61",
+   "frame": {
+    "x": 395,
+    "y": 553,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 62",
+   "frame": {
+    "x": 474,
+    "y": 553,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 63",
+   "frame": {
+    "x": 553,
+    "y": 553,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 64",
+   "frame": {
+    "x": 0,
+    "y": 632,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 65",
+   "frame": {
+    "x": 79,
+    "y": 632,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 66",
+   "frame": {
+    "x": 158,
+    "y": 632,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 67",
+   "frame": {
+    "x": 237,
+    "y": 632,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 68",
+   "frame": {
+    "x": 316,
+    "y": 632,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 69",
+   "frame": {
+    "x": 395,
+    "y": 632,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 70",
+   "frame": {
+    "x": 474,
+    "y": 632,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 71",
+   "frame": {
+    "x": 553,
+    "y": 632,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 72",
+   "frame": {
+    "x": 0,
+    "y": 711,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 73",
+   "frame": {
+    "x": 79,
+    "y": 711,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 74",
+   "frame": {
+    "x": 158,
+    "y": 711,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 75",
+   "frame": {
+    "x": 237,
+    "y": 711,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 76",
+   "frame": {
+    "x": 316,
+    "y": 711,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 77",
+   "frame": {
+    "x": 395,
+    "y": 711,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 78",
+   "frame": {
+    "x": 474,
+    "y": 711,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 79",
+   "frame": {
+    "x": 553,
+    "y": 711,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 80",
+   "frame": {
+    "x": 0,
+    "y": 790,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 81",
+   "frame": {
+    "x": 79,
+    "y": 790,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 82",
+   "frame": {
+    "x": 158,
+    "y": 790,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 83",
+   "frame": {
+    "x": 237,
+    "y": 790,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 84",
+   "frame": {
+    "x": 316,
+    "y": 790,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 85",
+   "frame": {
+    "x": 395,
+    "y": 790,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 86",
+   "frame": {
+    "x": 474,
+    "y": 790,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 87",
+   "frame": {
+    "x": 553,
+    "y": 790,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 88",
+   "frame": {
+    "x": 0,
+    "y": 869,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 89",
+   "frame": {
+    "x": 79,
+    "y": 869,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 90",
+   "frame": {
+    "x": 158,
+    "y": 869,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 91",
+   "frame": {
+    "x": 237,
+    "y": 869,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 92",
+   "frame": {
+    "x": 316,
+    "y": 869,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 93",
+   "frame": {
+    "x": 395,
+    "y": 869,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 94",
+   "frame": {
+    "x": 474,
+    "y": 869,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 95",
+   "frame": {
+    "x": 553,
+    "y": 869,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 96",
+   "frame": {
+    "x": 0,
+    "y": 948,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 97",
+   "frame": {
+    "x": 79,
+    "y": 948,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 98",
+   "frame": {
+    "x": 158,
+    "y": 948,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 99",
+   "frame": {
+    "x": 237,
+    "y": 948,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 100",
+   "frame": {
+    "x": 316,
+    "y": 948,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 101",
+   "frame": {
+    "x": 395,
+    "y": 948,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 102",
+   "frame": {
+    "x": 474,
+    "y": 948,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 103",
+   "frame": {
+    "x": 553,
+    "y": 948,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 104",
+   "frame": {
+    "x": 0,
+    "y": 1027,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 105",
+   "frame": {
+    "x": 79,
+    "y": 1027,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 106",
+   "frame": {
+    "x": 158,
+    "y": 1027,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 107",
+   "frame": {
+    "x": 237,
+    "y": 1027,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 108",
+   "frame": {
+    "x": 316,
+    "y": 1027,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 109",
+   "frame": {
+    "x": 395,
+    "y": 1027,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 110",
+   "frame": {
+    "x": 474,
+    "y": 1027,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 111",
+   "frame": {
+    "x": 553,
+    "y": 1027,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 112",
+   "frame": {
+    "x": 0,
+    "y": 1106,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 113",
+   "frame": {
+    "x": 79,
+    "y": 1106,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 114",
+   "frame": {
+    "x": 158,
+    "y": 1106,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 115",
+   "frame": {
+    "x": 237,
+    "y": 1106,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 116",
+   "frame": {
+    "x": 316,
+    "y": 1106,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 117",
+   "frame": {
+    "x": 395,
+    "y": 1106,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 118",
+   "frame": {
+    "x": 474,
+    "y": 1106,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 119",
+   "frame": {
+    "x": 553,
+    "y": 1106,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 120",
+   "frame": {
+    "x": 0,
+    "y": 1185,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 121",
+   "frame": {
+    "x": 79,
+    "y": 1185,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 122",
+   "frame": {
+    "x": 158,
+    "y": 1185,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 123",
+   "frame": {
+    "x": 237,
+    "y": 1185,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 124",
+   "frame": {
+    "x": 316,
+    "y": 1185,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 125",
+   "frame": {
+    "x": 395,
+    "y": 1185,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 126",
+   "frame": {
+    "x": 474,
+    "y": 1185,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_isippalsu_blade_r029 127",
+   "frame": {
+    "x": 553,
+    "y": 1185,
+    "w": 79,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 79
+   },
+   "duration": 63
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_isippalsu_blade.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 632,
+   "h": 1264
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_isippalsu_blade_r029",
+    "from": 0,
+    "to": 127,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_isippalsu_blade",
+   "name": "Isippalsu blade wave (M7)",
+   "fps": 16,
+   "loop": true,
+   "frames": 8,
+   "frameSize": [
+    79,
+    79
+   ],
+   "frameWidth": 79,
+   "frameHeight": 79,
+   "pivot": [
+    39,
+    39
+   ],
+   "columns": 8,
+   "blend": "normal",
+   "layer": null,
+   "src": "evo_isippalsugeom_blade",
+   "m7": true,
+   "dirs": 16,
+   "ladder": {
+    "key": "r",
+    "values": [
+     26,
+     29,
+     32,
+     35,
+     39
+    ],
+    "ids": [
+     "vfx_isippalsu_blade_r026",
+     "vfx_isippalsu_blade_r029",
+     "vfx_isippalsu_blade_r032",
+     "vfx_isippalsu_blade_r035",
+     "vfx_isippalsu_blade_r039"
+    ]
+   },
+   "ladder_value": 29,
+   "ladder_base_of": "vfx_isippalsu_blade_r029"
+  }
+ }
+}

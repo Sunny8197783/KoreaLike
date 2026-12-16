@@ -1,0 +1,4 @@
+[
+ {"id": "vfx_sangun_roar", "src": "evo_sangun_pohyodo_roar", "ladder": {"key": "r", "values": [200, 230, 260, 292, 328, 368], "base": 230}, "impact_frame": 0, "impact_hold": 1},
+ {"id": "vfx_sangun_sehwa", "src": "evo_sangun_pohyodo_sehwa", "impact_frame": 3, "impact_hold": 1}
+]

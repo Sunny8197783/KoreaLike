@@ -1,0 +1,4 @@
+[
+ {"id": "vfx_pajinchang_dash", "src": "evo_pajinchang_thrust", "dirs": 16, "ladder": {"key": "len", "values": [179, 206, 237, 272, 313, 347], "base": 206}, "preview_r": 0, "impact_frame": 0, "impact_hold": 2},
+ {"id": "vfx_pajinchang_wave", "src": "evo_pajinchang_wave", "dirs": 16, "preview_r": 13}
+]

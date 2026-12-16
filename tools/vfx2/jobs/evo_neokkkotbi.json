@@ -1,0 +1,6 @@
+[
+ {"id": "vfx_neokkkotbi_column", "src": "evo_neokkkotbi_column", "allow_white": true, "ladder": {"key": "r", "values": [36, 40, 46, 53, 61, 70], "base": 40}, "impact_frame": 0, "impact_hold": 1},
+ {"id": "vfx_neokkkotbi_doll", "src": "evo_neokkkotbi_doll", "allow_white": true, "dirs": 16, "ladder": {"key": "r", "values": [11, 13, 15, 17], "base": 13}},
+ {"id": "vfx_neokkkotbi_cast", "src": "evo_neokkkotbi_cast", "allow_white": true, "ladder": {"key": "r", "values": [130, 144, 162, 180, 202], "base": 144}, "impact_frame": 0, "impact_hold": 1},
+ {"id": "vfx_neokkkotbi_hit", "src": "evo_neokkkotbi_hit", "allow_white": true, "impact_frame": 0, "impact_hold": 1, "preview_r": 13}
+]

@@ -1,0 +1,265 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_neokkkotbi_cast_r130 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 292,
+    "h": 292
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 292,
+    "h": 292
+   },
+   "sourceSize": {
+    "w": 292,
+    "h": 292
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokkkotbi_cast_r130 1",
+   "frame": {
+    "x": 292,
+    "y": 0,
+    "w": 292,
+    "h": 292
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 292,
+    "h": 292
+   },
+   "sourceSize": {
+    "w": 292,
+    "h": 292
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokkkotbi_cast_r130 2",
+   "frame": {
+    "x": 584,
+    "y": 0,
+    "w": 292,
+    "h": 292
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 292,
+    "h": 292
+   },
+   "sourceSize": {
+    "w": 292,
+    "h": 292
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokkkotbi_cast_r130 3",
+   "frame": {
+    "x": 876,
+    "y": 0,
+    "w": 292,
+    "h": 292
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 292,
+    "h": 292
+   },
+   "sourceSize": {
+    "w": 292,
+    "h": 292
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokkkotbi_cast_r130 4",
+   "frame": {
+    "x": 1168,
+    "y": 0,
+    "w": 292,
+    "h": 292
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 292,
+    "h": 292
+   },
+   "sourceSize": {
+    "w": 292,
+    "h": 292
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokkkotbi_cast_r130 5",
+   "frame": {
+    "x": 1460,
+    "y": 0,
+    "w": 292,
+    "h": 292
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 292,
+    "h": 292
+   },
+   "sourceSize": {
+    "w": 292,
+    "h": 292
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokkkotbi_cast_r130 6",
+   "frame": {
+    "x": 1752,
+    "y": 0,
+    "w": 292,
+    "h": 292
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 292,
+    "h": 292
+   },
+   "sourceSize": {
+    "w": 292,
+    "h": 292
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokkkotbi_cast_r130 7",
+   "frame": {
+    "x": 2044,
+    "y": 0,
+    "w": 292,
+    "h": 292
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 292,
+    "h": 292
+   },
+   "sourceSize": {
+    "w": 292,
+    "h": 292
+   },
+   "duration": 63
+  },
+  {
+   "filename": "vfx_neokkkotbi_cast_r130 8",
+   "frame": {
+    "x": 2336,
+    "y": 0,
+    "w": 292,
+    "h": 292
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 292,
+    "h": 292
+   },
+   "sourceSize": {
+    "w": 292,
+    "h": 292
+   },
+   "duration": 63
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_neokkkotbi_cast_r130.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2628,
+   "h": 292
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_neokkkotbi_cast_r130",
+    "from": 0,
+    "to": 8,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_neokkkotbi_cast_r130",
+   "name": "Neokkkotbi cast (M7 evo)",
+   "fps": 16,
+   "loop": false,
+   "frames": 9,
+   "frameSize": [
+    292,
+    292
+   ],
+   "frameWidth": 292,
+   "frameHeight": 292,
+   "pivot": [
+    146,
+    146
+   ],
+   "columns": 9,
+   "blend": "normal",
+   "layer": null,
+   "src": "evo_neokkkotbi_cast",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     130,
+     144,
+     162,
+     180,
+     202
+    ],
+    "ids": [
+     "vfx_neokkkotbi_cast_r130",
+     "vfx_neokkkotbi_cast_r144",
+     "vfx_neokkkotbi_cast_r162",
+     "vfx_neokkkotbi_cast_r180",
+     "vfx_neokkkotbi_cast_r202"
+    ]
+   },
+   "ladder_value": 130
+  },
+  "korealike": {
+   "impact_frame": 0,
+   "impact_hold": 1
+  }
+ }
+}

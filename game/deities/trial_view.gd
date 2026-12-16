@@ -311,14 +311,14 @@ func _spawn_power_sheets() -> void:
 				# 무당 금과 비슷하고 몸 위에 2~3겹을 더 얹었다(r4 통합 '남은 겹의 주 원인') → 무당 곁(24px 안)이면 빼고 코드 고리 1겹(밝은 안선)으로.
 				var pl0: Player = Game.player as Player
 				if not (WeaponBase.ring_tidy() and WeaponBase.rt_num("deity_pulse_sheet", 0.0) <= 0.0 and pl0 != null and pl0.render_pos.distance_to(p) < 24.0):
-					vfx.play(&"vfx_janggu_deong", p + Vector2(0, -6), 0.0, 1.0, {"snap": false, "modulate": Color(dc.lightened(0.25), 0.85)})
+					vfx.play(&"vfx_janggu_deong", p + Vector2(0, -6), 0.0, 1.0, {"snap": false, "modulate": Color(dc.lightened(0.25), 0.85), "value": r})   # M7 사다리: 그림 = 맥동 반경
 			Powers.Fx.CLAW:
 				vfx.play(&"vfx_gyeoldanta_cut", p + Vector2(0, -12), 0.0, 1.0, {"snap": false, "modulate": C_HWANG.lightened(0.3)})
 			Powers.Fx.WAVE:
 				var dw: Vector2 = Vector2(pw.fx_dx[i], pw.fx_dy[i])
 				for m in 3:
 					var f: float = 0.25 + 0.25 * float(m)
-					vfx.play(&"vfx_ssukmul_pool", p + dw * r * f, 0.0, 1.0, {"snap": false, "modulate": WAVE_MOD, "life": 0.45, "delay": f * 0.45})
+					vfx.play(&"vfx_ssukmul_pool", p + dw * r * f, 0.0, 1.0, {"snap": false, "modulate": WAVE_MOD, "life": 0.45, "delay": f * 0.45, "value": r * 0.3})   # M7 사다리: 물웅덩이 반경 = 해일 띠 폭 절반(6u/10u 길이)
 			Powers.Fx.SPLASH:
 				vfx.play(&"vfx_mul_puddle_clear", p, 0.0, 1.0, {"snap": false, "life": 0.5})
 			Powers.Fx.ORB_GIFT:
@@ -1051,7 +1051,7 @@ func _draw_task_top(td: TrialDirector, now: float, fade: float) -> void:
 				if tk.ost[i] == 2:
 					var t3: Texture2D = _t("res://assets/props/prop_obanggi_bundle.png")
 					_tex_flip(t3, fp, Vector2(16, 62), Color(1, 1, 1, fade), false)
-					_fx_frame(FLAG_NAMES[i], fp + Vector2(10, -54), now - tk.ofx[i], Color(1, 1, 1, fade))
+					_fx_frame(FLAG_NAMES[i], fp + Vector2(10, -8), now - tk.ofx[i], Color(1, 1, 1, fade))   # M7 깃발 32×56(중심 = 깃대 발): 꾸러미 옆에 선다
 				else:
 					var oc: Color = OBANG[FLAG_OBANG[i]]
 					draw_rect(Rect2(K.rndv(fp + Vector2(-1, -14)), Vector2(2, 14)), Color(C_HANJI_DK, 0.6 * fade))

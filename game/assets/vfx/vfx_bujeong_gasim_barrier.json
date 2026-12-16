@@ -1,0 +1,330 @@
+{
+ "frames": [
+  {
+   "filename": "vfx_bujeong_gasim_barrier_r115 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 282,
+    "h": 282
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 282,
+    "h": 282
+   },
+   "sourceSize": {
+    "w": 282,
+    "h": 282
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_bujeong_gasim_barrier_r115 1",
+   "frame": {
+    "x": 282,
+    "y": 0,
+    "w": 282,
+    "h": 282
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 282,
+    "h": 282
+   },
+   "sourceSize": {
+    "w": 282,
+    "h": 282
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_bujeong_gasim_barrier_r115 2",
+   "frame": {
+    "x": 564,
+    "y": 0,
+    "w": 282,
+    "h": 282
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 282,
+    "h": 282
+   },
+   "sourceSize": {
+    "w": 282,
+    "h": 282
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_bujeong_gasim_barrier_r115 3",
+   "frame": {
+    "x": 846,
+    "y": 0,
+    "w": 282,
+    "h": 282
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 282,
+    "h": 282
+   },
+   "sourceSize": {
+    "w": 282,
+    "h": 282
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_bujeong_gasim_barrier_r115 4",
+   "frame": {
+    "x": 1128,
+    "y": 0,
+    "w": 282,
+    "h": 282
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 282,
+    "h": 282
+   },
+   "sourceSize": {
+    "w": 282,
+    "h": 282
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_bujeong_gasim_barrier_r115 5",
+   "frame": {
+    "x": 1410,
+    "y": 0,
+    "w": 282,
+    "h": 282
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 282,
+    "h": 282
+   },
+   "sourceSize": {
+    "w": 282,
+    "h": 282
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_bujeong_gasim_barrier_r115 6",
+   "frame": {
+    "x": 1692,
+    "y": 0,
+    "w": 282,
+    "h": 282
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 282,
+    "h": 282
+   },
+   "sourceSize": {
+    "w": 282,
+    "h": 282
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_bujeong_gasim_barrier_r115 7",
+   "frame": {
+    "x": 1974,
+    "y": 0,
+    "w": 282,
+    "h": 282
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 282,
+    "h": 282
+   },
+   "sourceSize": {
+    "w": 282,
+    "h": 282
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_bujeong_gasim_barrier_r115 8",
+   "frame": {
+    "x": 2256,
+    "y": 0,
+    "w": 282,
+    "h": 282
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 282,
+    "h": 282
+   },
+   "sourceSize": {
+    "w": 282,
+    "h": 282
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_bujeong_gasim_barrier_r115 9",
+   "frame": {
+    "x": 2538,
+    "y": 0,
+    "w": 282,
+    "h": 282
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 282,
+    "h": 282
+   },
+   "sourceSize": {
+    "w": 282,
+    "h": 282
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_bujeong_gasim_barrier_r115 10",
+   "frame": {
+    "x": 2820,
+    "y": 0,
+    "w": 282,
+    "h": 282
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 282,
+    "h": 282
+   },
+   "sourceSize": {
+    "w": 282,
+    "h": 282
+   },
+   "duration": 100
+  },
+  {
+   "filename": "vfx_bujeong_gasim_barrier_r115 11",
+   "frame": {
+    "x": 3102,
+    "y": 0,
+    "w": 282,
+    "h": 282
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 282,
+    "h": 282
+   },
+   "sourceSize": {
+    "w": 282,
+    "h": 282
+   },
+   "duration": 100
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "vfx_bujeong_gasim_barrier.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 3384,
+   "h": 282
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "vfx_bujeong_gasim_barrier_r115",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "vfx_bujeong_gasim_barrier",
+   "name": "Bujeong-gasim barrier loop (M7 evolution)",
+   "fps": 10,
+   "loop": true,
+   "frames": 12,
+   "frameSize": [
+    282,
+    282
+   ],
+   "frameWidth": 282,
+   "frameHeight": 282,
+   "pivot": [
+    141,
+    141
+   ],
+   "columns": 12,
+   "blend": "normal",
+   "layer": null,
+   "src": "evo_bujeong_gasim_barrier",
+   "m7": true,
+   "ladder": {
+    "key": "r",
+    "values": [
+     104,
+     115,
+     132,
+     152,
+     175,
+     202
+    ],
+    "ids": [
+     "vfx_bujeong_gasim_barrier_r104",
+     "vfx_bujeong_gasim_barrier_r115",
+     "vfx_bujeong_gasim_barrier_r132",
+     "vfx_bujeong_gasim_barrier_r152",
+     "vfx_bujeong_gasim_barrier_r175",
+     "vfx_bujeong_gasim_barrier_r202"
+    ]
+   },
+   "ladder_value": 115,
+   "ladder_base_of": "vfx_bujeong_gasim_barrier_r115"
+  }
+ }
+}
