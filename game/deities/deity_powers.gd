@@ -28,16 +28,12 @@ var _hits: int = 0
 var _casts: int = 0
 var _proc_tick: int = -1
 var _proc_n: int = 0
-var _heal_acc: float = 0.0
-var _heal_sec: int = -1
 var _march_dir: Vector2 = Vector2.ZERO
 var _march_t: float = 0.0
 var _march_on: bool = false
 var _revive_used: int = 0
 var _q: PackedInt32Array = PackedInt32Array()
 var _rng: RandomNumberGenerator
-var _haengjin_applied: float = 0.0   # 군웅 행진: 지금 stat_jangdan 에 넣어 둔 값
-var _haengjin_sec: int = -1
 var _donbaram_kills: int = 0
 var _donbaram_applied: float = 0.0
 var _orb_gift_t: float = -10.0
@@ -347,12 +343,8 @@ func _apply_power_stats(id: String, lv: int, old_lv: int) -> void:
 	var m: float = float(p.get("grade_mult", 1.0))
 	var pairs: Array = [
 		["sinbok_add", "stat_sinbok", "add", 1.0],
-		["haengnyeol_add", "stat_haengnyeol", "add", 1.0],
-		["neok_sumyeong_add_s", "stat_neok_sumyeong", "add", 1.0],
 		["gyeoldan_add_pct", "stat_gyeoldan", "add_pct", 1.0],
 		["siju_add_pct", "stat_siju", "add_pct", 1.0],
-		["domu_on_gilbe_pct", "stat_domu", "add_pct", 0.5],   # 길베 위 조건 → 상시 절반으로 근사
-		["gilbe_add_s", "stat_gilbe", "add", 1.0],
 	]
 	for pr: Array in pairs:
 		var key: String = pr[0]
@@ -547,7 +539,7 @@ func _tick_face_procs(now: float, pp: Vector2) -> void:
 			pool_next[i] = now + 0.5
 			var m: float = 1.5 if powers.has("pwr_yongwang_neokgeonjigi") else 1.0
 			strike_circle(Vector2(pool_x[i], pool_y[i]), pool_r[i], base_max(true) * 0.2 * m, K.DmgColor.WHITE, 0.0, 12)
-	# 바리 가호: 영가 사격 — 3초마다 가까운 잡귀 셋에게 백 화살
+	# 바리 가호: 넋 화살 — 3초마다 가까운 잡귀 셋에게 화살
 	if faces.get(&"deity_barigongju", &"") == &"gaho" and _ready_cd("yeongga_sagyeok", 3.0, now):
 		var em: EnemyManager = Game.enemies as EnemyManager
 		if em != null:
@@ -577,20 +569,6 @@ func _tick_face_procs(now: float, pp: Vector2) -> void:
 			if now >= _geumjul_next_tick:
 				_geumjul_next_tick = now + 0.5
 				strike_circle(pp, geumjul_r, base_max(true) * 0.25, K.DmgColor.WHITE, 1.0, 40)
-	# 장군 군웅 행진: 영가 8명당 장단 −(Lv) %, 최대 3중첩(1초마다 갱신)
-	if powers.has("pwr_janggun_gunung_haengjin"):
-		var sec: int = int(now)
-		if sec != _haengjin_sec:
-			_haengjin_sec = sec
-			var yc: int = 0
-			if Game.run_root != null:
-				var yt: Variant = Game.run_root.get("yeongga")
-				if yt is Object:
-					yc = int((yt as Object).get("count"))
-			var want: float = _gv("pwr_janggun_gunung_haengjin", "jangdan_per_stack_pct", -2.0) * 0.01 * float(mini(3, yc / 8))
-			if absf(want - _haengjin_applied) > 0.0001:
-				Game.stats[&"stat_jangdan"] = maxf(0.4, Game.stat(&"stat_jangdan", 1.0) + want - _haengjin_applied)
-				_haengjin_applied = want
 
 
 ## 넋 구슬 한 움큼(용궁 보물·대감 상자 근사). value = 다음 레벨 경험치의 3% × n 알.
@@ -647,7 +625,7 @@ func on_weapon_fired(w: WeaponBase) -> void:
 		_fx(Fx.SPIN, pp, Vector2.ZERO, r, K.DmgColor.RED, &"deity_janggun")
 
 
-func on_enemy_killed(kind: StringName, pos: Vector2 = Vector2.ZERO, tier: StringName = &"") -> void:
+func on_enemy_killed(_kind: StringName, pos: Vector2 = Vector2.ZERO, tier: StringName = &"") -> void:
 	if Game.player == null:
 		return
 	var now: float = Game.time_sec()
@@ -663,26 +641,24 @@ func on_enemy_killed(kind: StringName, pos: Vector2 = Vector2.ZERO, tier: String
 		if powers.has("pwr_jeseok_daegam_siru"):
 			(Game.player as Player).hit.heal(Game.hp_max * _gv("pwr_jeseok_daegam_siru", "offering_heal_pct", 25.0) * 0.002)
 			_fx(Fx.PULSE, Game.player.global_position, Vector2.ZERO, 1.5 * K.UNIT_PX, K.DmgColor.NONE, &"deity_jeseok_daegam")
-	if kind == K.KIND_TOECHI:
-		# 바리 위엄 무장승: 퇴치 → 넋 구슬 전환(면 20% + 권능, 상한 50%)
-		var conv: float = 0.0
-		if faces.get(&"deity_barigongju", &"") == &"wieom":
-			conv += 20.0 * (1.0 if bool(complete.get(&"deity_barigongju", true)) else 0.7)
-		if powers.has("pwr_barigongju_mujangseung"):
-			conv += _gv("pwr_barigongju_mujangseung", "neok_convert_add_pct", 10.0)
-		if conv > 0.0 and _rng.randf() * 100.0 < minf(50.0, conv):
-			var pm: Object = Game.pickups
-			if pm != null and pm.has_method("spawn_orb"):
-				pm.call("spawn_orb", pos, maxf(1.0, Game.xp_next * 0.01))
-		if powers.has("pwr_jeseok_daegam_donbaram"):
-			_donbaram_kills += 1
-			if _donbaram_kills % 10 == 0:
-				var want: float = minf(0.30, float(_donbaram_kills / 10) * _gv("pwr_jeseok_daegam_donbaram", "red_dmg_pct_per_coin", 0.5) * 0.01)
-				if want > _donbaram_applied:
-					Game.stats[&"stat_sinppal"] = Game.stat(&"stat_sinppal", 1.0) + want - _donbaram_applied
-					_donbaram_applied = want
-		return
-	# 용왕 가호: 해원 자리에 맑은 물(0.4초 내부쿨, 최대 8)
+	# 바리 위엄 무장승: 퇴치 → 넋 구슬 전환(면 20% + 권능, 상한 50%)
+	var conv: float = 0.0
+	if faces.get(&"deity_barigongju", &"") == &"wieom":
+		conv += 20.0 * (1.0 if bool(complete.get(&"deity_barigongju", true)) else 0.7)
+	if powers.has("pwr_barigongju_mujangseung"):
+		conv += _gv("pwr_barigongju_mujangseung", "neok_convert_add_pct", 10.0)
+	if conv > 0.0 and _rng.randf() * 100.0 < minf(50.0, conv):
+		var pm: Object = Game.pickups
+		if pm != null and pm.has_method("spawn_orb"):
+			pm.call("spawn_orb", pos, maxf(1.0, Game.xp_next * 0.01))
+	if powers.has("pwr_jeseok_daegam_donbaram"):
+		_donbaram_kills += 1
+		if _donbaram_kills % 10 == 0:
+			var want: float = minf(0.30, float(_donbaram_kills / 10) * _gv("pwr_jeseok_daegam_donbaram", "red_dmg_pct_per_coin", 0.5) * 0.01)
+			if want > _donbaram_applied:
+				Game.stats[&"stat_sinppal"] = Game.stat(&"stat_sinppal", 1.0) + want - _donbaram_applied
+				_donbaram_applied = want
+	# 용왕 가호: 처치 자리에 맑은 물(0.4초 내부쿨, 최대 8)
 	if faces.get(&"deity_yongwang", &"") == &"gaho" and now >= _pool_cd:
 		_pool_cd = now + 0.4
 		var oldest: int = 0
@@ -697,40 +673,6 @@ func on_enemy_killed(kind: StringName, pos: Vector2 = Vector2.ZERO, tier: String
 		pool_r[oldest] = 1.2 * K.UNIT_PX * rm
 		pool_t0[oldest] = now
 		pool_next[oldest] = now + 0.3
-	if not powers.has("pwr_barigongju_yaksu"):
-		return
-	var sec: int = int(Game.time_sec())
-	if sec != _heal_sec:
-		_heal_sec = sec
-		_heal_acc = 0.0
-	var cap: float = _gv("pwr_barigongju_yaksu", "heal_cap_per_s", 3.0)
-	var h: float = minf(_gv("pwr_barigongju_yaksu", "heal_per_haewon", 0.2), cap - _heal_acc)
-	if h > 0.0:
-		_heal_acc += h
-		(Game.player as Player).hit.heal(h)
-
-
-func on_ring_closed(centroid: Vector2, area: int) -> void:
-	if area <= 0:
-		return
-	if powers.has("pwr_jeseok_daegam_yeomju"):
-		var rr0: float = sqrt(float(area)) * K.UNIT_PX * 0.55
-		strike_circle(centroid, rr0, base_max(true) * (1.0 + _gv("pwr_jeseok_daegam_yeomju", "ring_dmg_pct", 20.0) * 0.01), K.DmgColor.WHITE, 0.5, 60)
-		_fx(Fx.PULSE, centroid, Vector2.ZERO, rr0, K.DmgColor.WHITE, &"deity_jeseok_daegam")
-	var stars: int = 0
-	var col: int = K.DmgColor.WHITE
-	if faces.get(&"deity_chilseong", &"") == &"gaho":
-		stars = 7
-	if powers.has("pwr_chilseong_byeolgil"):
-		stars = maxi(stars, int(_gv("pwr_chilseong_byeolgil", "stars", 3.0)))
-		col = _face_color(&"deity_chilseong")
-	if stars <= 0:
-		return
-	var rr: float = sqrt(float(area)) * K.UNIT_PX * 0.5
-	for k in stars:
-		var p: Vector2 = centroid + Vector2.from_angle(TAU * float(k) / float(stars)) * rr
-		strike_circle(p, 0.9 * K.UNIT_PX, base_max(col == K.DmgColor.WHITE) * 0.5, col, 0.2, 8)
-		_fx(Fx.STAR_FALL, p, Vector2.ZERO, 0.9 * K.UNIT_PX, col, &"deity_chilseong")
 
 
 ## 무당 피격(Events.player_damaged): 오방 호위 무적 연장 · 명 잇기 회복.
@@ -743,31 +685,6 @@ func on_player_damaged(amount: float) -> void:
 	if powers.has("pwr_chilseong_myeong_itgi") and _rng.randf() * 100.0 < _gv("pwr_chilseong_myeong_itgi", "survive_chance_pct", 10.0):
 		pl.hit.heal(amount)
 		_fx(Fx.STAR_FALL, pl.global_position, Vector2.ZERO, 1.0 * K.UNIT_PX, K.DmgColor.WHITE, &"deity_chilseong")
-
-
-## 풀릴 기색 진입(Events.pullil_entered): 삼색꽃 표식 → 즉시 백 피해(기준×2).
-func on_pullil(handle: int, pos: Vector2) -> void:
-	if not powers.has("pwr_barigongju_samsaekkot"):
-		return
-	if _rng.randf() * 100.0 >= _gv("pwr_barigongju_samsaekkot", "mark_chance_pct", 10.0):
-		return
-	var em: EnemyManager = Game.enemies as EnemyManager
-	if em == null:
-		return
-	var sl: int = em.slot_of(handle)
-	if sl < 0 or not em.is_alive(sl):
-		return
-	em.queue_hit(sl, base_max(true) * 2.0, K.DmgColor.WHITE)
-	_fx(Fx.FLOWER, pos, Vector2.ZERO, 8.0, K.DmgColor.WHITE, &"deity_barigongju")
-
-
-func on_cheondo() -> void:
-	if not powers.has("pwr_barigongju_jeoseunggil") or Game.player == null:
-		return
-	var pp: Vector2 = Game.player.global_position
-	var r: float = _gv("pwr_barigongju_jeoseunggil", "radius", 2.0) * K.UNIT_PX
-	strike_circle(pp, r, base_max(true) * 0.6, _face_color(&"deity_barigongju"), 0.5, 16)
-	_fx(Fx.PULSE, pp, Vector2.ZERO, r, _face_color(&"deity_barigongju"), &"deity_barigongju")
 
 
 # ─── 합일 ──────────────────────────────────────────────────────────────
@@ -800,8 +717,7 @@ func apply_hapil() -> StringName:
 		&"hapil_wise":
 			add_stat("stat_gyeoldan", "add_pct", 10.0)
 		&"hapil_jabi":
-			Game.pullil_threshold = minf(0.6, Game.pullil_threshold + 0.10)
-			add_stat("stat_haengnyeol", "add", 12.0)
+			add_stat("stat_doryang", "add_pct", 10.0)
 		_:
 			add_stat("stat_sinppal", "add_pct", 8.0)   # 결합 무구 +25% 근사(결합 필터 API 전까지 전체 +8%). TODO(deities)
 	return form

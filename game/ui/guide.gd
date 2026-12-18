@@ -11,7 +11,6 @@ extends Control
 ## 매 프레임 할당 없음: 버퍼는 _ready 에서 만든다.
 
 const ARC_R: float = 13.0
-const MAX_ARROWS: int = 5
 const MAX_OFF: int = 6
 
 var _f_body: Font
@@ -25,12 +24,6 @@ var _xf: Transform2D = Transform2D.IDENTITY
 
 # 발밑 호 상태
 var _beat_k: float = 0.0
-var _yg_count: int = 0
-var _yg_cap: int = 24
-var _yg_label: String = ""
-var _yg_label_t: float = 0.0
-var _yg_last_mark: int = 0
-var _yg_full_said: bool = false    # 행렬이 처음 가득 찬 순간에만 라벨(가득 찬 채로는 다시 띄우지 않는다)
 var _oreum: bool = false
 var _oreum_t: float = 0.0
 
@@ -74,33 +67,12 @@ var guide_on: bool = true
 var _step_move: int = 0            # 0 대기 1 표시 2 완료
 var _move_from: Vector2 = Vector2.INF
 var _move_t: float = 0.0
-var _arrows_on: bool = false
-var _arrows_t: float = 0.0
-var _arrow_slots: PackedInt32Array = PackedInt32Array()
-var _arrow_d: PackedFloat32Array = PackedFloat32Array()
-var _arrow_n: int = 0
-var _first_haewon: bool = false
-var _first_by_ring: bool = false
-var _ring_step: int = 0            # 0 잠김 1 대기(조건) 2 안내 중 3 완료
-var _ring_wait: float = 0.0
-var _ring_center: Vector2 = Vector2.ZERO
-var _ring_has_center: bool = false
-var _ring_hint_again: float = 0.0
-var _rings_closed: int = 0
-var _ready_ext: bool = false       # haewon 모듈의 gilbe_ready(true) — 예상선·매듭·zone 은 ring_closure 가 그린다
-var _ring_said_ready: bool = false # '점선 끝을 밟으세요' 문장을 이미 보였나
 var _quiet: float = 0.0            # waves 예고 띠가 같은 내용을 말하는 동안 힌트 줄 대기(실시간)
-var _waves_ring_until: float = -1.0  # waves 고리 가이드 원(0:46)이 보이는 동안(게임 시각) 걷기 원 생략
-var _white_owned: bool = false
 var _sal_hint: bool = false
-var _need_white_checked: bool = false
-var _runs: int = 1
-var _arrows_keep: float = 0.0      # 몸주 흰 무구 직후: 첫 해원이 나도 화살표를 이만큼 더 켠다
-var _yg_hit: float = 0.0           # 영가 대신 맞기 순간 발밑 호 번쩍임
 var _giun_said: bool = false
 var _eod_h: int = -1               # 첫 어둑시니(쳐다볼수록 커진다) 추적
 var _eod_seen_t: float = 0.0
-var _mb_h: int = -1                # 중간보스(풀릴 기색 안내용)
+var _mb_h: int = -1                # 중간보스(화면 밖 표지용)
 var _evo_poll: float = 0.0
 var _boss_said: bool = false
 var _trial_busy: bool = false     # 시련 예고~시련 중: 안내판(deities)이 할 일을 말한다 — 규칙·메타 힌트(prio<2)는 그동안 대기
@@ -110,18 +82,16 @@ var _off_h: PackedInt32Array = PackedInt32Array()
 var _off_boss: PackedByteArray = PackedByteArray()
 
 ## 스테이지 1 정리(재설계 M1, waves_stage1.trials_enabled = false 인 실전): 길잡이 문장은 네 가지만 —
-##   ① 이동(move) ② 구슬 줍기(orbs, M5-88: 연습이 선택이 되어 첫 판이 직접 알린다) ③ 흰 무기(pullil·need_white) ④ 흰 길 감싸기(ring·ring_ready·ring_done).
+##   ① 이동(move) ② 구슬 줍기(orbs, M5-88: 연습이 선택이 되어 첫 판이 직접 알린다).
 ##   기운(giun)·원한(sal)·진화(evo_ready)·신명·대신 맞기·상자·큰 귀신·어둑시니·시련·원귀 문장은 내지 않는다(본 것으로도 남기지 않는다 —
 ##   뒤 스테이지에서 그대로 나오게). 무당 곁 이름표('넋 동무 N', 무기 이름)도 줄인다.
-const STAGE1_HINTS: PackedStringArray = ["move", "orbs", "pullil", "need_white", "ring", "ring_ready", "ring_done"]
+const STAGE1_HINTS: PackedStringArray = ["move", "orbs"]
 ## 구슬 안내: 어머니의 0:12 줄과 0:25 줄 사이 빈 때에만(늦으면 버린다). 연습 굿판을 마친 사람은 이미 배웠다.
 const ORBS_AT: float = 17.5
 const ORBS_UNTIL: float = 22.0
 var _orbs_due: bool = false
 var _lean: bool = false
 var _hint_slot: bool = false         # 지금 문장을 글 칸(waves)이 그리는가(M5 반복 2 H)
-var _yg_named: bool = false          # 정리 모드: '넋 동무 N' 이름표를 처음 한 번 보였나
-var _yg_full_named: bool = false     # 정리 모드: '가득 참' 이름표를 이번 판에 보였나(정원 근처에서 들락날락해도 한 번만)
 
 
 func _ready() -> void:
@@ -133,8 +103,6 @@ func _ready() -> void:
 	_f_brush = UiKit.brush()
 	_arc_l = _make_arc(105.0, 255.0)
 	_arc_r = _make_arc(75.0, -75.0)
-	_arrow_slots.resize(MAX_ARROWS)
-	_arrow_d.resize(MAX_ARROWS)
 	_off_h.resize(MAX_OFF)
 	_off_h.fill(-1)
 	_off_boss.resize(MAX_OFF)
@@ -143,17 +111,8 @@ func _ready() -> void:
 	if hs is Dictionary and not (Game.autotest and DebugTools.arg("ui-save") != "1"):
 		_seen = (hs as Dictionary).duplicate()
 	# RunLedger(HUD 에서 이 노드 다음에 붙는다)가 _ready 에서 ui.runs 를 올리기 전이라 +1 = 이번 판 번호
-	_runs = int(Save.get_value("ui.runs", 0)) + 1
-	if _seen.has("ring_done"):
-		_ring_step = 3      # 이미 고리를 닫아 본 사람: 고리 길잡이 생략
 	Events.beat.connect(func(_i: int, _d: bool) -> void: _beat_k = 1.0)
-	Events.yeongga_joined.connect(_on_yg_joined)
-	Events.yeongga_cheondo.connect(_on_yg_cheondo)
 	Events.sinmyeong_oreum.connect(_on_oreum)
-	Events.pullil_entered.connect(_on_pullil)
-	Events.enemy_killed.connect(_on_killed)
-	Events.ring_closed.connect(_on_ring_closed)
-	Events.gilbe_ready.connect(func(c: bool) -> void: _ready_ext = c)
 	# 시련: 할 일 안내판은 deities(trial_hud, y82~)가 그린다 — 여기서는 첫 시련에 시선만 위로 보낸다
 	Events.trial_warn.connect(func(_s: int, _d: StringName, _in: float) -> void:
 		if not _lesson_covers(&"trial"):
@@ -161,7 +120,6 @@ func _ready() -> void:
 	Events.wongwi_return.connect(func(_t: int) -> void: _hint("wongwi", UiCopy.HINT["wongwi"], 4.5, 3))
 	Events.wave_event.connect(_on_wave_event)
 	Events.hint_requested.connect(_on_hint_requested)
-	Events.weapon_added.connect(_on_weapon_added)
 	Events.elite_spawned.connect(_on_elite)
 	Events.midboss_incoming.connect(func(_s: StringName) -> void: _hint("midboss", UiCopy.HINT["midboss"], 5.0, 3))
 	Events.box_opened.connect(func(_b: StringName, _g: int, _r: Array, _bn: float, _p: Vector2) -> void: _hint("box_first", UiCopy.HINT["box_first"], 4.5, 2))
@@ -171,10 +129,6 @@ func _ready() -> void:
 	Events.boss_spawned.connect(func(h: int, s: StringName, _f: StringName) -> void:
 		if s != &"boss_heukryong":
 			_track_off(h, true))
-	var yt: Node = _yeongga()
-	if yt != null and yt.has_method("capacity"):
-		_yg_cap = maxi(1, int(yt.call("capacity")))
-	_white_owned = _has_white()
 	_lean = not Game.tutorial_mode and not TrialDirector.stage_flag("trials_enabled", true)
 	_orbs_due = _lean and not _seen.has("orbs") and not Save.flag("practice_done")
 
@@ -208,7 +162,7 @@ func _to_slot(id: String, arg: String = "") -> bool:
 	if c.size() < 2:
 		return false
 	var title: String = String(c[0])
-	return bool(pr.call(&"push_msg", "hint_" + id, title % arg if title.contains("%s") else title, String(c[1]), 2 if id == "white_grant" else 1))
+	return bool(pr.call(&"push_msg", "hint_" + id, title % arg if title.contains("%s") else title, String(c[1]), 1))
 
 
 func _make_arc(a0_deg: float, a1_deg: float) -> PackedVector2Array:
@@ -222,22 +176,6 @@ func _make_arc(a0_deg: float, a1_deg: float) -> PackedVector2Array:
 
 func _run() -> Run:
 	return Game.run_root as Run
-
-
-func _yeongga() -> Node:
-	var r: Run = _run()
-	return r.yeongga if r != null else null
-
-
-func _has_white() -> bool:
-	var wm: WeaponManager = Game.weapons as WeaponManager
-	if wm == null:
-		return false
-	for i in wm.slot_count():
-		var w: WeaponBase = wm.weapon_at(i)
-		if w != null and w.is_white():
-			return true
-	return false
 
 
 # ─── 힌트 줄 ────────────────────────────────────────────────────────────
@@ -282,14 +220,10 @@ func _enqueue(id: String, text: String, dur: float, prio: int) -> void:
 ## 대기 중에 이미 지나간 단계의 문장(예: 첫 해원 뒤의 '풀어주세요')은 버린다
 func _stale(id: String) -> bool:
 	match id:
-		"pullil":
-			return _first_haewon
 		"move":
 			return _step_move == 2
 		"orbs":
 			return Game.stage_sec() > ORBS_UNTIL
-		"ring", "ring_ready":
-			return _ring_step == 3
 		"sinmyeong":
 			return not _oreum
 		"trial_faces":
@@ -360,13 +294,6 @@ func _slot_key(id: String, text: String) -> String:
 	match id:
 		"move":
 			return "move" if text == String(UiCopy.HINT["move"]) else "move_touch"
-		"ring_ready":
-			return "ring"
-		"ring":
-			if text == String(UiCopy.HINT["ring_walk"]):
-				return "ring_walk"
-			if text == String(UiCopy.HINT["ring_retry"]):
-				return "ring_retry"
 	return id
 
 
@@ -402,17 +329,6 @@ func _on_wave_event(id: StringName, p: Dictionary) -> void:
 			_mb_h = int(p.get("handle", -1))
 			if _mb_h >= 0:
 				_track_off(_mb_h, true)
-		"evt_pullil_demo":
-			if String(p.get("title_ko", "x")) != "" and Game.stage_sec() < 45.0:
-				_quiet = maxf(_quiet, 3.8)
-		"ring_guide_dotted_circle":
-			_quiet = maxf(_quiet, 5.2)
-			_waves_ring_until = Game.time_sec() + Data.num("waves_stage1", "telegraph.presenter.ring_guide_sec", 8.0)
-			# 띠가 '길닦음' 을 이미 말했다 — 고리 단계로 바로 넘어가되 같은 문장은 반복하지 않는다
-			if _ring_step < 2 and guide_on and not _lesson_covers(&"ring"):
-				_ring_step = 2
-				_seen["ring"] = true
-				_ring_hint_again = 30.0
 
 
 ## 다른 모듈이 길잡이 문장을 청한다(Events.hint_requested). UiCopy.HINT 키만 받는다.
@@ -423,90 +339,11 @@ func _on_hint_requested(hint_id: StringName) -> void:
 		_hint(k, String(UiCopy.HINT[k]), 4.5, 2 if k == "trial_faces" else 1)
 
 
-func _on_yg_joined(c: int, _sp: StringName) -> void:
-	_set_yg(c)
-
-
-func _on_yg_cheondo(_c: int, r: StringName) -> void:
-	var yt: Node = _yeongga()
-	_set_yg(int(yt.get("count")) if yt != null else maxi(0, _yg_count - 1))
-	if r == &"substitute":
-		_yg_hit = 0.3              # 발밑 영가 호 번쩍 — '방패가 줄었다'
-		if guide_on and not _seen.has("daesin") and _hint_allowed("daesin"):
-			_hint("daesin", UiCopy.HINT["daesin"], 3.5, 3)
-			var p: Player = Game.player as Player
-			if p != null:
-				_tag("대신 맞음", p.global_position)
-
-
-func _set_yg(c: int) -> void:
-	_yg_count = c
-	# 정원은 매번 다시 읽는다(합일 자비 +12 등으로 바뀐다 — '40/24' 처럼 어긋나지 않게)
-	var yt: Node = _yeongga()
-	if yt != null and yt.has_method("capacity"):
-		_yg_cap = maxi(1, int(yt.call("capacity")))
-	var mark: int = c / 5
-	var full_now: bool = c >= _yg_cap
-	var show: bool = mark != _yg_last_mark or (full_now and not _yg_full_said)
-	if show and _lean:
-		# 정리 모드: 무당 곁에 떠다니는 글을 줄인다 — 처음 5명이 모였을 때와 행렬이 처음 가득 찬 순간, 판마다 한 번씩만(발밑 호가 수를 늘 보여 준다)
-		var first_full: bool = full_now and not _yg_full_said and not _yg_full_named
-		show = first_full or (mark >= 1 and not _yg_named)
-		if show:
-			_yg_named = true
-		if first_full:
-			_yg_full_named = true
-	_yg_last_mark = mark
-	_yg_full_said = full_now
-	if show:
-		_yg_label = "넋 동무 %d" % c     # 정원 표기 없음(design/19 §3) · 한글이라 10px(8px 한글 금지)
-		_yg_label_t = 1.5
-
-
 func _on_oreum(on: bool) -> void:
 	_oreum = on
 	_oreum_t = 0.0
 	if on:
 		_hint("sinmyeong", UiCopy.HINT["sinmyeong"], 3.0, 0)
-
-
-func _on_weapon_added(id: StringName, _slot: int) -> void:
-	var had: bool = _white_owned
-	_white_owned = _has_white()
-	if not guide_on:
-		return
-	# 몸주 신령이 내린 시작 흰 무구(at_s > 0): 공수 레인 금색 한 줄 + 머리 위 이름표 + 풀릴 기색 화살표 10초 더
-	if _white_owned and not had and Game.time_sec() > 1.0 and _is_start_white(String(id)) and not _seen.has("white_grant"):
-		_seen["white_grant"] = true           # 저장은 글 칸에 떠오를 때(_on_msg_started) 또는 옛 레인에 낼 때
-		var nm: String = UiKit.weapon_name(String(id))
-		if Game.autotest:   # 재설계 M5 통합 R-N3: 첫 흰 무기 안내 줄을 로그로 확인(godot_check)
-			print("[ui] lane t=%.1f id=white_grant wpn=%s" % [Game.time_sec(), String(id)])
-		var hud: Node = get_parent()
-		if _lesson_covers(&"white"):
-			hud = null                     # 흰 테두리 수업이 그 귀신을 비추며 말한다 — 화살표만 켠다
-		if hud != null and hud.has_method("push_lane"):
-			if _to_slot("white_grant", nm):
-				_slot_wait["hint_white_grant"] = "white_grant"
-			else:
-				_save_seen("white_grant")
-				hud.call("push_lane", String(UiCopy.HINT["white_grant"]) % UiCopy.eul(nm), true, 3.0)
-		var p: Player = Game.player as Player
-		if p != null and not _lean:   # 정리 모드: 위 레인 한 줄이 이미 이름을 말한다 — 무당 머리 위 이름표는 생략
-			_tag(nm, p.global_position)
-		_arrows_on = true
-		_arrows_t = 20.0
-		_arrows_keep = 10.0
-	# 흰 테두리 설명(pullil)은 흰 무기를 받은 뒤 처음 흰 테두리 귀신이 보일 때(_on_pullil) 한 번 — 받는 순간 띠와 겹치지 않게
-
-
-func _is_start_white(wid: String) -> bool:
-	var def: Dictionary = Data.character(String(Game.char_id))
-	var sw: Variant = def.get("start_weapons", [])
-	if sw is Array:
-		for e: Variant in sw:
-			if e is Dictionary and String((e as Dictionary).get("wpn", "")) == wid and float((e as Dictionary).get("at_s", 0)) > 0.0:
-				return true
-	return false
 
 
 ## 첫 어둑시니: 공수 레인 "쳐다볼수록 커진다…" + 오프스크린 표지, 커지거나 오래 보이면 '등을 돌려라'
@@ -534,7 +371,8 @@ func _on_wave_warn(id: StringName, _in_sec: float, _p: Dictionary) -> void:
 	_boss_said = true
 	# 흑룡(재설계 M4)은 한·살 얼굴이 없다 — 옛 보스(역려)의 얼굴 예고 줄을 띄우지 않는다
 	var bid: String = DebugTools.arg("boss-id")
-	if (bid if bid != "" else String(Data.get_value("waves_stage1", "boss.id", ""))).begins_with("boss_heukryong"):
+	var bsid: String = bid if bid != "" else String(Data.get_value("waves_stage1", "boss.id", ""))
+	if bsid.begins_with("boss_heukryong") or bsid == "boss_cheongryong":
 		return
 	var em: EnemyManager = Game.enemies as EnemyManager
 	var n: float = em.n_ratio() if em != null else 0.5
@@ -546,71 +384,6 @@ func _on_wave_warn(id: StringName, _in_sec: float, _p: Dictionary) -> void:
 		hud.call("push_lane", s, true, 3.5)
 	if hud != null and hud.has_method("flash_giun"):
 		hud.call("flash_giun", 1.2)
-
-
-func _on_pullil(h: int, _sp: StringName, _pos: Vector2) -> void:
-	if h == _mb_h and h >= 0 and guide_on:
-		_hint("midboss_pullil", UiCopy.HINT["midboss_pullil"], 4.0, 3)
-	if not guide_on or _seen.has("pullil") or _first_haewon:
-		return
-	# 흰 무기가 없으면 아직 말하지 않는다(design/19 §3: 'pullil_wait' 삭제 — 처음 두 판은 흰 무기 전에는 흰 테두리 자체가 없다)
-	if not _white_owned:
-		return
-	_arrows_on = true
-	_arrows_t = 0.0
-	if not _lesson_covers(&"white"):
-		_hint("pullil", UiCopy.HINT["pullil"], 7.0, 1)
-
-
-func _on_killed(_h: int, _sp: StringName, pos: Vector2, kind: StringName, cause: StringName, _tier: StringName) -> void:
-	if kind != K.KIND_HAEWON or _first_haewon:
-		return
-	if Game.autotest:
-		print("[ui] first_haewon t=%.1f cause=%s" % [Game.time_sec(), cause])
-	_first_haewon = true
-	if _arrows_keep <= 0.0:
-		_arrows_on = false
-	_dismiss("pullil")
-	if guide_on and not _seen.has("first_haewon"):
-		_tag("풀어 줌", pos)
-		if cause == &"ring":
-			# 고리로 처음 풀었다: 같은 틱의 ring_closed 문장이 영가까지 함께 말한다(두 줄 연달아 금지)
-			_seen["first_haewon"] = true
-			_first_by_ring = true
-		else:
-			_hint("first_haewon", UiCopy.HINT["first_haewon"], 4.5, 1)
-	# 흰 길 감싸기 안내는 waves 의 고리 가이드(0:46)부터(design/19 §3) — 첫 풀어 줌이 일러도 앞당기지 않는다(_guide_steps)
-
-
-func _on_ring_closed(_area: int, n: int, centroid: Vector2) -> void:
-	_rings_closed += 1
-	# 빈 고리(안에 흰 테두리 없음)를 안내 전에 우연히 닫았다 — 배운 것으로 치지 않는다(흰 길 안내는 1:30 에 그대로)
-	if n <= 0 and _ring_step < 2:
-		return
-	if _ring_step < 3:
-		_ring_step = 3
-		_dismiss("ring")
-		_dismiss("ring_ready")
-		if guide_on and not _seen.has("ring_done") and n < 3:   # 3명 이상은 haewon 가장자리 붓 '한꺼번에 풀림 ×N' 이 말한다(무리 위 월드 글 금지)
-			_tag("한꺼번에 풀림", centroid, true)
-			# 고리가 첫 해원이 되는 경우(ring_closed 가 같은 틱 enemy_killed 보다 먼저 올 수도 있다): 영가 문장을 합친다
-			if n > 0 and not _seen.has("first_haewon"):
-				_seen["first_haewon"] = true
-				_first_by_ring = true
-			var qk: int = _qa_id.find("first_haewon")
-			if qk >= 0:
-				_qa_id.remove_at(qk)
-				_qa_text.remove_at(qk)
-				_qa_dur.remove_at(qk)
-				_qa_prio.remove_at(qk)
-				_qa_age.remove_at(qk)
-				_first_by_ring = true
-			elif _hint_id == "first_haewon" and _hint_in < 0.3:
-				_hint_t = 0.0
-				_hint_id = ""
-				_first_by_ring = true
-			var txt: String = UiCopy.HINT["ring_done_first"] if _first_by_ring else (UiCopy.HINT["ring_done"] if n > 0 else UiCopy.HINT["ring_done_empty"])
-			_hint("ring_done", txt, 4.5 if _first_by_ring else 3.5, 1)
 
 
 func _track_off(h: int, boss: bool) -> void:
@@ -631,8 +404,6 @@ func _process(delta_real: float) -> void:
 	var delta: float = 0.0 if Game.is_sim_paused() else delta_real
 	_quiet = maxf(0.0, _quiet - delta)
 	_beat_k = maxf(0.0, _beat_k - delta * 6.0)
-	_yg_label_t = maxf(0.0, _yg_label_t - delta)
-	_yg_hit = maxf(0.0, _yg_hit - delta)
 	if _oreum:
 		_oreum_t += delta
 	for i in 4:
@@ -703,39 +474,6 @@ func _guide_steps(delta: float) -> void:
 		_orbs_due = false
 		if t <= ORBS_UNTIL and not _lesson_covers(&"orb"):
 			_hint("orbs", UiCopy.HINT["orbs"], 3.0, 1)
-	# 2) 풀릴 기색 화살표: 첫 해원까지(최대 30초)
-	if _arrows_on:
-		_arrows_t += delta
-		_arrows_keep = maxf(0.0, _arrows_keep - delta)
-		if _arrows_t > 30.0 or (_first_haewon and _arrows_keep <= 0.0):
-			_arrows_on = false
-		_collect_arrows(p)
-	# 4) 고리: 1:30 부터 대기 → gilbe_ready(닫을 후보, haewon 이 예상선을 그림) 시 '흰 길을 이어 고리를 닫으세요'
-	#    후보가 10초 안에 안 생기면 '동그랗게 걸어 보세요' + 걸어 볼 원(풀릴 기색 둘레). 첫 고리 닫힘까지.
-	if _ring_step == 0 and t >= 90.0 and not _seen.has("ring") and not _lesson_covers(&"ring"):
-		_ring_step = 1
-	if _ring_step == 1:
-		_ring_wait += delta
-		if _hint_t <= 0.0 and _quiet <= 0.0 and not _trial_busy:
-			if _ready_ext and _ring_wait >= 1.0:
-				_ring_step = 2
-				_ring_said_ready = true
-				_hint("ring", UiCopy.HINT["ring"], 6.0, 1)
-				_ring_hint_again = 30.0
-			elif _ring_wait >= 10.0:
-				_ring_step = 2
-				_hint("ring", UiCopy.HINT["ring_walk"], 6.5, 1)
-				_ring_hint_again = 30.0
-	if _ring_step == 2:
-		# 후보가 처음 생긴 순간 문장을 '점선 끝을 밟으세요' 로 바꿔 한 번 더(짧게)
-		if _ready_ext and not _ring_said_ready and not _trial_busy:
-			_ring_said_ready = true
-			_show_now("ring_ready", UiCopy.HINT["ring"], 4.5, 1)
-		_update_ring_center(p)
-		_ring_hint_again -= delta
-		if _ring_hint_again <= 0.0 and _hint_t <= 0.0 and not _trial_busy:
-			_ring_hint_again = 9999.0
-			_show_now("ring", UiCopy.HINT["ring_retry"], 6.0, 1)
 	# 원한 경고(성난 귀신 전): 첫 문턱(25)의 90%(design/19 §3)
 	if not _sal_hint and Game.salgi >= 22.5:
 		_sal_hint = true
@@ -763,10 +501,6 @@ func _guide_steps(delta: float) -> void:
 		_evo_poll = 1.0
 		if not _seen.has("evo_ready") and _any_evolvable():
 			_hint("evo_ready", UiCopy.HINT["evo_ready"], 5.0, 2)
-	# 흰 무구 없이 4분(런 1~2)
-	if not _need_white_checked and t >= 240.0 and Game.kills_haewon == 0 and _runs <= 2:
-		_need_white_checked = true
-		_hint("need_white", UiCopy.HINT["need_white"], 5.0, 1)
 
 
 func _trial_director() -> TrialDirector:
@@ -804,64 +538,6 @@ func _any_evolvable() -> bool:
 	return false
 
 
-## 가장 가까운 풀릴 기색 MAX_ARROWS 마리(화면 안)
-func _collect_arrows(p: Player) -> void:
-	_arrow_n = 0
-	var em: EnemyManager = Game.enemies as EnemyManager
-	if em == null:
-		return
-	var pp: Vector2 = p.global_position
-	var lim: float = (14.0 * K.UNIT_PX) * (14.0 * K.UNIT_PX)
-	for i in em.active_count:
-		var s: int = em.active[i]
-		var f: int = em.flags[s]
-		if (f & EnemyManager.F_PULLIL) == 0 or (f & EnemyManager.F_DYING) != 0:
-			continue
-		var d: float = Vector2(em.px[s], em.py[s]).distance_squared_to(pp)
-		if d > lim:
-			continue
-		# 삽입 정렬(가까운 순)
-		var k: int = _arrow_n
-		if k < MAX_ARROWS:
-			_arrow_n += 1
-		elif d >= _arrow_d[MAX_ARROWS - 1]:
-			continue
-		else:
-			k = MAX_ARROWS - 1
-		while k > 0 and _arrow_d[k - 1] > d:
-			_arrow_d[k] = _arrow_d[k - 1]
-			_arrow_slots[k] = _arrow_slots[k - 1]
-			k -= 1
-		_arrow_d[k] = d
-		_arrow_slots[k] = s
-
-
-## 걸어 볼 원의 중심: 가까운 풀릴 기색(화살표 1순위)이 있으면 그 둘레, 없으면 플레이어 앞 3u. 멀어지면 다시 잡는다.
-func _update_ring_center(p: Player) -> void:
-	var pp: Vector2 = p.global_position
-	if _ring_has_center and pp.distance_to(_ring_center) <= 9.0 * K.UNIT_PX:
-		return
-	var em: EnemyManager = Game.enemies as EnemyManager
-	var best: float = (8.0 * K.UNIT_PX) * (8.0 * K.UNIT_PX)
-	var found: bool = false
-	if em != null:
-		for i in em.active_count:
-			var s: int = em.active[i]
-			var f: int = em.flags[s]
-			if (f & EnemyManager.F_PULLIL) == 0 or (f & EnemyManager.F_DYING) != 0:
-				continue
-			var q: Vector2 = Vector2(em.px[s], em.py[s])
-			var d: float = q.distance_squared_to(pp)
-			if d < best:
-				best = d
-				_ring_center = q
-				found = true
-	if not found:
-		var dir: Vector2 = p.last_move_dir.normalized() if p.last_move_dir.length_squared() > 0.01 else Vector2.DOWN
-		_ring_center = pp + dir * 3.0 * K.UNIT_PX
-	_ring_has_center = true
-
-
 # ─── 그리기 ─────────────────────────────────────────────────────────────
 
 func _w2s(p: Vector2) -> Vector2:
@@ -871,8 +547,6 @@ func _w2s(p: Vector2) -> Vector2:
 func _draw() -> void:
 	var p: Player = Game.player as Player
 	if p != null and not p.dead:
-		_draw_ring_guide(p)
-		_draw_arrows()
 		_draw_feet(p)
 	_draw_offscreen()
 	_draw_tags()
@@ -892,83 +566,22 @@ func _draw_feet(p: Player) -> void:
 	var top: Vector2 = (c + _arc_l[_arc_l.size() - 1]).floor() + Vector2(-1, -3)
 	draw_rect(Rect2(top, Vector2(4, 4)), UiKit.MEOK)
 	draw_rect(Rect2(top + Vector2(1, 1), Vector2(2, 2)), UiKit.HWANG_HI if sk >= 0.999 or _beat_k > 0.6 else UiKit.HWANG_DK)
-	# 오른쪽: 영가 행렬(0 이면 숨김, 가득 = 황)
-	if _yg_count > 0 or _yg_hit > 0.0:
-		var yk: float = maxf(float(_yg_count) / float(_yg_cap), 0.05 if _yg_hit > 0.0 else 0.0)
-		var yc: Color = UiKit.HWANG_HI if _yg_hit > 0.0 else (UiKit.HWANG if _yg_count >= _yg_cap else UiKit.HANJI)
-		UiKit.draw_arc_pts(self, c, _arc_r, yk, yc, Color(UiKit.MEOK, 0.5), 2.0)
-		if _yg_label_t > 0.0:
-			var lp: Vector2 = foot + Vector2(16, 10)   # 몸 밖(발 오른쪽 아래) — 무당 몸을 덮지 않는다
-			var la: float = clampf(_yg_label_t, 0.0, 1.0)
-			# 숫자 뒤 먹 받침: 바로 뒤를 따르는 영가 행렬(흰 몸) 위에서 읽히게
-			var lsz: int = UiKit.sz(&"small")
-			var lf: Font = UiKit.font_sz(lsz)
-			var lw: float = roundf(lf.get_string_size(_yg_label, HORIZONTAL_ALIGNMENT_LEFT, -1, lsz).x)
-			draw_rect(Rect2(lp.x - 2.0, lp.y - float(lsz) + 1.0, lw + 4.0, float(lsz) + 2.0), Color(UiKit.MEOK, 0.6 * la))
-			UiKit.text(self, lf, lsz, lp, _yg_label, Color(yc, la))
-	# 정기 바(발 아래 24×3)
-	var hk: float = Game.hp / maxf(Game.hp_max, 1.0)
-	var br: Rect2 = Rect2(foot.x - 12, foot.y + 4, 24, 3)
-	var low: bool = hk <= 0.3
-	draw_rect(br.grow(1.0), UiKit.MEOK)
-	draw_rect(br, UiKit.MEOK_2)
-	var fw: float = roundf(br.size.x * clampf(hk, 0.0, 1.0))
+	# 하트 칸(발 아래): 칸 수 = 하트 수(기획 2026-12 — 맞으면 1칸)
+	var hn: int = PlayerHit.hearts()
+	var hm: int = PlayerHit.hearts_max()
+	var bw: float = float(hm) * 5.0 - 1.0
+	var bx: float = roundf(foot.x - bw * 0.5)
+	var low: bool = hn <= 1
 	var pulse: bool = low and fposmod(Time.get_ticks_msec() / 1000.0, 0.8) < 0.4
-	if fw > 0.0:
-		draw_rect(Rect2(br.position, Vector2(fw, br.size.y)), UiKit.JEOK_HI if pulse else (UiKit.JEOK if low else UiKit.HANJI))
+	draw_rect(Rect2(bx - 1.0, foot.y + 3.0, bw + 2.0, 5.0), UiKit.MEOK)
+	for k in hm:
+		var pc: Color = UiKit.MEOK_3
+		if k < hn:
+			pc = UiKit.JEOK_HI if pulse else UiKit.JEOK
+		draw_rect(Rect2(bx + float(k) * 5.0, foot.y + 4.0, 4.0, 3.0), pc)
 
 
 const HUD_OBANG: Array[Color] = [Color("2a5caa"), Color("c8322d"), Color("e8b931"), Color("e9dcc0"), Color("1a1a1a")]
-
-
-func _draw_arrows() -> void:
-	if not _arrows_on or _arrow_n == 0:
-		return
-	var em: EnemyManager = Game.enemies as EnemyManager
-	if em == null:
-		return
-	var bob: float = roundf(sin(Time.get_ticks_msec() / 1000.0 * TAU * 2.0) * 2.0)
-	for i in _arrow_n:
-		var s: int = _arrow_slots[i]
-		if not em.is_alive(s) or (em.flags[s] & EnemyManager.F_PULLIL) == 0:
-			continue
-		var bh: int = 28
-		var si: int = em.species[s]
-		if si >= 0 and si < em.sp_body_h.size():
-			bh = em.sp_body_h[si]
-		var sp: Vector2 = _w2s(Vector2(em.px[s], em.py[s])) + Vector2(0, -float(bh) - 6.0 + bob)
-		# 아래를 가리키는 흰 셰브론(7px) + 먹 외곽
-		for row in 4:
-			var half: float = 3.0 - float(row)
-			draw_rect(Rect2(sp + Vector2(-half - 1.0, float(row) - 1.0), Vector2(half * 2.0 + 3.0, 3.0)), UiKit.MEOK)
-		for row in 4:
-			var half2: float = 3.0 - float(row)
-			draw_rect(Rect2(sp + Vector2(-half2, float(row)), Vector2(half2 * 2.0 + 1.0, 1.0)), UiKit.BAEK)
-
-
-func _draw_ring_guide(_p: Player) -> void:
-	# 예상선·매듭·zone 은 ring_closure(haewon)가, 01:30 안내 원은 waves 가 그린다 — 여기서는 그 둘이 없을 때만 '걸어 볼 원'
-	if _ring_step != 2 or not _ring_has_center or _ready_ext or Game.time_sec() < _waves_ring_until:
-		return
-	var ph: float = Time.get_ticks_msec() / 1000.0
-	var c: Vector2 = _w2s(_ring_center)
-	var r: float = 2.4 * K.UNIT_PX * _xf.get_scale().x * (1.0 + 0.04 * _beat_k)
-	# 점선 원(20 대시, 천천히 시계 방향으로 흐름) + 먹 그림자
-	var n: int = 40
-	var rot: float = ph * 0.5
-	for i in range(0, n, 2):
-		var a0: float = rot + TAU * float(i) / float(n)
-		var a1: float = rot + TAU * float(i + 1) / float(n)
-		var q0: Vector2 = (c + Vector2(cos(a0), sin(a0) * 0.75) * r).round()
-		var q1: Vector2 = (c + Vector2(cos(a1), sin(a1) * 0.75) * r).round()
-		draw_line(q0 + Vector2(0, 1), q1 + Vector2(0, 1), Color(UiKit.MEOK, 0.55), 2.0)
-		draw_line(q0, q1, Color(UiKit.BAEK, 0.6 + 0.3 * _beat_k), 2.0)
-	# 도는 방향 표지: 원 위를 달리는 구슬 3개(꼬리 작아짐) — '이 둘레를 한 바퀴'
-	for k in 3:
-		var ang: float = ph * 1.8 - float(k) * 0.16
-		var q: Vector2 = (c + Vector2(cos(ang), sin(ang) * 0.75) * r).round()
-		var sz: float = 4.0 - float(k)
-		draw_rect(Rect2(q - Vector2(sz, sz) * 0.5, Vector2(sz, sz)), Color(UiKit.BAEK, 1.0 - 0.25 * float(k)))
 
 
 func _draw_offscreen() -> void:

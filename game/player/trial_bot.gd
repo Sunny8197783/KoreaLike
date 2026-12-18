@@ -61,7 +61,7 @@ func _goal(pos: Vector2, td: TrialDirector, av: Avatar) -> Vector2:
 	match mode:
 		"task":
 			if tk.kind == Task.Kind.GUTSANG:
-				return _orbit(pos, tk.zone, 2.4)            # 굿상 둘레에 흰 길로 고리를 그린다
+				return _orbit(pos, tk.zone, 2.4)            # 굿상 둘레를 돌며 공물을 빠는 아귀를 잡는다
 			return _to(pos, tk.guide_point(pos), (1.2 if tk.kind == Task.Kind.HOLD else 0.3) * u)
 		"idle":
 			# 신령에게서 멀고 할 일(자리·넋·별·깃발·문)에서도 먼 곳에 선다 — 막대가 저절로 차지 않는지 보는 봇

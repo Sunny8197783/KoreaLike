@@ -22,24 +22,18 @@ const T_TEXT: float = 0.6          # 글자 드러남 길이
 const TEST_STEP: float = 1.5
 
 ## layout: full(화면 가득·표류) | wide(가로 688 잘라 쓰기·흐름) | framed(344 폭 1배, 한지 테)
-## design/19 §7: 장 수(6)·그림은 그대로, 말과 순서만 — 1 이야기·목표(10분) / 2 벤다 / 3 흰 테두리를 푼다 / 4 넋 동무 /
-## 5 흰 길 감싸기 / 6 끝(10분 뒤 흑룡 → 풀어 보내면 흰 용 승천, 어머니의 넋이 돌아옴). 재설계 M5 N: 20분·역려 이야기를 걷어 냄.
+## 1 이야기·목표(10분) / 2 벤다·키운다 / 3 끝(10분 뒤 흑룡 → 쓰러뜨리면 흰 용 승천, 어머니의 넋이 돌아옴).
+## 해원 체계 제거(2026-12): 흰 테두리·넋 동무·흰 길 카드 셋을 뺐다.
 ## 한자·괄호 용어를 쓰지 않는다. 귀신의 표시는 '흰 테두리'로 통일.
 const CARDS: Array[Dictionary] = [
 	{"id": "intro_gutpan", "img": KEY_ART, "layout": "full", "title": "어머니의 굿판을 지켜라",
 		"text": "동짓날 밤, 흑룡이 어머니 은실 만신의 넋을 삼켰다.\n서리는 용이 다시 올 때까지 10분 동안 굿판을 지킨다."},
 	{"id": "intro_sal", "img": ART_DIR + "intro_wongwi.png", "layout": "framed", "title": "붉은 칼로 귀신을 벤다",
-		"text": "걷기만 하면 무기는 저절로 친다. 붉은 무기는 귀신을 베어 처치한다."},
-	{"id": "intro_twist", "img": ART_DIR + "intro_core_twist.png", "layout": "framed", "title": "흰 테두리가 생기면 풀어 준다",
-		"text": "약해진 귀신에게 흰 테두리가 생긴다. 흰 무기 곁에 두면 한이 풀려 사람으로 돌아간다."},
-	{"id": "intro_yeongga", "img": ART_DIR + "intro_procession.png", "layout": "wide", "crop": Rect2(0, 128, 688, 232),
-		"title": "풀린 넋이 뒤따르며 지켜 준다", "text": "풀린 넋은 넋 동무가 되어 뒤를 따르고, 곁의 귀신을 막아 준다."},
-	{"id": "intro_gildakkeum", "img": ART_DIR + "intro_gildakkeum.png", "layout": "framed", "title": "흰 길로 한 바퀴 감싸면",
-		"text": "걸어온 자리에 흰 길이 남는다. 한 바퀴 감싸면 안쪽 귀신이 한꺼번에 풀린다."},
+		"text": "걷기만 하면 무기는 저절로 친다. 구슬을 모아 새 힘을 고르고 무기를 키운다."},
 	{"id": "intro_road", "img": ART_DIR + "intro_jeoseunggil.png", "layout": "framed", "title": "10분 뒤, 흑룡이 다시 온다",
-		"text": "흑룡을 쓰러뜨려 풀어 보내면 흰 용이 되어 하늘로 오르고, 어머니의 넋이 돌아온다."},
+		"text": "흑룡을 쓰러뜨리면 흰 용이 되어 하늘로 오르고, 어머니의 넋이 돌아온다."},
 ]
-const TAGLINE: String = "깎아 부수거나, 풀어 보내거나."
+const TAGLINE: String = "버티고, 베고, 강해진다."
 
 var _idx: int = 0
 var _t: float = 0.0                # 이 카드가 시작된 뒤 실시간

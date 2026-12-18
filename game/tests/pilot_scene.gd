@@ -57,7 +57,6 @@ func _ready() -> void:
 	Events.weapon_fired.connect(_on_fired)
 	Events.enemy_hit.connect(_on_hit)
 	Events.enemy_killed.connect(_on_killed)
-	Events.pullil_entered.connect(_on_pullil)
 	Events.player_damaged.connect(_on_player_damaged)
 	var pc: Vector2 = run.player.global_position
 	if _count > 0:
@@ -153,10 +152,6 @@ func _on_hit(h: int, _s: StringName, pos: Vector2, dmg: float, _c: int, crit: bo
 
 func _on_killed(h: int, _s: StringName, pos: Vector2, kind: StringName, cause: StringName, _t: StringName) -> void:
 	_log("killed h=%d at=(%.0f,%.0f) kind=%s cause=%s" % [h, pos.x, pos.y, kind, cause])
-
-
-func _on_pullil(h: int, _s: StringName, pos: Vector2) -> void:
-	_log("pullil h=%d at=(%.0f,%.0f)" % [h, pos.x, pos.y])
 
 
 func _on_player_damaged(amount: float, src: StringName, _hp: float, _hpm: float) -> void:

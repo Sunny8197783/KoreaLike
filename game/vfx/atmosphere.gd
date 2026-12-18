@@ -346,8 +346,8 @@ func _fill_world_props(view: Rect2) -> void:
 # ─── 갱신 ─────────────────────────────────────────────────────────────
 
 func _view_rect() -> Rect2:
-	var vs: Vector2 = get_viewport_rect().size
 	var cam: Camera2D = Game.camera
+	var vs: Vector2 = get_viewport_rect().size / (cam.zoom if cam != null else Vector2.ONE)
 	var c: Vector2 = cam.get_screen_center_position() if cam != null else Vector2.ZERO
 	return Rect2(c - vs * 0.5, vs)
 

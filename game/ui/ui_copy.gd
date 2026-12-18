@@ -15,24 +15,14 @@ const WEAPON_LINE: Dictionary = {
 	"wpn_pyeongon": "넓게 후려쳐 밀어낸다",
 	"wpn_cheoljillyeo": "지나간 길에 마름쇠를 뿌린다",
 	"wpn_hojakdo": "등 뒤로 범의 기세를 내질러 겁을 준다",
-	"wpn_bangul": "방울 소리가 둘레로 퍼져 흰 테두리 귀신을 풀어 준다",
-	"wpn_buchae": "앞으로 돌풍을 부친다. 흰 테두리 귀신은 끌어온다",
-	"wpn_neokjeon": "종이 넋 인형이 둘레를 돈다",
-	"wpn_jijeon": "종이돈을 흩뿌려 넋을 달랜다",
-	"wpn_gilbe": "가는 길에 흰 베를 깐다",
-	"wpn_ssukmul": "정화수를 끼얹어 자리를 씻는다",
-	"wpn_sogeum": "둥글게 소금을 뿌린다. 원한을 걷는다",
-	"wpn_myeongdu": "거울이 돌며 빛줄기를 쏜다. 어둠에 세다",
-	"wpn_janggu": "박마다 '덩!' 사방으로 울린다",
-	"wpn_obanggi": "오색 깃발 자리가 힘을 북돋는다",
-}
+		}
 
 ## 무당 소개 한 줄(무당 고르기)
 const CHAR_LINE: Dictionary = {
-	"char_mansin": "기준이 되는 무당. 붉은 칼과 흰 방울을 고루 쓴다",
+	"char_mansin": "기준이 되는 무당. 신칼을 던져 고루 벤다",
 	"char_baksu": "월도로 맞받아치는 남무. 맞으면 되갚는다",
-	"char_dangol": "장단을 타는 무당. 흰 무기와 흰 길 감싸기에 능하다",
-	"char_myeongdu": "동자령이 흰 테두리 귀신을 먼저 귀띔한다. 정밀 사격",
+	"char_dangol": "장단을 타는 무당. 삼지창으로 꿰뚫는다",
+	"char_myeongdu": "동자령이 곁을 지킨다. 활로 정밀 사격",
 	"char_simbang": "제주 심방. 새 힘을 한 번 더 고를 수 있다",
 }
 
@@ -118,19 +108,16 @@ const GOAL: Dictionary = {
 	"trial_serve": "작은 넋들을 문으로 모셔 오세요",
 	"trial_any": "큰 신령과 싸우거나 넋을 모시세요",
 	"trial_soon": "곧 신령의 시험 — 빛나는 원으로 가세요",
-	"sal_near": "원한이 차요 — 흰 무기로 풀어 늦추세요",
-	"midboss": "%s — 쓰러뜨리거나 풀어 주세요",
+	"sal_near": "원한이 차요 — 검은 알갱이를 밟아 거두세요",
+	"midboss": "%s 쓰러뜨리세요",
 	"midboss_s1": "%s 쓰러뜨리세요",
 	"ring_out": "금빛 틈으로 나가세요",
-	"boss_han": "흰 매듭을 밟아 풀어 주세요",
-	"boss_han_n": "흰 매듭 밟기 %d/%d",
+	"boss_han": "매듭을 밟아 끊으세요",
+	"boss_han_n": "매듭 밟기 %d/%d",
 	"boss_sal": "%s 쓰러뜨리세요",
 	"settle": "저승사자가 와요 · 버티세요",
 	"walk": "걷기만 하면 저절로 싸워요",
-	"white": "흰 테두리 귀신에게 다가가세요",
-	"yeongga": "흰 테두리를 더 풀어 넋 동무를 모으세요",
-	"ring": "걸어온 흰 길로 귀신을 한 바퀴 감싸세요",
-	"grow": "구슬을 모아 무기를 키우세요",
+				"grow": "구슬을 모아 무기를 키우세요",
 	"next_trial": "버티세요 · 다음 시험 %s",
 	"last_stand": "버티세요 · %s 흑룡이 와요",
 	"elite": "강한 귀신을 잡아 상자를 얻으세요",
@@ -138,7 +125,7 @@ const GOAL: Dictionary = {
 	"hapil": "신령과 함께 마지막 공세를 버티세요",
 	"to_hapil_solo": "버티세요 · 18:00 마지막 공세가 와요",
 	"hapil_solo": "홀로 마지막 공세를 버티세요",
-	"gongmul": "차린 상(공물상)을 흰 길로 감싸세요",
+	"gongmul": "차린 상(공물상)을 지키세요",
 	"boss_soon": "곧 %s 내려와요 — 준비하세요",
 	"box_first": "상자를 주우면 무기가 강해져요",
 	"box_evo": "상자를 주우면 무기가 진화해요",
@@ -167,8 +154,8 @@ const SLOT: Dictionary = {
 	"evt_ewossagi": ["포위", "금빛 틈으로 나가세요"],
 	"elite": ["강한 귀신", "잡으면 상자가 나와요"],
 	"chest_ghost": ["빛나는 귀신", "잡으면 상자가 나와요"],
-	"midboss": ["용이 보낸 강철이", ""],
-	"midboss_exit": ["강철이가 물러났다", ""],
+	"midboss": ["!귀신과 결계", "결계에 닿지 마세요"],
+	"midboss_exit": ["!귀신이 물러났다", ""],
 	# 9:30 이야기 줄이 이미 "용이 온다"고 했다 — 9:45 에는 지금 화면에 벌어지는 일(넋이 모두 모여듦)과 할 일만
 	"pre_clear": ["남은 넋이 모여든다", "흑룡과 싸울 채비를 하세요"],
 }
@@ -195,11 +182,11 @@ const GOAL_SLOT: Dictionary = {
 	"box_evo": ["상자가 나왔다", "주우면 무기가 진화해요"],
 }
 ## 진화 준비(Lv8 + 짝): 준비된 순간 칸에 한 번 + 무기 칸 오른쪽 작은 표(EVO_TAG)가 진화할 때까지 남는다.
-const EVO_READY_SLOT: Array[String] = ["%s 진화 준비", "강철이를 이기면 진화해요"]
+const EVO_READY_SLOT: Array[String] = ["%s 진화 준비", "!귀신을 이기면 진화해요"]
 const EVO_READY_SLOT_BOX: Array[String] = ["%s 진화 준비", "다음 상자를 열면 진화해요"]
 const EVO_TAG: String = "진화 준비"
-const EVO_TAG_MB: String = "강철이 %d:%02d"
-const EVO_TAG_FIGHT: String = "강철이 잡기"
+const EVO_TAG_MB: String = "!귀신 %d:%02d"
+const EVO_TAG_FIGHT: String = "!귀신 잡기"
 const EVO_TAG_PICK: String = "상자 줍기"
 const EVO_TAG_ELITE: String = "강한 귀신 %d:%02d"
 const EVO_TAG_ELITE_FIGHT: String = "강한 귀신 잡기"
@@ -208,13 +195,6 @@ const HINT_SLOT: Dictionary = {
 	"move": ["WASD·방향키로 걸으세요", "무기는 저절로 싸워요"],
 	"move_touch": ["눌러 끌면 걸어요", "무기는 저절로 싸워요"],
 	"orbs": ["구슬을 주우세요", "모으면 곧 새 힘을 골라요"],
-	"white_grant": ["새 무기 %s", "흰 테두리 귀신을 풀어요"],
-	"pullil": ["흰 테두리 귀신", "방울 곁에 두면 풀려요"],
-	"need_white": ["흰 무기가 필요해요", "새 힘에서 ○를 고르세요"],
-	"ring": ["흰 길 감싸기", "점선 끝 매듭을 밟으세요"],
-	"ring_walk": ["흰 길 감싸기", "귀신 둘레를 빙 도세요"],
-	"ring_retry": ["흰 길 감싸기", "처음 흰 길로 돌아오세요"],
-	"ring_done": ["한꺼번에 풀림", "감싼 귀신이 모두 풀려요"],
 }
 
 ## 스테이지 1 보스 이름(데이터 waves_stage1.boss.name_ko · hud.boss_name_ko 가 없을 때).
@@ -228,7 +208,7 @@ const MARK_LABEL: Dictionary = {
 	"swarm": "귀신 떼",
 	"elite": "강한 귀신",
 	"ring": "포위",
-	"midboss": "강철이",
+	"midboss": "!귀신",
 	"talisman": "귀신 쫓는 부적",
 	"vacuum": "구슬 모으기",
 	"dragon": "흑룡",
@@ -243,41 +223,29 @@ const STORY_LINE: String = "10분 버티면 검은 용이 내려와요"
 
 ## 쉼 메뉴 규칙 3줄(design/19 §4.7-4)
 const PAUSE_RULES: Array[String] = [
-	"◆ 붉은 무기 = 베어 처치 (엽전)",
-	"○ 흰 테두리 귀신 = 흰 무기로 풀어 넋 동무로 (넋)",
-	"흰 길로 한 바퀴 감싸면 안쪽이 한꺼번에 풀린다",
+	"무기는 저절로 친다 — 걸으며 피하고 버틴다",
+	"처치하면 구슬·엽전·넋이 남는다 — 주워서 강해진다",
+	"원한(검은 알갱이)이 쌓이면 성난 귀신이 온다 — 밟아 거두자",
 ]
 
 ## 온보딩 문장(첫 런 길잡이 순서). 쉬운 말(design/19 §2), 어미 '~요'. 목표 줄(GOAL)과 같은 말을 하지 않는다.
-## 용어(화면 전체 통일): ◆ 붉은 무기 = 베어 처치 · ○ 흰 무기 = 풀어 줌 · 흰 길 · 흰 테두리 귀신 · 넋 동무 · 한꺼번에 풀림
+## 용어(화면 전체 통일): 무기 · 처치 · 원한 · 성난 귀신(해원 체계 제거 — 흰 무기·흰 길·넋 동무 말은 없앴다)
 const HINT: Dictionary = {
 	"move": "WASD·방향키로 걸으며 귀신을 피해요",
 	"orbs": "구슬을 주우세요 — 모으면 곧 새 힘을 골라요",
-	"pullil": "○ 흰 테두리 귀신은 방울 곁에 두면 저절로 풀려요",
-	"white_grant": "흰 무기 %s 받았어요",
-	"first_haewon": "풀어 줌! 풀린 넋은 넋 동무가 되어 대신 맞아 줘요",
-	"ring": "점선 끝 매듭을 밟으면 감싸기가 닫혀요 — 안쪽이 한꺼번에 풀려요",
-	"ring_walk": "흰 테두리 귀신 둘레를 동그랗게 걸어 보세요 — 안쪽이 한꺼번에 풀려요",
-	"ring_retry": "다시 해 보세요 — 한 바퀴 돌아 처음 밟은 흰 길로 돌아오면 닫혀요",
-	"ring_done": "한꺼번에 풀림! 감싼 안쪽 흰 테두리가 모두 풀렸어요",
-	"ring_done_first": "한꺼번에 풀림! 풀린 넋은 넋 동무가 되어 대신 맞아 줘요",
-	"ring_done_empty": "한꺼번에 풀림! 감싼 안쪽 흰 테두리는 한꺼번에 풀려요",
 	"trial_warn": "왼쪽·오른쪽 원 중 모실 신령 쪽으로 걸어가세요",
 	"trial_choose": "들어가는 원이 곧 선택이에요",
 	"trial_faces": "◆ 싸움이나 ○ 모심 — 먼저 가득 찬 쪽 힘을 받아요",
-	"sal": "원한이 차면 성난 귀신이 와요 — 흰 무기로 풀면 늦춰요",
+	"sal": "원한이 차면 성난 귀신이 와요 — 검은 알갱이를 밟아 거두세요",
 	"wongwi": "벤 귀신이 원한을 모아 성난 귀신으로 돌아왔어요",
-	"need_white": "○ 흰 무기가 있어야 풀 수 있어요 — 새 힘 고르기에서 ○ 를 고르세요",
-	"jeomji": "하나를 고르세요 · ◆ 붉은 무기는 베기, ○ 흰 무기는 풀기",
-	"sinmyeong": "신명! 흰 길 감싸기가 더 쉽게 닫혀요",
-	"giun": "↑ 풀어 준 만큼 흰 칸, 벤 만큼 검은 칸 — 끝에 오는 보스 모습이 바뀌어요",
-	"daesin": "넋 동무가 대신 맞고 떠났어요 — 많이 풀수록 방패가 두꺼워요",
+	"jeomji": "하나를 고르세요 · 새 무기나 새 힘",
+	"sinmyeong": "신명! 장단이 빨라져 무기가 더 자주 쳐요",
+	"giun": "↑ 원한이 쌓이는 막대 — 매듭을 넘으면 성난 귀신이 와요",
 	"eoduk_1": "쳐다볼수록 커진다… 어둑시니",
 	"eoduk_2": "어둑시니는 붉은 무기로 칠수록 커져요 — 등을 돌려 걸으면 사라져요",
-	"midboss": "쓰러뜨리면 상자와 엽전, 풀면 따르던 넋까지 함께 — 위 막대 시간 안에",
-	"midboss_pullil": "흰 테 — 이제 ○ 흰 무기로 풀 수 있어요",
+	"midboss": "결계가 좁아져요 — !귀신을 쓰러뜨려야 풀려요",
 	"evo_ready": "진화 준비! 강한 귀신이 남긴 상자를 열면 무기가 진화해요",
-	"box_first": "벤 귀신은 상자, 풀어 준 귀신은 넋함을 남겨요",
+	"box_first": "강한 귀신을 쓰러뜨리면 상자를 남겨요",
 }
 
 ## 연속 굿 추임새(hud_combo, 20/40/80/150)
@@ -285,12 +253,9 @@ const CHUIMSAE_HAEWON: Array[String] = ["얼씨구", "좋다", "잘한다", "그
 const CHUIMSAE_TOECHI: Array[String] = ["물렀거라!", "썩 물렀거라!", "훠이, 물렀거라!", "잡귀잡신은 썩 물렀거라!"]
 
 ## 첫 세 판 '다음 굿판의 길' 카드(onboarding_hints.death_cards_first3)
-const DEATH_TIP_LOW_HAEWON: String = "흰 무기로 풀어 주면 넋 동무가 대신 맞아 줘요"
-const DEATH_TIP_HIGH_HAEWON: String = "붉은 무기로 베면 원혼 구슬이 온전히 모여요 — 빨리 강해져요"
-const DEATH_TIP_NO_RING: String = "걸어온 흰 길을 다시 밟아 귀신을 한 바퀴 감싸 보세요"
 const DEATH_TIP_FEW_WEAPONS: String = "새 힘 고르기에서 새 무기를 받아 칸을 채우세요"
 ## 옛 보스(한형 흰 매듭이 있는 보스, --boss-id 시험 전용) 시간 초과 도움말. 흑룡 판은 result.gd 가 waves_stage1.hud.result_tip_timeout_dragon_ko 를 쓴다.
-const DEATH_TIP_TIMEOUT: String = "흰 매듭이 뜨면 그 자리로 가 밟아 풀어 주세요"
+const DEATH_TIP_TIMEOUT: String = "매듭이 뜨면 그 자리로 가 밟으세요"
 
 ## 보스 직전 예고: 지금 기운(넋 비율 N)이 부를 보스의 얼굴(한형 N≥0.55 · 살형 ≤0.45). design/19 §4.5.
 ## 얼굴이 있는 옛 보스(--boss-id 시험) 전용 — 스테이지 1 보스 흑룡은 얼굴이 없어 guide.gd 가 이 줄을 띄우지 않는다(재설계 M4).

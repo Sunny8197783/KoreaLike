@@ -1555,7 +1555,7 @@ func _draw_knot_guides(ci: Node2D, tick: int) -> void:
 	var cam: Camera2D = Game.camera
 	var have_cam: bool = cam != null and is_instance_valid(cam)
 	var cc: Vector2 = Vector2.ZERO
-	var half: Vector2 = Vector2(320, 180)
+	var half: Vector2 = Vector2(320, 180) / maxf(Data.num("combat_core", "camera.zoom", 1.0), 0.1)
 	if have_cam:
 		cc = cam.get_screen_center_position()
 		half = get_viewport_rect().size * 0.5 / cam.zoom

@@ -71,7 +71,6 @@ var _m7: Dictionary = {}
 ## 어긋날 수 있어(파일럿: 빛살이 화살 반대쪽으로) 첫 화살 방향을 따로 둔다. 판정·보스 계산은 fire_dir 그대로.
 var _cast_dir: Vector2 = Vector2.RIGHT
 var _m7_hit_tick: PackedInt32Array = PackedInt32Array()   # 관통 무한 진화·결합: 풀 칸별 마지막 꽂힘 시트 틱(렌더 전용)
-var _chain_fx: bool = false                                 # 노잣돈 연쇄: 시트로 그렸다(절차 점선은 끈다)
 # 신칼 되돌아섬(렌더 전용): 풀 칸별 나가던 속도·born — F_RETURNING 으로 바뀐 첫 프레임에 fx_turn 을 한 번
 var _turn_v: PackedVector2Array = PackedVector2Array()
 var _turn_born: PackedFloat32Array = PackedFloat32Array()
@@ -217,16 +216,9 @@ func on_projectile_hit(enemy_slot: int, dmg: float, dir: Vector2, tag: int = 0, 
 	var em: EnemyManager = enemies()
 	if em == null:
 		return
-	var f: int = em.flags[enemy_slot]
-	var pull: bool = (f & EnemyManager.F_PULLIL) != 0
-	var han_before: float = em.han[enemy_slot]
 	deal(enemy_slot, dmg * (s("reflect_mult", 0.7) if tag == TAG_REFLECT else 1.0), dir, s("kb", 0.0))
 	if bool(params.get("burn", false)):
 		add_dot(enemy_slot, s("burn_dps", 6.0), s("burn_dur", 3.0) * dur_mult())
-	if bool(params.get("chain", false)) and pull and (f & EnemyManager.F_ELITE_PLUS) == 0:
-		var puri: float = minf(Game.stat(&"stat_puri", 3.0), 6.0)
-		if dmg * puri * Game.stat(&"stat_sinppal", 1.0) >= han_before:
-			_chain_from(enemy_slot)
 	if tag == TAG_MAIN and Game.game_tick - fire_anim_tick <= 1:
 		var ep: Vector2 = em.pos_of(enemy_slot)
 		if ep.distance_to(fire_pos) <= NEAR_HIT_PX:
@@ -335,38 +327,6 @@ static func _hs_killed(em: EnemyManager, i: int) -> bool:
 		return false
 	var f: int = em.flags[i]
 	return (f & EnemyManager.F_ALIVE) == 0 or (f & (EnemyManager.F_DYING | EnemyManager.F_PENDING_HAEWON)) != 0
-
-
-## 노잣돈 연쇄 해원: chain_r 안 다른 풀릴 기색 일반 잡귀 1체(연쇄의 연쇄 없음).
-func _chain_from(src: int) -> void:
-	var em: EnemyManager = enemies()
-	var c: Vector2 = em.pos_of(src)
-	var n: int = em.query_circle(c, s("chain_r", 3.0) * K.UNIT_PX, _q)
-	for k in n:
-		var i: int = _q[k]
-		if i == src:
-			continue
-		var f: int = em.flags[i]
-		if (f & EnemyManager.F_PULLIL) != 0 and (f & (EnemyManager.F_ELITE_PLUS | EnemyManager.F_DYING)) == 0:
-			em.force_haewon(i, &"white")
-			_chain_a = c
-			_chain_b = em.pos_of(i)
-			_chain_tick = Game.game_tick
-			# 노잣돈 엽전 꾸러미(M7): 풀린 귀신 a → 연쇄된 귀신 b(몸 높이 −10 = 그리던 점선 자리). 피벗 = a·b 가운데,
-			# value = a→b 길이(길이 사다리 칸 끝이 b 에 닿는다), 줄 = (b − a) 방향. 시트가 있으면 절차 점선은 끈다.
-			var ca: Vector2 = c + Vector2(0, -10)
-			var cb: Vector2 = _chain_b + Vector2(0, -10)
-			_chain_fx = false
-			var cid: StringName = fx_name("fx_chain") if _m7.has("fx_chain") else &""
-			if cid != &"" and not bool(VfxLib.get_fx(cid).get("placeholder", true)) and ca.distance_to(cb) >= 1.0:
-				_play_evo(cid, (ca + cb) * 0.5, (cb - ca).angle(), ca.distance_to(cb))
-				_chain_fx = true
-			return
-
-
-var _chain_a: Vector2 = Vector2.ZERO
-var _chain_b: Vector2 = Vector2.ZERO
-var _chain_tick: int = -100000
 
 
 ## 손 무기(design/19 §6): 귀환 탄이 날아가 있는 동안 손에서 숨긴다(4초 넘으면 안전하게 다시 보임).
@@ -727,14 +687,6 @@ func draw(ci: CanvasItem) -> void:
 					draw_ring(ci, render_origin(), cr, col_hi())
 			elif not draw_sheet(ci, fx_name("fx_cast"), render_origin() + Vector2(0, -12), ct):
 				draw_ring(ci, render_origin(), cr, col_hi())
-	# 노잣돈 연쇄선(종이돈 줄)
-	if now - _chain_tick < 12 and not _chain_fx:
-		var a: Vector2 = K.rndv(_chain_a + Vector2(0, -10))
-		var b: Vector2 = K.rndv(_chain_b + Vector2(0, -10))
-		var steps: int = maxi(1, int(a.distance_to(b) / 4.0))
-		for k in steps + 1:
-			var q: Vector2 = K.rndv(a.lerp(b, float(k) / float(steps)))
-			ci.draw_rect(Rect2(q, Vector2(2, 1)), K.COL_HANJI if k % 2 == 0 else K.COL_HWANG)
 	# 칠성 거울
 	if bool(params.get("mirrors", false)):
 		var nm: int = maxi(1, int(s("mirrors", 4)))

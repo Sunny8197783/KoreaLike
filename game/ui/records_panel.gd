@@ -1,5 +1,5 @@
 extends Control
-## 도감(최소판): 풀어 줌·처치 종별 누계 + 최근 판 + 다음 목표. 화면 말은 design/19 §2(넋기록 → 도감, 해원/퇴치 → 풀어 줌/처치). 소유: ui. design/11 §10.1~10.2 축약.
+## 도감(최소판): 처치 종별 누계 + 최근 판 + 다음 목표(해원 제거 — 풀어 줌 칸 없앰). 화면 말은 design/19 §2(넋기록 → 도감, 해원/퇴치 → 풀어 줌/처치). 소유: ui. design/11 §10.1~10.2 축약.
 ## 자료: Save.records_view()(singirok 해원록·벽사록), Save.recent_runs(5)(프로필 run_history). 구 ui.records 는 폴백만.
 ## (11-24) singirok 이전 완료 — ui/run_ledger.gd 의 ui.records·ui.run_history 쓰기는 이제 중복(무해, 정리는 선택).
 ## 입력: ↑↓ 넘기기, Esc/Enter 닫기.
@@ -63,9 +63,9 @@ func open() -> void:
 					lab = "사자 거둠"
 				elif res == "ABANDON":
 					lab = "그만둠"
-				_hist.append(UiKit.wrap(_f_small, UiKit.SZ_SMALL, "%s  %s  %s  ○ %d  ◆ %d" % [
+				_hist.append(UiKit.wrap(_f_small, UiKit.SZ_SMALL, "%s  %s  %s  ◆ %d" % [
 					lab, UiKit.char_name(String(d2.get("char", ""))), K.fmt_time(float(d2.get("time_s", 0))),
-					int(d2.get("haewon", 0)), int(d2.get("toechi", 0))], 126.0, 2))
+					int(d2.get("toechi", 0))], 126.0, 2))
 	else:
 		_open_legacy()
 	_scroll = 0
@@ -92,9 +92,9 @@ func _open_legacy() -> void:
 		for e: Variant in hist:
 			if e is Dictionary and _hist.size() < 5:
 				var d: Dictionary = e
-				_hist.append(UiKit.wrap(_f_small, UiKit.SZ_SMALL, "%s  %s  %s  ○ %d  ◆ %d  Lv %d" % [
+				_hist.append(UiKit.wrap(_f_small, UiKit.SZ_SMALL, "%s  %s  %s  ◆ %d  Lv %d" % [
 					"굿 마침" if bool(d.get("victory", false)) else "쓰러짐", UiKit.char_name(String(d.get("char_id", ""))),
-					K.fmt_time(float(d.get("time_sec", 0))), int(d.get("haewon", 0)), int(d.get("toechi", 0)), int(d.get("level", 1))], 126.0, 2))
+					K.fmt_time(float(d.get("time_sec", 0))), int(d.get("toechi", 0)), int(d.get("level", 1))], 126.0, 2))
 
 
 func close() -> void:
@@ -161,12 +161,11 @@ func _draw() -> void:
 	var ink: Color = UiKit.INK
 	var x0: float = p.position.x + 16
 	var y: float = p.position.y + 60
-	draw_string(_f_bold, Vector2(x0, y), "○ 풀어 줌  %d" % _tot_h, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BODY, ink)
-	draw_string(_f_bold, Vector2(x0 + 150, y), "◆ 처치  %d" % _tot_t, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BODY, UiKit.JEOK_DK)
+	draw_string(_f_bold, Vector2(x0, y), "◆ 처치  %d" % _tot_t, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BODY, UiKit.JEOK_DK)
 	y += 8
 	draw_rect(Rect2(x0, y, p.size.x - 32, 1), UiKit.HANJI_4)
 	if _list.is_empty():
-		draw_string(_f_body, Vector2(x0, y + 24), "아직 기록된 넋이 없다. 굿판에서 만난 넋이 여기 남는다.", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BODY, UiKit.HANJI_5)
+		draw_string(_f_body, Vector2(x0, y + 24), "아직 기록된 귀신이 없다. 굿판에서 처치한 귀신이 여기 남는다.", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BODY, UiKit.HANJI_5)
 	for i in ROWS:
 		var k: int = _scroll + i
 		if k >= _list.size():
@@ -174,7 +173,7 @@ func _draw() -> void:
 		var d: Dictionary = _list[k]
 		var ry: float = y + 6 + i * 20
 		var tex: Texture2D = d["tex"]
-		if tex == null and String(d["id"]).begins_with("boss_heukryong"):
+		if tex == null and (String(d["id"]).begins_with("boss_heukryong") or String(d["id"]) == "boss_cheongryong"):
 			if _tl_icon == null:
 				_tl_icon = HudTimeline.new()
 			_tl_icon.draw_dragon_white(self, Vector2(x0 + 10.0, ry + 9.0))   # 기록이 있으면 풀어 보낸 것 — 결과 화면의 흰 용 머리
@@ -183,7 +182,6 @@ func _draw() -> void:
 			var reg: Rect2 = d["reg"]
 			draw_texture_rect_region(tex, Rect2(Vector2(x0 + 10.0 - roundf(reg.size.x * 0.5), ry).round(), reg.size), reg)
 		draw_string(_f_body, Vector2(x0 + 32, ry + 13), String(d["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BODY, ink)
-		draw_string(_f_small, Vector2(x0 + 150, ry + 13), "○ 풀어 줌 %d" % int(d["h"]), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_SMALL, ink)
 		draw_string(_f_small, Vector2(x0 + 230, ry + 13), "◆ 처치 %d" % int(d["t"]), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_SMALL, UiKit.JEOK_DK)
 		draw_rect(Rect2(x0, ry + 18, 290, 1), Color(UiKit.HANJI_3, 0.6))
 	# 최근 판

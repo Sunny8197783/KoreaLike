@@ -524,13 +524,10 @@ func _draw_chars(cx: float, w: float, h: float) -> void:
 		draw_string(_f_small, Vector2(wx + 9, y), label, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_SMALL, UiKit.JEOK_DK if not bool(wd["white"]) else ink)
 		wx += _f_small.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_SMALL).x + 18.0
 	y += 18
-	# 성향(처치 · 풀기 5칸) — 도덕 표현 없이 경향만
+	# 성향(처치 5칸)
 	draw_string(_f_small, Vector2(x0, y), "처치", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_SMALL, UiKit.JEOK_DK)
 	for k in 5:
 		draw_rect(Rect2(x0 + 26 + k * 9, y - 7, 7, 6), UiKit.JEOK if k < int(c["toechi"]) else UiKit.HANJI_3)
-	draw_string(_f_small, Vector2(x0 + 84, y), "풀기", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_SMALL, ink)
-	for k in 5:
-		draw_rect(Rect2(x0 + 110 + k * 9, y - 7, 7, 6), UiKit.MEOK_3 if k < int(c["haewon"]) else UiKit.HANJI_3)
 	y += 16
 	draw_string(_f_small, Vector2(x0, y), "어려움", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_SMALL, UiKit.HANJI_5)
 	for k in 5:
@@ -539,10 +536,8 @@ func _draw_chars(cx: float, w: float, h: float) -> void:
 	y = ip.end.y - 19.0
 	draw_rect(Rect2(x0, y - 11.0, ip.size.x - 24, 1), UiKit.HANJI_3)
 	UiKit.draw_kind_mark(self, Vector2(x0 + 3, y - 4), 2.0, false)
-	draw_string(_f_small, Vector2(x0 + 9, y), "붉은 무기 = 베어 처치", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_SMALL, UiKit.JEOK_DK)
-	UiKit.draw_kind_mark(self, Vector2(x0 + 124, y - 4), 2.0, true)
-	draw_string(_f_small, Vector2(x0 + 130, y), "흰 무기 = 풀어 줌", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_SMALL, ink)
-	draw_string(_f_small, Vector2(x0, y + 11.0), "흰 길로 한 바퀴 감싸면 안쪽이 한꺼번에 풀린다", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_SMALL, UiKit.HANJI_5)
+	draw_string(_f_small, Vector2(x0 + 9, y), "무기는 저절로 친다 — 걸으며 피하고 버틴다", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_SMALL, UiKit.JEOK_DK)
+	draw_string(_f_small, Vector2(x0, y + 11.0), "구슬을 모아 새 힘을 고르고, 무기를 키워 진화시킨다", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_SMALL, UiKit.HANJI_5)
 	# 출정 버튼
 	var sr: Rect2 = _start_rect()
 	var pulse: bool = fposmod(_t, 1.0) < 0.5

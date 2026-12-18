@@ -10,7 +10,7 @@
   "mode_id": "mode_pyojun",
   "duration_sec": 600,
   "boss_time_sec": 600,
-  "forced_saja_sec": 810,
+  "forced_saja_sec": 99999,
   "trials_enabled": false,
   "possession_enabled": false,
   "wongwi_return_enabled": false,
@@ -63,10 +63,7 @@
       "idle_uniform_after_sec": 2.0,
       "max_retries": 6,
       "mode": "view_rect",
-      "view_half_u": [
-        10.0,
-        5.625
-      ],
+      "view_half_u": [12.5, 7.03],
       "view_margin_u": [
         0.8,
         2.2
@@ -86,13 +83,13 @@
       "post_trial": 0.7,
       "post_trial_sec": 15,
       "post_trial_ramp_sec": 10,
-      "midboss": 0.6
+      "midboss": 0.8
     },
     "salgi_effect_mode": "continuous",
     "salgi_continuous": {
-      "spawn_per_point": 0.005,
-      "elite_chance_per_point": 0.005,
-      "han_per_point": 0.002,
+      "spawn_per_point": 0.0,
+      "elite_chance_per_point": 0.0,
+      "han_per_point": 0.0,
       "source": "canon v1.2 D-16 (= data/combat_core.json salgi continuous)"
     },
     "elite_trial_exclusion_sec": 10,
@@ -105,21 +102,7 @@
     "wongwi_defer_during_midboss": true,
     "recycle_to_u": 12.5
   },
-  "first_appear_sec": {
-    "enm_subi": 5,
-    "enm_agwi": 5,
-    "enm_dalgyal_gwisin": 30,
-    "enm_cheonyeo_gwisin": 90,
-    "enm_mongdal_gwisin": 150,
-    "enm_dokkaebi_bul": 210,
-    "enm_yeongsan": 240,
-    "enm_hosik_wonhon": 360,
-    "enm_mul_gwisin": 450,
-    "enm_sangmun": 480,
-    "enm_gaekgwi": 9999,
-    "enm_hwehwe_gwisin": 9999,
-    "elite_eodukssini": 9999
-  },
+  "first_appear_sec": {"doc": "기획 2026-12: 1귀신 0:00 · 2귀신 1:30 · 3귀신 3:15 · 4귀신(원거리) 6:30 · 5귀신(폭발) 8:30", "enm_dalgyal_gwisin": 0, "enm_subi": 90, "enm_sangmun": 195, "enm_cheonyeo_gwisin": 390, "enm_dokkaebi_bul": 510},
   "geori": [
     {
       "id": "geori_jutang_bujeong",
@@ -307,7 +290,7 @@
     "source": "canon v1.2 D-01 (06-deities-possession.md 3.2 timing table)"
   },
   "stage_trial": {
-    "enabled": true,
+    "enabled": false,
     "doc": "재설계 M6 신령의 시험(docs/redesign/09 §3): 판에 한 번, 굿판 시계 time_sec 에 신령이 내려온다. 시험 동안 굿판 시계가 멈추고 귀신이 사라지고 신령의 무대가 된다. trials_enabled(옛 20분 판 시험 4번)와 별개다 — 그쪽은 계속 false.",
     "time_sec": 140,
     "wait_max_sec": 20,
@@ -362,615 +345,110 @@
   "minutes": [
     {
       "minute": 0,
-      "min_alive": 22,
+      "min_alive": 16,
       "interval_sec": 0.8,
       "batch": 2,
       "hostile": true,
-      "pool": [
-        {
-          "id": "enm_subi",
-          "weight": 45
-        },
-        {
-          "id": "enm_agwi",
-          "weight": 30
-        },
-        {
-          "id": "enm_dalgyal_gwisin",
-          "weight": 40
-        }
-      ],
-      "pool_windows": [
-        {
-          "from_sec": 0,
-          "to_sec": 30,
-          "min_alive": 14,
-          "pool": [
-            {
-              "id": "enm_subi",
-              "weight": 55
-            },
-            {
-              "id": "enm_agwi",
-              "weight": 45
-            }
-          ]
-        }
-      ]
+      "pool": [{"id": "enm_dalgyal_gwisin", "weight": 50}, {"id": "enm_subi", "weight": 40}, {"id": "enm_sangmun", "weight": 7}, {"id": "enm_cheonyeo_gwisin", "weight": 5}, {"id": "enm_dokkaebi_bul", "weight": 4}],
+      "pool_windows": []
     },
     {
       "minute": 1,
-      "min_alive": 34,
+      "min_alive": 26,
       "interval_sec": 0.7,
       "batch": 2,
       "hostile": true,
-      "pool": [
-        {
-          "id": "enm_subi",
-          "weight": 45
-        },
-        {
-          "id": "enm_agwi",
-          "weight": 20
-        },
-        {
-          "id": "enm_dalgyal_gwisin",
-          "weight": 28
-        },
-        {
-          "id": "enm_cheonyeo_gwisin",
-          "weight": 2
-        }
-      ],
-      "pool_windows": [
-        {
-          "from_sec": 90,
-          "to_sec": 120,
-          "min_alive": 40
-        }
-      ]
+      "pool": [{"id": "enm_dalgyal_gwisin", "weight": 50}, {"id": "enm_subi", "weight": 40}, {"id": "enm_sangmun", "weight": 7}, {"id": "enm_cheonyeo_gwisin", "weight": 5}, {"id": "enm_dokkaebi_bul", "weight": 4}],
+      "pool_windows": []
     },
     {
       "minute": 2,
-      "min_alive": 54,
+      "min_alive": 38,
       "interval_sec": 0.6,
       "batch": 3,
       "hostile": true,
-      "pool": [
-        {
-          "id": "enm_subi",
-          "weight": 52
-        },
-        {
-          "id": "enm_agwi",
-          "weight": 7
-        },
-        {
-          "id": "enm_dalgyal_gwisin",
-          "weight": 24
-        },
-        {
-          "id": "enm_cheonyeo_gwisin",
-          "weight": 1.5
-        },
-        {
-          "id": "enm_mongdal_gwisin",
-          "weight": 8
-        }
-      ],
-      "pool_windows": [
-        {
-          "from_sec": 150,
-          "to_sec": 180,
-          "min_alive": 60
-        }
-      ]
+      "pool": [{"id": "enm_dalgyal_gwisin", "weight": 50}, {"id": "enm_subi", "weight": 40}, {"id": "enm_sangmun", "weight": 7}, {"id": "enm_cheonyeo_gwisin", "weight": 5}, {"id": "enm_dokkaebi_bul", "weight": 4}],
+      "pool_windows": []
     },
     {
       "minute": 3,
-      "min_alive": 58,
+      "min_alive": 46,
       "interval_sec": 0.6,
       "batch": 3,
       "hostile": true,
-      "pool": [
-        {
-          "id": "enm_subi",
-          "weight": 50
-        },
-        {
-          "id": "enm_agwi",
-          "weight": 6
-        },
-        {
-          "id": "enm_dalgyal_gwisin",
-          "weight": 24
-        },
-        {
-          "id": "enm_cheonyeo_gwisin",
-          "weight": 1.5
-        },
-        {
-          "id": "enm_mongdal_gwisin",
-          "weight": 8
-        },
-        {
-          "id": "enm_dokkaebi_bul",
-          "weight": 10
-        }
-      ],
-      "pool_windows": [
-        {
-          "from_sec": 210,
-          "to_sec": 240,
-          "min_alive": 84,
-          "interval_sec": 0.5,
-          "batch": 4
-        }
-      ]
+      "pool": [{"id": "enm_dalgyal_gwisin", "weight": 50}, {"id": "enm_subi", "weight": 40}, {"id": "enm_sangmun", "weight": 7}, {"id": "enm_cheonyeo_gwisin", "weight": 5}, {"id": "enm_dokkaebi_bul", "weight": 4}],
+      "pool_windows": []
     },
     {
       "minute": 4,
-      "min_alive": 90,
+      "min_alive": 58,
       "interval_sec": 0.5,
       "batch": 4,
       "hostile": true,
-      "pool": [
-        {
-          "id": "enm_subi",
-          "weight": 36
-        },
-        {
-          "id": "enm_agwi",
-          "weight": 10
-        },
-        {
-          "id": "enm_dalgyal_gwisin",
-          "weight": 26
-        },
-        {
-          "id": "enm_cheonyeo_gwisin",
-          "weight": 2
-        },
-        {
-          "id": "enm_mongdal_gwisin",
-          "weight": 9
-        },
-        {
-          "id": "enm_dokkaebi_bul",
-          "weight": 14
-        },
-        {
-          "id": "enm_yeongsan",
-          "weight": 8
-        }
-      ]
+      "pool": [{"id": "enm_dalgyal_gwisin", "weight": 50}, {"id": "enm_subi", "weight": 40}, {"id": "enm_sangmun", "weight": 7}, {"id": "enm_cheonyeo_gwisin", "weight": 5}, {"id": "enm_dokkaebi_bul", "weight": 4}]
     },
     {
       "minute": 5,
-      "min_alive": 90,
+      "min_alive": 60,
       "interval_sec": 0.5,
       "batch": 4,
       "hostile": true,
-      "pool": [
-        {
-          "id": "enm_subi",
-          "weight": 30
-        },
-        {
-          "id": "enm_agwi",
-          "weight": 10
-        },
-        {
-          "id": "enm_dalgyal_gwisin",
-          "weight": 30
-        },
-        {
-          "id": "enm_cheonyeo_gwisin",
-          "weight": 2
-        },
-        {
-          "id": "enm_mongdal_gwisin",
-          "weight": 12
-        },
-        {
-          "id": "enm_dokkaebi_bul",
-          "weight": 14
-        },
-        {
-          "id": "enm_yeongsan",
-          "weight": 8
-        }
-      ]
+      "pool": [{"id": "enm_dalgyal_gwisin", "weight": 50}, {"id": "enm_subi", "weight": 40}, {"id": "enm_sangmun", "weight": 7}, {"id": "enm_cheonyeo_gwisin", "weight": 5}, {"id": "enm_dokkaebi_bul", "weight": 4}]
     },
     {
       "minute": 6,
-      "min_alive": 135,
+      "min_alive": 75,
       "interval_sec": 0.45,
       "batch": 4,
       "hostile": true,
-      "pool": [
-        {
-          "id": "enm_subi",
-          "weight": 28
-        },
-        {
-          "id": "enm_agwi",
-          "weight": 8
-        },
-        {
-          "id": "enm_dalgyal_gwisin",
-          "weight": 28
-        },
-        {
-          "id": "enm_cheonyeo_gwisin",
-          "weight": 3
-        },
-        {
-          "id": "enm_mongdal_gwisin",
-          "weight": 12
-        },
-        {
-          "id": "enm_dokkaebi_bul",
-          "weight": 12
-        },
-        {
-          "id": "enm_yeongsan",
-          "weight": 8
-        },
-        {
-          "id": "enm_hosik_wonhon",
-          "weight": 12
-        }
-      ],
-      "pool_windows": [
-        {
-          "from_sec": 390,
-          "to_sec": 420,
-          "min_alive": 140
-        }
-      ]
+      "pool": [{"id": "enm_dalgyal_gwisin", "weight": 50}, {"id": "enm_subi", "weight": 40}, {"id": "enm_sangmun", "weight": 7}, {"id": "enm_cheonyeo_gwisin", "weight": 5}, {"id": "enm_dokkaebi_bul", "weight": 4}],
+      "pool_windows": []
     },
     {
       "minute": 7,
-      "min_alive": 150,
+      "min_alive": 88,
       "interval_sec": 0.4,
       "batch": 5,
       "hostile": true,
-      "pool": [
-        {
-          "id": "enm_subi",
-          "weight": 28
-        },
-        {
-          "id": "enm_agwi",
-          "weight": 6
-        },
-        {
-          "id": "enm_dalgyal_gwisin",
-          "weight": 28
-        },
-        {
-          "id": "enm_cheonyeo_gwisin",
-          "weight": 3
-        },
-        {
-          "id": "enm_mongdal_gwisin",
-          "weight": 12
-        },
-        {
-          "id": "enm_dokkaebi_bul",
-          "weight": 12
-        },
-        {
-          "id": "enm_yeongsan",
-          "weight": 8
-        },
-        {
-          "id": "enm_hosik_wonhon",
-          "weight": 12
-        },
-        {
-          "id": "enm_mul_gwisin",
-          "weight": 4
-        }
-      ],
-      "pool_windows": [
-        {
-          "from_sec": 450,
-          "to_sec": 480,
-          "min_alive": 175
-        }
-      ]
+      "pool": [{"id": "enm_dalgyal_gwisin", "weight": 50}, {"id": "enm_subi", "weight": 40}, {"id": "enm_sangmun", "weight": 7}, {"id": "enm_cheonyeo_gwisin", "weight": 5}, {"id": "enm_dokkaebi_bul", "weight": 4}],
+      "pool_windows": []
     },
     {
       "minute": 8,
-      "min_alive": 180,
+      "min_alive": 100,
       "interval_sec": 0.35,
       "batch": 5,
       "hostile": true,
-      "pool": [
-        {
-          "id": "enm_subi",
-          "weight": 30
-        },
-        {
-          "id": "enm_agwi",
-          "weight": 6
-        },
-        {
-          "id": "enm_dalgyal_gwisin",
-          "weight": 28
-        },
-        {
-          "id": "enm_cheonyeo_gwisin",
-          "weight": 3
-        },
-        {
-          "id": "enm_mongdal_gwisin",
-          "weight": 12
-        },
-        {
-          "id": "enm_dokkaebi_bul",
-          "weight": 12
-        },
-        {
-          "id": "enm_yeongsan",
-          "weight": 8
-        },
-        {
-          "id": "enm_hosik_wonhon",
-          "weight": 12
-        },
-        {
-          "id": "enm_mul_gwisin",
-          "weight": 4
-        },
-        {
-          "id": "enm_sangmun",
-          "weight": 6
-        }
-      ],
-      "pool_windows": [
-        {
-          "from_sec": 510,
-          "to_sec": 540,
-          "min_alive": 235
-        }
-      ]
+      "pool": [{"id": "enm_dalgyal_gwisin", "weight": 50}, {"id": "enm_subi", "weight": 40}, {"id": "enm_sangmun", "weight": 7}, {"id": "enm_cheonyeo_gwisin", "weight": 5}, {"id": "enm_dokkaebi_bul", "weight": 4}],
+      "pool_windows": []
     },
     {
       "minute": 9,
-      "min_alive": 245,
+      "min_alive": 115,
       "interval_sec": 0.3,
       "batch": 6,
       "hostile": true,
-      "pool": [
-        {
-          "id": "enm_subi",
-          "weight": 32
-        },
-        {
-          "id": "enm_agwi",
-          "weight": 6
-        },
-        {
-          "id": "enm_dalgyal_gwisin",
-          "weight": 28
-        },
-        {
-          "id": "enm_cheonyeo_gwisin",
-          "weight": 3
-        },
-        {
-          "id": "enm_mongdal_gwisin",
-          "weight": 12
-        },
-        {
-          "id": "enm_dokkaebi_bul",
-          "weight": 12
-        },
-        {
-          "id": "enm_yeongsan",
-          "weight": 8
-        },
-        {
-          "id": "enm_hosik_wonhon",
-          "weight": 12
-        },
-        {
-          "id": "enm_mul_gwisin",
-          "weight": 4
-        },
-        {
-          "id": "enm_sangmun",
-          "weight": 6
-        }
-      ]
+      "pool": [{"id": "enm_dalgyal_gwisin", "weight": 50}, {"id": "enm_subi", "weight": 40}, {"id": "enm_sangmun", "weight": 7}, {"id": "enm_cheonyeo_gwisin", "weight": 5}, {"id": "enm_dokkaebi_bul", "weight": 4}]
     }
   ],
-  "events": [
-    {
-      "time_sec": 35,
-      "id": "evt_pullil_demo",
-      "params": {
-        "species": "enm_dalgyal_gwisin",
-        "count": 8,
-        "distance": 7.0,
-        "shape": "arc",
-        "han_ratio": 1.0,
-        "show_arrow": false
-      }
-    },
-    {
-      "time_sec": 40,
-      "id": "evt_pullil_demo",
-      "condition": "no_haewon_yet",
-      "params": {
-        "species": "enm_dalgyal_gwisin",
-        "count": 4,
-        "distance": 7.0,
-        "han_ratio": 0.35,
-        "show_arrow": false
-      }
-    },
-    {
-      "time_sec": 120,
-      "id": "evt_ttemolli",
-      "note_ko": "첫 떼몰이: 수비 40, 왼쪽에서 오른쪽",
-      "params": {
-        "groups": [
-          {
-            "species": [
-              "enm_subi"
-            ],
-            "count": 40,
-            "speed": 2.8,
-            "width": 5.0,
-            "direction_deg": 0,
-            "homing": 0.06
-          }
-        ]
-      }
-    },
-    {
-      "time_sec": 240,
-      "id": "evt_ewossagi",
-      "note_ko": "첫 에워싸기: 영산 60, 틈 2",
-      "params": {
-        "shape": "ring",
-        "species": [
-          "enm_yeongsan",
-          "enm_subi"
-        ],
-        "count": 60,
-        "radius": 9.5,
-        "shrink_speed": 0.6,
-        "stop_radius": 2.5,
-        "gaps": 2,
-        "gap_width": 2.6
-      }
-    },
-    {
-      "time_sec": 420,
-      "id": "evt_ttemolli",
-      "note_ko": "연속 떼몰이 1/3",
-      "params": {
-        "groups": [
-          {
-            "species": [
-              "enm_dalgyal_gwisin"
-            ],
-            "count": 30,
-            "speed": 2.6,
-            "width": 4.5,
-            "direction_deg": 0
-          }
-        ]
-      }
-    },
-    {
-      "time_sec": 430,
-      "id": "evt_ttemolli",
-      "note_ko": "연속 떼몰이 2/3",
-      "params": {
-        "groups": [
-          {
-            "species": [
-              "enm_dalgyal_gwisin"
-            ],
-            "count": 30,
-            "speed": 2.6,
-            "width": 4.5,
-            "direction_deg": 180
-          }
-        ]
-      }
-    },
-    {
-      "time_sec": 440,
-      "id": "evt_ttemolli",
-      "note_ko": "연속 떼몰이 3/3",
-      "params": {
-        "groups": [
-          {
-            "species": [
-              "enm_dalgyal_gwisin"
-            ],
-            "count": 30,
-            "speed": 2.6,
-            "width": 4.5,
-            "direction_deg": 270
-          }
-        ]
-      }
-    },
-    {
-      "time_sec": 540,
-      "id": "evt_ewossagi",
-      "note_ko": "대형 에워싸기: 혼합 90, 틈 2, 약 25초",
-      "params": {
-        "shape": "ring",
-        "species": [
-          "enm_dalgyal_gwisin",
-          "enm_subi",
-          "enm_mongdal_gwisin",
-          "enm_yeongsan"
-        ],
-        "count": 90,
-        "radius": 10.5,
-        "shrink_speed": 0.32,
-        "stop_radius": 3.0,
-        "gaps": 2,
-        "gap_width": 2.8
-      }
-    }
-  ],
-  "elites": [
-    {
-      "time_sec": 60,
-      "id": "enm_dalgyal_gwisin",
-      "kind": "chest_ghost",
-      "count": 1,
-      "placement": "ring",
-      "dist_u": 9.0,
-      "han_mult": 8.0,
-      "box_sub": 0,
-      "note_ko": "빛나는 상자 귀신: 잡으면 상자"
-    },
-    {
-      "time_sec": 180,
-      "id": "elite_geogu_gwi",
-      "count": 1,
-      "placement": "ring"
-    },
-    {
-      "time_sec": 480,
-      "id": "elite_bulgasari",
-      "count": 1,
-      "placement": "ring"
-    },
-    {
-      "time_sec": 482,
-      "id": "elite_geogu_gwi",
-      "count": 1,
-      "placement": "ring"
-    }
-  ],
+  "events": [],
+  "elites": [],
   "midboss": {
     "time_sec": 300,
     "pool": [
-      "mboss_gangcheori"
+      "mboss_bang_gwisin"
     ],
     "weights": [
       100
     ],
     "rng_stream": "rng_mboss",
     "intro_sec": 2.0,
-    "time_limit_sec": 75,
-    "post_breather_sec": 6,
-    "post_breather_mult": 0.7,
+    "time_limit_sec": 99999,
+    "post_breather_sec": 0,
+    "post_breather_mult": 1.0,
     "bgm_cue": {
-      "mboss_gangcheori": "mus_mboss_gangcheori"
+      "mboss_gangcheori": "mus_mboss_gangcheori",
+      "mboss_bang_gwisin": "mus_mboss_gangcheori"
     },
     "stinger": "stg_mboss_enter",
     "time_limit_includes_intro": true,
@@ -981,12 +459,29 @@
       "line_key": "mboss.unresolved_exit"
     },
     "maetim_clock": "07 2.7.1 정의를 따름(캐논 3.2.2 개정 대기)",
-    "han_mult": 0.075,
+    "han_mult": 1.0,
     "doc_m3": "강철이(용의 전령) 5:00 고정, 75초 제한. han_mult = han_fixed 배율(스테이지 1 맞춤). 처치 시 중간보스 상자(최소 중길 = 3개) → 첫 진화 기회.",
-    "doc_m5q": "재설계 M5 Q: han_mult 0.09 → 0.075 + enemies.json 강철이 ai(통과 한 번마다 6초 맴돌기 · 고리 6u → 4.5u). 헤드리스 ×10, 0:00 부터: 짝 시드 1·2·3 27.6 · 39.8 · 35.1초, 무작위 1·2·3 51.2 · 49.4 · 43.0초(예전 26.2 · 못 풂 · 58.4 / 50.1 · 못 풂 · 55.0). 0.07 이면 짝 시드 1 이 18초(너무 쉬움), ai 만 바꾸고 0.09 면 무작위 2·3 이 66~73초."
+    "doc_m5q": "재설계 M5 Q: han_mult 0.09 → 0.075 + enemies.json 강철이 ai(통과 한 번마다 6초 맴돌기 · 고리 6u → 4.5u). 헤드리스 ×10, 0:00 부터: 짝 시드 1·2·3 27.6 · 39.8 · 35.1초, 무작위 1·2·3 51.2 · 49.4 · 43.0초(예전 26.2 · 못 풂 · 58.4 / 50.1 · 못 풂 · 55.0). 0.07 이면 짝 시드 1 이 18초(너무 쉬움), ai 만 바꾸고 0.09 면 무작위 2·3 이 66~73초.",
+    "hide_bar": true,
+    "barrier": {
+      "enabled": true,
+      "start_u": 10.0,
+      "min_u": 5.5,
+      "shrink_u_per_s": 0.06,
+      "delay_s": 3.0,
+      "knock_u": 1.2,
+      "doc": "결계(기획 2026-12 2단계): !귀신과 함께 무당 자리에 열린다. 밖으로 못 나가고 닿으면 하트 1칸 + knock_u 만큼 안으로 튕긴다. delay_s 뒤부터 초당 shrink_u_per_s 씩 start_u → min_u 로 줄어든다(10 → 5.5칸에 75초). !귀신을 쓰러뜨리면 풀린다."
+    },
+    "doc_2026_12": "기획 2026-12 2단계: 5:00 중간보스 = !귀신(mboss_bang_gwisin) + 결계. 제한 시간 없음(쓰러뜨려야 끝난다, 10:00 용 앞 정리 때까지 못 잡으면 물러간다). 체력바 숨김(hide_bar). 싸우는 동안 1~3귀신 스폰은 director.window_mult.midboss(0.8)배, 쓰러뜨리면 바로 원래대로(post_breather 0)."
   },
   "boss": {
-    "id": "boss_heukryong",
+    "id": "boss_cheongryong",
+    "sky": {
+      "center_x_u": 0,
+      "center_y_u": -300,
+      "music_cue": "mus_boss_yeokryeo_sal",
+      "doc": "기획 2026-12 3단계: 10:00 보스 = 검은 청룡(boss_cheongryong, enemies.json bosses). 하늘 무대(구름 위)로 옮긴다 — 무대 크기 = 화면 크기, 시점 맵 고정, 귀신 없음. 무대 가운데는 맵(±30u) 밖 center_*_u. 옛 흑룡으로 돌리려면 boss.id 를 boss_heukryong 으로(또는 --boss-id=boss_heukryong) + forced_saja_sec 810."
+    },
     "dragon": {
       "skip_settlement": true,
       "route": "dragon_ascend",
@@ -1300,16 +795,6 @@
       "count": 10,
       "shape": "arc",
       "distance": 8.0
-    },
-    {
-      "time_sec": 45,
-      "id": "momju_white_weapon_grant",
-      "with_arrow_hint": true
-    },
-    {
-      "time_sec": 46,
-      "id": "ring_guide_dotted_circle",
-      "radius": 3.0
     }
   ],
   "lessons": {
@@ -1333,28 +818,6 @@
       "doc": "걷기 해 보기: need_u 만큼 걸으면 끝. 굿판 시계는 해낼 때까지(길어도 max_sec) 선다.",
       "need_u": 2.0,
       "max_sec": 8.0
-    },
-    "ring": {
-      "doc": "흰 길 해 보기(싸움 시계 초): 굿판 시계를 세우고 귀신을 clear_r_u 밖으로 물린 뒤 흰 테두리 귀신 count 명을 dist_u 앞에 둔다. 그동안만 흰 길이 trail_sec 초 남고 매듭 잡는 거리가 넓다(자동 매듭). hint_sec 뒤 더 또렷한 안내, give_up_sec 뒤 부드럽게 끝내고 다음 판에 다시.",
-      "species": "enm_dalgyal_gwisin",
-      "count": 4,
-      "dist_u": 3.6,
-      "guide_r_u": 2.2,
-      "cluster_r_u": 0.62,
-      "clear_r_u": 9.0,
-      "clear_speed_u": 6.0,
-      "prep_sec": 0.8,
-      "trail_sec": 6.5,
-      "hint_sec": 25.0,
-      "give_up_sec": 45.0,
-      "cheer_slow": 0.35,
-      "cheer_sec": 0.9,
-      "cheer_hold_sec": 1.6,
-      "toast_sec": 3.0,
-      "help_title_ko": "금빛 점을 따라가요",
-      "help_text_ko": "흰 길이 사라지기 전에 한 바퀴",
-      "fail_title_ko": "괜찮아요",
-      "fail_text_ko": "다음 굿판에서 또 해 봐요"
     },
     "list": [
       {
@@ -1383,43 +846,8 @@
       {
         "id": "card",
         "title_ko": "하나를 고르세요",
-        "text_ko": "◆ 붉은 무기 베기 · ○ 흰 무기 풀기",
+        "text_ko": "새 무기나 새 힘 — 하나를 골라 키워요",
         "practice": true
-      },
-      {
-        "id": "white",
-        "title_ko": "흰 테두리 귀신",
-        "text_ko": "가까이 가면 방울이 풀어 줘요",
-        "text_alt_ko": "흰 무기로 맞히면 풀려요",
-        "practice": true,
-        "prio": 6,
-        "delay_sec": 0.5,
-        "max_wait_sec": 60.0
-      },
-      {
-        "id": "soul",
-        "title_ko": "풀어 주면 넋 동무",
-        "text_ko": "따라다니며 함께 싸워요",
-        "practice": true,
-        "prio": 5,
-        "delay_sec": 0.6,
-        "max_wait_sec": 60.0,
-        "after": "white"
-      },
-      {
-        "id": "ring",
-        "title_ko": "흰 길로 감싸기",
-        "text_ko": "귀신 둘레를 한 바퀴 걸어 보세요",
-        "practice": true,
-        "do": "ring",
-        "done_title_ko": "한꺼번에 풀림",
-        "done_text_ko": "구슬이 모이고 넋 동무가 늘어요",
-        "done_title_small_ko": "풀어 줬어요",
-        "done_text_small_ko": "감싼 귀신이 넋 동무가 돼요",
-        "prio": 4,
-        "at_sec": 46.0,
-        "until_sec": 280.0,
-        "move_key_lock_sec": 0.6
       },
       {
         "id": "chest",
@@ -1509,7 +937,7 @@
       {
         "id": "spirit",
         "title_ko": "신명!",
-        "text_ko": "잠시 흰 길이 더 쉽게 닫혀요",
+        "text_ko": "잠시 장단이 빨라져 무기가 더 자주 쳐요",
         "prio": 2,
         "delay_sec": 0.5,
         "max_wait_sec": 6.0
@@ -1525,8 +953,8 @@
       },
       {
         "id": "midboss",
-        "title_ko": "용이 보낸 강철이",
-        "text_ko": "이기면 무기가 진화해요",
+        "title_ko": "!귀신과 결계",
+        "text_ko": "결계에 닿지 마세요",
         "text_alt_ko": "이기면 큰 상자가 나와요",
         "prio": 8,
         "delay_sec": 0.8,
@@ -1667,8 +1095,8 @@
         "warn_sec": 5.0
       },
       "midboss": {
-        "title_ko": "용이 보낸 강철이",
-        "hint_ko": "75초 안에 잡으면 진화 상자",
+        "title_ko": "!귀신과 결계",
+        "hint_ko": "쓰러뜨려야 결계가 풀려요",
         "warn_sec": 3.0
       },
       "boss": {
@@ -2151,73 +1579,7 @@
       "doc_m5h": "M5 반복 2 H: 화면 위에는 그리지 않는다(이야기 글은 아래 줄 ui/story_lane). 이 신호는 음악 긴장(music_flow tension.trigger_banner_styles dread)을 켜는 데만 쓴다. 0:12·0:25 자막(caption)도 story_lane 으로 옮겨 뺐다."
     }
   ],
-  "hud_marks": [
-    {
-      "time_sec": 60,
-      "kind": "chest",
-      "label_ko": "상자 귀신"
-    },
-    {
-      "time_sec": 120,
-      "kind": "swarm",
-      "label_ko": "귀신 떼"
-    },
-    {
-      "time_sec": 140,
-      "kind": "trial",
-      "label_ko": "신령의 시험"
-    },
-    {
-      "time_sec": 180,
-      "kind": "elite",
-      "label_ko": "강한 귀신"
-    },
-    {
-      "time_sec": 210,
-      "kind": "talisman",
-      "label_ko": "귀신 쫓는 부적"
-    },
-    {
-      "time_sec": 240,
-      "kind": "ring",
-      "label_ko": "포위"
-    },
-    {
-      "time_sec": 300,
-      "kind": "midboss",
-      "label_ko": "강철이"
-    },
-    {
-      "time_sec": 360,
-      "kind": "talisman",
-      "label_ko": "귀신 쫓는 부적"
-    },
-    {
-      "time_sec": 420,
-      "kind": "swarm",
-      "label_ko": "귀신 떼"
-    },
-    {
-      "time_sec": 480,
-      "kind": "elite",
-      "label_ko": "강한 귀신"
-    },
-    {
-      "time_sec": 510,
-      "kind": "talisman",
-      "label_ko": "귀신 쫓는 부적"
-    },
-    {
-      "time_sec": 540,
-      "kind": "ring",
-      "label_ko": "포위"
-    },
-    {
-      "time_sec": 600,
-      "kind": "dragon",
-      "label_ko": "흑룡"
-    }
-  ],
+  "hud_marks": [{"time_sec": 210, "kind": "talisman", "label_ko": "귀신 쫓는 부적"}, {"time_sec": 300, "kind": "midboss", "label_ko": "!귀신"}, {"time_sec": 360, "kind": "talisman", "label_ko": "귀신 쫓는 부적"}, {"time_sec": 510, "kind": "talisman", "label_ko": "귀신 쫓는 부적"}],
   "tod_keys": [
     {
       "time_sec": 0,

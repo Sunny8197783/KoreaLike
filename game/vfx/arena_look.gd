@@ -274,8 +274,8 @@ func _update_dipper(td: TrialDirector) -> void:
 
 
 func _view() -> Rect2:
-	var vs: Vector2 = get_viewport_rect().size
 	var cam: Camera2D = Game.camera
+	var vs: Vector2 = get_viewport_rect().size / (cam.zoom if cam != null else Vector2.ONE)
 	var c: Vector2 = cam.get_screen_center_position() if cam != null else Vector2.ZERO
 	return Rect2(c - vs * 0.5, vs)
 

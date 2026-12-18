@@ -1,12 +1,9 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://run/run.gd" id="1_run"]
 [ext_resource type="Script" path="res://run/ground.gd" id="2_ground"]
-[ext_resource type="Script" path="res://haewon/gilbe_trail.gd" id="3_gilbe"]
-[ext_resource type="Script" path="res://haewon/ring_closure.gd" id="4_ring"]
 [ext_resource type="Script" path="res://pickups/pickup_manager.gd" id="5_pickups"]
 [ext_resource type="Script" path="res://enemies/enemy_manager.gd" id="6_enemies"]
-[ext_resource type="Script" path="res://haewon/yeongga_train.gd" id="7_yeongga"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="8_player"]
 [ext_resource type="Script" path="res://weapons/weapon_manager.gd" id="9_weapons"]
 [ext_resource type="Script" path="res://projectiles/projectile_pool.gd" id="10_proj"]
@@ -30,20 +27,11 @@ script = ExtResource("1_run")
 [node name="Ground" type="Node2D" parent="World"]
 script = ExtResource("2_ground")
 
-[node name="Gilbe" type="Node2D" parent="World"]
-script = ExtResource("3_gilbe")
-
-[node name="Ring" type="Node2D" parent="World"]
-script = ExtResource("4_ring")
-
 [node name="Pickups" type="Node2D" parent="World"]
 script = ExtResource("5_pickups")
 
 [node name="Enemies" type="Node2D" parent="World"]
 script = ExtResource("6_enemies")
-
-[node name="Yeongga" type="Node2D" parent="World"]
-script = ExtResource("7_yeongga")
 
 [node name="Player" parent="World" instance=ExtResource("8_player")]
 

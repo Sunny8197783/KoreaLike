@@ -1,18 +1,14 @@
 class_name PlayerBot
 extends RefCounted
 ## --autotest 봇 입력. 소유: core(리드).
-## 16초 주기: 10초 고리 그리기 → 6초 원혼 구슬 줍기. 항상 가까운 적 회피를 섞는다.
-## 고리: 풀릴 기색 잡귀가 근처에 있으면 그 둘레를 돈다(길닦음 해원 경로 시험), 없으면 제자리 원.
+## 16초 주기: 10초 제자리 원 돌기(무기가 저절로 친다) → 6초 원혼 구슬 줍기. 항상 가까운 적 회피를 섞는다.
 ## 시각은 게임 시각(Game.time_sec) 기준 — --speed 배속에서도 같은 궤적.
 ## 시련(deities): 강림 원이 뜨면 (슬롯 짝/홀로) 왼쪽/오른쪽 원에 들어가 고르고, 시련 중에는 화신 둘레(사거리 6.5u 안)를 돈다.
 ## 중간보스·보스: 매듭이 없으면 bot_engage(enemies) 가 준 큰 적 둘레(2.2~4u)를 돈다(해결 시간 측정, 11-24 waves 요청).
-## 큰 고리: 3번째 고리 주기마다 길베 길이가 허락하는 가장 큰 원(최대 4.5u)을 그린다(만다라 도량·넓이 회귀 검증).
 ## 흑룡(M4 L, docs/redesign/05 §7.2): 용이 있으면 _dragon_input 이 대신한다 — 자홍 예고(용·잡귀) 밖으로 피하고, 굿청 안에 머물고,
 ## 머리나 가장 가까운 마디를 4u 남짓에서 돈다(P2 는 굿청 가운데 쪽). 똬리는 금색 틈으로 나가고, 여의주 탄막은 고리 틈에 선다.
 
-const ORBIT_R_U: float = 2.4          # 한 바퀴 ≈ 3.8초 < 길베 4초 → 고리가 닫힌다
-const ORBIT_SEEK_U: float = 7.0       # 이 안의 풀릴 기색 잡귀를 고리 중심으로 삼는다
-const BIG_R_MAX_U: float = 4.5
+const ORBIT_R_U: float = 2.4
 const TRIAL_ORBIT_U: float = 4.0      # 화신 사거리(reach 6.5u) 안쪽
 const Hz: GDScript = preload("res://enemies/enemy_hazards.gd")
 const TrialBot := preload("res://player/trial_bot.gd")     # 스테이지 시험(--bot-trial=fight|task|idle)
@@ -34,6 +30,8 @@ func input(p: Node2D) -> Vector2:
 	var dr: DragonBoss = DragonBoss.active()
 	if dr != null and dr.phase() <= 3:
 		return _dragon_input(pos, dr)
+	if Game.sky_on:
+		return _sky_input(pos)
 	var rt: Node = Game.run_root
 	var st: TrialDirector = rt.get("trials") as TrialDirector if rt != null else null
 	if st != null and st.st_live and st.ph == TrialDirector.Ph.TRIAL:
@@ -44,7 +42,6 @@ func input(p: Node2D) -> Vector2:
 	var cycle: float = fmod(_t, 16.0)
 	var orbiting: bool = false
 	var trial_goal: Vector2 = _trial_goal(pos)
-	var big: bool = int(_t / 16.0) % 3 == 2
 	var obj_goal: Vector2 = _nearest_obj(pos, 40.0 * K.UNIT_PX) if trial_goal == Vector2.INF else Vector2.INF
 	var eng: Vector3 = _engage_goal(pos) if trial_goal == Vector2.INF and obj_goal == Vector2.INF else Vector3.INF
 	# 정예·중간보스 상자: 첫 진화가 상자에 묶여 있으므로 사람처럼 주우러 간다(리드 11-24, progression 요청).
@@ -70,28 +67,11 @@ func input(p: Node2D) -> Vector2:
 	elif box_goal != Vector2.INF:
 		_orbit_center = Vector2.INF
 		desire = (box_goal - pos).normalized()
-	elif cycle < 10.0 and big:
-		# 큰 원: 반지름 = 길베 지속 동안 걸을 수 있는 둘레의 92%(최대 4.5u)
-		var dur: float = 4.0
-		var rr: Node = Game.run_root
-		var gb: GilbeTrail = (rr.get("gilbe") as GilbeTrail) if rr != null else null
-		if gb != null:
-			dur = gb.duration()
-		var r_u: float = clampf(0.92 * 4.0 * dur / TAU, ORBIT_R_U, BIG_R_MAX_U)
-		var ang2: float = _t * (4.0 / r_u)
-		desire = Vector2(-sin(ang2), cos(ang2))
-		orbiting = true
 	elif cycle < 10.0:
-		var target: Vector2 = _nearest_pullil(pos, ORBIT_SEEK_U * K.UNIT_PX)
-		if target != Vector2.INF:
-			# 대상이 움직이므로 중심을 천천히 따라간다(급변하면 고리가 찌그러진다)
-			_orbit_center = target if _orbit_center == Vector2.INF else _orbit_center.lerp(target, 0.03)
-			desire = _orbit(pos, _orbit_center)
-			orbiting = true
-		else:
-			_orbit_center = Vector2.INF
-			var ang: float = _t * (4.0 / ORBIT_R_U)
-			desire = Vector2(-sin(ang), cos(ang))
+		# 제자리 원(무기가 저절로 친다 — 해원 제거 뒤 고리 대상 찾기는 없앴다)
+		_orbit_center = Vector2.INF
+		var ang: float = _t * (4.0 / ORBIT_R_U)
+		desire = Vector2(-sin(ang), cos(ang))
 	else:
 		_orbit_center = Vector2.INF
 		desire = Vector2(cos(_t * 0.3), sin(_t * 0.21)).normalized()
@@ -111,7 +91,54 @@ func input(p: Node2D) -> Vector2:
 		if away.length_squared() > 0.0:
 			var w: float = 0.25 if orbiting else 1.0
 			desire = (desire * 0.6 + away.normalized() * minf(away.length(), 1.5) * w).normalized()
+	# 결계(!귀신): 벽 1.5칸 앞에서는 안쪽으로 꺾는다(벽에 닿으면 하트가 깎인다)
+	var gg: Node2D = Game.gyeolgye
+	if gg != null and bool(gg.get("on")):
+		var gv: Vector2 = pos - (gg.get("center") as Vector2)
+		var edge: float = float(gg.get("radius")) - gv.length()
+		if edge < 1.5 * K.UNIT_PX and gv.length_squared() > 1.0:
+			var inward: Vector2 = -gv.normalized()
+			desire = (desire * clampf(edge / (1.5 * K.UNIT_PX), 0.0, 1.0) + inward * 1.2).normalized()
 	return desire
+
+
+## 하늘 보스전(검은 청룡, 기획 2026-12 3단계): 예고(천둥 원·불 뿜기) 밖으로 피하고, 용이 지쳐 내려오면 곁에 붙는다.
+## 가까운 고리부터 16방향을 보고 예고에 걸리지 않는 자리 가운데 목표에 가장 가까운 곳으로 간다.
+func _sky_input(pos: Vector2) -> Vector2:
+	var em: EnemyManager = Game.enemies as EnemyManager
+	if em == null or em.hazards == null:
+		return Vector2.ZERO
+	var hz: Node2D = em.hazards
+	var u: float = K.UNIT_PX
+	var goal: Vector2 = Game.sky_rect.get_center() + Vector2(0.0, Game.sky_rect.size.y * 0.22)
+	var sd: Node = em.get_node_or_null(^"Bigs/Dragon")
+	if sd != null and sd.has_method(&"vulnerable") and bool(sd.call(&"vulnerable")):
+		var bp: Vector2 = em.pos_of(int(sd.call(&"head_slot")))
+		var off: Vector2 = pos - bp
+		goal = bp + (off.normalized() if off.length_squared() > 1.0 else Vector2.DOWN) * 3.6 * u
+	var r: float = 16.0
+	var here_safe: bool = not bool(hz.call("overlaps_threat", pos, r, &""))
+	if here_safe and pos.distance_to(goal) < 0.5 * u:
+		return Vector2.ZERO
+	var best: Vector2 = Vector2.INF
+	var best_c: float = INF
+	if here_safe:
+		best = pos
+		best_c = pos.distance_to(goal) + 0.3 * u          # 지금 자리도 후보(괜히 예고 가장자리로 가지 않게)
+	for ring: float in [1.2, 2.5, 4.5, 7.0, 10.0, 14.0]:
+		for k in 16:
+			var c: Vector2 = Game.clamp_to_map(pos + Vector2.from_angle(TAU * float(k) / 16.0) * ring * u, 12.0)
+			if bool(hz.call("overlaps_threat", c, r, &"")):
+				continue
+			var cost: float = c.distance_to(goal) + (0.0 if here_safe else c.distance_to(pos) * 4.0)   # 위험하면 가까운 안전한 곳부터
+			if cost < best_c:
+				best_c = cost
+				best = c
+		if best.x < INF and (not here_safe or ring >= 2.5):
+			break
+	if best.x == INF or best.distance_to(pos) < 2.0:
+		return Vector2.ZERO
+	return (best - pos).normalized()
 
 
 ## 시련 참여: 강림·확정 단계면 고를 원 쪽으로, 시련 중이면 화신 둘레를 도는 방향. 시련이 아니면 INF.
@@ -153,24 +180,6 @@ func _orbit(pos: Vector2, c: Vector2, r_u: float = ORBIT_R_U) -> Vector2:
 	var tangent: Vector2 = Vector2(-radial.y, radial.x) * _orbit_dir
 	var err: float = (dist - r_u * K.UNIT_PX) / K.UNIT_PX
 	return (tangent - radial * clampf(err * 0.8, -1.0, 1.0)).normalized()
-
-
-func _nearest_pullil(from: Vector2, max_r: float) -> Vector2:
-	var em: EnemyManager = Game.enemies as EnemyManager
-	if em == null:
-		return Vector2.INF
-	var n: int = em.query_circle(from, max_r, _q)
-	var best: float = max_r * max_r
-	var out: Vector2 = Vector2.INF
-	for k in n:
-		var i: int = _q[k]
-		if (em.flags[i] & EnemyManager.F_PULLIL) == 0:
-			continue
-		var d2: float = from.distance_squared_to(em.pos_of(i))
-		if d2 < best:
-			best = d2
-			out = em.pos_of(i)
-	return out
 
 
 ## 적 장판 노드(enemies/enemy_hazards.gd)의 매듭(0)·덩어리(1) 오브젝트 중 가장 가까운 것.

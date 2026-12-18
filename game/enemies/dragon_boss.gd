@@ -358,6 +358,7 @@ func setup(em_node: Node, slot: int, handle: int) -> void:
 		var sd: Variant = rr.get("spawn")
 		if sd is Object and (sd as Object).get("arena_center") is Vector2:
 			_ac = (sd as Object).get("arena_center")
+	_ac = Game.clamp_to_map(_ac, _a_r1 + K.UNIT_PX)          # 굿청이 맵 벽을 넘지 않게
 	# 등장: 스폰 자리 둘레를 돌며 내려온다(경로를 나선으로 미리 채워 몸이 감긴 모양)
 	var pp: Vector2 = Game.player.global_position if Game.player != null else spawn_p + Vector2(0, 64)
 	var er: float = _ent_r()
@@ -1901,10 +1902,10 @@ func _death_tick() -> void:
 		_log("death step=head bt=%.2f" % bt)
 
 
-## spawn_director(L)가 처치 연출이 끝나면(또는 안전 시간) 부른다: 머리를 해원으로 죽인다(Save boss_haewon 1).
+## spawn_director(L)가 처치 연출이 끝나면(또는 안전 시간) 부른다: 머리를 처치한다.
 func finish_kill() -> void:
 	if head_i >= 0 and bool(em.call("is_alive", head_i)):
-		em.call("kill_now", head_i, K.KIND_HAEWON, &"dragon")
+		em.call("kill_now", head_i, K.KIND_TOECHI, &"dragon")
 
 
 ## 디버그(--waves-boss-resolve): 머리 HP 0 → 처치 연출 전체.

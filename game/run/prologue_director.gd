@@ -48,8 +48,6 @@ class Warm extends Node:
 			var sid: String = String(EnemyManager.PRELOAD_SPECIES[k])
 			_push(String(EnemyManager.SPRITE_ALIAS.get(sid, sid)), 0, seen)
 		_push(String(char_id), 1, seen)
-		for bid: String in YeonggaTrain.BODY_IDS:
-			_push(bid, 2, seen)
 
 	func _push(id: String, kind: int, seen: Dictionary) -> void:
 		if seen.has(id):

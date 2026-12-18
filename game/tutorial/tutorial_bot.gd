@@ -25,16 +25,8 @@ func input(p: Node2D) -> Vector2:
 	match step:
 		&"move":
 			return Vector2.RIGHT if float(director.call("step_elapsed")) < _idle_s + 2.5 else Vector2.ZERO
-		&"beat", &"cut":
+		&"beat":
 			return _engage(pos, false)
-		&"ring":
-			var c: Vector2 = director.get("ring_center")
-			return _orbit(pos, c, RING_R_U)
-		&"white", &"yeongga":
-			var t: Vector2 = _nearest_flag(pos, 12.0 * K.UNIT_PX, EnemyManager.F_PULLIL)
-			if t == Vector2.INF:
-				return _engage(pos, false)
-			return (t - pos).normalized() if pos.distance_to(t) > 1.0 * K.UNIT_PX else Vector2.ZERO
 		&"jeomji":
 			var o: Vector2 = _nearest_orb(pos, 20.0 * K.UNIT_PX)
 			return (o - pos).normalized() if o != Vector2.INF else Vector2.ZERO

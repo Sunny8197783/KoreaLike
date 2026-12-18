@@ -66,6 +66,8 @@ var sinmyeong_oreum: bool = false
 var cur_neok: int = 0
 var stats: Dictionary = {}                   # stat_* -> float (characters.json stat_base + overrides + passives)
 var pullil_threshold: float = 0.35
+## 맵 크기 제한(정사각형, 원점 가운데). half = 가운데에서 벽까지 px(combat_core.map.half_u × 1u).
+var map_half: float = 960.0
 
 # --- 디버그 / 자동 테스트 ---
 var debug_invuln: bool = false
@@ -85,6 +87,11 @@ var weapons: Node = null          # WeaponManager
 var pickups: Node = null          # PickupManager
 var vfx: Node = null              # VfxPlayer
 var camera: Camera2D = null
+var gyeolgye: Node2D = null        # 결계(run/gyeolgye.gd, SpawnDirector 가 만든다). 없으면 null
+## 하늘 무대(기획 2026-12 3단계, 10:00 보스전): 켜져 있으면 맵 경계 = sky_rect(화면 크기 직사각형), 시점은 맵 고정.
+var sky_on: bool = false
+var sky_rect: Rect2 = Rect2()
+var sky_stage: Node2D = null       # run/sky_stage.gd(SpawnDirector 가 만든다)
 
 
 func _ready() -> void:
@@ -425,6 +432,37 @@ func set_sim_speed(s: int) -> void:
 	Events.sim_speed_changed.emit(sim_speed)
 
 
+# ─── 맵 경계 ────────────────────────────────────────────────────────────
+
+## 맵 안으로 자른다. pad = 벽에서 떨어질 거리(px, 몸 반지름 등).
+func clamp_to_map(p: Vector2, pad: float = 0.0) -> Vector2:
+	if sky_on:
+		var r: Rect2 = sky_rect.grow(-pad)
+		return Vector2(clampf(p.x, r.position.x, r.end.x), clampf(p.y, r.position.y, r.end.y))
+	var h: float = maxf(0.0, map_half - pad)
+	return Vector2(clampf(p.x, -h, h), clampf(p.y, -h, h))
+
+
+func in_map(p: Vector2, pad: float = 0.0) -> bool:
+	if sky_on:
+		return sky_rect.grow(-pad).has_point(p)
+	var h: float = map_half - pad
+	return absf(p.x) <= h and absf(p.y) <= h
+
+
+## 맵 밖 스폰 자리 → 기준점(보통 플레이어)을 사이에 둔 반대편으로 뒤집고, 그래도 밖이면 자른다.
+func spawn_in_map(p: Vector2, around: Vector2, pad: float = 0.0) -> Vector2:
+	if in_map(p, pad):
+		return p
+	if sky_on:
+		return clamp_to_map(p, pad)
+	var q: Vector2 = around * 2.0 - p
+	if in_map(q, pad):
+		return q
+	var qx: Vector2 = Vector2(q.x if absf(p.x) > map_half - pad else p.x, q.y if absf(p.y) > map_half - pad else p.y)
+	return clamp_to_map(qx, pad)
+
+
 # ─── 런 ────────────────────────────────────────────────────────────────
 
 func reset_run(p_char_id: StringName) -> void:
@@ -464,6 +502,9 @@ func reset_run(p_char_id: StringName) -> void:
 	anim_dt = 0.0
 	_anim_last = 0.0
 	pullil_threshold = Data.num("combat_core", "han.giseak_threshold", 0.35)
+	map_half = Data.num("combat_core", "map.half_u", 30.0) * K.UNIT_PX
+	sky_on = false
+	sky_rect = Rect2()
 	_build_stats()
 	hp_max = stat(&"stat_jeonggi", 100.0)
 	hp = hp_max
@@ -528,6 +569,9 @@ func clear_services() -> void:
 	pickups = null
 	vfx = null
 	camera = null
+	gyeolgye = null
+	sky_stage = null
+	sky_on = false
 
 
 func _build_stats() -> void:

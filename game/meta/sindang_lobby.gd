@@ -510,7 +510,7 @@ func _build_depart() -> void:
 	var gh: float = 61.0 if MetaRules.stage_trial_on() else 111.0
 	_items.append({"kind": "guide", "rect": Rect2(8, y, PANEL_W - 16, gh - 1.0), "sel": false, "lh": 14.0 if gh < 100.0 else 28.0,
 		"l1": _fit("붉은 무기는 저절로 벤다 — 걸으며 버틴다", _f_small, 10, PANEL_W - 52.0),
-		"l2": _fit("흰 무기는 흰 테두리 귀신을 풀어 준다", _f_small, 10, PANEL_W - 52.0),
+		"l2": _fit("구슬을 모아 새 힘을 고르고 무기를 키운다", _f_small, 10, PANEL_W - 52.0),
 		"l3": _fit(bonus if bonus != "" else "판이 끝나면 신당을 더 강하게 만든다", _f_small, 10, PANEL_W - 52.0)})
 	y += gh + 4.0
 	var cid: String = String(Save.selected_char())
@@ -643,7 +643,7 @@ func _build_weapons() -> void:
 			# 재설계 M5 통합 R-8: 찾음(weapons_discovered)을 적는 곳이 아직 없어 조건 글('스테이지 보스 살형 퇴치' 등)은 지킬 수 없는 약속이었다
 			"undiscovered": note = "아직 찾지 못한 무기"
 			"gate": note = "같은 색 무기 %d개를 먼저 사면 열린다" % int(d.get("gate_same_color_purchased", 0))
-			_: note = "흰 무기 · 풀어 준다" if white else "붉은 무기 · 벤다"
+			_: note = "무기"
 		var afford: bool = Save.wallet(cur) >= cost
 		_items.append({"kind": "weapon", "id": id, "rect": Rect2(6, y, PANEL_W - 12, 34), "sel": true,
 			"title": String(d.get("name_ko", id)) if st != "undiscovered" else "???", "white": white, "tier": int(d.get("tier", 0)),
@@ -654,7 +654,7 @@ func _build_weapons() -> void:
 
 func _build_singirok() -> void:
 	_header = "도감"
-	_header_sub = _wrap("만난 귀신. 처음 풀어 주면 사연 한 조각을 듣는다.", PANEL_W - 24.0, _f_small, 10, 1)
+	_header_sub = _wrap("만난 귀신. 처음 처치하면 사연 한 조각을 듣는다.", PANEL_W - 24.0, _f_small, 10, 1)
 	var species: Array = Data.get_value("enemies", "enemies", [])
 	var x0: float = 6.0
 	var y0: float = _y0()
@@ -677,9 +677,9 @@ func _build_singirok() -> void:
 			if not ps.is_empty():
 				body = "「%s」" % String(ps[ps.size() - 1])
 			elif String(card.get("neokduri", "")) != "":
-				body = "\"%s\" — 풀어 주면 사연을 들을 수 있다" % String(card["neokduri"])
+				body = "\"%s\" — 처치하면 사연을 들을 수 있다" % String(card["neokduri"])
 			else:
-				body = "풀어 주면 사연을 들을 수 있다."
+				body = "처치하면 사연을 들을 수 있다."
 		var col: int = i % 4
 		var row: int = i / 4
 		_items.append({"kind": "species", "id": sid, "rect": Rect2(x0 + float(col) * cw, y0 + float(row) * ch, cw - 2.0, ch - 2.0),
@@ -699,7 +699,7 @@ func _build_singirok() -> void:
 		var bp: Variant = Save.get_value("singirok.haewonrok.%s.pieces" % bid, [])
 		var b_seen: bool = bh > 0 or bt > 0
 		var bcard: Dictionary = Save.sayeon_card(bid) if b_seen else {}
-		var bbody: String = "%s 내려오는 검은 용. 풀어 보내면 사연을 듣는다." % K.fmt_time(_boss_sec())
+		var bbody: String = "%s 내려오는 검은 용. 쓰러뜨리면 사연을 듣는다." % K.fmt_time(_boss_sec())
 		if b_seen:
 			var bps: Array = bcard.get("pieces", [])
 			bbody = ("「%s」" % String(bps[bps.size() - 1])) if not bps.is_empty() else "\"%s\"" % String(bcard.get("neokduri", ""))
@@ -871,9 +871,9 @@ func _activate_item(i: int) -> void:
 				elif not bool(it["accepted"]):
 					Save.accept_uiroe("")
 					_pulse_item(i)
-					_say("어머니를 보내는 굿으로 가오. %s까지 버티고 %s 풀어 보내시오." % [K.fmt_time(_boss_sec()), UiCopy.eul(_boss_ko())])
+					_say("어머니를 보내는 굿으로 가오. %s까지 버티고 %s 쓰러뜨리시오." % [K.fmt_time(_boss_sec()), UiCopy.eul(_boss_ko())])
 				else:
-					_say("첫 판부터 받은 의뢰요. %s 풀어 보내면 마치오." % UiCopy.eul(_boss_ko()))
+					_say("첫 판부터 받은 의뢰요. %s 쓰러뜨리면 마치오." % UiCopy.eul(_boss_ko()))
 				return
 			Save.accept_uiroe("" if bool(it["accepted"]) else uid)
 			Audio.play_sfx(&"sfx_ui_card_select", &"UI")
@@ -925,9 +925,9 @@ func _activate_trial(i: int, it: Dictionary) -> void:
 
 func _char_bark(cid: String) -> String:
 	match cid:
-		"char_mansin": return "신칼로 베고 방울로 풀어 준다. 고르게 잘한다."
+		"char_mansin": return "신칼을 던져 벤다. 고르게 잘한다."
 		"char_baksu": return "큰 칼을 쥐었다. 베어 처치하는 데 강하다."
-		"char_dangol": return "장구 소리로 넋을 달랜다. 풀어 주는 데 강하다."
+		"char_dangol": return "삼지창으로 찌른다. 버티는 데 강하다."
 		"char_myeongdu": return "아이 넋이 곁에 붙는다. 활로 멀리서 쏜다."
 		"char_simbang": return "제주 무당이다. 새 힘을 다시 고르는 데 강하다."
 	return "이 무당으로 굿을 연다."
@@ -1253,6 +1253,17 @@ func _draw_ui() -> void:
 	var bump: float = roundf(_wallet_bump * -2.0)
 	_draw_chip(c, Rect2(432, 18 + bump, 98, 18), "공덕", _txt_g, C_HANJI, true)
 	_draw_chip(c, Rect2(536, 18 + bump, 92, 18), "엽전", _txt_b, C_HWANG, false)
+	# 청룡의 혼(기획 2026-12 3단계 보상): 하나라도 있으면 지갑 밑에 보인다(쓰임새는 나중에)
+	var souls: int = Save.souls("cheongryong")
+	if souls > 0:
+		var sr: Rect2 = Rect2(536, 40 + bump, 92, 18)
+		UiKit.draw_meok_panel(c, sr, 0.92)
+		var sic: Vector2 = sr.position + Vector2(9, 9)
+		c.draw_circle(sic, 4.5, Color("1b3a70"))
+		c.draw_circle(sic, 3.5, Color("5f93de"))
+		c.draw_rect(Rect2(sic + Vector2(-2, -2), Vector2(2, 2)), Color("f6eedc"))
+		UiKit.text(c, _f_small, 10, sr.position + Vector2(17, 13), "청룡의 혼", C_HANJI3, 0)
+		UiKit.text(c, _f_body, 12, Vector2(sr.end.x - 5, sr.position.y + 13), str(souls), Color("9cc4ff"), 2)
 	# 메뉴
 	for i in _menu.size():
 		_draw_menu_item(c, i)
@@ -1417,7 +1428,7 @@ func _draw_panel() -> void:
 		UiKit.draw_hanji_panel(c, dr)
 		c.draw_rect(Rect2(dr.position.x + 2, dr.position.y + 2, 2, dr.size.y - 4), C_HANJI_UI)
 		UiKit.text(c, _f_bold, 12, dr.position + Vector2(8, 14), String(it2.get("who", it2["title"])), C_MEOK, 0, false)
-		var stat: String = "○ 풀어 줌 %d · ◆ 처치 %d · 사연 %d/3" % [int(it2["haewon"]), int(it2["toechi"]), int(it2["pieces"])]
+		var stat: String = "◆ 처치 %d · 사연 %d/3" % [int(it2["toechi"]), int(it2["pieces"])]
 		var sw: float = _f_small.get_string_size(stat, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 		UiKit.text(c, _f_small, 10, Vector2(dr.end.x - 8 - sw, dr.position.y + 14), stat, C_JEOK_DK, 0, false)
 		var dl: PackedStringArray = it2["detail"]
@@ -1663,9 +1674,6 @@ func _draw_char_row(c: CanvasItem, r: Rect2, it: Dictionary, focus: bool) -> voi
 	UiKit.draw_diamond(c, Vector2(bx + 3, by + 5), 3.0, C_JEOK)
 	for k in 5:
 		c.draw_rect(Rect2(bx + 9 + k * 6, by + 2, 4, 6), C_JEOK if k < int(it["toechi"]) else C_MEOK4)
-	UiKit.draw_kind_mark(c, Vector2(bx + 47, by + 5), 3.0, true)
-	for k in 5:
-		c.draw_rect(Rect2(bx + 53 + k * 6, by + 2, 4, 6), C_HANJI2 if k < int(it["haewon"]) else C_MEOK4)
 	UiKit.text(c, _f_small, 10, Vector2(x, r.position.y + 36), String(it["weapons"]), C_HANJI3, 0)
 	var st: PackedStringArray = it["status"]
 	var sc: Color = C_JEOK_HI if bool(it["chosen"]) else (C_HWANG if ready else (C_NOK if unlocked else C_HANJI3))

@@ -39,7 +39,8 @@ run() {
 	local log="$OUT/${TAG}_$name.log"
 	rm -f "$UDG/save_profile_$prof.json" "$UDG/save_profile_$prof.json.bak"
 	timeout 900 "$GODOT" --headless --path "$PROJ" --fixed-fps 60 --quit-after 120000 -- --autotest --seed=2 --bot-pick=pair --speed=10 \
-		--result-hold=1.0 --profile="$prof" --st-deity="deity_$d" --trial-at=62 "$@" > "$log" 2>&1
+		--result-hold=1.0 --profile="$prof" --st-deity="deity_$d" --trial-at=62 \
+		"--q-set=waves_stage1:stage_trial.enabled=true${EXTRA_QS:+;$EXTRA_QS}" "$@" > "$log" 2>&1   # 기획 2026-12: 신령의 시험은 데이터로 꺼 두었다 — 이 점검에서만 켠다
 	echo "$?" > "$log.exit"
 	rm -f "$UDG/save_profile_$prof.json" "$UDG/save_profile_$prof.json.bak"
 }
@@ -83,8 +84,8 @@ pool() { run "$@" & jobs_n=$((jobs_n + 1)); if [ $((jobs_n % JOBS)) -eq 0 ]; the
 for d in $DEITIES; do
 	pool "win_$d" "$d" --quit-at=160   # 시험 규칙(M6 T): 큰 일 기다림 ≤20초 + 예고 3초 + 싸움 25–45초 + 카드 → 닫힘이 100초를 넘는다
 done
-pool "fail_barigongju" barigongju --quit-at=100 --q-set=waves_stage1:stage_trial.duration_sec=6
-pool "end_barigongju" barigongju --quit-at=100 --autotest-die=72
+EXTRA_QS="waves_stage1:stage_trial.duration_sec=6" pool "fail_barigongju" barigongju --quit-at=100
+pool "end_barigongju" barigongju --quit-at=110 --autotest-die=72   # 시험 무대는 0:66 께 열린다 — 싸움이 끝나기 전에 쓰러뜨린다
 wait
 
 for d in $DEITIES; do

@@ -3,7 +3,7 @@ extends Control
 ## 굿 안내서(도움말 8쪽, design/17 §6). 소유: ui(intro_ui).
 ## 열기: 타이틀 '길잡이 → 굿 안내서', 쉼 메뉴 '굿 안내서'(쉼 메뉴의 자식, 닫으면 쉼 메뉴로).
 ## 조작: ← → · A D · D-패드 좌우 · 마우스(◀ ▶) = 쪽 넘김 / 1~8 = 바로 그 쪽 / Esc · Backspace · B = 닫기.
-## 수치·이름은 Data 에서 읽는다(보스 시각·이름·강제 사자 시각·중간보스 시각·이름·진행 바 표지·막 배너·길베 초·영가 수명·풀릴 기색 문턱).
+## 수치·이름은 Data 에서 읽는다(보스 시각·이름·강제 사자 시각·중간보스 시각·이름·진행 바 표지·막 배너). 해원 체계 제거로 3·4쪽을 무기·원한 쪽으로 바꿨다.
 ## 재설계 M5 O: 스테이지 1(10분 + 흑룡) 판으로 고쳐 씀 — 옛 20분 판의 시련·합일·작두·뒷전·역려·원한 쪽을 빼고
 ##   5쪽 = 검은 용 흑룡(싸우는 법·처치·시간 초과), 6쪽 = 상자·부적·큰 처치(떼·포위). 쪽 수 8·쪽 순서(1·2·3·4·7·8)는 그대로.
 ## 공개: open(page), close(), signal closed. --guidebook-test=<1..8|all> 은 title 이 연다.
@@ -13,23 +13,20 @@ signal closed
 const HudTL := preload("res://ui/hud_timeline.gd")   # 진행 바 표지(사건 그림·이름) — HUD·결과 화면과 같은 그림
 
 ## design/19 §2: 화면 말은 쉬운 말. 무속 이름은 8쪽 '낱말 풀이'에 작은 보조로만 둔다(쪽 수 8 유지 — 성장·신당을 한 쪽으로 합침).
-const PAGE_IDS: Array[String] = ["gb_controls", "gb_flow", "gb_weapons", "gb_haewon", "gb_dragon", "gb_sweep", "gb_growth", "gb_words"]
-const TITLES: Array[String] = ["조작", "목표와 한 판 흐름", "붉은 무기 · 흰 무기", "풀어 주기 · 넋 동무 · 흰 길",
+const PAGE_IDS: Array[String] = ["gb_controls", "gb_flow", "gb_weapons", "gb_sal", "gb_dragon", "gb_sweep", "gb_growth", "gb_words"]
+const TITLES: Array[String] = ["조작", "목표와 한 판 흐름", "무기와 처치", "원한과 성난 귀신",
 	"검은 용 흑룡", "상자 · 부적 · 큰 처치", "성장과 신당", "낱말 풀이"]
 ## 낱말 풀이: [쉬운 말, 무속 이름(보조, 없으면 빈칸), 뜻 한 줄]. 스테이지 1 화면에 나오는 말만(재설계 M5 O).
 const WORDS: Array = [
-	["처치", "퇴치", "붉은 무기로 베어 없앰"],
-	["풀어 줌", "해원", "흰 무기로 한을 풀어 보냄"],
-	["흰 테두리", "풀릴 기색", "이제 풀어 줄 수 있는 귀신"],
-	["넋 동무", "영가", "풀린 넋. 뒤따르며 지켜 줌"],
-	["넋 동무가 떠남", "천도", "때가 되면 저승길로 감"],
-	["흰 길", "길베", "걸은 자리에 잠시 남는 길"],
-	["한꺼번에 풀림", "길닦음", "흰 길로 한 바퀴 감쌈"],
+	["처치", "퇴치", "무기로 베어 없앰"],
+	["원한", "살", "처치한 자리에 남는 검은 알갱이"],
+	["성난 귀신", "원귀", "원한이 쌓여 돌아온 강한 귀신"],
+	["신명", "", "처치로 차오르는 흥. 가득 차면 장단이 빨라짐"],
 	["새 힘 고르기", "점지", "구슬이 차면 카드 한 장"],
 	["상자", "길흉 상자", "열면 무기가 강해지거나 진화"],
 	["귀신 쫓는 부적", "벽사 부적", "주우면 화면 귀신이 한꺼번에 쓰러짐"],
 	["진화", "", "Lv8 무기 + 짝 아이템, 상자를 열 때"],
-	["강철이", "", "흑룡이 보낸 전령. 잡으면 진화 상자"],
+	["!귀신", "", "5분에 결계와 함께 온다. 잡으면 진화 상자"],
 	["흑룡", "", "어머니의 넋을 삼킨 검은 용"],
 	["흰 줄", "금줄", "흑룡과 맞서는 자리"],
 	["자홍빛", "", "곧 올 공격. 그 밖으로 비켜선다"],
@@ -83,9 +80,6 @@ static func _josa(word: String, kind: String) -> String:
 
 
 func _build_text() -> void:
-	var gilbe: float = Data.num("combat_core", "gilbe.duration_base", 4.0)
-	var sumyeong: float = Data.num("characters", "stat_base.stat_neok_sumyeong", 30.0)
-	var giseak: float = Data.num("combat_core", "han.giseak_threshold", 0.35)
 	# 스테이지 1 판(재설계 M3·M4): 10:00 흑룡, 5:00 강철이, 13:30 강제 사자. 이름·시각은 판 데이터가 정본.
 	var boss: float = Data.num("waves_stage1", "boss_time_sec", 600.0)
 	_boss_t = boss
@@ -103,29 +97,29 @@ func _build_text() -> void:
 			"새 힘 고르기: 카드를 **탭**" if TouchUi.touch_mode else "새 힘 고르기: **1 · 2 · 3** 또는 **← →** + **Enter** / 패드 **D-패드 + A**",
 			"전체 화면: **Alt+Enter · F11**"],
 		# 2 흐름(10분 판 + 흑룡)
-		["목표: **%d분 버티고, 내려오는 %s 풀어 보낸다**" % [minutes, UiCopy.eul(bn)],
+		["목표: **%d분 버티고, 내려오는 %s 쓰러뜨린다**" % [minutes, UiCopy.eul(bn)],
 			"위 **시계와 바**가 %s 내려오기까지 남은 때를 보여 준다. 바 위 그림 = 다가오는 일" % UiCopy.iga(bn),
 			"%s **%s** — %s 보낸 전령. 잡으면 **진화 상자**" % [_mmss(mboss), mbn, UiCopy.iga(bn)],
 			"용이 가까워지면 그림자·불씨가 온다. **자홍빛**은 곧 올 공격 — 비켜선다",
-			"%s **%s**%s 풀어 보내면 어머니의 넋이 돌아오고 굿이 끝난다. 얻은 것으로 **신당**을 키운다" % [_mmss(boss), bn, _josa(bn, "eul")]],
+			"%s **%s**%s 쓰러뜨리면 어머니의 넋이 돌아오고 굿이 끝난다. 얻은 것으로 **신당**을 키운다" % [_mmss(boss), bn, _josa(bn, "eul")]],
 		# 3 무기
-		["◆ **붉은 무기**는 귀신을 베어 **처치**한다. 구슬이 많이 나온다",
-			"약해진 귀신(남은 힘 %d%% 아래)에는 **흰 테두리**가 생긴다" % int(roundf(giseak * 100.0)),
-			"흰 테두리 귀신은 붉은 칼로 **못 없앤다** — 칼날이 튕긴다",
-			"○ **흰 무기**를 가까이 대면 흰 테두리 귀신이 **풀린다**",
-			"드물게 치명타는 흰 테두리도 단칼에 끊는다"],
-		# 4 풀어 주기·넋 동무·흰 길
-		["풀린 넋은 **넋 동무**가 되어 뒤를 따른다(%d초, 곁의 귀신을 막음)" % int(sumyeong),
-			"때가 되면 저승길로 **떠난다**. 넋 동무가 많으면 대신 맞아 주기도 한다",
-			"걸은 자리에 **흰 길**이 %d초 남는다" % int(gilbe),
-			"흰 길로 한 바퀴 감싸면 **한꺼번에 풀림**: 안쪽 흰 테두리 귀신과 반쯤 약해진 귀신이 함께 풀린다",
-			"감쌀 수 있으면 점선과 매듭 표시가 뜬다"],
+		["**무기**는 저절로 귀신을 친다. 하는 일은 걸으며 피하고 가까이 가는 것",
+			"귀신을 **처치**하면 **구슬**이 남는다. 가까이 가면 빨려 온다",
+			"무기마다 치는 모양이 다르다 — 던지기 · 휘두르기 · 찌르기 · 쏘기 · 장판",
+			"강한 귀신은 한 번에 쓰러지지 않는다. 둘레를 돌며 계속 친다",
+			"굿판 **가장자리**는 막혀 있다. 구석에 몰리지 않게 걷는다"],
+		# 4 원한과 성난 귀신
+		["귀신을 처치한 자리에 **검은 알갱이(원한)**가 남는다",
+			"원한이 쌓이면 위 **기운 막대**가 차오른다. 매듭을 넘으면 **성난 귀신**이 돌아온다",
+			"알갱이를 **밟아 거두면** 성난 귀신의 재료가 줄어든다",
+			"성난 귀신은 단단하지만 쓰러뜨리면 상자를 남긴다",
+			"처치가 쌓이면 **신명**이 차고, 가득 차면 장단이 빨라져 무기가 더 자주 친다"],
 		# 5 검은 용 흑룡(docs/redesign/05): 등장 · 흰 줄 · 자홍 예고 · 세 단계 · 처치 / 시간 초과
 		["%s 시계가 다 차면 **%s**%s 내려온다 — 어머니의 넋을 삼킨 검은 용" % [_mmss(boss), bn, _josa(bn, "iga")],
 			"내려오면 **흰 줄** 안에서 맞선다. 줄 밖에서는 느려지고 안으로 끌려온다",
 			"**자홍빛** 원·선·부채꼴은 곧 올 공격. 그 밖으로 비켜서면 맞지 않는다",
 			"머리든 몸 마디든 **어디를 때려도** 체력이 깎인다. 땅 → 하늘 → 불, 세 단계로 바뀐다",
-			"쓰러뜨리면 **흰 용**이 되어 하늘로 오르고 **어머니의 넋**이 돌아온다. %s까지 못 풀면 %s 물러간다" % [_mmss(forced), bn + ("은" if _josa(bn, "iga") == "이" else "는")]],
+			"쓰러뜨리면 **흰 용**이 되어 하늘로 오르고 **어머니의 넋**이 돌아온다. %s까지 못 쓰러뜨리면 %s 물러간다" % [_mmss(forced), bn + ("은" if _josa(bn, "iga") == "이" else "는")]],
 		# 6 상자 · 부적 · 큰 처치(03 §3 대량 처치 박자)
 		["**빛나는 귀신**이나 **강한 귀신**을 잡으면 **상자**가 나온다. 열면 무기가 강해지거나 진화한다",
 			"**귀신 쫓는 부적**(벽사 부적)을 주우면 화면의 귀신이 한꺼번에 쓰러진다",
@@ -133,10 +127,10 @@ func _build_text() -> void:
 			"**포위**: 귀신이 둘레를 조여 온다. **금빛 틈**으로 빠져나간다",
 			"%s 내려오기 직전, 남은 귀신은 구슬로 흩어져 모두 무당에게 모인다" % UiCopy.iga(bn)],
 		# 7 성장과 신당
-		["구슬이 차면 **새 힘 고르기**: 카드 하나(◆ 붉은 띠 / ○ 흰 띠 / 아이템)",
+		["구슬이 차면 **새 힘 고르기**: 카드 하나(무기 / 아이템)",
 			"무기 6칸, 아이템 6칸",
 			"**진화**: 무기 Lv8 + 진화 짝 아이템 → 강한 귀신이 남긴 상자를 열 때",
-			"판이 끝나면(쓰러져도) 풀어 준 넋은 **공덕**, 모은 엽전은 **엽전**으로 남는다",
+			"판이 끝나면(쓰러져도) 거둔 넋은 **공덕**, 모은 엽전은 **엽전**으로 남는다",
 			"**신당**에서 힘을 키우고 새 무기·새 무당을 열어 다음 굿을 연다"],
 		# 8 낱말 풀이(표로 그린다 — 글머리 없음)
 		[],
@@ -147,8 +141,8 @@ func _build_text() -> void:
 		for s: Variant in (pg as Array):
 			bl.append(TutDraw.rich_wrap(_f_body, UiKit.SZ_BODY, String(s), TEXT_W - 14.0, 4))
 		_bodies.append(bl)
-	_cap = PackedStringArray(["걷기만으로 싸운다", "%d분 굿 한 판" % minutes, "베고(◆) 풀어 준다(○)",
-		"넋 동무 · 한 바퀴 감싸기", "땅 → 하늘 → 불, 세 단계", "한꺼번에 쓸어 내기",
+	_cap = PackedStringArray(["걷기만으로 싸운다", "%d분 굿 한 판" % minutes, "무기는 저절로 친다",
+		"원한을 거두자", "땅 → 하늘 → 불, 세 단계", "한꺼번에 쓸어 내기",
 		"신칼 → 신장칼(진화)", ""])
 	# 2쪽 줄(시각 순): 진행 바 표지(hud_marks)를 종류마다 첫 시각 한 줄로(되풀이는 ×n) + 3막 배너 + 끝 흑룡
 	_tl = HudTL.new()
@@ -183,15 +177,11 @@ func _load_images() -> void:
 		return
 	_img["mansin_walk"] = TutDraw.entity_frames("char_mansin", "walk")
 	_img["wpn_sinkal"] = UiKit.weapon_icon("wpn_sinkal")
-	_img["wpn_bangul"] = UiKit.weapon_icon("wpn_bangul")
+	_img["wpn_gakgung"] = UiKit.weapon_icon("wpn_gakgung")
 	_img["evo"] = UiKit.weapon_icon("evo_sinjangkal")
 	var dal: Array[Texture2D] = TutDraw.entity_frames("enm_dalgyal_gwisin")
 	_img["dalgyal"] = dal[0] if not dal.is_empty() else null
-	_img["dalgyal_pullil"] = TutDraw.outlined(dal[0], UiKit.BAEK) if not dal.is_empty() else null
 	_img["knot"] = TutDraw.sheet_frame("res://assets/vfx/vfx_maetim_knot.png", 0)
-	_img["yg_f"] = TutDraw.entity_frames("yeongga_body_f", "walk")
-	_img["yg_m"] = TutDraw.entity_frames("yeongga_body_m", "walk")
-	_img["gil_knot"] = TutDraw.sheet_frame("res://assets/vfx/vfx_gildakkeum_knot.png", 0)
 	_img["box"] = TutDraw.sheet_frame("res://assets/vfx/vfx_box_gilhyung_open.png", 0)
 
 
@@ -469,36 +459,25 @@ func _draw_image(id: String, r: Rect2, a: float) -> void:
 			_draw_timeline(r, a)
 		"gb_weapons":
 			var y0: float = r.position.y + 34.0
-			var tl: Texture2D = _img.get("wpn_sinkal")
-			var tr: Texture2D = _img.get("wpn_bangul")
-			_icon_box(Vector2(r.position.x + 56, y0), tl, false, "베기", a)
-			_icon_box(Vector2(r.end.x - 56, y0), tr, true, "풀기", a)
-			# 달걀귀신(맺힘) → 흰 테두리(풀릴 기색) + 매듭
+			_icon_box(Vector2(r.position.x + 56, y0), _img.get("wpn_sinkal"), false, "던지기", a)
+			_icon_box(Vector2(r.end.x - 56, y0), _img.get("wpn_gakgung"), false, "쏘기", a)
 			var yy: float = r.position.y + 128.0
-			_blit(_img.get("dalgyal"), Vector2(r.position.x + 56, yy), 2, a)
-			UiKit.text(self, _f_body, UiKit.SZ_BODY, Vector2(c.x, yy + 4), "→", lab, 1)
-			_blit(_img.get("dalgyal_pullil"), Vector2(r.end.x - 60, yy), 2, a)
-			var kr: Rect2 = _blit(_img.get("knot"), Vector2(r.end.x - 24, yy - 30), 2, a)
-			if kr.size.x > 0.0:
-				# 이름 없는 회색 X 는 '닫기·오류'로 읽혔다(리뷰 11-25) — 매듭이라고 단다
-				UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(kr.get_center().x, kr.end.y + 9.0), "매듭", lab, 1)
-			UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(r.position.x + 56, r.end.y - 14), "귀신", lab, 1)
-			UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(r.end.x - 60, r.end.y - 14), "흰 테두리", Color(UiKit.BAEK, a), 1)
-		"gb_haewon":
-			# 영가 행렬 3명(걷기) + 길닦음 매듭
-			var yb: float = r.position.y + 70.0
-			var fr: Array[Texture2D] = [_anim("yg_f", 6.0), _anim("yg_m", 6.0), _anim("yg_f", 5.0)]
-			for i in 3:
-				_blit(fr[i], Vector2(r.position.x + 52 + i * 58, yb + float(i % 2) * 4.0), 2, a * (1.0 - float(i) * 0.18))
-			UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(c.x, yb + 46), "넋 동무", Color(UiKit.BAEK, a), 1)
-			# 흰 고리(코드) + 매듭
-			var rc: Vector2 = Vector2(c.x, r.end.y - 52)
-			for i in 28:
-				var ang: float = TAU * float(i) / 28.0 + _t * 0.6
-				var pt: Vector2 = rc + Vector2(cos(ang) * 46.0, sin(ang) * 22.0)
-				draw_rect(Rect2(pt.round(), Vector2(2, 2)), Color(UiKit.BAEK, a * (0.4 + 0.6 * float(i % 2))))
-			_blit(_img.get("gil_knot"), rc + Vector2(46, 0), 2, a)
-			UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(rc.x, rc.y + 4), "한꺼번에", Color(UiKit.HWANG_HI, a), 1)
+			_blit(_img.get("dalgyal"), Vector2(c.x, yy), 2, a)
+			UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(c.x, r.end.y - 14), "가까이 가면 저절로 친다", lab, 1)
+		"gb_sal":
+			# 검은 알갱이(코드) → 기운 막대 → 성난 귀신(달걀귀신 붉은 테)
+			var ys: float = r.position.y + 60.0
+			for i in 9:
+				var gp: Vector2 = Vector2(r.position.x + 40 + float(i % 3) * 14.0, ys + float(i / 3) * 12.0)
+				draw_rect(Rect2(gp.round(), Vector2(4, 4)), Color(UiKit.MEOK, a))
+				draw_rect(Rect2((gp + Vector2(1, 1)).round(), Vector2(2, 2)), Color(UiKit.JEOK_DK, a))
+			UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(r.position.x + 54, ys + 50), "원한", lab, 1)
+			UiKit.text(self, _f_body, UiKit.SZ_BODY, Vector2(c.x, ys + 18), "→", lab, 1)
+			var gr: Rect2 = _blit(_img.get("dalgyal"), Vector2(r.end.x - 60, ys + 14), 2, a)
+			if gr.size.x > 0.0:
+				draw_rect(gr.grow(2.0), Color(UiKit.JEOK_HI, a), false, 1.0)
+			UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(r.end.x - 60, ys + 50), "성난 귀신", Color(UiKit.JEOK_HI, a), 1)
+			UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(c.x, r.end.y - 14), "알갱이를 밟아 거두자", lab, 1)
 		"gb_dragon":
 			_draw_dragon_page(r, a)
 		"gb_sweep":
@@ -640,4 +619,4 @@ func _draw_timeline(r: Rect2, a: float) -> void:
 		var lbl: String = String(e2["label"]) + (" ×%d" % int(e2["n"]) if int(e2.get("n", 1)) > 1 else "")
 		UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(band.end.x + 70, ly), lbl, Color(col, a))
 	var ly2: float = r.position.y + 16.0 + float(n) * row
-	UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(band.end.x + 16, minf(ly2, r.end.y - 4)), "→ 풀어 보내면 굿 끝", Color(UiKit.HANJI_3, a))
+	UiKit.text(self, _f_small, UiKit.SZ_SMALL, Vector2(band.end.x + 16, minf(ly2, r.end.y - 4)), "→ 쓰러뜨리면 굿 끝", Color(UiKit.HANJI_3, a))

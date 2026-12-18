@@ -1,6 +1,6 @@
 class_name EnemyManager
 extends Node2D
-## 적 저장소(SoA) + 공간 해시 + MultiMesh 군중 렌더 + 일반 잡귀 아키타입 AI 12종 + 피해 해석(퇴치/해원·풀릴 기색·매듭 잠금).
+## 적 저장소(SoA) + 공간 해시 + MultiMesh 군중 렌더 + 일반 잡귀 아키타입 AI 12종 + 피해 해석(퇴치).
 ## 소유: enemies. 정예·중간보스·보스·저승사자·손님 NPC 는 enemy_bigs.gd(자식 노드 Bigs), 예고·장판은 enemy_hazards.gd(자식 Hazards).
 ##
 ## 개체는 노드가 아니다. 슬롯 인덱스 + 세대(gen)로 핸들을 만든다: handle = slot | (gen << 12).
@@ -14,13 +14,13 @@ extends Node2D
 ##   resolve_hits() -> void                       틱 13~14단계(run.gd 가 호출). 정렬 키: 백 → 적.
 ##   query_circle(pos, r, out, max_out) -> int     out(PackedInt32Array)에 슬롯 채움. 할당 없음. 통과·숨김 개체 제외.
 ##   nearest(pos, max_r, exclude_mask) -> int      가장 가까운 슬롯(-1)
-##   force_haewon(slot, cause) / force_toechi(slot, cause)   고리·사자 등 외부 확정 처리
+##   force_toechi(slot, cause)   사자·연출 등 외부 확정 처리
 ##   is_alive(slot), handle_of(slot), slot_of(handle), species_id_of(slot), pos_of(slot), tier_of(slot)
 ##   is_hostile(slot, ranged := false) -> bool   접촉·원거리 공격 가능 여부(D-20)
 ##   n_ratio() -> float                          넋 비율 N(가중 해원 / 가중 결말, 07 8.0.1). 보스 형태·저승사자 경로
 ##   boss_form_of(slot) -> StringName             &"sal" | &"han" | &""
 ##   top_toechi_species(k) -> StringName           이번 런 퇴치 상위 k번째 일반 잡귀(없으면 달걀귀신)
-##   toechi_count_of(species) / haewon_count_of(species)
+##   toechi_count_of(species)
 ##
 ## 풀릴 기색·맺힘 등급 분기(캐논 v1.2 D-20/C-09/D-22, 07 enemies.json global_rules 정본):
 ##   일반·하위 변형: 이동 ×0.4(배회), 접촉 ×0.3, 원거리·돌진·장판·버프·분열·착 정지(진행 중 예고 취소),
@@ -69,7 +69,7 @@ const F_EXT_DRAW: int = 8388608  # 1<<23 전용 렌더러가 그림(EM은 안 �
 # M4-L dragon ▲
 
 # --- 아키타입(07 4.3) ---
-enum Arc { CHASE, GREED, ATTACH, RANGED, CHARGER, ZONER, SCREEN, FLOAT, LURCH, PROCESSION, SWARM, ORBIT, BIG }
+enum Arc { CHASE, GREED, ATTACH, RANGED, CHARGER, ZONER, SCREEN, FLOAT, LURCH, PROCESSION, SWARM, ORBIT, BIG, BOMB }   # BOMB: 5귀신(제자리 → n초 뒤 폭발)
 # --- 이동 모드 ---
 enum Mv { SEEK, HOLD, VEL, POINT, ORBIT, FLEE, ATTACH, STRAFE, WANDER, DRIFT }
 const MR_NONE: int = 0
@@ -216,7 +216,6 @@ var _ys_cnt: PackedInt32Array = PackedInt32Array()
 var sp_count: PackedInt32Array = PackedInt32Array()
 var sp_alive: PackedInt32Array = PackedInt32Array()
 var sp_toechi: PackedInt32Array = PackedInt32Array()
-var sp_haewon: PackedInt32Array = PackedInt32Array()
 var sp_mat: Array[ShaderMaterial] = []
 var sp_cols: PackedInt32Array = PackedInt32Array()
 var sp_fps: PackedFloat32Array = PackedFloat32Array()
@@ -273,7 +272,6 @@ const BAR_STRIDE: int = 5
 
 # --- 결말 집계(넋 비율 N, 07 8.0.1) ---
 var w_toechi: float = 0.0
-var w_haewon: float = 0.0
 var _sal_alg: float = 0.0             # 원귀 회귀용 살 알갱이 근사(퇴치 가중, 상한 200)
 var _w_tier: Dictionary = {"common": 1.0, "minion": 1.0, "elite": 5.0, "elite_system": 5.0, "mboss": 20.0}
 
@@ -300,6 +298,7 @@ var _maetim_grace_move: float = 0.7       # 비적대 동안 이동 배율
 var _contact_cd_default: float = 0.5
 var _recycle_px: float = 22.0 * 32.0
 var _recycle_to_px: float = 13.0 * 32.0       # 재배치 거리(반대편). waves_stage1.director.recycle_to_u
+var _map_pad: float = 0.2 * 32.0               # 맵 벽에서 몸이 떨어지는 거리(px)
 # 진형 이동(M3-I) 값: waves_stage1.runtime.march / director.spawn_ring.view_*
 var _mr_home: float = 0.08                  # 떼몰이 추적 섞기 기본값(≤0.1)
 var _mr_exit_px: float = 12.0 * 32.0        # 떼몰이: 무당을 이만큼 지나 화면 밖이면 사라짐
@@ -372,6 +371,12 @@ var _f_hz: float = 0.8
 var _f_split_t: float = 10.0
 var _f_split_n: int = 3
 var _f_tele: float = 0.4
+# arc_bomb(5귀신): 무당 둘레에 나타나 제자리에 서 있다가 _b_arm + _b_fuse 초 뒤 반경 _b_r 원을 터뜨린다(먼저 잡으면 안 터진다)
+var _b_arm: float = 0.8
+var _b_fuse: float = 2.5
+var _b_r: float = 96.0
+var _b_near0: float = 80.0
+var _b_near1: float = 170.0
 var _f_small_life: float = 20.0
 var _l_cd: float = 4.0
 var _l_trig: float = 256.0
@@ -569,13 +574,15 @@ const SPRITE_ALIAS: Dictionary = {
 	"elite_eodukssini__small": "elite_eodukssini",
 	"boss_wongyeol__gohon": "enm_dalgyal_gwisin",
 	"mboss_dokkaebi__heosang": "mboss_dokkaebi",
+	"boss_cheongryong": "boss_yeokryeo",        # 검은 청룡(기획 2026-12 3단계): 그림은 vfx/dragon_renderer.gd(F_EXT_DRAW) — 아틀라스는 자리만
+	"mboss_bang_gwisin": "mboss_daegwi",        # !귀신(기획 2026-12 2단계): 그림은 대귀를 빌려 쓰고 몸 색·테두리로 가른다
 }
 const PRELOAD_SPECIES: Array[StringName] = [
 	&"enm_dalgyal_gwisin", &"enm_agwi", &"enm_gaekgwi", &"enm_cheonyeo_gwisin", &"enm_mongdal_gwisin", &"enm_mul_gwisin",
 	&"enm_hosik_wonhon", &"enm_dokkaebi_bul", &"enm_yeongsan", &"enm_sangmun", &"enm_subi", &"enm_hwehwe_gwisin",
 	&"enm_dokkaebi_bul__small", &"enm_dalgyal_gwisin__child", &"mboss_daegwi__sogwi", &"mboss_dokkaebi__heosang",
 	&"elite_eodukssini", &"elite_eodukssini__small", &"elite_geogu_gwi", &"elite_bulgasari", &"elite_dueoksini", &"elite_yeokgwi_ttae",
-	&"mboss_daegwi", &"mboss_dokkaebi", &"mboss_gumiho", &"mboss_gangcheori", &"boss_yeokryeo", &"chaser_jeoseung_saja", &"npc_byeolsang_sonnim",
+	&"mboss_daegwi", &"mboss_dokkaebi", &"mboss_gumiho", &"mboss_gangcheori", &"mboss_bang_gwisin", &"boss_yeokryeo", &"chaser_jeoseung_saja", &"npc_byeolsang_sonnim",
 ]
 # --- 계측(--autotest): 2분마다 [enemies] 한 줄 ---
 var _perf_think_us: int = 0
@@ -717,6 +724,7 @@ func _load_params() -> void:
 	_contact_cd_default = Data.num("enemies", "global_rules.contact_cd_s_default", 0.5)
 	_recycle_px = Data.num("waves_stage1", "director.recycle_radius", 22.0) * K.UNIT_PX
 	_recycle_to_px = Data.num("waves_stage1", "director.recycle_to_u", 13.0) * K.UNIT_PX
+	_map_pad = Data.num("combat_core", "map.enemy_pad_u", 0.2) * K.UNIT_PX
 	_mr_home = clampf(Data.num("waves_stage1", "runtime.march.homing", 0.08), 0.0, 0.1)
 	_mr_exit_px = Data.num("waves_stage1", "runtime.march.exit_past_u", 12.0) * K.UNIT_PX
 	var vh: Variant = Data.get_value("waves_stage1", "director.spawn_ring.view_half_u", [10.0, 5.625])
@@ -802,6 +810,11 @@ func _load_params() -> void:
 	_a_buff_spd = Data.num("enemies", "archetypes.arc_attach.buff_speed_pct", 25.0) / 100.0
 	_a_buff_dmg = Data.num("enemies", "archetypes.arc_attach.buff_dmg_pct", 20.0) / 100.0
 	_a_stun = Data.num("enemies", "archetypes.arc_attach.detach_stun_s", 0.5)
+	_b_arm = Data.num("enemies", "archetypes.arc_bomb.arm_s", 0.8)
+	_b_fuse = Data.num("enemies", "archetypes.arc_bomb.fuse_s", 2.5)
+	_b_r = Data.num("enemies", "archetypes.arc_bomb.radius_u", 3.0) * U
+	_b_near0 = Data.num("enemies", "archetypes.arc_bomb.spawn_near_u.0", 2.5) * U
+	_b_near1 = Data.num("enemies", "archetypes.arc_bomb.spawn_near_u.1", 5.5) * U
 	var band: Variant = Data.get_value("enemies", "archetypes.arc_ranged.band_u", [5, 7])
 	if band is Array and band.size() >= 2:
 		_r_band0 = float(band[0]) * U
@@ -982,15 +995,9 @@ func toechi_count_of(species_id: StringName) -> int:
 	return sp_toechi[s] if s >= 0 else 0
 
 
-func haewon_count_of(species_id: StringName) -> int:
-	var s: int = sp_index.get(species_id, -1)
-	return sp_haewon[s] if s >= 0 else 0
-
-
-## 넋 비율 N = 가중 해원 / (가중 해원 + 가중 퇴치). 결말이 없으면 0.5(07 8.0.1).
+## 넋 비율: 해원이 없어 늘 중립 0.5(보스 형태·저승사자 경로가 한쪽으로 쏠리지 않게).
 func n_ratio() -> float:
-	var tot: float = w_toechi + w_haewon
-	return w_haewon / tot if tot > 0.0 else 0.5
+	return 0.5
 
 
 func boss_form_of(slot: int) -> StringName:
@@ -1057,7 +1064,6 @@ func _species(id: StringName) -> int:
 	sp_count.append(0)
 	sp_alive.append(0)
 	sp_toechi.append(0)
-	sp_haewon.append(0)
 	sp_arch.append(_arch_code(def, tier))
 	var cpx: Variant = def.get("canvas_px", 32)
 	var canvas: int = int(cpx[0]) if cpx is Array else (int(cpx) if (cpx is float or cpx is int) else 32)
@@ -1077,6 +1083,12 @@ func _species(id: StringName) -> int:
 	mat.set_shader_parameter("cell_size", Vector2(cell))
 	mat.set_shader_parameter("pivot", Vector2(piv))
 	mat.set_shader_parameter("hinge_y", float(atlas["hinge_y"]))
+	var rim_v: Variant = def.get("rim_color", null)       # 종 테두리 색(3귀신 = 빨강). 없으면 테두리 없음
+	if rim_v is String and String(rim_v) != "":
+		mat.set_shader_parameter("rim", Color(String(rim_v)))
+	var tint_v: Variant = def.get("body_tint", null)      # 종 몸 색 곱(!귀신 = 어두운 보라). 없으면 그대로
+	if tint_v is String and String(tint_v) != "":
+		mat.set_shader_parameter("body_tint", Color(String(tint_v)))
 	mmi.material = mat
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_2D
@@ -1283,6 +1295,8 @@ func _arch_code(def: Dictionary, tier: String) -> int:
 			return Arc.SWARM
 		"arc_orbit":
 			return Arc.ORBIT
+		"arc_bomb":
+			return Arc.BOMB
 	if String(def.get("id", "")) == "enm_dokkaebi_bul__small":
 		return Arc.FLOAT
 	return Arc.CHASE
@@ -1347,6 +1361,13 @@ func spawn(species_id: StringName, pos: Vector2, opts: Dictionary = {}) -> int:
 		t_mult = 1.0
 	var wmul: float = _numf(_wongwi.get("han_mult", null), 4.0) if wongwi else 1.0
 	var hm: float = maxf(1.0, base_han * t_mult * s_mult * wmul * float(opts.get("han_mult", 1.0)))
+	if sp_arch[s] == Arc.BOMB and Game.player != null and not opts.has("at_exact"):
+		# 5귀신은 걷지 않는다 — 화면 밖이 아니라 무당 둘레(_b_near0~1)에 나타난다
+		var ba: float = Rng.range_s(&"spawn", 0.0, TAU)
+		pos = (Game.player as Node2D).global_position + Vector2(cos(ba), sin(ba)) * Rng.range_s(&"spawn", _b_near0, _b_near1)
+		pos = Game.clamp_to_map(pos, _map_pad + 16.0)
+	if not bool(opts.get("ext_draw", false)) and Game.player != null:
+		pos = Game.spawn_in_map(pos, (Game.player as Node2D).global_position, _map_pad)   # 맵 밖 자리 → 플레이어 반대편(벽 안)
 	px[i] = pos.x
 	py[i] = pos.y
 	vx[i] = 0.0
@@ -1442,8 +1463,6 @@ func spawn(species_id: StringName, pos: Vector2, opts: Dictionary = {}) -> int:
 	var h: int = handle_of(i)
 	if sp_arch[s] == Arc.BIG and bigs != null:
 		bigs.call("attach", i, opts)
-	if (flags[i] & F_NO_PULLIL) == 0 and han[i] <= Game.pullil_threshold * hm:
-		_enter_pullil(i)
 	var tier_out: StringName = tier_of(i)
 	Events.enemy_spawned.emit(h, sid0, tier_out)
 	if tier_out == K.TIER_ELITE:
@@ -1500,6 +1519,9 @@ func vanish(slot: int) -> void:
 
 func _arch_init(i: int, s: int, opts: Dictionary) -> void:
 	match sp_arch[s]:
+		Arc.BOMB:
+			ai_cd[i] = _b_arm
+			ai_m[i] = Mv.HOLD
 		Arc.FLOAT:
 			ai_cd[i] = _f_split_t if sp_smallbul[s] == 0 else _f_small_life   # sp_smallbul = 작은 도깨비불(enm_dokkaebi_bul__small)
 			ai_dir[i] = Rng.range_s(&"ai", 0.0, TAU)
@@ -1701,6 +1723,12 @@ func _decide(i: int, pp: Vector2, dx: float, dy: float, d: float) -> void:
 					ai_t[i] = _f_tele
 					ai_m[i] = Mv.HOLD
 					ai_tg[i] = hazards.call("add_tg", 4, Vector2(px[i], py[i] - 10.0), Vector2.RIGHT, 10.0, 0.0, _f_tele, 0.0, handle_of(i), 0, true)
+		Arc.BOMB:
+			ai_m[i] = Mv.HOLD
+			if st == S_BASE and ai_cd[i] <= 0.0:
+				ai_s[i] = S_WIND
+				ai_t[i] = _b_fuse
+				ai_tg[i] = hazards.call("add_tg", 0, Vector2(px[i], py[i]), Vector2.RIGHT, _b_r, 0.0, _b_fuse, 1.0, handle_of(i), 1)
 		Arc.LURCH:
 			if st == S_BASE:
 				ai_m[i] = Mv.SEEK
@@ -1801,6 +1829,15 @@ func _on_timer(i: int) -> void:
 			if st == S_WIND:
 				ai_tg[i] = -1
 				_split_bul(i)
+		Arc.BOMB:
+			if st == S_WIND:
+				ai_tg[i] = -1                             # 예고가 끝나며 장판이 직접 때린다(원 안이면 하트 1칸)
+				var bp: Vector2 = Vector2(px[i], py[i])
+				if Game.vfx != null:
+					(Game.vfx as VfxPlayer).play(&"vfx_toechi_burst", bp)
+				Juice.screen_shake(0.35)
+				Audio.play_sfx(&"sfx_sys_wongwi_rise", &"SFX", -4.0)
+				vanish(i)
 		Arc.LURCH:
 			if st == S_WIND:
 				ai_tg[i] = -1
@@ -1960,13 +1997,6 @@ func sim_think_move(dt: float) -> void:
 		if contact_cd[i] > 0.0:
 			contact_cd[i] -= dt
 		var elite_plus: bool = (f & F_ELITE_PLUS) != 0
-		if (f & F_PULLIL) != 0:
-			# 정예 이상 맺힘 시계: 최근 1초 안에 피해를 받았으면 흐르지 않는다(07 2.7.1, D-22)
-			if not elite_plus or gt - last_dmg_tick[i] >= 60:
-				pullil_t[i] -= dt
-			if pullil_t[i] <= 0.0:
-				_maetim_return(i)
-				f = flags[i]
 		if (f & F_GRACE) != 0:
 			grace_t[i] -= dt
 			if grace_t[i] <= 0.0:
@@ -2227,18 +2257,35 @@ func sim_think_move(dt: float) -> void:
 		if d2 > rec2 and (f & (F_NO_RECYCLE | F_PULLIL)) == 0 and mode != Mv.ATTACH:
 			var ang: float = atan2(-dy, -dx) + PI + Rng.range_s(&"spawn", -0.6, 0.6)
 			var rr: float = _recycle_to_px
-			px[i] = ppos.x + cos(ang) * rr
-			py[i] = ppos.y + sin(ang) * rr
+			var rp: Vector2 = Game.spawn_in_map(Vector2(ppos.x + cos(ang) * rr, ppos.y + sin(ang) * rr), ppos, _map_pad)
+			px[i] = rp.x
+			py[i] = rp.y
 			ppx[i] = px[i]                          # 순간이동: 보간 끊기
 			ppy[i] = py[i]
 			if sp_arch[species[i]] == Arc.PROCESSION:
 				_arch_init(i, species[i], {})
 		k += 1
 	_separate(gt)
+	_clamp_to_map()
 	_sim_gawi(dt, gawi_n)
 	if hazards != null:
 		hazards.call("sim_step", dt)
 	_perf_think_us += Time.get_ticks_usec() - t0
+
+
+## 맵 벽: 벽 밖으로 나간 적을 벽 안으로(흑룡 머리·몸마디 등 전용 렌더러 몸과 숨은 몸은 제외).
+func _clamp_to_map() -> void:
+	var h: float = maxf(0.0, Game.map_half - _map_pad)
+	for k in active_count:
+		var i: int = active[k]
+		var x: float = px[i]
+		var y: float = py[i]
+		if x >= -h and x <= h and y >= -h and y <= h:
+			continue
+		if (flags[i] & (F_EXT_DRAW | F_HIDDEN)) != 0:
+			continue
+		px[i] = clampf(x, -h, h)
+		py[i] = clampf(y, -h, h)
 
 
 ## 훼훼귀신 가위눌림(st_gawi): 맴도는 개체 수 × 초당 1스택(상한 3/s), 3스택이면 −40% 1.5초, 뒤 3초 면역.
@@ -2450,31 +2497,21 @@ func resolve_hits() -> void:
 	if hq_count == 0:
 		return
 	var t0: int = Time.get_ticks_usec()
-	# 정렬 키(02 §6.3): 백(영가 오라·양면의 백 전환 포함) → 적 → (지속 피해는 각 색 규칙)
-	for pass_i in 2:
-		for q in hq_count:
-			var c: int = hq_color[q]
-			if c == K.DmgColor.NONE:
-				continue
-			var i: int = hq_slot[q]
-			if gen[i] != hq_gen[q] or (flags[i] & (F_ALIVE | F_DYING)) != F_ALIVE:   # = not is_alive(i)
-				hq_color[q] = K.DmgColor.NONE  # 처치 확정된 대상의 나머지 히트는 버린다
-				continue
-			var eff: int = c
-			if c == K.DmgColor.UNION:
-				eff = K.DmgColor.WHITE if (flags[i] & F_PULLIL) != 0 else K.DmgColor.RED
-			elif c == K.DmgColor.AURA_YEONGGA or c == K.DmgColor.RING:
-				eff = K.DmgColor.WHITE
-			var white: bool = eff == K.DmgColor.WHITE
-			if (pass_i == 0) != white:
-				continue
-			_kr_slot = i                            # 처치 방향 기록(렌더 전용, kill_dir_of)
-			_kr_dx = hq_kbx[q]
-			_kr_dy = hq_kby[q]
-			_kr_crit = hq_crit[q] == 1
-			_resolve_one(i, hq_dmg[q], eff, hq_crit[q] == 1, hq_kbx[q], hq_kby[q], hq_kb[q], hq_src[q])
-			_kr_slot = -1
-			hq_color[q] = K.DmgColor.NONE
+	for q in hq_count:
+		var c: int = hq_color[q]
+		if c == K.DmgColor.NONE:
+			continue
+		var i: int = hq_slot[q]
+		if gen[i] != hq_gen[q] or (flags[i] & (F_ALIVE | F_DYING)) != F_ALIVE:   # = not is_alive(i)
+			hq_color[q] = K.DmgColor.NONE  # 처치 확정된 대상의 나머지 히트는 버린다
+			continue
+		_kr_slot = i                            # 처치 방향 기록(렌더 전용, kill_dir_of)
+		_kr_dx = hq_kbx[q]
+		_kr_dy = hq_kby[q]
+		_kr_crit = hq_crit[q] == 1
+		_resolve_one(i, hq_dmg[q], c, hq_crit[q] == 1, hq_kbx[q], hq_kby[q], hq_kb[q], hq_src[q])
+		_kr_slot = -1
+		hq_color[q] = K.DmgColor.NONE
 	hq_count = 0
 	_perf_resolve_us += Time.get_ticks_usec() - t0
 
@@ -2489,96 +2526,31 @@ func _resolve_one(i: int, dmg_in: float, color: int, crit: bool, dirx: float, di
 			_hit_react(i, 0.0, false, dirx, diry, 0.0, false, w)   # 묶임 중에도 맞는 반응(외곽 플래시, 드물게)은 보인다
 		return
 	var elite_plus: bool = (f & F_ELITE_PLUS) != 0
-	var pullil: bool = (f & F_PULLIL) != 0
-	var white: bool = color == K.DmgColor.WHITE
-	# 찌르기·관통 계열(삼지창·장창·사인사검): kb 가 없으면 light 등급 넉백 — 창의 손맛(백 무구는 풀릴 기색을 밀지 않는다)
-	if kb_px <= 0.0 and src >= 0 and _w_src_thrust and (dirx != 0.0 or diry != 0.0) and not (pullil and white):
+	# 찌르기·관통 계열(삼지창·장창·사인사검): kb 가 없으면 light 등급 넉백 — 창의 손맛
+	if kb_px <= 0.0 and src >= 0 and _w_src_thrust and (dirx != 0.0 or diry != 0.0):
 		kb_px = _w_thrust_kb_px
 	var dmg: float = dmg_in * dtaken[i]
-	if pullil and white:
-		dmg *= minf(Game.stat(&"stat_puri", 3.0), 6.0)
-	if not white and (f & F_SCREEN) != 0:
+	if (f & F_SCREEN) != 0:
 		dmg *= 1.0 - _s_red
 	if big[i] != null:
-		dmg = float(bigs.call("filter_damage", i, dmg, white, src))
+		dmg = float(bigs.call("filter_damage", i, dmg, false, src))
 		if dmg <= 0.0:
-			_hit_react(i, 0.0, false, dirx, diry, 0.0, pullil, w)
+			_hit_react(i, 0.0, false, dirx, diry, 0.0, false, w)
 			return
 	last_dmg_tick[i] = Game.game_tick
-	_hit_react(i, dmg, crit, dirx, diry, kb_px, pullil, w)
+	_hit_react(i, dmg, crit, dirx, diry, kb_px, false, w)
 	flash[i] = 1.0
-	if white:
-		flags[i] |= F_WHITE_FLASH
-	else:
-		flags[i] &= ~F_WHITE_FLASH
 	var h: int = handle_of(i)
 	var sid: StringName = sp_ids[species[i]]
 	var pos: Vector2 = Vector2(px[i], py[i])
-	# 결단타: 풀릴 기색 + 적 무구 + 치명(일반 잡귀만)
-	if pullil and not white and not elite_plus and crit and Rng.chance(&"combat", minf(Game.stat(&"stat_gyeoldan", 0.05), 0.5)):
-		han[i] = 0.0
-		Events.enemy_hit.emit(h, sid, pos, dmg, color, crit, false)
-		_kill(i, K.KIND_TOECHI, &"gyeoldan")
-		return
-	# 매듭 잠금: 풀릴 기색 일반 잡귀에게 적 무구는 한을 1 미만으로 못 깎는다 — 조임 단계 누적(07 2.7)
-	if pullil and not white and not elite_plus:
-		var before: float = han[i]
-		han[i] = maxf(1.0, han[i] - dmg)
-		if zoim[i] < 250:
-			zoim[i] += 1
-		Events.enemy_hit.emit(h, sid, pos, before - han[i], color, crit, true)
-		return
 	han[i] -= dmg
 	Events.enemy_hit.emit(h, sid, pos, dmg, color, crit, false)
 	if big[i] != null:
-		bigs.call("after_hit", i, dmg, white)
+		bigs.call("after_hit", i, dmg, false)
 		if not is_alive(i):
 			return
 	if han[i] <= 0.0:
-		if white:
-			_kill(i, K.KIND_HAEWON, &"white")
-		elif elite_plus:
-			_kill(i, K.KIND_TOECHI, &"elite_last")
-		else:
-			_kill(i, K.KIND_TOECHI, &"han_pa")
-		return
-	if not pullil and (flags[i] & F_NO_PULLIL) == 0 and han[i] <= Game.pullil_threshold * han_max[i]:
-		_enter_pullil(i)
-
-
-func _enter_pullil(i: int) -> void:
-	flags[i] |= F_PULLIL
-	var dur: float = _giseak_dur_repeat if (flags[i] & F_PULLIL_SECOND) != 0 else _giseak_dur
-	if sp_ids[species[i]] == &"enm_gaekgwi" and (flags[i] & F_PULLIL_SECOND) == 0:
-		dur = Data.num("combat_core", "han.giseak_duration_gaekgwi", 16.0)
-	pullil_t[i] = dur
-	zoim[i] = 0
-	if (flags[i] & F_ELITE_PLUS) == 0:
-		# 기색 행동: 진행 중 예고 취소(0.2초 페이드), 특수 행동 정지(07 4.2)
-		if hazards != null:
-			hazards.call("cancel_owner", handle_of(i))
-		if sp_arch[species[i]] == Arc.ATTACH and ai_s[i] == S_ACT:
-			_detach(i)
-		_reset_ai(i)
-		flags[i] &= ~F_SCREEN
-	elif big[i] != null:
-		bigs.call("on_pullil", i)
-	Events.pullil_entered.emit(handle_of(i), sp_ids[species[i]], Vector2(px[i], py[i]))
-
-
-func _maetim_return(i: int) -> void:
-	flags[i] &= ~F_PULLIL
-	flags[i] |= F_PULLIL_SECOND
-	zoim[i] = 0
-	if (flags[i] & F_ELITE_PLUS) != 0:
-		han[i] = maxf(han[i], _maetim_ratio * han_max[i])
-	else:
-		# 일반·하위 변형: 한 45%로 복귀 + 3초 비적대(접촉·원거리 없음). 캐논 v1.2 D-20/C-09
-		han[i] = maxf(han[i], _maetim_ratio_common * han_max[i])
-		if _maetim_grace > 0.0:
-			flags[i] |= F_GRACE
-			grace_t[i] = _maetim_grace
-	Events.maetim_returned.emit(handle_of(i), sp_ids[species[i]], Vector2(px[i], py[i]))
+		_kill(i, K.KIND_TOECHI, &"elite_last" if elite_plus else &"han_pa")
 
 
 func _kill(i: int, kind: StringName, cause: StringName) -> void:
@@ -2592,21 +2564,14 @@ func _kill(i: int, kind: StringName, cause: StringName) -> void:
 	if hazards != null:
 		hazards.call("cancel_owner", h)
 	var wt: float = float(_w_tier.get(String(tier), 1.0))
-	if kind == K.KIND_HAEWON:
-		Game.kills_haewon += 1
-		sp_haewon[s] += 1
-		w_haewon += wt
-		flags[i] |= F_DYING
-		var ht: int = HAEWON_TICKS_ELITE if elite_plus else HAEWON_TICKS
-		dying_t[i] = float(ht) / K.TICK_HZ - 0.0001
-	else:
-		Game.kills_toechi += 1
-		sp_toechi[s] += 1
-		w_toechi += wt
-		_sal_alg = minf(200.0, _sal_alg + (1.0 if not elite_plus else (5.0 if tier == K.TIER_ELITE else 10.0)))
-		flags[i] |= F_DYING | F_TOECHI_BURST
-		# 퇴치 = 번쩍 + 파열(GAME_FEEL 4.4): hj 2 → jk 4 → jk_hi 3틱 → 해제
-		dying_t[i] = float(_toechi_seq[0] + _toechi_seq[1] + _toechi_seq[2]) / K.TICK_HZ - 0.0001
+	kind = K.KIND_TOECHI                        # 해원 없음: 모든 결말은 퇴치
+	Game.kills_toechi += 1
+	sp_toechi[s] += 1
+	w_toechi += wt
+	_sal_alg = minf(200.0, _sal_alg + (1.0 if not elite_plus else (5.0 if tier == K.TIER_ELITE else 10.0)))
+	flags[i] |= F_DYING | F_TOECHI_BURST
+	# 퇴치 = 번쩍 + 파열(GAME_FEEL 4.4): hj 2 → jk 4 → jk_hi 3틱 → 해제
+	dying_t[i] = float(_toechi_seq[0] + _toechi_seq[1] + _toechi_seq[2]) / K.TICK_HZ - 0.0001
 	flags[i] &= ~(F_PULLIL | F_SCREEN)
 	if ai_m[i] == Mv.ATTACH:
 		_on_attached_resolved(i, kind)
@@ -2783,54 +2748,26 @@ func _kr_near(x: float, y: float, bh: float) -> bool:
 	return absf(x) < 30.0 + bh * 0.5 and y + bh * 0.5 > -56.0 and y - bh < 20.0
 
 
-## 종별 결말 추가 결과(07 5장 toechi_result / haewon_result).
+## 종별 퇴치 추가 결과(07 5장 toechi_result).
 ## 벽사 부적으로 쓸린 영산은 장판을 남기지 않고, 무구로 떼를 쓸 때도 흉살 장판은 동시에 zones.obj_hyungsal_jangpan.cap 개까지 —
 ## 무리를 비운 자리를 자홍 원이 채우면 쓸어 낸 보람이 없다(M5 반복 2 리뷰 수정, 심사 3).
-func _species_result(i: int, s: int, kind: StringName, pos: Vector2, cause: StringName = &"") -> void:
-	var haewon: bool = kind == K.KIND_HAEWON
+func _species_result(i: int, s: int, _kind: StringName, pos: Vector2, cause: StringName = &"") -> void:
 	match String(sp_ids[s]):
-		"enm_agwi":
-			if haewon and (flags[i] & F_CARRY) != 0 and Game.pickups != null:
-				Game.pickups.call("spawn_special", &"pick_gongmul", pos)   # 품었던 공물 반환
 		"enm_mul_gwisin":
 			if hazards != null:
-				if haewon:
-					# 맑은 물(아군): 재생 2/초(dps 칸을 아군 재생으로 쓴다)
-					hazards.call("convert_owner_zones", handle_of(i), 2, -1.0, 0.0, 0.0, Data.num("enemies", "zones.obj_mul_ungdeongi__clear.player_saenggi_per_s", 2.0))
-				else:
-					var r: float = Data.num("enemies", "zones.obj_mul_ungdeongi__black.radius_u", 1.8) * K.UNIT_PX
-					var sl: float = Data.num("enemies", "zones.obj_mul_ungdeongi__black.player_slow_pct", 35.0) / 100.0
-					hazards.call("convert_owner_zones", handle_of(i), 1, r, Data.num("enemies", "zones.obj_mul_ungdeongi__black.duration_add_s", 5.0), sl)
+				var r: float = Data.num("enemies", "zones.obj_mul_ungdeongi__black.radius_u", 1.8) * K.UNIT_PX
+				var sl: float = Data.num("enemies", "zones.obj_mul_ungdeongi__black.player_slow_pct", 35.0) / 100.0
+				hazards.call("convert_owner_zones", handle_of(i), 1, r, Data.num("enemies", "zones.obj_mul_ungdeongi__black.duration_add_s", 5.0), sl)
 		"enm_yeongsan":
-			if haewon:
-				var pl: Node2D = Game.player
-				if pl != null:
-					var ph: Variant = pl.get("hit")
-					if ph is Object:
-						(ph as Object).call("heal", Game.hp_max * 0.01)
-			elif hazards != null and cause != &"talisman" \
+			if hazards != null and cause != &"talisman" \
 					and int(hazards.call("zone_count_kind", 3)) < int(Data.num("enemies", "zones.obj_hyungsal_jangpan.cap", 10.0)):
 				var m: float = Game.stage_sec() / 60.0
 				hazards.call("add_zone", 3, pos, Data.num("enemies", "zones.obj_hyungsal_jangpan.radius_u", 1.5) * K.UNIT_PX,
 					Data.num("enemies", "zones.obj_hyungsal_jangpan.duration_s", 3.0),
 					Data.num("enemies", "zones.obj_hyungsal_jangpan.dps_base", 8.0) * (1.0 + _c_c * m), -1, 0.0)
-		"enm_dokkaebi_bul":
-			if not haewon:
-				var hm: float = han_max[i]
-				for k in _f_split_n:
-					var a: float = TAU * float(k) / float(_f_split_n)
-					spawn(&"enm_dokkaebi_bul__small", pos + Vector2(cos(a), sin(a)) * 10.0, {"parent_han": hm, "intro_s": 0.15})
-		"enm_hosik_wonhon":
-			if haewon:
-				# 엄폐물 경악 1초(st_gyeongak, 07 호식 원혼 해원) — 등급 배율·면역은 apply_status 가 맡는다
-				var cv: int = slot_of(ai_link[i])
-				if cv >= 0 and is_alive(cv):
-					apply_status(cv, &"st_gyeongak", 1.0)   # 07 호식 원혼 해원: 경악 1.0초
-		"enm_cheonyeo_gwisin":
-			pass   # 해원: 자기 탄 → 꽃잎(무해) — TODO(combat): ProjectilePool 에 소유자 태그가 없어 적 탄 구분 불가
 
 
-## 객귀가 붙은 채로 결말: 퇴치 = 숙주 영구 버프(속도 +30%·최대 한 +50%), 해원 = 숙주 풀릴 기색(r 0.35).
+## 객귀가 붙은 채로 퇴치: 숙주 영구 버프(속도 +30%·최대 한 +50%).
 func _on_attached_resolved(i: int, kind: StringName) -> void:
 	var hs: int = slot_of(ai_link[i])
 	if hs < 0 or not is_alive(hs):
@@ -2844,12 +2781,6 @@ func _on_attached_resolved(i: int, kind: StringName) -> void:
 		han[hs] *= 1.5
 		smult[hs] = 1.0
 		cmult[hs] = 1.0
-	else:
-		smult[hs] = 1.0
-		cmult[hs] = 1.0
-		if (flags[hs] & F_PULLIL) == 0:
-			han[hs] = minf(han[hs], han_max[hs] * Game.pullil_threshold)
-			_enter_pullil(hs)
 
 
 func _release_parasites(host: int) -> void:
@@ -2864,15 +2795,7 @@ func _release_parasites(host: int) -> void:
 	host_n[host] = 0
 
 
-## 외부 확정(고리 닫힘·저승사자·디버그). 풀릴 기색 여부와 무관하게 결과를 강제한다.
-func force_haewon(slot: int, cause: StringName = &"ring") -> void:
-	if is_alive(slot) and (flags[slot] & (F_PASS | F_NONHOSTILE)) == 0:
-		if big[slot] != null and not bool(bigs.call("allow_force", slot, cause)):
-			return
-		han[slot] = 0.0
-		_kill(slot, K.KIND_HAEWON, cause)
-
-
+## 외부 확정(저승사자·디버그·연출).
 func force_toechi(slot: int, cause: StringName = &"debug") -> void:
 	if is_alive(slot) and (flags[slot] & (F_PASS | F_NONHOSTILE)) == 0:
 		han[slot] = 0.0
@@ -4232,11 +4155,6 @@ static func _st_in_ell(x: int, y: int, a: float, b: float) -> bool:
 	return u * u + v * v <= 1.0
 
 
-func enter_pullil_now(i: int) -> void:
-	if is_alive(i) and (flags[i] & F_PULLIL) == 0:
-		_enter_pullil(i)
-
-
 ## 외부(bigs) 퇴치/해원 확정: cause 를 지정(엄폐·대접 등).
 func kill_now(i: int, kind: StringName, cause: StringName) -> void:
 	if is_alive(i):
@@ -4275,8 +4193,6 @@ func damage_commons(c: Vector2, r: float, dmg: float, floor_han: float, stun_tic
 		hit_w[j] = 1
 		if stun_ticks > 0:
 			freeze_until[j] = maxi(freeze_until[j], Game.game_tick + stun_ticks)
-		if (flags[j] & F_PULLIL) == 0 and han[j] <= Game.pullil_threshold * han_max[j]:
-			_enter_pullil(j)
 
 
 ## 원 안 일반 잡귀를 정해진 점으로 끌어당김(거구귀 흡입). 반환: 입(mouth) 반지름 안에 든 수(삼킴 후보는 out 에).
@@ -4330,11 +4246,3 @@ func debug_spawn_ring(count: int, species_id: StringName = &"enm_dalgyal_gwisin"
 		var ang: float = TAU * float(n) / float(count)
 		var r: float = Rng.range_s(&"spawn", 8.0, 14.0) * K.UNIT_PX
 		spawn(species_id, pp + Vector2(cos(ang), sin(ang)) * r)
-
-
-func debug_force_pullil() -> void:
-	for k in active_count:
-		var i: int = active[k]
-		if (flags[i] & (F_PULLIL | F_DYING | F_NO_PULLIL | F_PASS)) == 0:
-			han[i] = minf(han[i], han_max[i] * Game.pullil_threshold)
-			_enter_pullil(i)

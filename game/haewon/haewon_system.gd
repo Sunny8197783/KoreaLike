@@ -8,19 +8,17 @@ extends Node
 ##   정화(길닦음 zone·소금)는 개당 살기 −0.02.
 ## 살기 효과(연속식, 캐논 v1.2 D-16): 살기 1당 출현 +0.5%, 정예 확률 +0.5%p, 적 한 +0.2% → 정적 함수로 노출(waves/enemies 가 읽음).
 ## 원귀 회귀: 살기 25/50/75 최초 도달 → (틱 18) 남은 알갱이가 떠올라 퇴치 상위 3종 원귀로 뭉친다. 수 = 남은 알갱이 30개당 1(1~3).
-## 신명: 해원·천도·고리로 차고, 가득 차면 신명 오름 15초(장단 −15%p → jangdan_bonus(), 길베 ×2, 스냅 2.5u, 색동 테두리).
+## 신명: 퇴치로 차고(정예 이상은 크게), 가득 차면 신명 오름 15초(장단 −15%p → jangdan_bonus(), 색동 테두리).
+## (해원 체계는 제거됨 — 이 노드 이름은 저장·씬 호환을 위해 그대로 둔다.)
 ##
 ## 공개 API(같은 모듈·요청 모듈용):
 ##   add_sinmyeong(d)                   신명 증가(오름 중 무시, 오름 뒤 20초 ×0.5, 최소 간격 45초)
-##   cleanse_zone(ring) -> int          고리 zone 안 알갱이 정화(살기 −0.02/개). 정화 개수 반환
 ##   cleanse_circle(pos, r_px, max_n) -> int  원 안 알갱이 정화(소금 — combat). max_n ≤0 = 무제한
 ##   살기 기본치(stat_salgi + 제웅 패시브)는 0.5초마다 반영, 정화 하한
 ##   static spawn_mult() / elite_chance_bonus() / han_mult() / jangdan_bonus() / ritual_ref_top() / ritual_ref_sum()
 ##   grains_alive() -> int, grains_collected, byeoksa_gise(0..1)
 ##   slam(text, px, sec, toechi, force)  붓글씨 배너(추임새와 같은 자리)
-##   n_ratio() -> float                  고리 가중 넋 비율 N(11-24): 해원 가중 = 등급 가중 × 원인 가중
-##                                       (고리 1.0, 흰 무구 자동 0.5 — combat_core.ring.n_weight_by_cause). 분모 0 이면 0.5.
-##   텔레메트리(봇): haewon_ring/white/other, ring_haewon_share(), HP 75% 미만 체류 비율 → [haewon] summary(런 종료)
+##   텔레메트리(봇): HP 75% 미만 체류 비율 → [haewon] summary(런 종료)
 
 const GRAIN_CAP: int = 200
 const MOTE_CAP: int = 96
@@ -34,7 +32,7 @@ var _crossed: PackedByteArray = PackedByteArray()
 var _pending_wongwi: PackedInt32Array = PackedInt32Array()
 var _salgi_base: float = 0.0          # 살기 기본치(정화 하한)
 var _base_tick: int = 0
-var _salgi_per_toechi: float = 0.02
+var _salgi_per_toechi: float = 0.01        # 해원 제거로 처치가 약 2배 — 예전 살기 속도에 맞춰 절반
 var _salgi_elite: float = 1.0
 var _salgi_mboss: float = 5.0
 var _cleanse_per: float = 0.02
@@ -46,28 +44,14 @@ var _wg_han: float = 4.0
 var _toechi_by_species: Dictionary = {}     # StringName -> int (원귀 상위 3종)
 
 # --- 고리 가중 N·텔레메트리(11-24 리뷰: 고리 보상감·생존 긴장감) ---
-var _w_tier: Dictionary = {"common": 1.0, "minion": 1.0, "elite": 5.0, "elite_system": 5.0, "mboss": 20.0}
-var _w_cause_ring: float = 1.0
-var _w_cause_white: float = 0.5
-var _sm_white_mult: float = 0.5        # 흰 무구 자동 해원의 신명 가중
-var n_w_haewon: float = 0.0
-var n_w_toechi: float = 0.0
-var haewon_ring: int = 0
-var haewon_white: int = 0
-var haewon_other: int = 0
 var _hp_t: float = 0.0
 var _hp_low_t: float = 0.0
 var _hp_low_ratio: float = 0.75
 var _summary_done: bool = false
-var haewon_ring_bound: int = 0          # 고리가 기색에 묶은 적이 그 기색 안에 풀린 수(고리 몫으로 셈)
-var _bound_h: PackedInt32Array = PackedInt32Array()      # 슬롯 → 묶인 핸들(-1 없음)
-var _bound_until: PackedFloat32Array = PackedFloat32Array()
-var _bound_dur: float = 12.0
 
 # --- 신명 ---
-var _g_haewon: float = 0.004
 var _g_toechi: float = 0.001
-var _g_elite_haewon: float = 0.05
+var _g_elite: float = 0.05
 var _oreum_dur: float = 15.0
 var _oreum_left: float = 0.0
 var _oreum_end_t: float = -1000.0
@@ -112,11 +96,8 @@ var wongwi_return_enabled: bool = true
 
 # --- 추임새(얼씨구 배너, 캐논 G5) ---
 var _combo_window: float = 2.0
-var _hc: int = 0
-var _hc_last: float = -100.0
 var _tc: int = 0
 var _tc_last: float = -100.0
-var _h_steps: Array = []
 var _t_steps: Array = []
 var _slam_last: float = -100.0
 ## 가시성 측정(tests/vis_probe.gd): 이번 프레임에 그린 화면 글 사각형. 키 → [Rect2(640×360 기준), 그린 프레임].
@@ -162,26 +143,14 @@ func _ready() -> void:
 			_thresholds.append(int(v))
 	_crossed.resize(_thresholds.size())
 	_crossed.fill(0)
-	_g_haewon = Data.num("combat_core", "sinmyeong.gain.haewon", 0.004)
 	_g_toechi = Data.num("combat_core", "sinmyeong.gain.toechi", 0.001)
-	_g_elite_haewon = Data.num("combat_core", "sinmyeong.gain.elite_haewon", 0.05)
-	var wt: Variant = Data.get_value("enemies", "boss_common.form_rule.N_assumption.weights", null)
-	if wt is Dictionary:
-		_w_tier = wt
-	_w_cause_ring = Data.num("combat_core", "ring.n_weight_by_cause.ring", 1.0)
-	_w_cause_white = Data.num("combat_core", "ring.n_weight_by_cause.white", 0.5)
-	_sm_white_mult = Data.num("combat_core", "ring.n_weight_by_cause.white_sinmyeong", 0.5)
+	_g_elite = Data.num("combat_core", "sinmyeong.gain.elite_toechi", 0.05)
 	_hp_low_ratio = Data.num("combat_core", "yeongga.telemetry_hp_low_ratio", 0.75)
-	_bound_dur = Data.num("combat_core", "han.giseak_duration", 12.0)
-	_bound_h.resize(EnemyManager.CAPACITY)
-	_bound_h.fill(-1)
-	_bound_until.resize(EnemyManager.CAPACITY)
 	_oreum_dur = Data.num("combat_core", "sinmyeong.oreum_duration", 15.0)
 	_post_window = Data.num("combat_core", "sinmyeong.post_oreum_window", 20.0)
 	_post_mult = Data.num("combat_core", "sinmyeong.post_oreum_gain_mult", 0.5)
 	_min_gap = Data.num("combat_core", "sinmyeong.min_gap_after_oreum", 45.0)
 	_merge_r = Data.num("combat_core", "salgi.grain_merge_radius_u", 1.5) * K.UNIT_PX
-	_cleanse_per = Data.num("combat_core", "ring.sal_cleanse_per_grain", 0.02)
 	_grains_per_wongwi = int(Data.num("combat_core", "salgi.wongwi_count.grains_per_wongwi", 30))
 	_wongwi_min = int(Data.num("combat_core", "salgi.wongwi_count.min", 1))
 	_wongwi_max = int(Data.num("combat_core", "salgi.wongwi_count.max", 3))
@@ -192,8 +161,6 @@ func _ready() -> void:
 	var tre: Variant = Data.get_value("waves_stage1", "trials_enabled", true)
 	_brd_lean = not Game.tutorial_mode and not (bool(tre) if tre != null else true)
 	_combo_window = Data.num("combat_core", "chuimsae.combo_window", 2.0)
-	var hs: Variant = Data.get_value("combat_core", "chuimsae.haewon_steps", [])
-	_h_steps = hs if hs is Array else []
 	var ts: Variant = Data.get_value("combat_core", "chuimsae.toechi_steps", [])
 	_t_steps = ts if ts is Array else []
 	for a: String in ["g_x", "g_y", "g_w", "g_born"]:
@@ -257,53 +224,25 @@ func _build_nodes() -> void:
 
 # ─── 이벤트 ────────────────────────────────────────────────────────────
 
-func _on_enemy_killed(h: int, sp: StringName, pos: Vector2, kind: StringName, cause: StringName, tier: StringName) -> void:
+func _on_enemy_killed(_h: int, sp: StringName, pos: Vector2, _kind: StringName, cause: StringName, tier: StringName) -> void:
 	var elite: bool = tier != K.TIER_COMMON and tier != K.TIER_MINION
 	var t: float = Game.time_sec()
-	var slot: int = h & EnemyManager.SLOT_MASK
-	if _bound_h[slot] == h:
-		_bound_h[slot] = -1
-		if kind != K.KIND_TOECHI and cause == &"white" and t <= _bound_until[slot]:
-			cause = &"ring"   # 고리가 묶어 둔 적: 흰 무구는 마무리만 — 고리 몫
-			haewon_ring_bound += 1
+	var d: float = _salgi_per_toechi
+	if tier == K.TIER_MBOSS or tier == K.TIER_BOSS:
+		d = _salgi_mboss
+	elif elite:
+		d = _salgi_elite
+	_add_salgi(d)
+	add_sinmyeong(_g_elite if elite else _g_toechi)
+	if cause != &"debug" and tier == K.TIER_COMMON and String(sp).begins_with("enm_"):
+		_toechi_by_species[sp] = int(_toechi_by_species.get(sp, 0)) + 1
 	if cause != &"debug":
-		var tw: float = float(_w_tier.get(String(tier), 1.0)) if tier != K.TIER_BOSS else 0.0
-		if kind == K.KIND_TOECHI:
-			n_w_toechi += tw
-		elif cause == &"ring":
-			n_w_haewon += tw * _w_cause_ring
-			haewon_ring += 1
-		elif cause == &"white":
-			n_w_haewon += tw * _w_cause_white
-			haewon_white += 1
-		else:
-			n_w_haewon += tw
-			haewon_other += 1
-	if kind == K.KIND_TOECHI:
-		var d: float = _salgi_per_toechi
-		if tier == K.TIER_MBOSS or tier == K.TIER_BOSS:
-			d = _salgi_mboss
-		elif elite:
-			d = _salgi_elite
-		_add_salgi(d)
-		add_sinmyeong(_g_toechi)
-		if cause != &"debug" and tier == K.TIER_COMMON and String(sp).begins_with("enm_"):
-			_toechi_by_species[sp] = int(_toechi_by_species.get(sp, 0)) + 1
-		if cause != &"debug":
-			_add_grain(pos, 1.0)
-		if t - _tc_last > _combo_window:
-			_tc = 0
-		_tc += 1
-		_tc_last = t
-		_check_combo(_tc, _t_steps, true)
-	else:
-		# 고리로 그린 해원이 흰 무구 자동 해원보다 신명을 더 채운다(고리를 그릴 동기)
-		add_sinmyeong((_g_elite_haewon if elite else _g_haewon) * (_sm_white_mult if cause == &"white" else 1.0))
-		if t - _hc_last > _combo_window:
-			_hc = 0
-		_hc += 1
-		_hc_last = t
-		_check_combo(_hc, _h_steps, false)
+		_add_grain(pos, 1.0)
+	if t - _tc_last > _combo_window:
+		_tc = 0
+	_tc += 1
+	_tc_last = t
+	_check_combo(_tc, _t_steps, true)
 
 
 func _check_combo(c: int, steps: Array, toechi: bool) -> void:
@@ -404,22 +343,6 @@ func grains_weight() -> float:
 	return s
 
 
-## 고리 zone 안 알갱이 정화. ring.in_zone(p) 는 닫힘 직후에만 유효.
-func cleanse_zone(ring: RingClosure) -> int:
-	var n: int = 0
-	var w: float = 0.0
-	for i in GRAIN_CAP:
-		if g_alive[i] != 0 and ring.in_zone(Vector2(g_x[i], g_y[i])):
-			if wongwi_return_enabled:   # 알갱이를 숨긴 판: 보이지 않는 알갱이에서 티끌이 솟지 않게(연출 전용)
-				ring.add_cleanse_fx(Vector2(g_x[i], g_y[i]))
-			w += g_w[i]
-			g_alive[i] = 0
-			g_count -= 1
-			n += 1
-	_purify(w)
-	return n
-
-
 ## 원 안 살 알갱이 정화(소금 등 — combat arch_drop_zone 이 부름). 개당(무게당) 살기 −0.02, 최대 max_n 개. 반환: 정화 수.
 func cleanse_circle(pos: Vector2, r_px: float, max_n: int) -> int:
 	if g_count <= 0 or max_n == 0:
@@ -427,9 +350,6 @@ func cleanse_circle(pos: Vector2, r_px: float, max_n: int) -> int:
 	var r2: float = r_px * r_px
 	var n: int = 0
 	var w: float = 0.0
-	var ring: RingClosure = null
-	if Game.run_root != null:
-		ring = Game.run_root.get("ring") as RingClosure
 	for i in GRAIN_CAP:
 		if g_alive[i] == 0:
 			continue
@@ -437,8 +357,6 @@ func cleanse_circle(pos: Vector2, r_px: float, max_n: int) -> int:
 		var dy: float = g_y[i] - pos.y
 		if dx * dx + dy * dy > r2:
 			continue
-		if ring != null and wongwi_return_enabled:
-			ring.add_cleanse_fx(Vector2(g_x[i], g_y[i]))
 		w += g_w[i]
 		g_alive[i] = 0
 		g_count -= 1
@@ -564,22 +482,9 @@ func sim_thresholds(dt: float) -> void:
 		k += 1
 
 
-## 고리가 기색에 묶은 적(ring_closure 가 부름). 그 기색 시간 안에 흰 무구로 풀리면 고리 해원으로 센다.
-func mark_ring_bound(slot: int, handle: int) -> void:
-	if slot >= 0 and slot < _bound_h.size():
-		_bound_h[slot] = handle
-		_bound_until[slot] = Game.time_sec() + _bound_dur
-
-
-## 고리 가중 넋 비율 N. 보스 결말 판정(waves neok_ratio / enemies n_ratio)이 이것을 쓰면 고리가 흰 무구 자동 해원보다 무겁다.
+## 넋 비율: 해원이 없어 늘 0.5(중립).
 func n_ratio() -> float:
-	var tot: float = n_w_haewon + n_w_toechi
-	return n_w_haewon / tot if tot > 0.0 else 0.5
-
-
-func ring_haewon_share() -> float:
-	var tot: int = haewon_ring + haewon_white + haewon_other
-	return float(haewon_ring) / float(tot) if tot > 0 else 0.0
+	return 0.5
 
 
 func hp_low_share() -> float:
@@ -594,29 +499,12 @@ func _exit_tree() -> void:
 	_print_summary()
 
 
-## [haewon] 종료 로그(봇 텔레메트리): 고리 해원 몫(목표 ≥25%), 대신 맞기 수, HP 75% 미만 체류(목표 25~40%).
+## [haewon] 종료 로그(봇 텔레메트리): HP 75% 미만 체류(목표 25~40%).
 func _print_summary() -> void:
 	if _summary_done or not Game.autotest:
 		return
 	_summary_done = true
-	var subs: int = 0
-	var den_small: int = 0
-	var den_cd: int = 0
-	var rings: int = 0
-	var bound: int = 0
-	if Game.run_root != null:
-		var yt: YeonggaTrain = Game.run_root.get("yeongga") as YeonggaTrain
-		if yt != null:
-			subs = yt.substitutes
-			den_small = yt.substitute_denied_small
-			den_cd = yt.substitute_denied_cd
-		var rc: RingClosure = Game.run_root.get("ring") as RingClosure
-		if rc != null:
-			rings = rc.closes
-			bound = rc.ring_bound_total
-	print("[haewon] summary t=%.1f rings=%d haewon ring=%d white=%d other=%d ring_haewon_share=%.3f bound=%d bound_released=%d n_ratio_w=%.3f substitutes=%d sub_denied_small=%d sub_denied_cd=%d hp_low75_share=%.3f" % [
-		Game.time_sec(), rings, haewon_ring, haewon_white, haewon_other, ring_haewon_share(), bound, haewon_ring_bound, n_ratio(),
-		subs, den_small, den_cd, hp_low_share()])
+	print("[haewon] summary t=%.1f hp_low75_share=%.3f" % [Game.time_sec(), hp_low_share()])
 
 
 func _wongwi_return(th: int) -> void:

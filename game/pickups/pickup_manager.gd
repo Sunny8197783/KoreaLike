@@ -908,6 +908,7 @@ func spawn_special(kind: StringName, pos: Vector2, life_s: float = 0.0) -> int:
 
 
 func _sp_add(k: int, pos: Vector2, origin: Vector2, value: float, life_s: float, sub: int, auto_tick: int) -> int:
+	pos = Game.clamp_to_map(pos, 0.5 * K.UNIT_PX)          # 맵 벽 밖에 떨어진 상자·특수 줍기 → 벽 안(줍지 못하는 일 없게)
 	for i in SP_CAP:
 		if s_alive[i] == 0:
 			s_alive[i] = 1

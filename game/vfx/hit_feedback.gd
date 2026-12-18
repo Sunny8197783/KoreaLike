@@ -55,13 +55,6 @@ const HW_NORMAL: Color = Color(1.0, 1.0, 1.0, 0.75)
 const HW_CROWD_N: int = 40
 const HW_CROWD_CAP: int = 3
 const HW_NEAR_PX: float = 40.0
-var _hw_win_n: int = 0
-var _hw_total: int = 0
-var stat_hw_full: int = 0
-var stat_hw_soft: int = 0
-var stat_hw_norm: int = 0
-var stat_hw_near: int = 0
-var stat_hw_cut: int = 0
 # 흰 무구 스파크: 에셋 그대로, 색만 낮춘다 — #fffdf6 심 × 이 값 ≈ 한지 #e9dcc0(순백 아님, 후반 검토 11-27: 0.82 는 바닥에 묻혔다)
 const SPARK_WHITE_MOD: Color = Color(0.914, 0.870, 0.780, 1.0)
 const SPARK_WHITE_MOD_BODY: Color = Color(0.82, 0.80, 0.76, 1.0)   # 무당 몸 상자(+8px) 위 스파크: 예전 톤(몸 위 연한 덩어리 방지)
@@ -119,18 +112,13 @@ var stat_crit_cut: int = 0
 # 천도 알림(design/19 §5.2 G 고침): 처음 3번만 가장자리 레인 한 줄, 2.5초 간격, 그 사이 천도는 모아 다음 알림에
 const CHEONDO_LABEL_IV: float = 2.5
 const CHEONDO_LABEL_N: int = 3
-var _cd_label_t: float = -10.0
-var _cd_shown: int = 0
-var _cd_pending: int = 0
 # 이펙트 군중 이력(Juice.fx_crowd, 켜기 40 0.5초 / 끄기 30 1초)
 var _fxc_hold: float = 0.0
 var procs: Node = null                    # vfx/passive_procs.gd(패시브 완성 발동 연출, design/19 §5.2 E)
 # 가이드(처음 하는 사람이 두 결말을 읽게): 런 처음 LABEL_FIRST 번의 퇴치·해원에는 글자 표식을 띄운다. 이후는 정예 이상·고리만.
 const LABEL_FIRST: int = 6
 var _label_toechi: int = 0
-var _label_haewon: int = 0
 var _label_tick: int = -1
-var _rings: int = 0
 # 스테이지 1 정리 모드(재설계 M1-D 요청: 시련 끔 + 튜토리얼 아님) — 처음 몇 번의 '처치' 글자 표식을 띄우지 않는다(정예 이상은 그대로).
 var _lean: bool = false
 var _oreum_fx: int = -1
@@ -192,12 +180,8 @@ var stat_dense_max: float = 0.0
 func _ready() -> void:
 	Events.enemy_hit.connect(_on_hit)
 	Events.enemy_killed.connect(_on_killed)
-	Events.pullil_entered.connect(_on_pullil)
-	Events.ring_closed.connect(_on_ring)
 	Events.player_damaged.connect(_on_player_damaged)
 	Events.sinmyeong_oreum.connect(_on_oreum)
-	Events.yeongga_cheondo.connect(_on_cheondo)
-	Events.maetim_returned.connect(_on_maetim)
 	Events.run_started.connect(_on_run_started)
 	Events.hapil_start.connect(_on_hapil)
 	Events.boss_spawned.connect(func(_h: int, _sp: StringName, _f: StringName) -> void:
@@ -282,8 +266,6 @@ func _process(delta: float) -> void:
 	if fxb != null:
 		fxb.step(Game.anim_dt, vfx.atmosphere.crowd_n if vfx.atmosphere != null else 0, _boss_on)
 	Juice.streak_tick()
-	if _cd_pending > 0 and Game.time_sec() - _cd_label_t >= CHEONDO_LABEL_IV:
-		_cheondo_label(0)
 	var now: int = Game.anim_tick_cur
 	var crowd: bool = Juice.number_crowd or (vfx.atmosphere != null and vfx.atmosphere.crowd_n >= HW_CROWD_N)
 	for k in PEND_CAP:
@@ -346,9 +328,7 @@ func _update_flash_keep(dt: float) -> void:
 func _on_run_started(_c: StringName) -> void:
 	_lean = not Game.tutorial_mode and not TrialDirector.stage_flag("trials_enabled", true)
 	_label_toechi = 0
-	_label_haewon = 0
 	_label_tick = -1
-	_rings = 0
 	_oreum_fx = -1
 	_hapil_until = -1.0
 	_boss_until = -1.0
@@ -361,20 +341,10 @@ func _on_run_started(_c: StringName) -> void:
 	stat_dense_max = 0.0
 	stat_sheet_skipped = 0
 	_win_n = 0
-	_hw_win_n = 0
-	_hw_total = 0
-	stat_hw_full = 0
-	stat_hw_soft = 0
-	stat_hw_norm = 0
-	stat_hw_near = 0
-	stat_hw_cut = 0
 	_nc_on = false
 	_nc_hold = 0.0
 	stat_nc_on_s = 0.0
 	_fxc_hold = 0.0
-	_cd_label_t = -10.0
-	_cd_pending = 0
-	_cd_shown = 0
 	_ovl_n = 0
 	_crit_cut_last = -100000
 	stat_burst_ovl = 0
@@ -564,7 +534,6 @@ func _on_killed(_h: int, _sp: StringName, pos: Vector2, kind: StringName, cause:
 		_win_t0 = Game.game_tick
 		_win_n = 0
 		_win_n_rng = 0
-		_hw_win_n = 0
 	var big_on: bool = Juice.fx_big
 	var win_cap: int = _sheet_win_cap_big if big_on else SHEET_WIN_CAP
 	var sheet_ok: bool = (_kill_sheets < KILL_SHEET_CAP and (_win_n < win_cap or _ab_off) and not hushed) or elite
@@ -578,59 +547,6 @@ func _on_killed(_h: int, _sp: StringName, pos: Vector2, kind: StringName, cause:
 	if sheet_rng:
 		_kill_sheets_rng += 1
 		_win_n_rng += 1
-	if kind == K.KIND_HAEWON:
-		# 빛기둥 층 결정(design/18 §1.5). 창 예산(sheet_ok)·퇴치 파열 순서는 그대로 — 해원만 세기·블렌드·상한을 고른다.
-		_hw_total += 1
-		var light: float = 1.0
-		var ash: int = 6 if elite else (3 if sheet_ok else 1)   # 창 예산을 넘긴 무리 해원은 재 1점만(백 뭉침 방지)
-		var near_pl: bool = false
-		var pl: Player = Game.player as Player
-		if pl != null:
-			# 빛기둥(16×48, 위로 선다)이 무당 몸 상자(±16, −40~+4)에 걸리면 정예라도 시트 없이 — 몸 상자 안 순백 0(design/19 §5.1)
-			var fp0: Vector2 = pl.render_pos
-			var col_r: Rect2 = Rect2(pos.x - 8.0, pos.y - 48.0, 16.0, 56.0)
-			near_pl = col_r.intersects(Rect2(fp0.x - 16.0, fp0.y - 40.0, 32.0, 44.0)) or (not elite and pos.distance_squared_to(fp0) < HW_NEAR_PX * HW_NEAR_PX)
-		var crowd40: bool = atmo != null and atmo.crowd_n >= HW_CROWD_N and not _ab_off
-		if vfx != null and sheet_ok:
-			if near_pl:
-				light = 0.6                               # 무당 곁: 시트 없이 재·광원만(무당 몸을 흰 기둥이 덮지 않게)
-				ash = 3
-				stat_hw_near += 1
-			elif (elite and not (cause == &"ring" and crowd40)) or _hw_total <= HW_FULL_FIRST:
-				# (군중 속 고리 해원은 정예도 순백 기둥 예외 없이 창 예산을 따른다 — 고리 하나에 흰 기둥이 무더기로 서지 않게, design/19 §5.2 G)
-				_hw_win_n += 1
-				stat_hw_full += 1
-				vfx.play_flip(&"vfx_haewon_rise", pos, 0, 1)                     # 순백 — 해원 순간
-			elif not crowd40 or _hw_win_n < 1:
-				# 무리(≥40): 창 첫 장만 가산 — 가산 기둥 여러 장이 겹치면 다시 순백으로 뭉친다(after 19:30 확인)
-				_hw_win_n += 1
-				stat_hw_soft += 1
-				vfx.play_ex(&"vfx_haewon_rise", pos, 0, 1, HW_SOFT)               # 가산 그대로, 포화 없이
-			elif _hw_win_n < (_hw_crowd_cap_big if big_on else HW_CROWD_CAP):
-				_hw_win_n += 1
-				stat_hw_norm += 1
-				light = 0.5
-				vfx.play_ex(&"vfx_haewon_rise", pos, 0, 0, HW_NORMAL, 1.5)        # 무리: 일반 블렌드 α0.75, 짧게
-			else:
-				light = 0.5                               # 무리 창 상한 초과: 재·광원 묶음만
-				ash = 1
-				stat_hw_cut += 1
-		elif not sheet_ok and atmo != null and atmo.crowd_n >= HW_CROWD_N:
-			light = 0.5
-		# 해원 빛기둥 광원(design/08 §4.1: 2u, 1.0 → 0, 0.6s, 백) + 한지 재. 틱당 4개, 넘치면 무게중심 하나로 묶는다
-		if _kill_lights < KILL_LIGHT_CAP or elite:
-			_kill_lights += 1
-			Juice.light_pulse(pos + Vector2(0, -12), 2.0 * K.UNIT_PX, light, 1, 0.6)
-		else:
-			_agg_n += 1
-			_agg_x += pos.x
-			_agg_y += pos.y
-			_agg_tick = Game.game_tick
-		if atmo != null:
-			atmo.burst(pos, true, ash)
-		# 해원 처치 표지(풀림 점·한지 고리·넋 오름): 빛기둥 시트 예산(sheet_ok·near_pl·창 상한)과 관계없이 처치마다 — KillFx 자기 예산(24/16)
-		if kfx != null and not hushed:
-			kfx.release(pos, elite, _h, crowd40 or Juice.number_crowd)
 	else:
 		# 퇴치 파열은 적 스프라이트의 번쩍(hj 2 → jk 4틱) 뒤 틱 6에(GAME_FEEL 4.4). 4변형 반전, 회전 없음
 		# 시트 예산을 넘긴 처치도 십자·넋 빠짐은 KillFx 자기 예산(군중 4/3)으로 낸다(bit3 = 시트 없음)
@@ -657,12 +573,7 @@ func _on_killed(_h: int, _sp: StringName, pos: Vector2, kind: StringName, cause:
 	# 글자 표식 간격 0.5초(30틱): 시련·정예 무리 해원 때 흰 글자가 영가 행렬 위에 쌓이지 않게(리드 11-24, ui 요청)
 	if _label_tick < 0 or Game.game_tick - _label_tick >= 30:
 		var lp: Vector2 = pos + Vector2(0, -float(bh) - 14.0)
-		if kind == K.KIND_HAEWON and (_label_haewon <= LABEL_FIRST or elite):
-			_label_haewon += 1
-			_label_tick = Game.game_tick
-			if _label_haewon > 1 or elite:          # 첫 해원은 ui/guide 가 '解冤 해원' 이름표를 단다(겹침 방지)
-				Juice.label(lp, UiKit.word("haewon"), &"haewon")
-		elif kind != K.KIND_HAEWON and ((_label_toechi < LABEL_FIRST and not _lean) or elite):
+		if (_label_toechi < LABEL_FIRST and not _lean) or elite:
 			_label_toechi += 1
 			_label_tick = Game.game_tick
 			Juice.label(lp, UiKit.word("toechi"), &"toechi")
@@ -794,43 +705,6 @@ func _on_pickup(kind: StringName, _v: float, pos: Vector2) -> void:
 		Juice.feedback_event("vacuum", Vector2(0, 1))
 
 
-func _on_pullil(h: int, _sp: StringName, pos: Vector2) -> void:
-	if vfx != null:
-		vfx.play_flip(&"vfx_pullil_enter", pos + Vector2(0, -_body_h(h) - 2), 0, 1)
-
-
-func _on_ring(area: int, haewon_count: int, c: Vector2) -> void:
-	var base: float = Data.num("combat_core", "ring.trauma_base", 0.25)
-	var per: float = Data.num("combat_core", "ring.trauma_per_area", 0.0025)
-	var tr: float = minf(base + per * area, Data.num("combat_core", "ring.trauma_cap", 0.5))
-	# 길닦음: 히트스톱·트라우마·백 플래시(해원이 있었을 때만 — 백은 해원 전용)
-	# J3(design/19 §5.0): 큰 고리(넓이 ≥40) 또는 한꺼번에 15 이상 풀림
-	var key: String = "gildakkeum_large" if (area >= 40 or haewon_count >= 15) else "gildakkeum"
-	if haewon_count > 0:
-		Juice.feedback_event(key, Vector2.ZERO, tr)
-		# 고리 빛(light_pulse)은 haewon/ring_closure 가 낸다(중복 금지)
-		_rings += 1
-		# 첫 고리는 ui/guide 가 '길닦음' 이름표, 3명 이상·만다라 고리는 haewon 붓 배너('길닦음 ×N')가 센다 — 작은 고리만 여기서
-		if _rings > 1 and haewon_count < 3 and area < int(Data.num("combat_core", "ring.mandala_area", 60)):
-			# 붓 슬램(추임새 '잘한다' 등)이 떠 있으면 생략 — 화면 위쪽에서 두 큰 글자가 겹쳐 '해원 ×잘한다' 로 읽혔다(리뷰 11-24 t1000_midboss 10:25)
-			var hs: Node = null
-			if Game.run_root != null:
-				hs = Game.run_root.get("haewon") as Node
-			var free: bool = not (hs != null and hs.has_method("banner_active") and bool(hs.call("banner_active")))
-			# 가운데 슬롯(design/18 §2.2): 다른 큰 글이 떠 있으면 버린다. 비어 있으면 가장 낮은 우선순위(0)로 잠깐 차지
-			if free and Juice.has_method(&"center_busy") and bool(Juice.call(&"center_busy", 0)):
-				free = false
-			if free and Juice.has_method(&"claim_center"):
-				free = bool(Juice.call(&"claim_center", &"hf_ring_label", 0, 1.0))
-			if free:
-				# 한 명은 '×1' 없이 — '해원 ×1' 은 셈이 아니라 군더더기
-				Juice.label(c + Vector2(0, -28), UiKit.word("haewon") if haewon_count == 1 else "한꺼번에 풀림 ×%d" % haewon_count, &"ring")
-	else:
-		# 빈 고리(해원 0): 히트스톱·트라우마 없이 킥 1px 만 — 성공 고리의 정지가 '해원 성공' 신호로 남고 T2 예산도 아낀다.
-		# 실패감은 audio(빈 고리 음)·ui 가 전한다.
-		Juice.kick(Vector2(0, 1), 1)
-
-
 func _on_player_damaged(amount: float, _src: StringName, _hp: float, hp_max: float) -> void:
 	Juice.reset_streak()                        # 연속 처치는 피격에 끊긴다(칩이 수천으로 쌓여 뜻을 잃지 않게)
 	var p: Player = Game.player as Player
@@ -858,47 +732,10 @@ func _on_oreum(active: bool) -> void:
 			_oreum_fx = vfx.play(&"vfx_sinmyeong_oreum_aura", Game.player.global_position, 0.0, 1.0, {"life": OREUM_FX_S, "fade": false})
 
 
-## 매듭 복귀(맺힘): 매듭이 다시 묶이는 시트.
-func _on_maetim(_h: int, _sp: StringName, pos: Vector2) -> void:
-	if vfx != null:
-		vfx.play_flip(&"vfx_maetim_knot", pos + Vector2(0, -_body_h(_h) - 2), 0)
-
-
-## 천도(영가가 떠나감): 행렬 자리에 백 빛 + 한지 재.
-func _on_cheondo(count: int, _reason: StringName) -> void:
-	var p: Node2D = Game.player
-	if p == null or count <= 0:
-		return
-	Juice.light_pulse(p.global_position + Vector2(0, -20), 3.0 * K.UNIT_PX, 0.8, 1, 0.8)
-	if vfx != null and vfx.atmosphere != null:
-		vfx.atmosphere.burst(p.global_position, true, mini(12, 3 + count))
-	_cheondo_label(count)
-
-
-## 천도 알림: 처음 CHEONDO_LABEL_N 번만 가장자리 레인(화면 좌표, 왼쪽 위)에 주어를 붙여 한 줄 — 그 뒤로는 글 없이 빛·재만.
-## (예전 '+N 떠남' 월드 글은 주어가 없고 '+' 가 이득처럼 읽혔으며, 월드 자리에 남아 무당 갓을 덮었다 — 검토 11-26)
-func _cheondo_label(count: int) -> void:
-	_cd_pending += count
-	if _cd_shown >= CHEONDO_LABEL_N:
-		_cd_pending = 0
-		return
-	var t: float = Game.time_sec()
-	if _cd_pending <= 0 or t - _cd_label_t < CHEONDO_LABEL_IV:
-		return
-	var hud: Object = Game.run_root.get("hud") if Game.run_root != null else null
-	if hud != null and hud.has_method(&"push_edge"):
-		# 조용한 알림(prio 0): 위쪽에 다른 글이 떠 있으면 기다렸다가 늦으면 버린다(재설계 M3 H — 위 글은 한 번에 하나)
-		hud.call(&"push_edge", "넋 동무 %d명이 떠났어요" % _cd_pending, false, 0)
-	_cd_shown += 1
-	_cd_label_t = t
-	_cd_pending = 0
-
-
 func _stats() -> String:
 	var s: String = Juice.stats_line()
 	s += " | crowd_hit dense_max=%.1f flash_keep_min=%.2f sheet_skipped=%d" % [stat_dense_max, stat_keep_min, stat_sheet_skipped]
-	s += " | haewon n=%d full=%d soft=%d norm=%d near=%d cut=%d num_crowd_s=%.1f" % [
-		_hw_total, stat_hw_full, stat_hw_soft, stat_hw_norm, stat_hw_near, stat_hw_cut, stat_nc_on_s]
+	s += " | num_crowd_s=%.1f" % stat_nc_on_s
 	s += " | kill multi_j2=%d ovl=%d crit_cut=%d mass=%d num_cut=%d" % [stat_multi_j2, stat_burst_ovl, stat_crit_cut, stat_mass, stat_num_cut]
 	if kfx != null:
 		s += " " + kfx.stats_line()

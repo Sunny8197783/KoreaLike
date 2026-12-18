@@ -358,19 +358,17 @@ static func tier_group(tier: StringName) -> String:
 
 
 # ─── 정산 (09 §3.2, v1 단순화) ───────────────────────────────────────────
-## run: {result, haewon, toechi, cheondo_neok, elite_haewon, mboss_haewon, boss_haewon, elite_toechi,
-##       mboss_toechi, boss_toechi, trial_gaho, trial_wieom, trial_gaho_half, trial_wieom_half, siju, geodum_p, uiroe}
+## run: {result, toechi, cheondo_neok(판 안에서 주운 넋), elite_toechi, mboss_toechi, boss_toechi, trial_gaho, trial_wieom, trial_gaho_half, trial_wieom_half, siju, geodum_p, uiroe}
+## 해원 제거 뒤: 넋(→공덕)도 퇴치에서 얻는다(income.neok_sources.toechi / elite_toechi / mboss_toechi / boss_toechi). 반반 보너스 없음.
 ## 반환: {N, neok_w, yeop_w, G, B, lines: Array[String], uiroe_done: bool}
 static func compute_settlement(run: Dictionary) -> Dictionary:
 	var ns: String = "income.neok_sources."
 	var ys: String = "income.yeopjeon_sources."
-	var h: int = int(run.get("haewon", 0))
 	var t: int = int(run.get("toechi", 0))
-	var n_ratio: float = float(h) / float(h + t) if h + t > 0 else 0.0
-	var neok_w: float = float(h) * num(ns + "haewon", 1.0) + float(run.get("cheondo_neok", 0))
-	neok_w += float(run.get("elite_haewon", 0)) * num(ns + "box_neokham_elite", 60.0)
-	neok_w += float(run.get("mboss_haewon", 0)) * num(ns + "mboss_haewon_neokham", 300.0)
-	neok_w += float(run.get("boss_haewon", 0)) * num(ns + "boss_han_neokham_total", 1500.0)
+	var neok_w: float = float(t) * num(ns + "toechi", 0.5) + float(run.get("cheondo_neok", 0))   # cheondo_neok = 판 안에서 주운 넋(Game.cur_neok)
+	neok_w += float(run.get("elite_toechi", 0)) * num(ns + "elite_toechi", 30.0)
+	neok_w += float(run.get("mboss_toechi", 0)) * num(ns + "mboss_toechi", 150.0)
+	neok_w += float(run.get("boss_toechi", 0)) * num(ns + "boss_toechi", 750.0)
 	neok_w += (float(run.get("trial_gaho", 0)) + 0.5 * float(run.get("trial_gaho_half", 0))) * num(ns + "trial_gaho", 40.0)
 	var yeop_w: float = float(run.get("elite_toechi", 0)) * num(ys + "box_gilhyung_elite", 330.0)
 	yeop_w += float(run.get("mboss_toechi", 0)) * num(ys + "box_gilhyung_mboss", 1000.0)
@@ -383,14 +381,6 @@ static func compute_settlement(run: Dictionary) -> Dictionary:
 	var b: float = yeop_w * num("income.conversion.cur_yeopjeon_to_cur_bokjeon", 1.0) * s
 	if absf(s - 1.0) > 0.001:
 		lines.append("얻는 양 ×%.2f" % s)
-	var band: Variant = econ("income.settlement.eoullim_band", [0.35, 0.65])
-	var lo: float = float((band as Array)[0]) if band is Array else 0.35
-	var hi: float = float((band as Array)[1]) if band is Array else 0.65
-	if h + t > 0 and n_ratio >= lo and n_ratio <= hi:
-		var e: float = num("income.settlement.eoullim_mult", 1.15)
-		g *= e
-		b *= e
-		lines.append("반반 보너스 ×%.2f" % e)
 	var result: String = String(run.get("result", R_DEATH))
 	var clear: bool = result == R_CLEAR_BOW or result == R_CLEAR_SAL
 	var uiroe_id: String = String(run.get("uiroe", ""))
@@ -408,7 +398,7 @@ static func compute_settlement(run: Dictionary) -> Dictionary:
 	if result == R_CLEAR_BOW:
 		var bow: float = num("income.settlement.saja_bow_gongdeok_mult", 1.5)
 		g *= bow
-		lines.append("%s 풀어 보냄 ×%.1f" % [_boss_eul(), bow])
+		lines.append("%s 물리침 ×%.1f" % [_boss_eul(), bow])
 	elif result == R_CLEAR_SAL:
 		var p: float = clampf(float(run.get("geodum_p", 1.0)), 0.0, 1.0)
 		var m2: float = 1.0 + num("income.settlement.sal_geodum_bokjeon_mult_max", 0.5) * p
@@ -424,7 +414,7 @@ static func compute_settlement(run: Dictionary) -> Dictionary:
 		else:
 			lines.insert(0, "사자가 판을 거둠 · 푼 매듭 %d/%d ×%.2f" % [kn, int(num("income.settlement.timeout_knots_max", 7.0)), mt])
 	var cap_w: float = 99999999.0
-	return {"N": n_ratio, "neok_w": int(neok_w), "yeop_w": int(yeop_w),
+	return {"N": 0.5, "neok_w": int(neok_w), "yeop_w": int(yeop_w),
 		"G": int(clampf(floorf(g), 0.0, cap_w)), "B": int(clampf(floorf(b), 0.0, cap_w)),
 		"lines": lines, "uiroe_done": uiroe_done}
 
@@ -434,12 +424,14 @@ static func _dragon_run() -> bool:
 	var bid: String = DebugTools.arg("boss-id")
 	if bid == "":
 		bid = String(Data.get_value("waves_stage1", "boss.id", ""))
-	return bid.begins_with("boss_heukryong")
+	return bid.begins_with("boss_heukryong") or bid == "boss_cheongryong"   # 검은 청룡(기획 2026-12 3단계)도 흑룡 판 문구
 
 
 ## 정산 줄의 보스 이름 + 을/를(흑룡 판이면 흑룡, 아니면 옛 보스 역려 — --boss-id 시험 판만).
 static func _boss_eul() -> String:
 	var bn: String = String(Data.get_value("boss_heukryong", "name_ko", "흑룡")) if _dragon_run() else "역려"
+	if String(Data.get_value("waves_stage1", "boss.id", "")) == "boss_cheongryong" and DebugTools.arg("boss-id") == "":
+		bn = String(Data.get_value("waves_stage1", "boss.name_ko", "검은 청룡"))
 	return bn + josa(bn, "을", "를")
 
 

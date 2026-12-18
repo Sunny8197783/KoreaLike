@@ -14,18 +14,15 @@
       "siju_applied": "정산 시 1회만(드롭 시점에는 곱하지 않음)"
     },
     "neok_sources": {
-      "haewon": 1,
-      "cheondo": 1,
-      "cheondo_in_ring": 2,
-      "procession_full_instant_cheondo_bonus": 1,
+      "doc": "해원 제거(2026-12): 넋은 퇴치에서 얻는다. 한 마리 0.5(옛 해원 몫의 절반), 정예·중보·보스 퇴치 = 옛 넋함 값의 절반.",
+      "toechi": 0.5,
+      "elite_toechi": 30,
+      "mboss_toechi": 150,
+      "boss_toechi": 750,
       "box_neokham_elite": 60,
       "box_neokham_wongwi": 80,
-      "mboss_haewon_neokham": 300,
-      "boss_han_neokham_total": 1500,
-      "boss_han_neokham_count": 2,
       "trial_gaho": 300,
-      "trial_incomplete_mult": 0.5,
-      "elite_haewon_direct": 0
+      "trial_incomplete_mult": 0.5
     },
     "yeopjeon_sources": {
       "box_gilhyung_elite": 330,
@@ -35,7 +32,6 @@
       "box_gilhyung_boss_sal_count": 2,
       "trial_wieom": 1000,
       "trial_incomplete_mult": 0.5,
-      "mboss_dokkaebi_haewon_rain": 400,
       "box_fallback_per_slot": 20,
       "saseul_seugi_fail": 20,
       "bujeong_dok_drop": 2,
@@ -48,12 +44,6 @@
       "evolution_per_box": "04 6.2 (상자당 진화·결합 1건)"
     },
     "settlement": {
-      "eoullim_band": [
-        0.35,
-        0.65
-      ],
-      "eoullim_metric": "sys_neok_ratio N (캐논 3.2.6a). r_h 폐기(C-17)",
-      "eoullim_mult": 1.15,
       "saja_bow_gongdeok_mult": 1.5,
       "sal_geodum_bokjeon_mult_max": 0.5,
       "timeout_gongdeok_mult": 1.0,
@@ -237,116 +227,6 @@
       "currency": "cur_bokjeon",
       "gate_same_color_purchased": 6,
       "discover_condition": "스테이지 보스 살형 퇴치 1회"
-    },
-    {
-      "id": "wpn_bangul",
-      "name_ko": "방울",
-      "color": "white",
-      "tier": 0,
-      "default_unlocked": true,
-      "cost": 0,
-      "currency": null,
-      "gate_same_color_purchased": 0,
-      "discover_condition": null
-    },
-    {
-      "id": "wpn_buchae",
-      "name_ko": "부채",
-      "color": "white",
-      "tier": 0,
-      "default_unlocked": true,
-      "cost": 0,
-      "currency": null,
-      "gate_same_color_purchased": 0,
-      "discover_condition": null
-    },
-    {
-      "id": "wpn_jijeon",
-      "name_ko": "지전",
-      "color": "white",
-      "tier": 0,
-      "default_unlocked": true,
-      "cost": 0,
-      "currency": null,
-      "gate_same_color_purchased": 0,
-      "discover_condition": null
-    },
-    {
-      "id": "wpn_neokjeon",
-      "name_ko": "넋전",
-      "color": "white",
-      "tier": 1,
-      "default_unlocked": false,
-      "cost": 2000,
-      "currency": "cur_gongdeok",
-      "gate_same_color_purchased": 0,
-      "discover_condition": null
-    },
-    {
-      "id": "wpn_ssukmul",
-      "name_ko": "쑥물 바가지",
-      "color": "white",
-      "tier": 1,
-      "default_unlocked": false,
-      "cost": 2000,
-      "currency": "cur_gongdeok",
-      "gate_same_color_purchased": 0,
-      "discover_condition": null
-    },
-    {
-      "id": "wpn_obanggi",
-      "name_ko": "오방기",
-      "color": "white",
-      "tier": 2,
-      "default_unlocked": false,
-      "cost": 9000,
-      "currency": "cur_gongdeok",
-      "gate_same_color_purchased": 2,
-      "discover_condition": null
-    },
-    {
-      "id": "wpn_janggu",
-      "name_ko": "장구",
-      "color": "white",
-      "tier": 2,
-      "default_unlocked": false,
-      "cost": 9000,
-      "currency": "cur_gongdeok",
-      "gate_same_color_purchased": 2,
-      "discover_condition": null
-    },
-    {
-      "id": "wpn_gilbe",
-      "name_ko": "길베",
-      "color": "white",
-      "tier": 3,
-      "default_unlocked": false,
-      "cost": 20000,
-      "currency": "cur_gongdeok",
-      "gate_same_color_purchased": 4,
-      "discover_condition": "한 번의 길닦음으로 20 해원 1회"
-    },
-    {
-      "id": "wpn_sogeum",
-      "name_ko": "소금",
-      "color": "white",
-      "tier": 3,
-      "default_unlocked": false,
-      "cost": 20000,
-      "currency": "cur_gongdeok",
-      "gate_same_color_purchased": 4,
-      "discover_condition": "누적 살 알갱이 정화 300개(고리 포함)"
-    },
-    {
-      "id": "wpn_myeongdu",
-      "name_ko": "명두",
-      "color": "white",
-      "tier": 4,
-      "default_unlocked": false,
-      "cost": 40000,
-      "currency": "cur_gongdeok",
-      "gate_same_color_purchased": 6,
-      "discover_condition": "어둑시니 소멸 5회"
     }
   ],
   "characters": [

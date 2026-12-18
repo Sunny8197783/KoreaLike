@@ -7,11 +7,8 @@ signal finished(result: Dictionary)
 
 @onready var world: Node2D = $World
 @onready var ground: Node2D = $World/Ground
-@onready var gilbe: GilbeTrail = $World/Gilbe
-@onready var ring: RingClosure = $World/Ring
 @onready var pickups: PickupManager = $World/Pickups
 @onready var enemies: EnemyManager = $World/Enemies
-@onready var yeongga: YeonggaTrain = $World/Yeongga
 @onready var player: Player = $World/Player
 @onready var weapons: WeaponManager = $World/Weapons
 @onready var projectiles: ProjectilePool = $World/Projectiles
@@ -27,7 +24,6 @@ signal finished(result: Dictionary)
 @onready var pause_menu: Control = $OverlayLayer/PauseMenu
 
 var char_id: StringName = &"char_mansin"
-var yeongga_count: int = 0
 var _ended: bool = false
 var _tick_ms_acc: float = 0.0
 var _tick_ms_n: int = 0
@@ -39,7 +35,6 @@ var _st_spawned: int = 0
 var _st_fired: Dictionary = {}
 var _st_hits: int = 0
 var _st_killed: int = 0
-var _st_rings: int = 0
 var _st_dist: float = 0.0
 var _st_last_pos: Vector2 = Vector2.INF
 var _prev_frozen: bool = false
@@ -100,7 +95,6 @@ func _ready() -> void:
 	Game.pickups = pickups
 	Game.vfx = vfx
 	Game.camera = camera
-	ring.trail = gilbe
 	feedback.vfx = vfx
 	camera.target = player
 	Game.reset_run(char_id)
@@ -113,8 +107,6 @@ func _ready() -> void:
 	Events.player_died.connect(_on_player_died)
 	Events.level_up.connect(_on_level_up)
 	Events.stage_finished.connect(_on_stage_finished)
-	Events.yeongga_joined.connect(func(c: int, _s: StringName) -> void: yeongga_count = c)
-	Events.yeongga_cheondo.connect(func(_c: int, _r: StringName) -> void: yeongga_count = yeongga.count)
 	Game.begin_run()
 	if Game.autotest:
 		_connect_autotest_stats()
@@ -274,16 +266,13 @@ func _physics_process(_delta: float) -> void:
 ## 고정 틱 1회. 순서 고정(design/14 §3.2.1, 1·2단계는 Game.advance_tick/Beat.advance 에서 처리됨).
 func _sim_step(dt: float) -> void:
 	player.sim_step(dt)                       # 3  이동
-	gilbe.sim_record(dt)                      # 4  길베 샘플
-	ring.sim_check(dt)                        # 5  길닦음 닫힘(래스터·플러드필·즉시 판정)
 	spawn.sim_step(dt)                        # 6  스폰
 	trials.sim_step(dt)                       # 6b 흐름(L2): 시련 스케줄
 	enemies.sim_think_move(dt)                # 7·8 사고·이동·분리
 	enemies.rebuild_hash()                    # 9  공간 해시
 	weapons.sim_step(dt)                      # 10·12 무구 발사(박 양자화)·오라·장판
 	projectiles.sim_step(dt)                  # 11 투사체 이동·충돌
-	enemies.resolve_hits()                    # 13·14 피해 일괄 해석 → 퇴치/해원
-	yeongga.sim_step(dt)                      # 15 영가 행렬
+	enemies.resolve_hits()                    # 13·14 피해 일괄 해석 → 퇴치
 	player.crowd_touching = enemies.sim_contact_player(dt)  # 16 접촉 피해
 	pickups.sim_step(dt)                      # 17 픽업
 	haewon.sim_thresholds(dt)                 # 18 문턱(살기·신명)
@@ -305,14 +294,6 @@ func _sim_step_timed(dt: float) -> void:
 	player.sim_step(dt)
 	t2 = Time.get_ticks_usec()
 	DebugTools.perf_add(&"s_p_move", t2 - t)
-	t = t2
-	gilbe.sim_record(dt)
-	t2 = Time.get_ticks_usec()
-	DebugTools.perf_add(&"s_gilbe", t2 - t)
-	t = t2
-	ring.sim_check(dt)
-	t2 = Time.get_ticks_usec()
-	DebugTools.perf_add(&"s_ring", t2 - t)
 	t = t2
 	spawn.sim_step(dt)
 	t2 = Time.get_ticks_usec()
@@ -341,10 +322,6 @@ func _sim_step_timed(dt: float) -> void:
 	enemies.resolve_hits()
 	t2 = Time.get_ticks_usec()
 	DebugTools.perf_add(&"s_hits", t2 - t)
-	t = t2
-	yeongga.sim_step(dt)
-	t2 = Time.get_ticks_usec()
-	DebugTools.perf_add(&"s_yeongga", t2 - t)
 	t = t2
 	player.crowd_touching = enemies.sim_contact_player(dt)
 	t2 = Time.get_ticks_usec()
@@ -579,7 +556,6 @@ func _connect_autotest_stats() -> void:
 	Events.weapon_fired.connect(func(w: StringName, _sl: int, _p: Vector2) -> void: _st_fired[w] = int(_st_fired.get(w, 0)) + 1)
 	Events.enemy_hit.connect(func(_h: int, _s: StringName, _p: Vector2, _d: float, _c: int, _cr: bool, _k: bool) -> void: _st_hits += 1)
 	Events.enemy_killed.connect(func(_h: int, _s: StringName, _p: Vector2, _k: StringName, _c: StringName, _t: StringName) -> void: _st_killed += 1)
-	Events.ring_closed.connect(func(_a: int, _n: int, _c: Vector2) -> void: _st_rings += 1)
 	Events.player_damaged.connect(func(_d: float, src: StringName, hp: float, _m: float) -> void:
 		if src != &"debug_die":
 			_st_hp_min = minf(_st_hp_min, hp))
@@ -615,12 +591,12 @@ func _print_build_summary() -> void:
 
 
 func _print_autotest_report() -> void:
-	print("[autotest] t=%s tick_ms=%.2f per_tick_ms=%.3f fps=%d enemies=%d proj=%d orbs=%d lv=%d xp=%.1f/%.0f toechi=%d haewon=%d yeongga=%d salgi=%.2f sinmyeong=%.2f geori=%s draw_calls=%d" % [
+	print("[autotest] t=%s tick_ms=%.2f per_tick_ms=%.3f fps=%d enemies=%d proj=%d orbs=%d lv=%d xp=%.1f/%.0f toechi=%d salgi=%.2f sinmyeong=%.2f geori=%s draw_calls=%d" % [
 		K.fmt_time(Game.time_sec()), tick_ms_avg, tick_ms_avg / maxf(1.0, float(Game.sim_speed)), Engine.get_frames_per_second(), enemies.active_count,
-		projectiles.alive_count, pickups.count, Game.level, Game.xp, Game.xp_next, Game.kills_toechi, Game.kills_haewon, yeongga.count,
+		projectiles.alive_count, pickups.count, Game.level, Game.xp, Game.xp_next, Game.kills_toechi,
 		Game.salgi, Game.sinmyeong, Beat.geori_id, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
-	print("[autotest]   spawned=%d fired=%s hits=%d killed=%d rings=%d bot_dist_u=%.0f player=(%.0f,%.0f) hp=%.0f/%.0f weapons=%d" % [
-		_st_spawned, str(_st_fired), _st_hits, _st_killed, _st_rings, _st_dist / K.UNIT_PX,
+	print("[autotest]   spawned=%d fired=%s hits=%d killed=%d bot_dist_u=%.0f player=(%.0f,%.0f) hp=%.0f/%.0f weapons=%d" % [
+		_st_spawned, str(_st_fired), _st_hits, _st_killed, _st_dist / K.UNIT_PX,
 		player.global_position.x, player.global_position.y, Game.hp, Game.hp_max, weapons.slot_count()])
 	if Game.slowmo_total > 0 or _st_bursts > 0 or Game.stat_slowmo_n > 0:
 		print("[autotest]   power bursts=%d slowmo=%d slowmo_denied=%d" % [_st_bursts, Game.stat_slowmo_n, Game.stat_slowmo_denied])

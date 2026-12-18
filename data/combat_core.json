@@ -89,6 +89,12 @@
     },
     "facing_sprite_hysteresis_deg": 10
   },
+  "map": {
+    "doc": "맵 크기 제한: 원점 가운데 정사각형. half_u = 가운데에서 벽까지(u). 60×60칸 = half_u 30. 플레이어·적(흑룡 몸 제외)은 벽 안에 머문다.",
+    "half_u": 30.0,
+    "player_pad_u": 0.3,
+    "enemy_pad_u": 0.2
+  },
   "camera": {
     "internal_resolution": [
       640,
@@ -99,17 +105,19 @@
       11.25
     ],
     "zoom_locked": true,
-    "deadzone_u": 0.25,
-    "lookahead_u": 1.0,
-    "lookahead_max_u": 1.5,
+    "deadzone_u": 0.0,
+    "lookahead_u": 0.0,
+    "lookahead_max_u": 0.0,
     "lookahead_rate": 4.0,
     "follow_rate": 10.0,
-    "max_offset_u": 1.6,
+    "max_offset_u": 0.0,
     "boss_frame_weight": 0.2,
     "boss_player_safe_box": 0.6,
     "wongwi_focus_weight": 0.3,
     "wongwi_focus_time": 1.2,
-    "letterbox_px": 8
+    "letterbox_px": 8,
+    "zoom": 0.8,
+    "zoom_doc": "기획 2026-12: 시점을 뒤로. 1 = 예전, 0.8 = 가로·세로 25% 더 넓게 보임. 바꾸면 waves_stage1.director.spawn_ring.view_half_u 도 (10/zoom, 5.625/zoom) 로 맞춘다."
   },
   "shake": {
     "decay_per_sec": 1.8,
@@ -533,7 +541,6 @@
     "giseak_move_mult": 0.7,
     "giseak_general_move_mult": 0.4,
     "giseak_general_contact_mult": 0.3,
-    "giseak_duration": 12.0,
     "giseak_duration_gaekgwi": 16.0,
     "giseak_duration_repeat": 8.0,
     "maetim_return_ratio": 0.6,
@@ -603,138 +610,6 @@
       "source": "canon v1.1 3.2.2"
     }
   },
-  "yeongga": {
-    "join_time": 0.35,
-    "cheondo_fx_time": 0.5,
-    "breadcrumb_min_step_u": 0.1,
-    "breadcrumb_length_u": 30.0,
-    "first_offset_u": 0.6,
-    "spacing_u": 0.45,
-    "cap_base": 24,
-    "cap_max": 60,
-    "lifetime_base": 30.0,
-    "lifetime_max": 60.0,
-    "fade_last_sec": 5.0,
-    "aura_radius_u": 0.5,
-    "aura_fallback_base": 10,
-    "aura_stack_cap": 8,
-    "substitute_cooldown": 2.0,
-    "substitute_iframe": 0.2,
-    "substitute_excludes_hazard": true,
-    "substitute_excludes_ranged": true,
-    "substitute_min_train": 8,
-    "substitute_cost": 2,
-    "substitute_tuning_note": "2026-11-24 review: cd 0.5->2.0, off at train<=8, 2 yeongga cheondo per substitute, ranged excluded (survival tension; target hp<75% dwell 25~40%)",
-    "telemetry_hp_low_ratio": 0.75,
-    "heavy_hit_rule_enabled": false,
-    "heavy_hit_threshold_ratio": 0.25,
-    "heavy_hit_per_yeongga": 25,
-    "heavy_hit_max_yeongga": 5,
-    "cheondo_neok": {
-      "_ref": "09 meta_economy.income.neok_sources",
-      "lifetime": "cheondo",
-      "substitute": "cheondo",
-      "ring": "cheondo_in_ring",
-      "gaze": "cheondo",
-      "overflow": "procession_full_instant_cheondo_bonus",
-      "saja": "cheondo"
-    },
-    "cheondo_sinmyeong": 0.005,
-    "aura_ref": "ritual_ref",
-    "aura_ratio_of_ritual_ref": 0.15,
-    "aura_tick": "grid_g",
-    "overflow_neok_mult": 1.0,
-    "canon_request_R8_overflow_neok_mult": 0.5,
-    "ripe": {
-      "id": "sys_neok_mureigeum",
-      "stage_sec": [
-        0,
-        10,
-        20
-      ],
-      "aura_mult": [
-        1.0,
-        1.5,
-        2.0
-      ],
-      "ring_neok_mult": [
-        1.0,
-        1.0,
-        1.0
-      ],
-      "resets_on_ring_extend": false
-    }
-  },
-  "gilbe": {
-    "min_step_u": 0.1,
-    "duration_base": 4.0,
-    "duration_max": 8.0,
-    "sinmyeong_mult": 2.0,
-    "width_px": 6,
-    "alpha_no_yeongga": 0.35,
-    "alpha_with_yeongga": 0.7,
-    "fade_last_sec": 0.5,
-    "break_jump_u": 0.5
-  },
-  "ring": {
-    "snap_u": 1.5,
-    "snap_auto_knot_u": 2.5,
-    "snap_sinmyeong_u": 2.5,
-    "dangol_snap_mult": 1.2,
-    "exclude_recent_sec": 0.5,
-    "min_points": 8,
-    "min_area_tiles": 9,
-    "cooldown": 1.0,
-    "grid_u": 1.0,
-    "area_counts_interior_only": true,
-    "effect_zone_includes_boundary": true,
-    "pick_oldest_candidate": true,
-    "dmg_boss_mult": 0.5,
-    "heal_per_yeongga": 0.01,
-    "heal_cap": 0.1,
-    "sinmyeong_per_haewon": 0.02,
-    "sinmyeong_cap": 0.15,
-    "mandala_area": 60,
-    "mandala_duration": 6.0,
-    "mandala_sinppal": 0.15,
-    "mandala_enemy_slow": 0.2,
-    "sal_cleanse_per_grain": 0.02,
-    "fx_max_delay_ms": 250,
-    "trauma_base": 0.25,
-    "trauma_per_area": 0.0025,
-    "trauma_cap": 0.5,
-    "guide_first_runs": 3,
-    "dmg_ref": "ritual_ref",
-    "dmg_ritual_ref_sum_mult": 2.0,
-    "dmg_fallback_sum": 10,
-    "min_targets_for_effect": {
-      "giseak": 1,
-      "or_enemies": 3
-    },
-    "empty_ring_silent": true,
-    "cheondo_rule": {
-      "remaining_life_lte_sec": 10,
-      "others_life_add_sec": 5,
-      "others_burst": {
-        "radius_u": 1.0,
-        "aura_tick_mult": 4
-      }
-    },
-    "heal_window_sec": 10,
-    "telemetry_accidental_flag": true,
-    "gate_accidental_ratio_max": 0.2,
-    "bulk_release_han_pct": 50,
-    "bulk_bonus_min_haewon": 3,
-    "bulk_bonus_sinmyeong": 0.05,
-    "big_ring_xp_area": 30,
-    "big_ring_xp_mult": 1.5,
-    "n_weight_by_cause": {
-      "ring": 1.0,
-      "white": 0.5,
-      "white_sinmyeong": 0.5
-    },
-    "bulk_note": "2026-11-24 review: ring zone commons/minions with han<=50% released at once, rest forced into giseak at han 1; >=3 released -> orb pull + sinmyeong +5%; area>=30 -> xp x1.5; target ring_haewon_share>=25%"
-  },
   "salgi": {
     "grain_cap": 200,
     "grain_merge_radius_u": 1.5,
@@ -749,9 +624,9 @@
     "wongwi_fx_time": 1.2,
     "effect_mode": "continuous",
     "effect_continuous": {
-      "spawn_per_point": 0.005,
-      "elite_chance_per_point": 0.005,
-      "han_per_point": 0.002
+      "spawn_per_point": 0.0,
+      "elite_chance_per_point": 0.0,
+      "han_per_point": 0.0
     },
     "effect_continuous_source": "canon v1.2 D-16 (per salgi point +0.5% spawn / +0.5% elite / +0.2% han)",
     "wongwi_count": {
@@ -833,12 +708,9 @@
   },
   "sinmyeong": {
     "gain": {
-      "haewon": 0.004,
-      "cheondo": 0.005,
-      "ring_per_haewon": 0.02,
-      "ring_cap": 0.15,
-      "elite_haewon": 0.05,
-      "toechi": 0.001
+      "doc": "해원 제거(2026-12): 신명은 퇴치로만 찬다. 잡귀 1마리 0.0025(약 400마리에 가득), 정예 이상 0.05.",
+      "toechi": 0.0025,
+      "elite_toechi": 0.05
     },
     "dangol_layer_bonus": 0.1,
     "oreum_duration": 15.0,
@@ -1012,7 +884,7 @@
   },
   "player": {
     "base_hp": 100,
-    "iframe_hit": 0.4,
+    "iframe_hit": 1.2,
     "iframe_dodge": 0.2,
     "iframe_shield": 0.4,
     "armor_min_ratio": 0.2,
@@ -1039,7 +911,8 @@
       "armor"
     ],
     "iframe_substitute": 0.2,
-    "shield_pickup_id": "pick_hosinbu"
+    "shield_pickup_id": "pick_hosinbu",
+    "iframe_hit_doc": "하트 5칸 규칙(맞으면 1칸): 맞은 뒤 1.2초 무적(예전 0.4)"
   },
   "enemy_baseline": {
     "contact_cooldown": 0.5,

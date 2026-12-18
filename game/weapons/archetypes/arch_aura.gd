@@ -2,7 +2,7 @@ class_name ArchAura
 extends WeaponBase
 ## 원형 aura: 상시 원형 오라(방울: mode "aura") / 주기 확산 파동(장구 덩·호작도·작두: mode "pulse"). 소유: combat.
 ## params: mode(aura|pulse), downbeat(박 머리 고정 — 장구), ring2(장구 L5 후속 "쿵"), fear(호작도: 경악·경직·공포 증폭·등 뒤 강화)
-##   jakdu(작두: 저정기 역보정·무적·T2 히트스톱·후속 충격파) · wave2(대작두 2파) · ring_judge(작두다리: 원 안 풀릴 기색 즉시 해원)
+##   jakdu(작두: 저정기 역보정·무적·T2 히트스톱·후속 충격파) · wave2(대작두 2파)
 ##   resonance(천음방울: 2박마다 공명 파동 + 풀릴 기색 끌어오기) · gideok(합장단: 기덕 2연 + 피격 반격) · sub_trail(작두다리: 길베 트레일 피해)
 ## 레벨 필드: dmg, area(u), kb(u), expand(s), ring2, fear, fear_amp, stagger, invuln, lowhp_k, pull_slow …
 
@@ -332,7 +332,6 @@ func tick(dt: float) -> void:
 		return
 	var o: Vector2 = player_pos()
 	var fear: bool = bool(params.get("fear", false))
-	var judge: bool = bool(params.get("ring_judge", false))
 	var back: Vector2 = -move_dir()
 	for p in PULSE_CAP:
 		if p_t[p] <= 0.0:
@@ -349,11 +348,6 @@ func tick(dt: float) -> void:
 			_hit_pulse[base_i + i] = 1
 			var d: Vector2 = em.pos_of(i) - o
 			var kd: Vector2 = d.normalized() if d.length_squared() > 0.01 else Vector2.RIGHT
-			var f: int = em.flags[i]
-			if judge and (f & EnemyManager.F_PULLIL) != 0 and (f & EnemyManager.F_ELITE_PLUS) == 0:
-				em.force_haewon(i, &"ring")
-				p_hits[p] += 1
-				continue
 			var m: float = 1.0
 			if fear and kd.dot(back) > 0.3:
 				m = 1.3                       # 등 뒤 반원 강화(세화)

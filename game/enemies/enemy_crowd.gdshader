@@ -54,6 +54,8 @@ uniform float rim_a = 0.0;
 uniform float rim_v = 0.6;
 uniform vec3 fam_wb = vec3(1.0);      // 시간대 색보정(불타는 밤의 붉은 물)을 계열 색에서 되돌리는 배율 — 9분대에도 계열이 갈린다
 uniform float fam_sat = 1.0;          // 어두울수록 계열 색을 조금 더 벌린다
+uniform vec4 body_tint : source_color = vec4(1.0);   // 종 몸 색 곱(!귀신). 흰색이면 그대로
+uniform vec4 rim : source_color = vec4(0.0);   // 종 테두리(알파 > 0.5 면 몸 둘레 2px 를 이 색으로 — 3귀신 빨간 테두리, 기획 2026-12)
 uniform float pullil_pulse = 0.0;     // 박 머리 1 → 0(atmosphere 가 Events.beat 로 공급). 0.5 이상이면 기색 바깥 테가 황
 // bit 512 = 백 무구 피격(플래시를 외곽선에만 — '흰 몸'은 풀릴 기색 하나의 뜻으로만)
 
@@ -132,6 +134,9 @@ void fragment() {
 			c.rgb = mix(c.rgb, max(c.rgb, ft * rim_v * mix(1.0, far_k, v_far)), rim_a);
 		}
 	}
+	if (c.a > 0.5) {
+		c.rgb *= body_tint.rgb;
+	}
 	// 정예+ 먹 아우라: 투명 픽셀에서 가장 가까운 몸 픽셀까지의 거리(1..3, 8방향 고리 표본) → 먹 알파.
 	// 기색·원귀 테가 이 자리를 칠하면(아래) 아우라는 버려진다. 해원 디졸브·등장 솟음 중에는 진행만큼 옅어진다.
 	float aura_a = 0.0;
@@ -156,6 +161,25 @@ void fragment() {
 		}
 		float wv = v_custom.w;
 		aura_a *= ink_aura * (wv > 0.0 ? (1.0 - wv) : (wv < 0.0 ? (1.0 + wv) : 1.0));
+	}
+	if (rim.a > 0.5 && c.a < 0.5) {
+		float ra = 0.0;
+		ra = max(ra, CELL_PX(src + vec2(1.0, 0.0)).a);
+		ra = max(ra, CELL_PX(src - vec2(1.0, 0.0)).a);
+		ra = max(ra, CELL_PX(src + vec2(0.0, 1.0)).a);
+		ra = max(ra, CELL_PX(src - vec2(0.0, 1.0)).a);
+		ra = max(ra, CELL_PX(src + vec2(2.0, 0.0)).a);
+		ra = max(ra, CELL_PX(src - vec2(2.0, 0.0)).a);
+		ra = max(ra, CELL_PX(src + vec2(0.0, 2.0)).a);
+		ra = max(ra, CELL_PX(src - vec2(0.0, 2.0)).a);
+		ra = max(ra, CELL_PX(src + vec2(1.0, 1.0)).a);
+		ra = max(ra, CELL_PX(src + vec2(-1.0, 1.0)).a);
+		ra = max(ra, CELL_PX(src + vec2(1.0, -1.0)).a);
+		ra = max(ra, CELL_PX(src + vec2(-1.0, -1.0)).a);
+		if (ra > 0.5) {
+			c = vec4(rim.rgb, 1.0);
+			ring = true;
+		}
 	}
 	if (pullil && c.a < 0.5) {
 		// 풀릴 기색 2px 테: 몸에 붙은 1px = 먹 #221c2e(창백한 몸·영가와 갈라 놓는다), 그 바깥 1px = 백(박 머리에 순백).

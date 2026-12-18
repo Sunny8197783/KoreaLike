@@ -290,9 +290,6 @@ func _unhandled_input(event: InputEvent) -> void:
 				Game.enemies.call("debug_spawn_ring", 200)
 		KEY_F5:
 			Events.debug_trial_now.emit()
-		KEY_F6:
-			if Game.enemies != null and Game.enemies.has_method("debug_force_pullil"):
-				Game.enemies.call("debug_force_pullil")
 		KEY_F9:
 			_dump_perf()
 		_:

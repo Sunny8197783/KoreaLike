@@ -23,17 +23,13 @@ const ORB_RESET: float = 0.6
 
 var tori: PackedInt32Array = TORI_GYEONG
 
-var _d_haewon: int = -1
-var _d_haewon_elite: int = -1
 var _d_pung: int = -1
 var _d_hanpa: int = -1
 var _d_gyeoldan: int = -1
 var _d_knot: int = -1
-var _d_pullil: int = -1
 var _d_orb: int = -1
 var _orb_m: AudioStream = null
 var _orb_l: AudioStream = null
-var _hw_oct1: AudioStream = null
 
 var _wpn_fire: Dictionary = {}        # weapon_id -> def
 var _wpn_hit: Dictionary = {}         # weapon_id -> def
@@ -53,13 +49,7 @@ var _xf_pv: float = 0.0
 var _xf_t: float = 0.0
 
 # 해원 사다리
-var _hw_c: int = -1
 var _dr_down: bool = false             # 이번 판 흑룡이 쓰러졌다(M4 — 보스 해결 소리를 연출에 맡긴다)
-var _hw_last: float = -10.0
-var _hw_play_last: float = -10.0
-var _hw_n: int = 0
-var _hw_x: float = 0.0
-var _hw_y: float = 0.0
 var _pung_last: float = -10.0
 # 구슬
 var _orb_c: int = -1
@@ -108,9 +98,7 @@ var _gauge_g: int = 0
 var _trial_t0: float = -1.0
 var _trial_warned: int = 0
 var _trial_len: float = 30.0
-var _close_ready_last: float = -10.0
 var _sinmyeong_full: bool = false
-var _pullil_last: float = -10.0
 var _tele_last: float = -10.0
 var _settle_last: float = -10.0
 # 2026-11-24 무음 27종 연결(build_sfx_silent.py): 발소리·신명 틱·도량·기운 경계·적 기척·공물상·시련 과제
@@ -122,7 +110,6 @@ var _d_step: int = -1
 var _d_tick: int = -1
 var _d_doryang: int = -1
 var _d_giun: int = -1
-var _md_area: int = 60
 var _sm_prev: float = 0.0
 var _step_acc: float = 0.0
 var _flush_last: float = -1.0
@@ -138,23 +125,18 @@ var _task_flag_i: int = 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_d_haewon = Audio.def_of(&"sfx_sys_haewon")
-	_d_haewon_elite = Audio.def_of(&"sfx_sys_haewon_elite")
 	_d_pung = Audio.def_of(&"sfx_sys_pungyeong")
 	_d_hanpa = Audio.def_of(&"sfx_sys_hanpa")
 	_d_gyeoldan = Audio.def_of(&"sfx_sys_gyeoldanta")
 	_d_knot = Audio.def_of(&"sfx_sys_maedeup_lock")
-	_d_pullil = Audio.def_of(&"sfx_sys_pullil_enter")
 	_d_orb = Audio.def_of(&"sfx_pick_wonhon")
 	_orb_m = Audio.bank.named_stream(_d_orb, "__m")
 	_orb_l = Audio.bank.named_stream(_d_orb, "__l")
-	_hw_oct1 = Audio.bank.named_stream(_d_haewon, "__oct1")
 	_trial_len = Data.num("combat_core", "trial.duration_sec", 30.0)
 	_d_step = Audio.def_of(&"sfx_plr_step")
 	_d_tick = Audio.def_of(&"sfx_sys_sinmyeong_tick")
 	_d_doryang = Audio.def_of(&"sfx_sys_doryang")
 	_d_giun = Audio.def_of(&"sfx_sys_giun_cross")
-	_md_area = int(Data.num("combat_core", "ring.mandala_area", 60))
 	_resolve_m2()
 	# combat
 	Events.weapon_fired.connect(_on_weapon_fired)
@@ -164,8 +146,6 @@ func _ready() -> void:
 	Events.weapon_evolved.connect(_on_weapon_evolved)
 	# enemies
 	Events.enemy_killed.connect(_on_enemy_killed)
-	Events.pullil_entered.connect(_on_pullil)
-	Events.maetim_returned.connect(func(_h: int, _s: StringName, p: Vector2) -> void: _play_at(&"sfx_sys_maetim", p, -3.0))
 	Events.elite_spawned.connect(_on_elite_spawned)
 	Events.boss_spawned.connect(_on_boss_spawned)
 	if Events.has_signal(&"dragon_died"):
@@ -181,15 +161,9 @@ func _ready() -> void:
 	# waves
 	Events.midboss_incoming.connect(_on_midboss)
 	Events.wave_warn.connect(func(_e: StringName, _t: float, _p: Dictionary) -> void: _play(&"sfx_trl_timeout_warn", -5.0))
-	Events.daehaewon.connect(_on_daehaewon)
 	Events.boss_resolved.connect(_on_boss_resolved)
 	Events.settlement_started.connect(_on_settlement)
 	Events.settlement_progress.connect(_on_settlement_progress)
-	# haewon
-	Events.yeongga_joined.connect(func(_c: int, _s: StringName) -> void: _snap_play(&"sfx_sys_yeongga_join", -5.0))
-	Events.yeongga_cheondo.connect(func(_c: int, _r: StringName) -> void: _snap_play(&"sfx_sys_cheondo", -3.0))
-	Events.gilbe_ready.connect(_on_gilbe_ready)
-	Events.ring_closed.connect(_on_ring_closed)
 	Events.wongwi_return.connect(_on_wongwi)
 	Events.sinmyeong_changed.connect(_on_sinmyeong)
 	Events.sinmyeong_oreum.connect(func(on: bool) -> void: _snap_play(&"sfx_sys_oreum_start" if on else &"sfx_sys_oreum_end", 0.0, true))
@@ -251,7 +225,6 @@ func _on_run_started(_c: StringName) -> void:
 	_kt_run = 0
 	_kt_held = false
 	_kt_last = -10.0
-	_hw_c = -1
 	_orb_c = -1
 	_last_red = &""
 	_last_white = &""
@@ -445,17 +418,6 @@ func _on_enemy_killed(_h: int, _sp: StringName, pos: Vector2, kind: StringName, 
 	if cause == &"dragon":
 		return   # 흑룡 머리 처치(M4 §7.6): 처치 연출(깊은 쿵·마디 터짐·대폭발·승천)이 소리를 낸다
 	var big: bool = tier == K.TIER_ELITE or tier == K.TIER_MBOSS or tier == K.TIER_BOSS
-	if kind == K.KIND_HAEWON:
-		if big:
-			Audio.schedule(snap_delay(), _d_haewon_elite, 0.0, 1.0, pos)
-			Audio.buses.duck(Buses.Duck.HAEWON_ELITE)
-			return
-		if cause == &"ring":
-			return   # 고리 일괄 해원은 ring_closed 의 방울 폭포가 대신한다(11.1)
-		_hw_n += 1
-		_hw_x += pos.x
-		_hw_y += pos.y
-		return
 	if cause == &"saja":
 		return
 	if cause == &"gyeoldan":
@@ -580,14 +542,6 @@ func _on_midboss(_s: StringName) -> void:
 	_snap_play(&"stg_mboss_enter", 0.0, true)
 
 
-func _on_pullil(_h: int, _sp: StringName, pos: Vector2) -> void:
-	var t: float = Audio.now()
-	if t - _pullil_last < 0.06:
-		return   # 같은 순간 다발 진입은 한 번(cap 6 과 별개로 기관총 방지)
-	_pullil_last = t
-	Audio.schedule(snap_delay(), _d_pullil, -2.0, 1.0, pos)
-
-
 func _on_elite_spawned(_h: int, sp: StringName) -> void:
 	_snap_play(StringName("sfx_" + _species_root(sp)), 0.0)
 
@@ -660,61 +614,10 @@ func _on_player_died() -> void:
 
 # ─── 의식(해원·고리·신명·원귀) ────────────────────────────────────────────
 
-func _on_gilbe_ready(closable: bool) -> void:
-	if not closable:
-		return
-	var t: float = Audio.now()
-	if t - _close_ready_last < 0.9:
-		return
-	_close_ready_last = t
-	_play(&"sfx_sys_gilbe_close_ready", -3.0)
-
-
-func _on_ring_closed(area: int, n: int, c: Vector2) -> void:
-	var d: int = Audio.def_of(&"sfx_sys_gildakkeum")
-	var s: AudioStream = null
-	if area >= 80:
-		s = Audio.bank.named_stream(d, "__l")
-	elif area >= 30:
-		s = Audio.bank.named_stream(d, "__m")
-	Audio.play_def(d, 0.0, 1.0, Audio.NO_POS, s)
-	Audio.buses.duck(Buses.Duck.GILDAKKEUM)
-	if n > 0:
-		_waterfall(c, n)
-	if area >= _md_area and _d_doryang >= 0:
-		Audio.schedule(0.35, _d_doryang, -3.0, 1.0, c)   # 오방 만다라 도량(ring_closure 와 같은 면적 기준) — 길닦음 '덩' 뒤
-
-
-## 방울 폭포: i = 9 → 0 하행 아르페지오(45ms 간격), n ≥ 10 이면 0.5s 뒤 한 번 더(−4dB) + 풍경 세 겹.
-func _waterfall(c: Vector2, n: int) -> void:
-	var passes: int = 2 if n >= 10 else 1
-	var notes: int = clampi(4 + n, 5, 10)
-	for ps in passes:
-		for k in notes:
-			var i: int = notes - 1 - k
-			var oct1: bool = i >= 5
-			var stream: AudioStream = _hw_oct1 if (oct1 and _hw_oct1 != null) else null
-			var pitch: float = _ladder_pitch(i) if (oct1 and _hw_oct1 != null) else pow(2.0, float(tori[i % 5] + (12 if i >= 5 else 0)) / 12.0)
-			Audio.schedule(0.06 + float(ps) * 0.5 + float(k) * 0.045, _d_haewon, -6.0 - 4.0 * float(ps) - 0.4 * float(k), pitch, c, stream)
-	for k in 3:
-		Audio.schedule(0.10 + float(k) * 0.16, _d_pung, -5.0 - 2.0 * float(k), _ladder_pitch(4 - k * 2), c)
-
-
-func _on_daehaewon(_bound: int, _mult: float, c: Vector2, count: int) -> void:
-	var d: int = Audio.def_of(&"sfx_sys_gildakkeum")
-	Audio.play_def(d, 2.0, 0.94, Audio.NO_POS, Audio.bank.named_stream(d, "__l"))
-	Audio.buses.duck(Buses.Duck.GILDAKKEUM)
-	_waterfall(c, maxi(count, 10))
-
-
-func _on_boss_resolved(_h: int, kind: StringName, _n: float) -> void:
+func _on_boss_resolved(_h: int, _kind: StringName, _n: float) -> void:
 	if _dr_down:
 		return   # 흑룡: 처치 연출이 끝난 뒤 바로 결과 화면 — 매듭 풀림 소리를 겹치지 않는다
-	if kind == K.KIND_HAEWON:
-		_play(&"sfx_boss_knot_untie")
-		Audio.schedule(0.4, _d_haewon_elite, 2.0)
-	else:
-		Audio.play_def(_d_hanpa, 3.0, 0.7, Audio.NO_POS, Audio.bank.named_stream(_d_hanpa, "__agg4"))
+	Audio.play_def(_d_hanpa, 3.0, 0.7, Audio.NO_POS, Audio.bank.named_stream(_d_hanpa, "__agg4"))
 
 
 func _on_settlement(route: StringName, _p: Dictionary) -> void:
@@ -820,8 +723,6 @@ func flush(now: float) -> void:
 		_tick_task()
 	if _xf_d >= 0:
 		_play_xf()
-	if _hw_n > 0:
-		_flush_haewon(now)
 	if _orb_n > 0 and now - _orb_play_last >= 0.05:
 		_flush_orbs(now)
 	if _kt_n > 0 and now - _kt_last >= KT_GAP:
@@ -835,35 +736,6 @@ func flush(now: float) -> void:
 			if k >= _trial_warned:
 				_trial_warned = k + 1
 				_play(&"sfx_trl_timeout_warn", -6.0 + float(k) * 0.4)
-
-
-func _flush_haewon(now: float) -> void:
-	var n: int = _hw_n
-	var pos: Vector2 = Vector2(_hw_x / n, _hw_y / n)
-	_hw_n = 0
-	_hw_x = 0.0
-	_hw_y = 0.0
-	if now - _hw_last > HW_RESET:
-		_hw_c = -1
-	_hw_last = now
-	var delay: float = 0.0 if now - _hw_play_last > 0.1 else snap_delay()
-	_hw_play_last = now + delay
-	var play_n: int = mini(n, SAME_FRAME_CAP)
-	var extra_db: float = minf(1.5 * float(n - play_n), 6.0)
-	for k in play_n:
-		_hw_c += 1
-		var c: int = _hw_c
-		var i: int = c if c <= 9 else (8 if (c % 2) == 0 else 9)   # 9 도달 후 8·9 떠는목
-		var oct1: bool = i >= 5 and _hw_oct1 != null
-		var stream: AudioStream = _hw_oct1 if oct1 else null
-		var pitch: float = _ladder_pitch(i) if oct1 else pow(2.0, float(tori[i % 5] + (12 if i >= 5 else 0)) / 12.0)
-		var vol: float = -2.0 - 2.0 * float(play_n - 1 - k) + (extra_db if k == play_n - 1 else 0.0)
-		Audio.schedule(delay, _d_haewon, vol, pitch, pos, stream)
-	# 풍경: 같은 사다리 음을 한 옥타브 위 바람종으로 한 겹 — 해원이 몰릴수록 맑게 번진다
-	if _d_pung >= 0 and now - _pung_last >= 0.22:
-		_pung_last = now
-		var top: int = _hw_c if _hw_c <= 9 else 9
-		Audio.schedule(delay + 0.03, _d_pung, -9.0 + minf(float(n), 6.0) * 0.6, _ladder_pitch(top), pos)
 
 
 func _flush_orbs(now: float) -> void:
@@ -904,7 +776,7 @@ func _tick_steps(dt: float) -> void:
 
 ## 굿판의 기운(넋 비율 N) 50% 경계 통과: 넋쪽 = 맑은 방울 한 점, 살쪽 = 낮은 바람. 처치 20 전에는 판정하지 않는다(초반 출렁임).
 func _tick_giun() -> void:
-	if _d_giun < 0 or Game.kills_toechi + Game.kills_haewon < 20:
+	if _d_giun < 0 or Game.kills_toechi < 20:
 		return
 	var em: Object = Game.enemies
 	if em == null or not em.has_method("n_ratio"):

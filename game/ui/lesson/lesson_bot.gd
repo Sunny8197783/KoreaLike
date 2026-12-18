@@ -10,13 +10,6 @@ var kind: String = "pair"
 
 func input(p: Node2D) -> Vector2:
 	var pos: Vector2 = p.global_position
-	if director != null and StringName(director.get(&"practice")) == &"ring":
-		var c: Vector2 = director.get(&"ring_c")
-		if kind == "lost":
-			return Vector2.ZERO
-		if kind == "naive" and float(director.get(&"_do_t")) < 2.0:
-			return Vector2.ZERO
-		return _orbit(pos, c, 2.7 if kind == "naive" else 2.2)
 	if kind == "pair":
 		return super.input(p)
 	return _newcomer(pos)

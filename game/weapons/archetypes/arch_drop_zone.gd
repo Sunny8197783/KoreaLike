@@ -2,7 +2,7 @@ class_name ArchDropZone
 extends WeaponBase
 ## 원형 drop_zone: 지점 장판(쑥물 투척·소금 결계·오방기·길베 천) + 진화·결합. 소유: combat.
 ## params: place(dense|self|follow|flag|obangjin|line|trail_only), push(소금 밀어내기)
-##   sammul(삼물씻김: 맑은물·쑥물·향물 3연 장판) · gilbe_trail(베가르기·작두다리: 길베 트레일 자체가 0.5초마다 백 피해) · bursts(부정가심)
+##   sammul(삼물씻김: 맑은물·쑥물·향물 3연 장판) · bursts(부정가심)
 ## 레벨 필드: dmg, amt, area(u: 반경 또는 길이), width(u: line), dur(s), tick(s), slow, push, buff, trail_dmg, trail_width
 ## 같은 무구의 장판은 한 대상에 겹치지 않는다(weapons.json globals.hit_lockout) — 무구 단위 재타격 간격으로 보장.
 ## 연출: 선딜 = 투척 포물선(쑥물)/예고 원, 타격 = 착지 시트, 장판은 자체 수명(바닥 층 z −2).
@@ -21,8 +21,6 @@ var zr: PackedFloat32Array = PackedFloat32Array()        # 반경 px(동심 결�
 var zkind: PackedInt32Array = PackedInt32Array()         # flag 색 0..4 / 삼물 0 맑은물 1 쑥물 2 향물
 var ztick: PackedInt32Array = PackedInt32Array()         # 생성 game_tick
 var _wu_target: Vector2 = Vector2.INF
-var _trail_t: float = 0.0
-var _trail_flash: int = -100000
 var _purge_t: float = 0.0
 
 
@@ -289,11 +287,6 @@ func tick(dt: float) -> void:
 				if t >= 0:
 					# 폭발 시트는 _strike 가 판정 반경(사다리 값)과 함께 띄운다 — 공용 play_fx 에는 value 가 없어 r038 바탕 칸만 나왔다.
 					schedule_strike(em.pos_of(t), 0.1, s("burst_r", 1.2) * K.UNIT_PX * area_mult(), s("burst_dmg", 20.0), 0.0, &"", STRIKE_PURGE)
-	if bool(params.get("gilbe_trail", false)):
-		_trail_t -= dt
-		if _trail_t <= 0.0:
-			_trail_t = 0.5
-			_trail_damage()
 
 
 ## 부정가심 정화 폭발: 피해는 기본 원형 그대로(deal_circle), 시트(fx_blast)는 판정 반경 r_px 의 사다리 칸으로(그림 끝 = 판정 끝).
@@ -325,31 +318,6 @@ func _purge(c: Vector2, r_px: float, max_n: int) -> int:
 	return int(hs.call(&"cleanse_circle", c, r_px, max_n))
 
 
-## 길베 트레일 자체 피해(베가르기·작두다리): 4초 궤적을 0.5u 간격으로 표본, 폭 trail_width.
-func _trail_damage() -> void:
-	var rr: Run = Game.run_root as Run
-	var em: EnemyManager = enemies()
-	if rr == null or rr.gilbe == null or em == null:
-		return
-	var tr: GilbeTrail = rr.gilbe
-	var cnt: int = tr.count
-	if cnt < 2:
-		return
-	var r: float = s("trail_width", 0.8) * 0.5 * K.UNIT_PX
-	var last: Vector2 = Vector2.INF
-	for k in cnt:
-		var p: Vector2 = tr.point(k)
-		if last != Vector2.INF and p.distance_squared_to(last) < 256.0:
-			continue
-		last = p
-		var n: int = em.query_circle(p, r, _q)
-		for j in n:
-			var i: int = _q[j]
-			if (em.flags[i] & EnemyManager.F_DYING) == 0 and can_hit(i, 0.45):
-				deal(i, s("trail_dmg", 10.0), Vector2.ZERO, 0.0, 1.0, F_NO_SFX)
-	_trail_flash = Game.game_tick
-
-
 # ─── 연출 ────────────────────────────────────────────────────────────
 
 const FLAG_FX: Array[StringName] = [&"vfx_obanggi_flag_cheong", &"vfx_obanggi_flag_jeok", &"vfx_obanggi_flag_hwang", &"vfx_obanggi_flag_baek", &"vfx_obanggi_flag_heuk"]
@@ -364,7 +332,6 @@ const SAM_GLOB: StringName = &"vfx_sammul_glob"            # 삼물 던지는 �
 const PILLAR_FX: Array[StringName] = [&"vfx_obangjin_pillar_cheong", &"vfx_obangjin_pillar_jeok", &"vfx_obangjin_pillar_hwang", &"vfx_obangjin_pillar_baek", &"vfx_obangjin_pillar_heuk"]
 ## 오방진 기둥: 솟음(원샷 12f, 마지막 프레임 = 선 깃발) 뒤 서 있는 깃발 루프(0f = 솟음 마지막 프레임 → 이음매 없음).
 const PILLAR_IDLE: Array[StringName] = [&"vfx_obangjin_pillar_cheong_idle", &"vfx_obangjin_pillar_jeok_idle", &"vfx_obangjin_pillar_hwang_idle", &"vfx_obangjin_pillar_baek_idle", &"vfx_obangjin_pillar_heuk_idle"]
-const TRAIL_SHIMMER: StringName = &"vfx_begareugi_shimmer"  # 길베 트레일 피해 반짝(27×27, 피벗 = 표본점 = 판정 원 중심) — feel.fx_trail 없을 때
 ## M7 재제작 3차(docs/redesign/10): 진화 4종의 새 시트(크기 사다리, 1배). 진화 feel 은 원본 무구 feel 위에 덮이므로 진화 자기 feel 에 없는 키는
 ## 원본 시트(소금 고리·결계, 오방기 나침 장판·꽂힘, 길베 천)를 물려받아 진화가 원본과 똑같이 보였다. 진화 자기 feel·params.feel 에 같은 키가
 ## 있으면 그 값이 먼저 — weapons.json 이 이 키들로 바뀌면 이 표는 같은 값을 넣을 뿐이다. 시트가 없으면(placeholder) 넣지 않는다.
@@ -392,8 +359,6 @@ const CLOTH_UNF_S: float = 0.25                            # 머리까지 펼치
 const CLOTH_LAY_S: float = 0.15                            # 칸 하나가 내려앉는 시간(깔림 1~3f)
 const CLOTH_ROLLUP_S: float = 0.3                          # 수명 끝 걷힘(소멸 예고)
 var _buf_on: int = 0                                       # 무당이 서 있는 오방 버프 색 비트(tick 이 채운다, 렌더 전용)
-const SHIMMER_RUN_S: float = 0.2                           # 베가르기 길 반짝이 무당 발 → 꼬리로 달리는 시간
-var _shim_pts: PackedVector2Array = PackedVector2Array()   # 반짝 표본점(렌더 전용, 프레임마다 다시 채움 — 할당 재사용)
 
 
 func draw_ground(ci: CanvasItem) -> void:
@@ -450,32 +415,6 @@ func draw_ground(ci: CanvasItem) -> void:
 						bar = SALT_BARRIER
 					if not draw_sheet(ci, bar, c, at + float(z) * 0.1, 0, Color.WHITE, true, zr[z]):
 						draw_dotted_ring(ci, c, zr[z], K.COL_HANJI, 2, at)
-	# 길베 트레일 피해 반짝(베가르기·작두다리): 피해 틱마다 원샷 한 번 — _trail_damage 와 같은 표본점(16px 간격)에, 피벗 = 판정 원 중심.
-	# 0f = 흰 고갱이 + 네 갈래 별(팔 r12 ≈ 판정 반경 12.8) → 금실 불똥이 식는다. 이웃 별이 겹쳐 25px 반짝 띠가 궤적 전체를 덮는다.
-	if bool(params.get("gilbe_trail", false)):
-		var sfx: StringName = fx_name("fx_trail")
-		if sfx == &"":
-			sfx = TRAIL_SHIMMER
-		var fa: float = float(now - _trail_flash) / K.TICK_HZ
-		var rr: Run = Game.run_root as Run
-		if fa >= 0.0 and fa < sheet_len(sfx) + SHIMMER_RUN_S and rr != null and rr.gilbe != null:
-			var tr: GilbeTrail = rr.gilbe
-			var last: Vector2 = Vector2.INF
-			_shim_pts.clear()
-			for k2 in tr.count:
-				var p: Vector2 = tr.point(k2)
-				if last != Vector2.INF and p.distance_squared_to(last) < 256.0:
-					continue
-				last = p
-				_shim_pts.append(p)
-			# 검토 12-16(2차): 반짝이 궤적 전체에서 한꺼번에 깜박이면 1배에서 '길이 벤다'가 안 읽혔다 →
-			# 무당 발(가장 새 표본)에서 꼬리(가장 옛 표본)로 0.2초 동안 금빛이 달려 내려간다(피해 틱마다, 시트 0.25초 + 달림 0.2초 < 틱 0.5초).
-			var np: int = _shim_pts.size()
-			for k3 in np:
-				var lag: float = float(np - 1 - k3) / float(maxi(np - 1, 1))
-				var ts: float = fa - lag * SHIMMER_RUN_S
-				if ts >= 0.0 and ts < sheet_len(sfx):
-					draw_sheet(ci, sfx, _shim_pts[k3], ts, 0, Color.WHITE, true)
 
 
 ## 루프 시트 한 프레임(1배, 몸 상자 구멍·원샷 예산 없이). ang 이 유한하면 16 방향 줄. 반환 false = 시트 없음.
@@ -620,7 +559,6 @@ func tier_area_k() -> float:
 
 
 ## M2-F 발자국: 내려앉은 장판 = 원(상시 반짝) · 길베 천(줄) = 천 띠 선분(시작점에서 이동 방향으로 길이 zr, 폭 width).
-## 길베 트레일(무당 고리 궤적)은 그 궤적이 실제로 피해를 줄 때(gilbe_trail: 베가르기·작두다리)만 측정 전용 선분으로 더한다.
 ## (M2-G 고침: 천을 반경 zr(6.5u = 208px) 원으로 재 9:00 덮음 0.66 이 나왔고, 피해 없는 고리 궤적까지 더했다.)
 func footprint(fp: TierFx) -> void:
 	var t: int = vis_tier()
@@ -635,20 +573,3 @@ func footprint(fp: TierFx) -> void:
 			fp.seg(zc, zc + Vector2(zdx[z], zdy[z]) * zr[z], lw, t, col_hi(), lf)
 		else:
 			fp.circle(zc, zr[z], t, col_hi(), TierFx.M_AREA, lf)
-	if not bool(params.get("gilbe_trail", false)):
-		return
-	var rr: Run = Game.run_root as Run
-	if rr == null or rr.gilbe == null:
-		return
-	var tr: GilbeTrail = rr.gilbe
-	var w: float = s("trail_width", 0.8) * K.UNIT_PX
-	var last: Vector2 = Vector2.INF
-	for k in tr.count:
-		var p: Vector2 = tr.point(k)
-		if last == Vector2.INF:
-			last = p
-			continue
-		if p.distance_squared_to(last) < 144.0:
-			continue
-		fp.mseg(last, p, w)
-		last = p

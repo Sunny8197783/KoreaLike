@@ -42,16 +42,12 @@ var _w_en: float = 0.65
 var _w_tier: float = 0.35
 var _w_boss: float = 0.35
 var _sec_min: float = 0.4
-var _gil_min: float = 0.5
-var _yg_min: float = 0.6
 var _near: Vector4 = Vector4(20.0, 52.0, 0.16, 1.2)
 var _tier_k: float = 0.0
 var _tier_t: float = 0.0
 var _hold: float = 1.0
 var _wm: Node2D = null
 var _pool: Node2D = null
-var _gil: CanvasItem = null
-var _yg: CanvasItem = null
 var _hz: Node = null
 
 
@@ -64,8 +60,6 @@ func _init() -> void:
 	_w_tier = _num("w_tier", _w_tier)
 	_w_boss = _num("w_boss", _w_boss)
 	_sec_min = _num("second_min", _sec_min)
-	_gil_min = _num("gilbe_min", _gil_min)
-	_yg_min = _num("yeongga_min", _yg_min)
 	_near = Vector4(_num("near_r0_px", _near.x), _num("near_r1_px", _near.y), _num("near_a", _near.z), _num("near_tall", _near.w))
 	mat = _make("res://shaders/my_fx.gdshader")
 	mat_add = _make("res://shaders/my_fx_add.gdshader")
@@ -116,9 +110,6 @@ func attach(vfx: VfxPlayer, kfx: CanvasItem, mfx: CanvasItem, procs: CanvasItem)
 	mfx.material = mat
 	if procs != null:
 		procs.material = mat
-	if Game.run_root != null:
-		_gil = Game.run_root.get("gilbe") as CanvasItem
-		_yg = Game.run_root.get("yeongga") as CanvasItem
 	_hz = (Game.enemies as EnemyManager).hazards if Game.enemies is EnemyManager else null
 
 
@@ -224,8 +215,6 @@ func _sync_hold(dt: float) -> void:
 	_hold = move_toward(_hold, 0.0 if held else 1.0, dt * (2.5 if held else 1.6))
 	_set_a(_wm, _hold)
 	_set_a(_pool, _hold)
-	_set_a(_gil, _hold * lerpf(1.0, _gil_min, load_k))
-	_set_a(_yg, _hold * lerpf(1.0, _yg_min, load_k))
 
 
 static func _set_a(c: CanvasItem, a: float) -> void:

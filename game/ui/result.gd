@@ -148,7 +148,7 @@ func _dragon_run() -> bool:
 	var bid: String = DebugTools.arg("boss-id")
 	if bid == "":
 		bid = String(Data.get_value("waves_stage1", "boss.id", ""))
-	return bid.begins_with("boss_heukryong")
+	return bid.begins_with("boss_heukryong") or bid == "boss_cheongryong"   # 검은 청룡 판도 같은 문구 틀(이름만 다르다)
 
 
 ## 배치 시험(디버그 빌드 + `--result-test-digits`): 풀어 줌·처치·환산 넋·공덕/엽전·지갑을 7자리로 바꿔 줄이 장부 안에 드는지 본다.
@@ -159,7 +159,17 @@ func _test_digits() -> bool:
 
 ## 보스 이름: 흑룡 판이면 흑룡, 아니면 옛 보스 역려(--boss-id 시험 판만 — 스테이지 1 플레이어는 보지 않는다).
 func _boss_nm() -> String:
+	if _sky_run():
+		return String(Data.get_value("waves_stage1", "boss.name_ko", "검은 청룡"))
 	return String(Data.get_value("boss_heukryong", "name_ko", "흑룡")) if _dragon_run() else "역려"
+
+
+## 이번 판 보스가 검은 청룡(하늘 보스, 기획 2026-12 3단계)인가.
+func _sky_run() -> bool:
+	var bid: String = DebugTools.arg("boss-id")
+	if bid == "":
+		bid = String(Data.get_value("waves_stage1", "boss.id", ""))
+	return bid == "boss_cheongryong"
 
 
 ## 이번 판 흑룡 싸움(HudTL.fight — HUD 가 메모리에만 남긴 것, 세이브 아님) → 싸운 시간 · 남은 체력 · 막대 보스 구간 채움.
@@ -202,7 +212,7 @@ func _weapons_x(iw: float) -> float:
 ## 요약 줄(재설계 M4 반복 2 C — 아래가 비어 보이던 장부 채우기): 이미 있는 이번 판 값만(새 세이브 키 없음).
 ## 풀어 줌 % · 레벨 · 흑룡과 싸움 m:ss · 진화 N · 연속 처치 최고 — 무기 칸 왼쪽에 안 들어가면 뒤에서부터 뺀다.
 func _build_summary(n_evo: int) -> void:
-	var parts: PackedStringArray = PackedStringArray([_ratio_line])
+	var parts: PackedStringArray = PackedStringArray()
 	var lv: int = int(_g("level", 0))
 	if lv > 0:
 		parts.append("레벨 %d" % lv)
@@ -231,7 +241,7 @@ func _fit_counts() -> void:
 
 ## 풀어 줌·처치 줄 폭(현재 숫자 글꼴). 두 번째 칸 x = _count_x2().
 func _counts_w() -> float:
-	return _count_x2() + _count_w(1)
+	return _count_w(1)
 
 
 func _count_w(i: int) -> float:
@@ -245,7 +255,7 @@ func _count_w(i: int) -> float:
 
 
 func _count_x2() -> float:
-	return maxf(118.0, _count_w(0) + 14.0)
+	return 0.0                # 해원 제거: '처치' 한 칸만 왼쪽에 둔다
 
 
 func _build() -> void:
@@ -271,10 +281,17 @@ func _build() -> void:
 			_ending = "어머니의 넋을 되찾지 못했다"
 			if _boss_hp > 0.0:
 				_ending += " — %s 체력 %d%%" % [bn, maxi(1, int(ceilf(_boss_hp * 100.0)))]
+	elif ending == "cheongryong":
+		# 기획 2026-12 3단계: 검은 청룡 처치 → 보상 '청룡의 혼'
+		_title = "굿이 끝났다"
+		var souls: int = Save.souls("cheongryong")
+		_ending = "%s 쓰러뜨렸다 — 어머니의 넋이 돌아왔고, 청룡의 혼을 얻었다" % UiCopy.eul(bn)
+		if souls > 1:
+			_ending += " (모두 %d개)" % souls
 	elif ending == "dragon_ascend" or (_victory and _dragon_run()):
 		# 재설계 M4: 흑룡을 쓰러뜨려 흰 용으로 올려 보냄(spawn_director route) — 처치 연출의 "굿이 끝났다"를 그대로 잇는다
 		_title = "굿이 끝났다"
-		_ending = "흑룡을 풀어 보냈다 — 어머니의 넋이 돌아왔다"
+		_ending = "흑룡을 쓰러뜨렸다 — 어머니의 넋이 돌아왔다"
 	elif _victory:
 		_title = "굿이 끝났다"
 		_ending = "%s까지 지켜 냈다 — 넋길이 열렸다" % K.fmt_time(_boss_t)
@@ -295,15 +312,6 @@ func _build() -> void:
 	if _test_digits():
 		_haewon = 9876543
 		_toechi = 9999999
-	var tot: int = _haewon + _toechi
-	var nr: float = 0.5 if tot == 0 else float(_haewon) / float(tot)
-	var face: String = "반반의 얼굴"
-	if nr >= 0.55:
-		face = "한의 얼굴"
-	elif nr <= 0.45:
-		face = "살의 얼굴"
-	# 흑룡 판(재설계 M4 통합): 역려의 한·살 얼굴은 없다 — 풀어 준 비율만
-	_ratio_line = ("풀어 줌 %d%%" % int(roundf(nr * 100.0))) if _dragon_run() else ("풀어 줌 %d%% — 역려: %s" % [int(roundf(nr * 100.0)), face])
 	_news = _last.get("new_best", [])
 	var ws: Variant = _last.get("weapons", [])
 	var n_evo: int = 0
@@ -328,13 +336,7 @@ func _build() -> void:
 		# 흑룡에게는 흰 매듭이 없다(옛 역려 한형 도움말) — 몸 마디를 때려도 머리 체력이 깎인다(05 §6)
 		tip = String(Data.get_value("waves_stage1", "hud.result_tip_timeout_dragon_ko", DRAGON_TIP_TIMEOUT)) if _dragon_run() else UiCopy.DEATH_TIP_TIMEOUT
 	elif not _victory and runs <= 3 and ending not in ["timeout", "hard_cap", "abandon"]:
-		if int(_last.get("rings", 1)) == 0:
-			tip = UiCopy.DEATH_TIP_NO_RING
-		elif nr < 0.15:
-			tip = UiCopy.DEATH_TIP_LOW_HAEWON
-		elif nr > 0.85:
-			tip = UiCopy.DEATH_TIP_HIGH_HAEWON
-		elif _weapons.size() <= 3:
+		if _weapons.size() <= 3:
 			tip = UiCopy.DEATH_TIP_FEW_WEAPONS
 	if tip != "":
 		_tip = UiKit.wrap(_f_small, UiKit.SZ_SMALL, "도움말: " + tip, PANEL_W - 28.0, 2)
@@ -751,10 +753,10 @@ func _draw() -> void:
 	# 풀어 줌 · 처치(같은 크기·굵기, 숫자 롤링). 두 번째 칸은 첫 칸 폭을 따라 밀린다(7자리도 겹치지 않게).
 	var roll: float = UiKit.ease_out_cubic(clampf((_t - T_ROLL) / 0.9, 0.0, 1.0))
 	var ry: float = py + 70.0
-	var rows: Array = [["풀어 줌", _haewon, true, "haewon"], ["처치", _toechi, false, "toechi"]]
-	for i in 2:
+	var rows: Array = [["처치", _toechi, false, "toechi"]]
+	for i in rows.size():
 		var rw: Array = rows[i]
-		var rx: float = x0 + (0.0 if i == 0 else _count_x2())
+		var rx: float = x0
 		UiKit.draw_kind_mark(self, Vector2(rx + 5, ry - 5), 3.5, bool(rw[2]))
 		draw_string(_f_body, Vector2(rx + 13, ry), String(rw[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BODY, ink if bool(rw[2]) else UiKit.JEOK_DK)
 		var lw: float = _f_body.get_string_size(String(rw[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SZ_BODY).x

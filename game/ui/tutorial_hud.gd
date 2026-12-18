@@ -10,7 +10,7 @@ extends CanvasLayer
 ##  - 시작 연출: 먹색 0.6초 페이드인 + 붓글씨 '연습 굿판' 1.0초
 ## Events 신호는 tutorial_run 이 더한다 — 이름으로 느슨하게 연결한다(has_signal 가드).
 
-const STEP_IDS: Array[StringName] = [&"move", &"beat", &"cut", &"ring", &"white", &"yeongga", &"jeomji", &"trial", &"sal", &"settle"]
+const STEP_IDS: Array[StringName] = [&"move", &"beat", &"jeomji", &"trial", &"sal", &"settle"]
 const LANTERN_GAP: float = 12.0
 const NAME_IN: float = 0.15
 const NAME_HOLD: float = 1.2
@@ -30,8 +30,8 @@ const SEAL_GLYPH: String = "굿"    # 타이틀 로고·인트로 인장과 같�
 const END_BTNS: Array[String] = ["굿판 열기(실전)", "다시 연습", "타이틀로"]
 const END_NEXT: Array[StringName] = [&"real", &"again", &"title"]
 ## 배운 것 세 줄. 셋째 줄 = 실전의 끝(재설계 M5 O: 옛 '신령의 시험' 줄은 스테이지 1 에 시련이 없어 정산 카드 첫 쪽의 흑룡 이야기로 바꿨다).
-const END_LINES: Array[String] = ["◆ 붉은 무기로 베고, ○ 흰 무기로 풀어 준다", "흰 길로 한 바퀴 감싸면 한꺼번에 풀린다", "10분 버티고 흑룡을 풀어 보내면 어머니의 넋이 돌아온다"]
-const ANN_JEOMJI: Array[String] = ["◆ 붉은 = 베어 처치 · ○ 흰 = 풀어 줌 — 하나를 고르세요",
+const END_LINES: Array[String] = ["걸으면 무기가 저절로 귀신을 친다", "구슬을 모아 새 힘을 고르고 무기를 키운다", "10분 버티고 흑룡을 쓰러뜨리면 어머니의 넋이 돌아온다"]
+const ANN_JEOMJI: Array[String] = ["새 무기나 새 힘 — 하나를 고르세요",
 	"카드 맨 아래 '진화 짝'을 함께 키우면 무기가 진화합니다"]   # 첫 점지에 Lv8·정예 상자까지는 많다(리뷰 11-25) — 자세한 건 안내서 7쪽
 const ANN_BINGUI: Array[String] = ["신령의 힘을 하나 고르세요 — 이번 판 끝까지 갑니다"]
 

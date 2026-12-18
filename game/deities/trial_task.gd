@@ -6,7 +6,7 @@ extends RefCounted
 ##  칠성 grm_connect : 별 7개를 순서대로 밟는다(반경 1). 별당 6.5%, 한 바퀴 4.5%, 두 바퀴(둘째는 51.4° 회전 ×1.15).
 ##  장군 grm_install : 오방기 자리 5곳(중앙 + 사방 6)에 0.8초 서서 세운다. 첫 세움 16%, 모두 서 있으면 2%/s. 잡귀가 2초 닿으면 쓰러짐.
 ##  바리 grm_escort  : 원혼 떼 12를 몰아(무당 3유닛 안이면 달아남) 저승 문(반경 2.5)으로. 1넋 8.5%.
-##  제석 grm_ring+hold: 굿상 공물 60에서 시작. 마당 안 길닦음 1회 = 공물 +20·진척 16%. 공물 ≥ 50이면 1.5%/s. 아귀가 공물을 빤다.
+##  제석 hold: 굿상 공물 60에서 시작. 공물 ≥ 50이면 1.5%/s. 아귀가 공물을 빤다. 굿상 둘레에서 아귀를 잡으면 공물 +12·진척 7%.
 ## 스테이지 시험(재설계 M6, set_stage): 반지름 9u 무대 안에서 다 할 수 있게 자리를 줄이고(waves_stage1.stage_trial.task), 귀신은 둘레 안쪽에서 나온다.
 ## 할당: 오브젝트는 고정 용량 Packed 배열(최대 16). 스폰·이벤트 시점에만 Dictionary 를 읽는다.
 
@@ -131,12 +131,7 @@ func setup(p_deity: StringName, p_n: int, p_anchor: Vector2, player_pos: Vector2
 			zone = anchor
 			zone_r = float(_obj(0).get("radius", 2)) * K.UNIT_PX
 			var cnt: int = int(_obj(1).get("count", 5))
-			var yc: int = 0
-			if Game.run_root != null:
-				var yt: Variant = Game.run_root.get("yeongga")
-				if yt is Object:
-					yc = int((yt as Object).get("count"))
-			carry_cap = mini(int(_def.get("carry_capacity_max", 4)), 2 + int(floor(float(yc) / 10.0)))
+			carry_cap = mini(int(_def.get("carry_capacity_max", 4)), 2)
 			for i in cnt:
 				_respawn_soul(i)
 			o_count = cnt
@@ -144,7 +139,7 @@ func setup(p_deity: StringName, p_n: int, p_anchor: Vector2, player_pos: Vector2
 			kind = Kind.CONNECT
 			zone = anchor
 			zone_r = 0.0
-			star_timeout = Game.stat(&"stat_gilbe", 4.0) * 1.5
+			star_timeout = 6.0
 			_place_stars(0.0, 1.0)
 			o_count = 7
 		"deity_janggun":
@@ -486,38 +481,28 @@ func _tick_gutsang(dt: float) -> float:
 # ─── 이벤트 ────────────────────────────────────────────────────────────
 
 ## 반환: 진척 %p.
-func on_enemy_killed(species: StringName, pos: Vector2, kind_k: StringName) -> float:
+func on_enemy_killed(species: StringName, pos: Vector2, _kind_k: StringName) -> float:
 	if done:
 		return 0.0
 	var prog: Dictionary = _def.get("progress", EMPTY)
 	match kind:
 		Kind.HOLD:
 			if species == threat_species and pos.distance_to(zone) <= _sv("credit_u", float(prog.get("credit_radius", 6))) * K.UNIT_PX:
-				return _sv("hosik_haewon_pct", float(prog.get("haewon_hosik_pct", 4.0))) if kind_k == K.KIND_HAEWON else _sv("hosik_toechi_pct", float(prog.get("toechi_hosik_pct", 1.5)))
+				return _sv("hosik_toechi_pct", float(prog.get("toechi_hosik_pct", 1.5)))
 		Kind.ESCORT_WATER:
-			if species == threat_species and kind_k == K.KIND_HAEWON and side_pct < side_cap:
+			if species == threat_species and side_pct < side_cap:
 				var v: float = minf(float(prog.get("mulgwisin_haewon_pct", 2.5)), side_cap - side_pct)
 				side_pct += v
 				return v
 		Kind.GUTSANG:
+			# 해원 제거(옛 길닦음 대신): 무당이 굿상 곁(3.5u)에 있을 때 둘레(progress_side.radius)에서 아귀를 잡으면 공물이 돌아오고 진척이 오른다
 			var ps: Dictionary = _def.get("progress_side", EMPTY)
-			if species == threat_species and kind_k == K.KIND_HAEWON and pos.distance_to(zone) <= float(ps.get("radius", 5)) * K.UNIT_PX and side_pct < side_cap:
-				var v2: float = minf(float(ps.get("agwi_haewon_pct", 2.5)), side_cap - side_pct)
-				side_pct += v2
-				return v2
+			var pl_near: bool = Game.player != null and Game.player.global_position.distance_to(zone) <= _sv("kill_player_r_u", 3.5) * K.UNIT_PX
+			if pl_near and species == threat_species and pos.distance_to(zone) <= float(ps.get("radius", 5)) * K.UNIT_PX:
+				offering = minf(100.0, offering + _sv("kill_offering_add", 12.0))
+				_event(&"deliver", pos)
+				return _sv("kill_pct", 7.0)
 	return 0.0
-
-
-## 길닦음(고리) — 제석 과제 본 경로. 반환: 진척 %p.
-func on_ring_closed(area: int, centroid: Vector2) -> float:
-	if kind != Kind.GUTSANG or done or centroid.distance_to(anchor) > 12.0 * K.UNIT_PX:
-		return 0.0
-	var rg: Dictionary = _def.get("ring", EMPTY)
-	if area < int(rg.get("min_area", 9)):
-		return 0.0
-	offering = minf(100.0, offering + float(rg.get("offering_add", 20)))
-	_event(&"ring", centroid)
-	return _sv("per_pct", float(rg.get("progress_pct", 16))) + minf(float(rg.get("area_bonus_cap_pct", 6)), float(area) * float(rg.get("area_bonus_pct_per_tile", 0.1)))
 
 
 ## 물귀신 접촉 → 든 넋을 그 자리에 떨어뜨림(용왕).

@@ -37,7 +37,6 @@ var _loop_db: PackedFloat32Array = PackedFloat32Array([-15.0, -17.0, -10.0, -14.
 var _loop_want: PackedByteArray = PackedByteArray([0, 0, 0, 0, 0])
 var _loop_gain: PackedFloat32Array = PackedFloat32Array([MUTE, MUTE, MUTE, MUTE, MUTE])
 var _hold_pitch: float = 1.0
-var _yeongga: int = 0
 var _next_chime: float = 0.0
 var _state_seen: int = -1
 var _boss: bool = false
@@ -119,8 +118,6 @@ func _ready() -> void:
 	Events.trial_start.connect(func(_s: int, _d: StringName) -> void: _trial_on = true)
 	Events.trial_end.connect(func(_s: int, _d: StringName, _w: StringName) -> void: _trial_on = false)
 	Events.trial_arena.connect(_on_trial_arena)
-	Events.yeongga_joined.connect(func(c: int, _sp: StringName) -> void: _yeongga = c)
-	Events.yeongga_cheondo.connect(func(c: int, _r: StringName) -> void: _yeongga = maxi(0, c))
 	Events.weapon_added.connect(_on_weapon_added)
 	Events.run_started.connect(_on_run_started)
 	Events.boss_incoming.connect(func(_s: StringName) -> void: _boss = true)
@@ -128,7 +125,6 @@ func _ready() -> void:
 
 func _on_run_started(_c: StringName) -> void:
 	_loop_want.fill(0)
-	_yeongga = 0
 	_boss = false
 	_trial_on = false
 	_arena_amb = {}
@@ -597,11 +593,11 @@ func _hold_level(run: bool) -> void:
 	_loop_want[4] = 1
 
 
-## 풍경 원샷: 무당 둘레 6~11u 임의 방위(2D 패닝), 행렬이 길수록 자주.
+## 풍경 원샷: 무당 둘레 6~11u 임의 방위(2D 패닝).
 func _chime(now: float) -> void:
 	var r: RandomNumberGenerator = Audio.rng()
-	var p: float = clampf(float(_yeongga) / 24.0, 0.0, 1.0)
-	var base: float = lerpf(18.0, 4.0, p)
+	var p: float = 0.0
+	var base: float = 18.0
 	_next_chime = now + base * r.randf_range(0.6, 1.4)
 	var d: int = Audio.def_of(CHIME)
 	if d < 0:

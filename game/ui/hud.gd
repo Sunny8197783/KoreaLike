@@ -24,6 +24,8 @@ const LEDGER_SCRIPT: Script = preload("res://ui/run_ledger.gd")
 const HudTL := preload("res://ui/hud_timeline.gd")   # 진행 바 표지(재설계 M3 J) — class_name 캐시 없이도 읽히게 preload
 
 const B_XP: int = 0
+const XP_H: float = 8.0          # 경험치 바 두께(예전 3)
+const XP_SHIFT: float = 5.0      # 두꺼워진 만큼 나머지 HUD 블록을 아래로
 const B_TL: int = 1
 const B_TC: int = 2
 const B_TR: int = 3
@@ -85,7 +87,6 @@ var _goal_poll: float = 0.0
 var _goal_any: bool = false          # 목표 줄을 한 번이라도 띄웠나(첫 줄은 깜박·소리 없이)
 var _has_white: bool = false
 var _white_name: String = "흰 무기"
-var _first_ring: bool = false
 var _settle: bool = false            # 저승사자 정산(읍·살 거둠) 중
 var _boss_form: StringName = &""
 var _box_goal_until: float = -1.0    # 첫 강한 귀신 상자(게임 시각까지 목표 줄)
@@ -150,14 +151,10 @@ var _gs_half: PackedByteArray = PackedByteArray([0, 0, 0, 0])
 var _gs_pop: PackedFloat32Array = PackedFloat32Array([0, 0, 0, 0])
 # 굿판의 기운(넋 비율 N, 살기 트랙)
 var _n_show: float = 0.5
-var _h_s: String = "0"
 var _t_s: String = "0"
-var _h_last: int = -1
 var _t_last: int = -1
 const HUD_CHIP_OL: Array[Vector2] = [Vector2(-1, 0), Vector2(2, 0), Vector2(0, -1), Vector2(1, -1), Vector2(0, 1), Vector2(1, 1)]   # 굵은 칩 글(x, x+1) 둘레 1px
-var _h_short: String = "0"          # _short_num(_h_last) — 값이 바뀔 때만 만든다
 var _t_short: String = "0"
-var _h_short_w: float = -1.0        # 위 문자열 폭(-1 = 다시 잼)
 var _t_short_w: float = -1.0
 var _lbl_w: PackedFloat32Array = PackedFloat32Array([-1, -1])   # '풀어 줌'·'처치' 폭
 # 시계 글 폭 캐시(_clock_s·_end_s 가 바뀔 때만 다시 잰다)
@@ -180,6 +177,7 @@ var _mb_name: String = ""
 var _mb_name_w: float = -1.0          # 이름표 글 폭(스테이지 1 중간보스 바 왼쪽, 재설계 M4 반복 2 C)
 var _mb_t0: float = 0.0
 var _mb_limit: float = 90.0
+var _mb_nobar: bool = false           # !귀신: 체력바·남은 시간 줄을 그리지 않는다(wave_event midboss no_bar)
 # 무구 칸: 진화 준비(Lv8 + 짝) 맥박 · 진화/결합 표식
 var _slot_evo: PackedByteArray = PackedByteArray([0, 0, 0, 0, 0, 0])
 var _evo_poll: float = 0.0
@@ -426,6 +424,9 @@ func _ready() -> void:
 			b.perf = _perf_add
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		if i in [B_TL, B_TC, B_TR, B_ANIM, B_TLFX, B_BAR, B_BEAT, B_GIUN]:
+			b.offset_top = XP_SHIFT          # 두꺼운 경험치 바 아래로(위쪽 블록만)
+			b.offset_bottom = XP_SHIFT
 		add_child(b)
 		_blocks.append(b)
 	guide = GUIDE_SCRIPT.new() as Control
@@ -437,7 +438,6 @@ func _ready() -> void:
 	add_child(ledger)
 	_boss_time = Data.num("waves_stage1", "boss_time_sec", 600.0)
 	_end_s = " / " + K.fmt_time(_boss_time)
-	Events.ring_closed.connect(func(_a: int, h: int, _c: Vector2) -> void: _first_ring = _first_ring or h > 0)
 	_trial_dur = Data.num("deities", "constants.trial_duration_s", 30.0)
 	var trials_on: bool = Game.tutorial_mode or TrialDirector.stage_flag("trials_enabled", true)
 	_hapil_on = trials_on and (Game.tutorial_mode or TrialDirector.stage_flag("possession_enabled", true))
@@ -955,7 +955,7 @@ func _slot_after_next() -> float:
 
 ## 중간보스 바를 그리는가(보스 바가 없고 강철이가 살아 있다).
 func _mb_bar_vis() -> bool:
-	return _mb_handle >= 0 and not _boss_bar_on()
+	return _mb_handle >= 0 and not _mb_nobar and not _boss_bar_on()
 
 
 ## 중간보스 바 사각형(160×4, 가운데) — 칸 위 끝 + 2(자홍 테 2px). 칸 높이 = 테 2 + 바 4 + 남은 시간 줄 4.
@@ -1409,6 +1409,7 @@ func _on_wave_event(id: StringName, p: Dictionary) -> void:
 		return
 	_mb_handle = int(p.get("handle", -1))
 	_mb_limit = maxf(1.0, float(p.get("limit_sec", 90.0)))
+	_mb_nobar = bool(p.get("no_bar", false))
 	_mb_t0 = Game.stage_sec()
 	_mb_name = UiKit.enemy_name(String(p.get("species", "")))
 	_mb_name_w = -1.0
@@ -1484,19 +1485,7 @@ func _process(delta: float) -> void:
 	if hpi != _hp_last:
 		_hp_last = hpi
 		_hp_s = "%d" % hpi
-	var tot: int = Game.kills_toechi + Game.kills_haewon
-	var n_target: float = 0.5 if tot == 0 else float(Game.kills_haewon) / float(tot)
-	var emn: EnemyManager = Game.enemies as EnemyManager
-	if emn != null and tot > 0:
-		n_target = emn.n_ratio()      # 보스 형태(한형 ≥0.55 / 살형 ≤0.45)를 정하는 바로 그 값
-	_n_show = lerpf(_n_show, n_target, minf(1.0, delta * 3.0))
-	if Game.kills_haewon != _h_last:
-		_h_last = Game.kills_haewon
-		_h_s = "%d" % _h_last
-		var hs: String = _short_num(_h_last)
-		if hs != _h_short:
-			_h_short = hs
-			_h_short_w = -1.0
+	_n_show = lerpf(_n_show, 0.5, minf(1.0, delta * 3.0))
 	if Game.kills_toechi != _t_last:
 		_t_last = Game.kills_toechi
 		_t_s = "%d" % _t_last
@@ -1568,7 +1557,7 @@ func _process(delta: float) -> void:
 		if _lean:
 			_poll_passives(wm)
 	# 처치 수(바뀔 때만 문자열) · 보스 바 자취
-	var kn: int = Game.kills_toechi + Game.kills_haewon
+	var kn: int = Game.kills_toechi
 	if kn != _kills_last:
 		_kills_last = kn
 		var ks: String = _short_num(kn)
@@ -1765,12 +1754,6 @@ func _pick_goal(t: float) -> Array:
 		if not _has_white:
 			# 첫 판 수업 '걷기'가 같은 말(무기는 저절로 싸워요)을 이미 했으면 목표 줄은 비운다
 			return ["", "", 0] if _lesson_covers(&"move") else ["walk", String(G["walk"]), 0]
-		if Game.kills_haewon <= 0:
-			return ["white", String(G["white"]), 5]
-		if t < 90.0:
-			return ["yeongga", String(G["yeongga"]), 5]
-		if not _first_ring:
-			return ["ring", String(G["ring"]), 5]
 		return ["grow", String(G["grow"]), 0]
 	if next_tr > 0.0:
 		return ["next_trial", String(G["next_trial"]) % K.fmt_time(next_tr), 0]
@@ -2131,6 +2114,8 @@ func _sig_block(i: int, t: float, now: float) -> int:
 			h = h * 64 + (int((_lv_pop - 0.2) * 40.0) + 1 if _lv_pop > 0.2 else 0)
 		B_TL:
 			h = h * 31 + _psv_ver
+			h = (h * 31 + PlayerHit.hearts() * 64 + PlayerHit.hearts_max() * 4 + (2 if _hp_hit > 0.0 else 0)
+				+ (1 if (PlayerHit.hearts() <= 1 and fposmod(now, 0.8) < 0.4) else 0)) & SIG_M
 			var wm: WeaponManager = Game.weapons as WeaponManager
 			var n: int = wm.slot_count() if wm != null else 0
 			for k in 6:
@@ -2239,7 +2224,7 @@ func _lane_y() -> float:
 
 ## 강철이가 풀릴 기색(흰 테 맥박을 ANIM 블록이 그린다).
 func _mb_pullil() -> bool:
-	if _mb_handle < 0 or _boss_bar_on():
+	if _mb_handle < 0 or _mb_nobar or _boss_bar_on():
 		return false
 	var em: EnemyManager = Game.enemies as EnemyManager
 	if em == null:
@@ -2295,20 +2280,22 @@ func _exit_tree() -> void:
 
 # ─── 스테이지 1 배치(재설계 M3 J · M3 H) ──────────────────────────────
 
-## 경험치 바: 화면 폭 가득 3px(맨 위) + 먹 1px 아랫선. 거의 찼으면 금 밝음 깜박, 레벨업 순간 전체 번쩍.
+## 경험치 바: 화면 폭 가득 XP_H px(맨 위, 기획 2026-12: 잘 보이게 두껍게) + 먹 1px 아랫선. 다른 블록은 XP_SHIFT 만큼 아래로 민다. 거의 찼으면 금 밝음 깜박, 레벨업 순간 전체 번쩍.
 func _draw_xp_s1(ci: Control) -> void:
 	var w: float = size.x
-	ci.draw_rect(Rect2(0, 0, w, 4), UiKit.MEOK)
-	ci.draw_rect(Rect2(0, 0, w, 3), UiKit.MEOK_2)
+	var xh: float = XP_H
+	ci.draw_rect(Rect2(0, 0, w, xh + 1.0), UiKit.MEOK)
+	ci.draw_rect(Rect2(0, 0, w, xh), UiKit.MEOK_2)
 	var fill: Color = UiKit.HWANG
 	if _xp_show >= 0.9 and fposmod(Time.get_ticks_msec() / 1000.0, 1.0) < 0.5:
 		fill = UiKit.HWANG_HI
 	var xw: float = roundf(w * clampf(_xp_show, 0.0, 1.0))
 	if xw > 0.0:
-		ci.draw_rect(Rect2(0, 0, xw, 3), fill)
-		ci.draw_rect(Rect2(0, 2, xw, 1), UiKit.HWANG_DK)
+		ci.draw_rect(Rect2(0, 0, xw, xh), fill)
+		ci.draw_rect(Rect2(0, 0, xw, 1), UiKit.HWANG_HI)
+		ci.draw_rect(Rect2(0, xh - 2.0, xw, 2), UiKit.HWANG_DK)
 	if _lv_pop > 0.2:
-		ci.draw_rect(Rect2(0, 0, w, 3), Color(UiKit.HWANG_HI, (_lv_pop - 0.2) * 4.0))
+		ci.draw_rect(Rect2(0, 0, w, xh), Color(UiKit.HWANG_HI, (_lv_pop - 0.2) * 4.0))
 
 
 ## 왼쪽 위: 무구 6칸(18px, 아이콘 16) + 아이템 칸(13px, 이름 첫 글자 + 레벨 점). 신통 인장·정기 바는 없다(체력은 발밑).
@@ -2329,6 +2316,24 @@ func _draw_tl_s1(ci: Control) -> void:
 			ci.draw_rect(Rect2(pr.position.x + 2.0 + float(k) * 2.0, pr.end.y + 2.0, 1, 1), UiKit.HWANG if k < lv else UiKit.MEOK_4)
 	for j in _psv_glyph.size():
 		UiKit.text(ci, _f_small, UiKit.SZ_SMALL, Vector2(6 + j * 15 + 7.0, 41.0), _psv_glyph[j], UiKit.HANJI_2, 1, false)
+	# 하트(기획 2026-12): 5칸, 맞으면 1칸. 마지막 한 칸은 깜박인다.
+	var hn: int = PlayerHit.hearts()
+	var hm: int = PlayerHit.hearts_max()
+	var hlow: bool = hn <= 1 and fposmod(Time.get_ticks_msec() / 1000.0, 0.8) < 0.4
+	for k in hm:
+		_draw_heart(ci, Vector2(6.0 + float(k) * 21.0, 50.0), 2.0,
+			(UiKit.JEOK_HI if (hlow or _hp_hit > 0.0) else UiKit.JEOK) if k < hn else UiKit.MEOK_3)
+
+
+## 픽셀 하트(9×8 × s). 먹 테 + 채움 + 윗빛 한 점.
+func _draw_heart(ci: Control, o: Vector2, s: float, col: Color) -> void:
+	const ROWS: Array = [[1, 0, 2], [6, 0, 2], [0, 1, 4], [5, 1, 4], [0, 2, 9], [0, 3, 9], [1, 4, 7], [2, 5, 5], [3, 6, 3], [4, 7, 1]]
+	for d: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
+		for r: Array in ROWS:
+			ci.draw_rect(Rect2(o + d + Vector2(float(r[0]), float(r[1])) * s, Vector2(float(r[2]) * s, s)), UiKit.MEOK)
+	for r: Array in ROWS:
+		ci.draw_rect(Rect2(o + Vector2(float(r[0]), float(r[1])) * s, Vector2(float(r[2]) * s, s)), col)
+	ci.draw_rect(Rect2(o + Vector2(1, 1) * s, Vector2(s, s)), col.lightened(0.45))
 
 
 ## 무구 칸 깜박임(레벨업 금 테 깜박 · 새 무구 금 테 · 진화 준비 박 맥박).
@@ -2547,7 +2552,7 @@ func _draw_boss_bar(ci: Control, cx: float, now: float, text: bool) -> void:
 ## 강철이(중간보스) 작은 체력 바(한 줄 아래, 160×4, 자홍 테) + 남은 시간 1px(마지막 15초 금 깜박). 풀릴 기색 흰 테는 B_ANIM.
 func _draw_midboss_s1(ci: Control, cx: float) -> void:
 	var em: EnemyManager = Game.enemies as EnemyManager
-	if em == null:
+	if em == null or _mb_nobar:
 		return
 	var s: int = em.slot_of(_mb_handle)
 	if s < 0 or not em.is_alive(s):
@@ -2950,38 +2955,24 @@ func _draw_sal_track(ci: Control, cx: float) -> void:
 
 
 func _draw_giun_labels(ci: Control, cx: float) -> void:
-	# 양 끝 라벨(Galmuri9 10 — 한글 8px 금지, design/19 §4.4): 왼쪽 '풀어 줌 ○ N', 오른쪽 '◆ 처치 N'. 숫자는 2:00 전엔 숨긴다.
+	# 오른쪽 끝 라벨(Galmuri9 10 — 한글 8px 금지, design/19 §4.4): '◆ 처치 N'. 숫자는 2:00 전엔 숨긴다(해원 제거로 왼쪽 '풀어 줌' 라벨은 없앴다).
 	# 라벨은 바 바깥 전장 위에 놓이므로 그림자 대신 먹 외곽선 1(바쁜 바닥·붉은 바닥 위 주색 '처치' 대비, 검토 11-26)
 	# 그리기 순서: 도형 → 외곽선 글 4 → 채움 글 4(같은 종류끼리 이어 그려 묶음이 끊기지 않게). 폭은 글이 바뀔 때만 잰다.
 	var show_n: bool = Game.stage_sec() >= 120.0
 	var f: Font = _f_small
 	var fs: int = UiKit.SZ_SMALL
-	if _h_short_w < 0.0:
-		_h_short_w = f.get_string_size(_h_short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	if _t_short_w < 0.0:
 		_t_short_w = f.get_string_size(_t_short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	if _lbl_w[0] < 0.0:
 		_lbl_w[0] = f.get_string_size("풀어 줌", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		_lbl_w[1] = f.get_string_size("처치", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var lx: float = cx - 66.0
-	var x_h: float = 0.0
-	if show_n:
-		x_h = lx - _h_short_w
-		lx -= _h_short_w + 3.0
-	var x_pj: float = lx - 7.0 - _lbl_w[0]
 	var x_cc: float = cx + 72.0
 	var x_t: float = cx + 75.0 + _lbl_w[1]
-	UiKit.draw_kind_mark(ci, Vector2(lx - 2.0, 52), 2.0, true)
 	UiKit.draw_kind_mark(ci, Vector2(cx + 67, 52), 2.0, false)
 	var ol: Color = UiKit.MEOK
-	if show_n:
-		ci.draw_string_outline(f, Vector2(x_h, 57), _h_short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 2, ol)
-	ci.draw_string_outline(f, Vector2(x_pj, 57), "풀어 줌", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 2, ol)
 	ci.draw_string_outline(f, Vector2(x_cc, 57), "처치", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 2, ol)
 	if show_n:
 		ci.draw_string_outline(f, Vector2(x_t, 57), _t_short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 2, ol)
-		ci.draw_string(f, Vector2(x_h, 57), _h_short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiKit.HANJI)
-	ci.draw_string(f, Vector2(x_pj, 57), "풀어 줌", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiKit.HANJI_2)
 	ci.draw_string(f, Vector2(x_cc, 57), "처치", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiKit.JEOK_HI)
 	if show_n:
 		ci.draw_string(f, Vector2(x_t, 57), _t_short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiKit.HANJI)
@@ -3087,7 +3078,7 @@ func _draw_name_plate(ci: Control, cx: float, nm: String, col: Color) -> void:
 
 func _draw_midboss(ci: Control, cx: float) -> void:
 	var em: EnemyManager = Game.enemies as EnemyManager
-	if em == null:
+	if em == null or _mb_nobar:
 		return
 	var s: int = em.slot_of(_mb_handle)
 	if s < 0 or not em.is_alive(s):

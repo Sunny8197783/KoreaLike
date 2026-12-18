@@ -176,9 +176,6 @@
     },
     "fortune": {},
     "anchor": {
-      "wpn_sogeum": 1.2,
-      "wpn_ssukmul": 1.2,
-      "wpn_obanggi": 1.2,
       "wpn_cheoljillyeo": 1.2
     }
   },
@@ -189,17 +186,6 @@
       "new": true,
       "overrides": {},
       "visual": "brass mengdu knives pair with white paper tassels"
-    },
-    {
-      "id": "wpn_bangul__yoryeong",
-      "base": "wpn_bangul",
-      "new": true,
-      "overrides": {
-        "radius_mult": 0.7,
-        "hit_rate_mult": 2.0
-      },
-      "persist_on_evolution": true,
-      "visual": "6cm brass bell with 80cm five-color cords"
     }
   ],
   "characters": [
@@ -227,7 +213,7 @@
           "at_s": 0
         },
         {
-          "wpn": "wpn_bangul",
+          "wpn": "wpn_gakgung",
           "at_s": 30
         }
       ],
@@ -409,11 +395,7 @@
           "momju": "deity_sansin",
           "weapons": [
             "wpn_sinkal",
-            "wpn_bangul",
-            "wpn_neokjeon",
-            "wpn_gakgung",
-            "wpn_janggu",
-            "wpn_obanggi"
+            "wpn_gakgung"
           ],
           "passives": [
             "psv_baekjisul",
@@ -424,10 +406,7 @@
             "psv_sinjangdae"
           ],
           "targets": [
-            "evo_sinjangkal",
-            "evo_cheoneum_bangul",
-            "evo_neokkkotbi",
-            "union_neoksinkal"
+            "evo_sinjangkal"
           ],
           "faces": [
             "deity_sansin__wieom",
@@ -453,11 +432,7 @@
           "momju": "deity_barigongju",
           "weapons": [
             "wpn_sinkal",
-            "wpn_bangul",
-            "wpn_gilbe",
-            "wpn_jakdu",
-            "wpn_neokjeon",
-            "wpn_ssukmul"
+            "wpn_jakdu"
           ],
           "passives": [
             "psv_chohon_jeoksam",
@@ -468,10 +443,7 @@
             "psv_baekjisul"
           ],
           "targets": [
-            "evo_begareugi",
-            "evo_daejakdu",
-            "union_jakdu_dari",
-            "evo_cheoneum_bangul"
+            "evo_daejakdu"
           ],
           "faces": [
             "deity_barigongju__gaho",
@@ -520,7 +492,7 @@
           "at_s": 0
         },
         {
-          "wpn": "wpn_buchae",
+          "wpn": "wpn_jangchang",
           "at_s": 30
         }
       ],
@@ -730,11 +702,9 @@
           "name": "만월 진군",
           "weapons": [
             "wpn_woldo",
-            "wpn_buchae",
             "wpn_jangchang",
             "wpn_pyeongon",
-            "wpn_sainsageom",
-            "wpn_sogeum"
+            "wpn_sainsageom"
           ],
           "passives": [
             "psv_obangkkeun",
@@ -746,10 +716,8 @@
           ],
           "targets": [
             "evo_manwoldo",
-            "evo_irwolseonpung",
             "evo_pajinchang",
-            "evo_byeongnyeok_pyeongon",
-            "evo_bujeong_gasim"
+            "evo_byeongnyeok_pyeongon"
           ],
           "faces": [
             "deity_janggun__wieom",
@@ -774,11 +742,8 @@
           "name": "칼춤과 부채",
           "weapons": [
             "wpn_woldo",
-            "wpn_buchae",
             "wpn_jakdu",
-            "wpn_janggu",
-            "wpn_hojakdo",
-            "wpn_ssukmul"
+            "wpn_hojakdo"
           ],
           "passives": [
             "psv_obangkkeun",
@@ -790,9 +755,7 @@
           ],
           "targets": [
             "evo_manwoldo",
-            "evo_irwolseonpung",
             "evo_daejakdu",
-            "evo_hapjangdan",
             "evo_sangun_pohyodo"
           ],
           "faces": [
@@ -838,11 +801,11 @@
       "momju": "deity_barigongju",
       "start_weapons": [
         {
-          "wpn": "wpn_janggu",
+          "wpn": "wpn_samjichang",
           "at_s": 0
         },
         {
-          "wpn": "wpn_jijeon",
+          "wpn": "wpn_pyeongon",
           "at_s": 30
         }
       ],
@@ -1036,12 +999,7 @@
           "id": "build_dangol_a",
           "name": "씻김 고리",
           "weapons": [
-            "wpn_janggu",
-            "wpn_jijeon",
-            "wpn_gilbe",
-            "wpn_neokjeon",
-            "wpn_ssukmul",
-            "wpn_bangul"
+            
           ],
           "passives": [
             "psv_gungchae",
@@ -1052,11 +1010,7 @@
             "psv_chohon_jeoksam"
           ],
           "targets": [
-            "evo_hapjangdan",
-            "evo_begareugi",
-            "evo_nojatdon",
-            "evo_neokkkotbi",
-            "evo_sammul_ssitgim"
+            
           ],
           "faces": [
             "deity_barigongju__gaho",
@@ -1080,12 +1034,7 @@
           "id": "build_dangol_b",
           "name": "시나위 악단",
           "weapons": [
-            "wpn_janggu",
-            "wpn_jijeon",
-            "wpn_obanggi",
-            "wpn_myeongdu",
-            "wpn_buchae",
-            "wpn_sogeum"
+            
           ],
           "passives": [
             "psv_gungchae",
@@ -1096,11 +1045,7 @@
             "psv_mubok"
           ],
           "targets": [
-            "evo_hapjangdan",
-            "evo_obangjin",
-            "evo_irwol_myeongdu",
-            "evo_nojatdon",
-            "evo_irwolseonpung"
+            
           ],
           "faces": [
             "deity_barigongju__gaho",
@@ -1145,7 +1090,7 @@
           "at_s": 0
         },
         {
-          "wpn": "wpn_myeongdu",
+          "wpn": "wpn_sainsageom",
           "at_s": 30
         }
       ],
@@ -1457,11 +1402,8 @@
           "name": "칠성 결단",
           "weapons": [
             "wpn_gakgung",
-            "wpn_myeongdu",
             "wpn_sainsageom",
-            "wpn_samjichang",
-            "wpn_bangul",
-            "wpn_neokjeon"
+            "wpn_samjichang"
           ],
           "passives": [
             "psv_jusa",
@@ -1473,8 +1415,6 @@
           ],
           "targets": [
             "evo_isippalsugeom",
-            "evo_irwol_myeongdu",
-            "union_chilseong_myeonggyeonggeom",
             "evo_jusahwajeon",
             "evo_saseulchang"
           ],
@@ -1501,9 +1441,6 @@
           "name": "소금살 사수",
           "weapons": [
             "wpn_gakgung",
-            "wpn_myeongdu",
-            "wpn_sogeum",
-            "wpn_jijeon",
             "wpn_jangchang",
             "wpn_cheoljillyeo"
           ],
@@ -1517,8 +1454,6 @@
           ],
           "targets": [
             "evo_jusahwajeon",
-            "evo_bujeong_gasim",
-            "union_sogeumsal",
             "evo_cheoljillyeojin"
           ],
           "faces": [
@@ -1574,7 +1509,7 @@
           "at_s": 0
         },
         {
-          "wpn": "wpn_bangul__yoryeong",
+          "wpn": "wpn_samjichang",
           "at_s": 30
         }
       ],
@@ -1799,11 +1734,8 @@
           "name": "멩두 굴림",
           "weapons": [
             "wpn_sinkal",
-            "wpn_bangul",
-            "wpn_jijeon",
             "wpn_sainsageom",
-            "wpn_samjichang",
-            "wpn_obanggi"
+            "wpn_samjichang"
           ],
           "passives": [
             "psv_baekjisul",
@@ -1816,10 +1748,7 @@
           "targets": [
             "evo_sinjangkal",
             "evo_saseulchang",
-            "evo_obangjin",
-            "evo_isippalsugeom",
-            "evo_nojatdon",
-            "evo_cheoneum_bangul"
+            "evo_isippalsugeom"
           ],
           "faces": [
             "deity_yongwang__wieom",
@@ -1837,12 +1766,7 @@
           "id": "build_simbang_b",
           "name": "요왕맞이 물길",
           "weapons": [
-            "wpn_bangul",
-            "wpn_sinkal",
-            "wpn_ssukmul",
-            "wpn_buchae",
-            "wpn_gilbe",
-            "wpn_janggu"
+            "wpn_sinkal"
           ],
           "passives": [
             "psv_chohon_jeoksam",
@@ -1853,10 +1777,7 @@
             "psv_gungchae"
           ],
           "targets": [
-            "evo_cheoneum_bangul",
-            "evo_sammul_ssitgim",
-            "evo_irwolseonpung",
-            "evo_begareugi"
+            
           ],
           "faces": [
             "deity_yongwang__gaho",
@@ -1901,7 +1822,7 @@
           "at_s": 0
         },
         {
-          "wpn": "wpn_sogeum",
+          "wpn": "wpn_cheoljillyeo",
           "at_s": 30
         }
       ],
@@ -2104,11 +2025,7 @@
           "name": "옥추 독경 진",
           "weapons": [
             "wpn_hojakdo",
-            "wpn_sogeum",
-            "wpn_obanggi",
-            "wpn_cheoljillyeo",
-            "wpn_janggu",
-            "wpn_ssukmul"
+            "wpn_cheoljillyeo"
           ],
           "passives": [
             "psv_chotdae",
@@ -2119,10 +2036,7 @@
             "psv_jeonghwasu"
           ],
           "targets": [
-            "evo_bujeong_gasim",
-            "evo_obangjin",
-            "evo_cheoljillyeojin",
-            "union_obang_cheoljin"
+            "evo_cheoljillyeojin"
           ],
           "faces": [
             "deity_jeseok_daegam__gaho",
@@ -2144,11 +2058,7 @@
           "name": "산군 포효",
           "weapons": [
             "wpn_hojakdo",
-            "wpn_sogeum",
-            "wpn_bangul",
-            "wpn_pyeongon",
-            "wpn_neokjeon",
-            "wpn_myeongdu"
+            "wpn_pyeongon"
           ],
           "passives": [
             "psv_chotdae",
@@ -2159,10 +2069,7 @@
             "psv_baritdae"
           ],
           "targets": [
-            "evo_sangun_pohyodo",
-            "evo_cheoneum_bangul",
-            "union_sanullim",
-            "evo_irwol_myeongdu"
+            "evo_sangun_pohyodo"
           ],
           "faces": [
             "deity_jeseok_daegam__gaho",

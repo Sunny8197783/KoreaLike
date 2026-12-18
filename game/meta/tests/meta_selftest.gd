@@ -368,11 +368,11 @@ func _trial_profile(gongdeok: int) -> Dictionary:
 func _trial_run(trials: Array) -> Dictionary:
 	Game.stats.clear()
 	Save._on_run_started(&"char_mansin")
-	for i in 100:
-		Events.enemy_killed.emit(i, &"enm_dalgyal_gwisin", Vector2.ZERO, K.KIND_HAEWON, &"ring", K.TIER_COMMON)
+	for i in 200:
+		Events.enemy_killed.emit(i, &"enm_dalgyal_gwisin", Vector2.ZERO, K.KIND_TOECHI, &"han_pa", K.TIER_COMMON)
 	for t: Array in trials:
 		Events.trial_end.emit(1, t[0], t[1])
 		if t[1] != &"none":
 			Events.trial_resolved.emit(1, t[0], t[1], true)
-	Events.run_ended.emit({"victory": false, "time_sec": 200.0, "haewon": 100, "toechi": 0, "neok": 0, "haewon_ratio": 1.0})
+	Events.run_ended.emit({"victory": false, "time_sec": 200.0, "haewon": 0, "toechi": 200, "neok": 0, "haewon_ratio": 0.0})   # 해원 제거: 넋 = 처치 200 × 0.5 = 100
 	return Save.last_settlement

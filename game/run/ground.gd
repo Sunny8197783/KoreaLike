@@ -1,8 +1,8 @@
 class_name Ground
 extends Node2D
 ## 스테이지 1 바닥(재설계 M1 패키지 A, docs/redesign/04 §2·§3). 소유: run(M1 A).
-## 기본: 셰이더 바닥(shaders/ground_stage1.gdshader) — 텍스처 없이 월드 픽셀 좌표에서 낮은 주파수 얼룩·굿판 마당·
-##   아주 낮은 대비의 풀 포기/자갈·불탄 땅을 만든다. 사각형 하나 = 그리기 1회. 화면 둘레 256px 덩이가 바뀔 때만 다시 그린다.
+## 기본: 셰이더 바닥(shaders/ground_stage1.gdshader) — 땅바닥 타일(흙·솔잎·풀·판석)을 맵 크기로 구운 한 장(run/ground_bake.gd)을
+##   월드 px 로 읽고, 맵 벽 밖은 어둠으로 가라앉힌다. 불탄 땅·신령의 무대는 그 위에 얹는다. 사각형 하나 = 그리기 1회. 화면 둘레 256px 덩이가 바뀔 때만 다시 그린다.
 ##   바탕색은 시간대(TOD.ground = 화면에 '보일' 최종색)를 후처리 보정(tint×bright)으로 미리 나눠 넣는다
 ##   → 후처리를 거친 뒤 04 의 땅 색(해 질 녘 #3c382f, 밤 #23252f)에 맞는다. 바닥이 시간대 보정을 가장 세게 받는 층.
 ## 예전 경로(USE_TILES = true): PixelLab Wang 코너 타일셋(assets/tilesets/<id>.png + .metadata.json, 32px 16타일)을
@@ -30,6 +30,7 @@ var _sent_scorch: float = -1.0
 var _sent_serial: int = -1                 # 무대 색을 넣은 번호(arena_look.serial)
 var _sent_div: Vector3 = Vector3(-1, -1, -1)
 var _arena_was: bool = false
+var _sent_half: float = -1.0               # 바닥 텍스처를 넣은 맵 반폭(px)
 
 
 func _ready() -> void:
@@ -38,6 +39,7 @@ func _ready() -> void:
 		_mat = ShaderMaterial.new()
 		_mat.shader = load("res://shaders/ground_stage1.gdshader") as Shader
 		material = _mat
+		_push_map()
 		_push_tod()
 		return
 	_noise = FastNoiseLite.new()
@@ -83,8 +85,18 @@ func _process(delta: float) -> void:
 		queue_redraw()
 	if _mat != null:
 		_t += delta
+		if not is_equal_approx(_sent_half, Game.map_half):
+			_push_map()
 		_push_tod()
 		_push_arena()
+
+
+## 맵 바닥: 땅바닥 타일을 맵 크기로 구운 한 장(run/ground_bake.gd)과 맵 반폭·평균색을 셰이더에 넣는다(맵 크기가 바뀔 때만).
+func _push_map() -> void:
+	_sent_half = Game.map_half
+	_mat.set_shader_parameter("map_tex", GroundBake.texture(Game.map_half))
+	_mat.set_shader_parameter("map_half", Game.map_half)
+	_mat.set_shader_parameter("ref_col", GroundBake.ref_color())
 
 
 ## 시간대 바닥색 → 셰이더 바탕색. TOD.ground 는 '후처리 뒤 보일 색'이라 후처리 곱(tint × bright)을 미리 나눈다.
@@ -151,7 +163,7 @@ func _push_arena() -> void:
 func _range() -> PackedInt32Array:
 	var cam: Camera2D = Game.camera
 	var c: Vector2 = cam.get_screen_center_position() if cam != null else Vector2.ZERO
-	var vs: Vector2 = get_viewport_rect().size
+	var vs: Vector2 = get_viewport_rect().size / (cam.zoom if cam != null else Vector2.ONE)
 	if not USE_TILES:
 		var hx: Vector2 = vs * 0.5 + Vector2(CHUNK, CHUNK)
 		return PackedInt32Array([int(floor((c.x - hx.x) / CHUNK)), int(floor((c.y - hx.y) / CHUNK)),

@@ -49,7 +49,7 @@
       },
       "pair_weapons": ["wpn_gakgung"],
       "evolutions": [{ "weapon": "wpn_gakgung", "evo": "evo_jusahwajeon" }],
-      "unions_via": ["union_sogeumsal"],
+      "unions_via": [],
       "folk_note": "부적을 쓰는 붉은 광물. 양기의 붉은빛으로 귀신을 막는 화공법 계열 벽사 재료.",
       "ui": { "name_key": "psv_jusa.name", "desc_key": "psv_jusa.desc", "completion_key": "psv_jusa__lv5.desc" },
       "art_key": "jusa"
@@ -79,12 +79,11 @@
         "effect": "trial_gauge_charge_add_pct",
         "params": { "value": 0.10, "stacks_with": "char_mansin trial_charge +0.15 (additive)" }
       },
-      "pair_weapons": ["wpn_samjichang", "wpn_obanggi"],
+      "pair_weapons": ["wpn_samjichang"],
       "evolutions": [
-        { "weapon": "wpn_samjichang", "evo": "evo_saseulchang" },
-        { "weapon": "wpn_obanggi", "evo": "evo_obangjin" }
+        { "weapon": "wpn_samjichang", "evo": "evo_saseulchang" }
       ],
-      "unions_via": ["union_obang_cheoljin"],
+      "unions_via": [],
       "folk_note": "신을 내릴 때 잡는 대(내림대). 오방기와 함께 대표 신기(神旗).",
       "ui": { "name_key": "psv_sinjangdae.name", "desc_key": "psv_sinjangdae.desc", "completion_key": "psv_sinjangdae__lv5.desc" },
       "art_key": "sinjangdae"
@@ -111,12 +110,11 @@
         "effect": "gyeongmun_hold_cap_add",
         "params": { "value": 1, "default_cap": 1 }
       },
-      "pair_weapons": ["wpn_jakdu", "wpn_sogeum"],
+      "pair_weapons": ["wpn_jakdu"],
       "evolutions": [
-        { "weapon": "wpn_jakdu", "evo": "evo_daejakdu" },
-        { "weapon": "wpn_sogeum", "evo": "evo_bujeong_gasim" }
+        { "weapon": "wpn_jakdu", "evo": "evo_daejakdu" }
       ],
-      "unions_via": ["union_jakdu_dari", "union_sogeumsal"],
+      "unions_via": [],
       "folk_note": "신령을 모실 때 갈아입는 굿 옷(홍철릭, 쾌자, 몽두리 등).",
       "ui": { "name_key": "psv_mubok.name", "desc_key": "psv_mubok.desc", "completion_key": "psv_mubok__lv5.desc" },
       "art_key": "mubok"
@@ -143,8 +141,8 @@
         "effect": "immune_regen_stop_and_clear_water_bonus",
         "params": { "immune_to": ["sangmunsal", "gangcheori_drought"], "clear_water_regen_mult": 2.0 }
       },
-      "pair_weapons": ["wpn_ssukmul"],
-      "evolutions": [{ "weapon": "wpn_ssukmul", "evo": "evo_sammul_ssitgim" }],
+      "pair_weapons": [],
+      "evolutions": [],
       "unions_via": [],
       "folk_note": "새벽에 처음 길어 올린 우물물. 굿상과 치성에 올리는 가장 맑은 물.",
       "ui": { "name_key": "psv_jeonghwasu.name", "desc_key": "psv_jeonghwasu.desc", "completion_key": "psv_jeonghwasu__lv5.desc" },
@@ -189,7 +187,7 @@
       "scope": "v1",
       "rarity": "common",
       "base_weight": 100,
-      "tilt": "white",
+      "tilt": "neutral",
       "modifiers": [
         { "stat": "stat_domu", "op": "add_pct", "levels": [0.08, 0.16, 0.24, 0.32, 0.40] }
       ],
@@ -199,14 +197,13 @@
         "name_ko": "먼 길",
         "trigger": "passive",
         "effect": "stat_modifier",
-        "params": { "stat": "stat_gilbe", "op": "flat", "value": 0.5 }
+        "params": { "stat": "stat_domu", "op": "add_pct", "value": 0.1 }
       },
-      "pair_weapons": ["wpn_jangchang", "wpn_gilbe"],
+      "pair_weapons": ["wpn_jangchang"],
       "evolutions": [
-        { "weapon": "wpn_jangchang", "evo": "evo_pajinchang" },
-        { "weapon": "wpn_gilbe", "evo": "evo_begareugi" }
+        { "weapon": "wpn_jangchang", "evo": "evo_pajinchang" }
       ],
-      "unions_via": ["union_jakdu_dari"],
+      "unions_via": [],
       "folk_note": "삼·짚으로 삼은 신. 상례의 사잣밥 상에 짚신을 올려 저승길을 배웅하는 풍속과 이어진다.",
       "ui": { "name_key": "psv_mituri.name", "desc_key": "psv_mituri.desc", "completion_key": "psv_mituri__lv5.desc" },
       "art_key": "mituri"
@@ -215,7 +212,7 @@
       "id": "psv_obangkkeun",
       "name_ko": "오방끈",
       "plain_ko": "공격 범위가 넓어진다",
-      "lv5_plain_ko": "흰 길 감싸기가 더 쉬워진다",
+      "lv5_plain_ko": "공격 범위가 한층 더 넓어진다",
       "name_hanja": "五方-",
       "name_en": "Five-Direction Cords",
       "scope": "v1",
@@ -226,17 +223,10 @@
         { "stat": "stat_doryang", "op": "add_pct", "levels": [0.08, 0.16, 0.24, 0.32, 0.40] }
       ],
       "aux_by_level": {},
-      "lv5_completion": {
-        "id": "psv_obangkkeun__lv5",
-        "name_ko": "오방 매듭",
-        "trigger": "passive",
-        "effect": "mandala_threshold_and_duration",
-        "params": { "mandala_area_tiles": 50, "default_mandala_area_tiles": 60, "mandala_duration_s": 8.0, "default_mandala_duration_s": 6.0 }
-      },
-      "pair_weapons": ["wpn_woldo", "wpn_buchae"],
+      "lv5_completion": {"id": "psv_obangkkeun__lv5", "name_ko": "오방 매듭", "trigger": "passive", "effect": "stat_modifier", "params": {"stat": "stat_doryang", "op": "add_pct", "value": 0.1}},
+      "pair_weapons": ["wpn_woldo"],
       "evolutions": [
-        { "weapon": "wpn_woldo", "evo": "evo_manwoldo" },
-        { "weapon": "wpn_buchae", "evo": "evo_irwolseonpung" }
+        { "weapon": "wpn_woldo", "evo": "evo_manwoldo" }
       ],
       "unions_via": [],
       "folk_note": "청·적·황·백·흑 오방색 천·끈. 오방기, 무복 장식, 굿청 장식.",
@@ -247,7 +237,7 @@
       "id": "psv_baekjisul",
       "name_ko": "백지술",
       "plain_ko": "날리는 무기가 더 빨리 난다",
-      "lv5_plain_ko": "날리는 무기가 흰 테두리 귀신을 조금 푼다",
+      "lv5_plain_ko": "날리는 무기가 한층 더 빨리 난다",
       "name_hanja": "白紙-",
       "name_en": "White Paper Tassel",
       "scope": "v1",
@@ -258,16 +248,10 @@
         { "stat": "stat_gise", "op": "add_pct", "levels": [0.10, 0.20, 0.30, 0.40, 0.50] }
       ],
       "aux_by_level": {},
-      "lv5_completion": {
-        "id": "psv_baekjisul__lv5",
-        "name_ko": "흰 술 바람",
-        "trigger": "on_red_projectile_contact",
-        "effect": "pass_through_pullil_minor",
-        "params": { "applies_to_weapon_form": ["projectile"], "target": "pullil && tier==normal", "damage": 0, "gyeoldan_roll": false, "consume_pierce": false }
-      },
+      "lv5_completion": {"id": "psv_baekjisul__lv5", "name_ko": "흰 술 바람", "trigger": "passive", "effect": "stat_modifier", "params": {"stat": "stat_gise", "op": "add_pct", "value": 0.15}},
       "pair_weapons": ["wpn_sinkal"],
       "evolutions": [{ "weapon": "wpn_sinkal", "evo": "evo_sinjangkal" }],
-      "unions_via": ["union_neoksinkal"],
+      "unions_via": [],
       "folk_note": "신칼 자루에 다는 10~40cm 흰 종이 술.",
       "ui": { "name_key": "psv_baekjisul.name", "desc_key": "psv_baekjisul.desc", "completion_key": "psv_baekjisul__lv5.desc" },
       "art_key": "baekjisul"
@@ -296,7 +280,7 @@
       },
       "pair_weapons": ["wpn_hojakdo"],
       "evolutions": [{ "weapon": "wpn_hojakdo", "evo": "evo_sangun_pohyodo" }],
-      "unions_via": ["union_sanullim"],
+      "unions_via": [],
       "folk_note": "굿상 양쪽에 세우는 촛대. 밤굿의 빛, 광명법과 연결.",
       "ui": { "name_key": "psv_chotdae.name", "desc_key": "psv_chotdae.desc", "completion_key": "psv_chotdae__lv5.desc" },
       "art_key": "chotdae"
@@ -323,8 +307,8 @@
         "effect": "tempo_and_sinmyeong",
         "params": { "heung_tempo_cap": 0.12, "default_heung_tempo_cap": 0.08, "sinmyeong_charge_add_pct": 0.10 }
       },
-      "pair_weapons": ["wpn_janggu"],
-      "evolutions": [{ "weapon": "wpn_janggu", "evo": "evo_hapjangdan" }],
+      "pair_weapons": [],
+      "evolutions": [],
       "unions_via": [],
       "folk_note": "장구 궁편을 치는 채. 장구는 굿의 기본 박.",
       "ui": { "name_key": "psv_gungchae.name", "desc_key": "psv_gungchae.desc", "completion_key": "psv_gungchae__lv5.desc" },
@@ -334,59 +318,24 @@
       "id": "psv_chohon_jeoksam",
       "name_ko": "초혼 적삼",
       "plain_ko": "구슬을 더 멀리서 끌어온다",
-      "lv5_plain_ko": "흰 테두리가 더 오래 간다",
+      "lv5_plain_ko": "구슬을 훨씬 멀리서 끌어온다",
       "name_hanja": "招魂-",
       "name_en": "Soul-Calling Jacket",
       "scope": "v1",
       "rarity": "common",
       "base_weight": 100,
-      "tilt": "white",
+      "tilt": "neutral",
       "modifiers": [
         { "stat": "stat_chohon", "op": "add_pct", "levels": [0.20, 0.40, 0.60, 0.80, 1.00] }
       ],
       "aux_by_level": {},
-      "lv5_completion": {
-        "id": "psv_chohon_jeoksam__lv5",
-        "name_ko": "고복",
-        "trigger": "passive",
-        "effect": "pullil_duration_add",
-        "params": { "add_seconds": 3.0, "default_first_s": 12.0, "default_repeat_s": 8.0, "pullil_duration_cap_s": 20.0, "stacks_with": "comp_gaekgwi +4s (additive)" }
-      },
-      "pair_weapons": ["wpn_bangul"],
-      "evolutions": [{ "weapon": "wpn_bangul", "evo": "evo_cheoneum_bangul" }],
-      "unions_via": ["union_sanullim"],
+      "lv5_completion": {"id": "psv_chohon_jeoksam__lv5", "name_ko": "고복", "trigger": "passive", "effect": "stat_modifier", "params": {"stat": "stat_chohon", "op": "add_pct", "value": 0.5}},
+      "pair_weapons": [],
+      "evolutions": [],
+      "unions_via": [],
       "folk_note": "초혼(고복): 숨진 이의 저고리를 들고 지붕에 올라 이름을 세 번 부르며 넋을 부르는 상례 절차.",
       "ui": { "name_key": "psv_chohon_jeoksam.name", "desc_key": "psv_chohon_jeoksam.desc", "completion_key": "psv_chohon_jeoksam__lv5.desc" },
       "art_key": "chohon_jeoksam"
-    },
-    {
-      "id": "psv_baritdae",
-      "name_ko": "바릿대",
-      "plain_ko": "풀어 주면 구슬을 더 받는다",
-      "lv5_plain_ko": "풀어 줄 때 구슬이 더 나온다",
-      "name_hanja": null,
-      "name_en": "Divination Bowl",
-      "scope": "v1",
-      "rarity": "uncommon",
-      "base_weight": 60,
-      "tilt": "white",
-      "modifiers": [
-        { "stat": "stat_haewon_suryeon", "op": "add_pct", "levels": [0.08, 0.16, 0.24, 0.32, 0.40] }
-      ],
-      "aux_by_level": {},
-      "lv5_completion": {
-        "id": "psv_baritdae__lv5",
-        "name_ko": "바리 공양",
-        "trigger": "on_haewon",
-        "effect": "haewon_orb_ratio",
-        "params": { "value": 0.70, "default": 0.60 }
-      },
-      "pair_weapons": ["wpn_myeongdu"],
-      "evolutions": [{ "weapon": "wpn_myeongdu", "evo": "evo_irwol_myeongdu" }],
-      "unions_via": ["union_chilseong_myeonggyeonggeom"],
-      "folk_note": "명두 무당이 점에 쓰는 놋 바리(찹쌀 점복).",
-      "ui": { "name_key": "psv_baritdae.name", "desc_key": "psv_baritdae.desc", "completion_key": "psv_baritdae__lv5.desc" },
-      "art_key": "baritdae"
     },
     {
       "id": "psv_yeopjeon",
@@ -410,8 +359,8 @@
         "effect": "box_luck_bonus_and_coin",
         "params": { "box_grade_luck_add": 25, "box_expected_items_gain_at_luck100": { "box_gilhyung": 0.07, "box_neokham": 0.11, "formula_ref": "combat_core.chest.luck (02 18.1, canon v1.2 C-18)" }, "elite_plus_toechi_yeopjeon_mult": 1.25, "note": "R-10: '+1 coin' (+1.7%) replaced by +25%" }
       },
-      "pair_weapons": ["wpn_jijeon"],
-      "evolutions": [{ "weapon": "wpn_jijeon", "evo": "evo_nojatdon" }],
+      "pair_weapons": [],
+      "evolutions": [],
       "unions_via": [],
       "folk_note": "엽전 7~9개를 던져 홀짝으로 길흉을 보는 점복.",
       "ui": { "name_key": "psv_yeopjeon.name", "desc_key": "psv_yeopjeon.desc", "completion_key": "psv_yeopjeon__lv5.desc" },
@@ -442,7 +391,7 @@
       },
       "pair_weapons": ["wpn_sainsageom"],
       "evolutions": [{ "weapon": "wpn_sainsageom", "evo": "evo_isippalsugeom" }],
-      "unions_via": ["union_chilseong_myeonggyeonggeom"],
+      "unions_via": [],
       "folk_note": "산가지를 넣고 흔들어 뽑는 점통(산통점).",
       "ui": { "name_key": "psv_santong.name", "desc_key": "psv_santong.desc", "completion_key": "psv_santong__lv5.desc" },
       "art_key": "santong"
@@ -469,44 +418,14 @@
         "name_ko": "제웅치기",
         "trigger": "on_elite_wongwi_resolved",
         "effect": "wongwi_box_upgrade_and_coin",
-        "params": { "applies_on": ["toechi", "haewon"], "box_grade_steps": 1, "yeopjeon_mult": 2.0 }
+        "params": { "applies_on": ["toechi"], "box_grade_steps": 1, "yeopjeon_mult": 2.0 }
       },
       "pair_weapons": ["wpn_cheoljillyeo"],
       "evolutions": [{ "weapon": "wpn_cheoljillyeo", "evo": "evo_cheoljillyeojin" }],
-      "unions_via": ["union_obang_cheoljin"],
+      "unions_via": [],
       "folk_note": "정월에 액을 막으려 짚으로 만든 사람 형상(추령). 나후직성에 든 사람을 위해 길가에 버렸고 이를 제웅치기라 한다.",
       "ui": { "name_key": "psv_jeung.name", "desc_key": "psv_jeung.desc", "completion_key": "psv_jeung__lv5.desc" },
       "art_key": "jeung"
-    },
-    {
-      "id": "psv_wipae",
-      "name_ko": "위패",
-      "plain_ko": "넋 동무가 더 많이, 더 오래 따른다",
-      "lv5_plain_ko": "넋 동무가 떠날 때 둘레를 풀어 준다",
-      "name_hanja": "位牌",
-      "name_en": "Spirit Tablet",
-      "scope": "v1",
-      "rarity": "uncommon",
-      "base_weight": 60,
-      "tilt": "white",
-      "modifiers": [
-        { "stat": "stat_haengnyeol", "op": "flat", "levels": [4, 8, 12, 16, 20] },
-        { "stat": "stat_neok_sumyeong", "op": "flat", "levels": [2, 4, 6, 8, 10] }
-      ],
-      "aux_by_level": {},
-      "lv5_completion": {
-        "id": "psv_wipae__lv5",
-        "name_ko": "위패 모심",
-        "trigger": "on_yeongga_expire_cheondo",
-        "effect": "farewell_pulse_white",
-        "params": { "radius_units": 1.5, "radius_scales_with_doryang": true, "damage": "aura_dps_of_that_yeongga * 3", "color": "white" }
-      },
-      "pair_weapons": ["wpn_neokjeon"],
-      "evolutions": [{ "weapon": "wpn_neokjeon", "evo": "evo_neokkkotbi" }],
-      "unions_via": ["union_neoksinkal"],
-      "folk_note": "망자의 넋이 깃들도록 이름을 써서 모시는 나무패.",
-      "ui": { "name_key": "psv_wipae.name", "desc_key": "psv_wipae.desc", "completion_key": "psv_wipae__lv5.desc" },
-      "art_key": "wipae"
     }
   ]
 }

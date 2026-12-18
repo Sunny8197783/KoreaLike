@@ -2,7 +2,6 @@ extends Node2D
 ## 패시브 발동 연출(3~4단 작은 발동 · 5단 완성, design/19 §5.2 E — 렌더 전용, 난수 없음). 소유: kill_ability_fx. HitFeedback 이 VfxPlayer 자식으로 붙인다(z5).
 ## 기존 시트만 쓴다(새 그림·셰이더 없음). 시뮬 판정은 하지 않는다 — 발동 조건은 기존 신호와 WeaponManager.passive_level 만 읽는다.
 ##   경면주사 '주사 낙인'  : 붉은 무구 한 파열 퇴치(cause han_pa) 자리 → vfx_toechi_burst scale 2, jk-hi 물들임 + 한지 고리 2px 3f
-##   위패 '위패 모심'      : 넋 동무가 수명으로 떠날 때(yeongga_cheondo lifetime) → vfx_cheondo_ascend + 반경 1.5u 한지 고리 2px 3f
 ##   촛대 '촛불 밝힘'      : 상시 광원 Juice.light_add 무당 3u(난색, 후처리 추가 없음)
 ##   명주실 '명다리 실'    : 부활 신호가 생기면(Events.has_signal("player_revived")) vfx_gildakkeum_knot + 고리 파동 2px
 ## 처음 발동할 때 가장자리 레인(왼쪽 위)에 '주사 낙인!' 1회, 그 뒤로는 같은 패시브 30초 간격. 가운데 슬롯은 쓰지 않는다.
@@ -10,10 +9,9 @@ extends Node2D
 ## TODO(시뮬): 주사 낙인 반경 1u 피해·위패 모심 반경 1.5u 백 피해·명다리 실 부활은 아직 시뮬에 없다(리드 결정 요청). 연출만 한다.
 
 const P_JUSA: StringName = &"psv_jusa"
-const P_WIPAE: StringName = &"psv_wipae"
 const P_CHOT: StringName = &"psv_chotdae"
 const P_MYEONG: StringName = &"psv_myeongjusil"
-const NAMES: Dictionary = {&"psv_jusa": "주사 낙인!", &"psv_wipae": "위패 모심!", &"psv_chotdae": "촛불 밝힘!", &"psv_myeongjusil": "명다리 실!"}
+const NAMES: Dictionary = {&"psv_jusa": "주사 낙인!", &"psv_chotdae": "촛불 밝힘!", &"psv_myeongjusil": "명다리 실!"}
 const LABEL_IV: float = 30.0
 const LV_SMALL: int = 3                                   # 3~4단: 작은 발동(검토 11-26 — 20분 판에서 5단을 보기 어렵다). 5단 = 완성(가장자리 글)
 const JKHI_MOD: Color = Color(1.0, 0.62, 0.55, 1.0)     # 붉은 파열 시트를 jk-hi 쪽으로(가산이라 한지 심은 남는다)
@@ -48,7 +46,6 @@ func _ready() -> void:
 	_r_t.fill(-10.0)
 	_r_col.resize(RING_CAP)
 	Events.enemy_killed.connect(_on_killed)
-	Events.yeongga_cheondo.connect(_on_cheondo)
 	Events.run_started.connect(_on_run_started)
 	if Events.has_signal(&"player_revived"):
 		Events.connect(&"player_revived", _on_revived)
@@ -117,20 +114,6 @@ func _on_killed(_h: int, _sp: StringName, pos: Vector2, kind: StringName, cause:
 	_jusa_n += 1
 	vfx.play(&"vfx_toechi_burst", pos + Vector2(0, -8), 0.0, 2.0 if lv >= 5 else 1.0, {"modulate": JKHI_MOD, "snap": false})
 	_ring(pos + Vector2(0, -8), (1.0 if lv >= 5 else 0.6) * K.UNIT_PX, 1)
-
-
-func _on_cheondo(count: int, reason: StringName) -> void:
-	var lv: int = _lv(P_WIPAE)
-	if reason != &"lifetime" or count <= 0 or lv < LV_SMALL:
-		return
-	var pl: Node2D = Game.player
-	if pl == null:
-		return
-	var p: Vector2 = pl.global_position
-	_proc(P_WIPAE, p, lv >= 5)
-	if vfx != null and lv >= 5:
-		vfx.play(&"vfx_cheondo_ascend", p + Vector2(0, -6), 0.0, 1.0, {"additive": true, "snap": false})
-	_ring(p, (1.5 if lv >= 5 else 1.0) * K.UNIT_PX, 0)
 
 
 func _on_revived(_a: Variant = null, _b: Variant = null) -> void:

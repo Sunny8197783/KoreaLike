@@ -30,9 +30,14 @@ var last_move_dir: Vector2 = Vector2.DOWN
 var facing: int = K.Dir.SOUTH
 var crowd_touching: int = 0
 var speed_mult_ext: float = 1.0            # 외부 감속/가속(지형·시련 등) 곱
+var knock: Vector2 = Vector2.ZERO          # 넉백 속도(px/s). knock_back() 이 넣고 KNOCK_TAU 로 사그라든다
+
+const GyeolgyeScript := preload("res://run/gyeolgye.gd")
+const KNOCK_TAU: float = 0.14              # 넉백이 사그라드는 시간 상수(초). 밀리는 거리 = 처음 속도 × KNOCK_TAU
 
 var _base_speed: float = 4.0 * 32.0
 var _accel_time: float = 0.06
+var _map_pad: float = 0.3 * 32.0          # 벽에서 몸이 떨어지는 거리(px)
 var _decel_time: float = 0.05
 var _crowd_per: float = 0.06
 var _crowd_floor: float = 0.55
@@ -133,6 +138,7 @@ static var _soft_shadow: Texture2D = null
 func _ready() -> void:
 	_base_speed = Data.num("combat_core", "move.base_speed_u", 4.0) * K.UNIT_PX
 	_accel_time = Data.num("combat_core", "move.accel_time", 0.06)
+	_map_pad = Data.num("combat_core", "map.player_pad_u", 0.3) * K.UNIT_PX
 	_decel_time = Data.num("combat_core", "move.decel_time", 0.05)
 	_crowd_per = Data.num("combat_core", "move.crowd_slow_per_enemy", 0.06)
 	_crowd_floor = Data.num("combat_core", "move.crowd_slow_floor", 0.55)
@@ -505,7 +511,35 @@ func sim_step(dt: float) -> void:
 	vel = vel.lerp(target, a)
 	if vel.length_squared() < 1.0:
 		vel = Vector2.ZERO
-	global_position += vel * dt
+	global_position += (vel + knock) * dt
+	if knock != Vector2.ZERO:
+		knock *= exp(-dt / KNOCK_TAU)
+		if knock.length_squared() < 16.0:
+			knock = Vector2.ZERO
+	# 맵 벽: 밖으로 못 나간다(벽에 닿은 축의 속도는 0)
+	var mp: Vector2 = Game.clamp_to_map(global_position, _map_pad)
+	if mp != global_position:
+		if mp.x != global_position.x:
+			vel.x = 0.0
+		if mp.y != global_position.y:
+			vel.y = 0.0
+		global_position = mp
+	# 결계(!귀신): 둥근 벽 밖으로 못 나간다. 닿으면 하트 1칸 + 안쪽으로 튕긴다(무적 시간 동안은 막기만 한다)
+	var gg: GyeolgyeScript = Game.gyeolgye as GyeolgyeScript
+	if gg != null and gg.on:
+		var dv: Vector2 = global_position - gg.center
+		var lim: float = maxf(8.0, gg.radius - _map_pad)
+		var dl: float = dv.length()
+		if dl > lim:
+			var nrm: Vector2 = dv / dl
+			global_position = Game.clamp_to_map(gg.center + nrm * lim, _map_pad)
+			var vo: float = vel.dot(nrm)
+			if vo > 0.0:
+				vel -= nrm * vo
+			if not dead and hit.iframe_left <= 0.0 and not Game.debug_invuln:
+				hit.take_hit(1.0, &"gyeolgye")
+				knock_back(-nrm, gg.knock_px)
+				gg.flash()
 	if move_input.length_squared() > 0.01:
 		last_move_dir = move_input.normalized()
 	hit.sim_step(dt)
@@ -515,6 +549,13 @@ func take_hit(amount: float, source: StringName) -> void:
 	if dead:
 		return
 	hit.take_hit(amount, source)
+
+
+## 넉백: dir 쪽으로 dist_px 만큼 밀린다(짧게 미끄러지듯). !귀신 돌진 · 결계가 쓴다.
+func knock_back(dir: Vector2, dist_px: float) -> void:
+	if dead or dir.length_squared() < 0.0001 or dist_px <= 0.0:
+		return
+	knock = dir.normalized() * (dist_px / KNOCK_TAU)
 
 
 ## run.gd 가 진행 틱 시작(과 히트스톱·일시정지 동결)에서 호출.

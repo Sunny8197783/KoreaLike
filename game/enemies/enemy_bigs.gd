@@ -24,7 +24,7 @@ const F_NONHOSTILE: int = 65536
 const F_HIDDEN: int = 262144
 const F_NO_PULLIL: int = 2097152
 
-enum Kd { GENERIC, EOD, GEOGU, BULGA, DUEOK, YEOKGWI, DAEGWI, DOKKAEBI, GUMIHO, GANG, BOSS_YEOK, SAJA, SONNIM, HEOSANG, DRAGON, DRAGON_SEG }
+enum Kd { GENERIC, EOD, GEOGU, BULGA, DUEOK, YEOKGWI, DAEGWI, DOKKAEBI, GUMIHO, GANG, BOSS_YEOK, SAJA, SONNIM, HEOSANG, DRAGON, DRAGON_SEG, BANG, SKY }   # BANG: !귀신(기획 2026-12 2단계)
 
 ## 슬롯별 제어 상태(데이터만, 역참조 없음)
 class Ctl:
@@ -85,6 +85,7 @@ class Ctl:
 	var passes: int = 0
 	var hanpuri: int = 0
 	var kneel: bool = false
+	var claw: Array[Dictionary] = []   # !귀신 할퀴기: 터질 막대들(자국 그림용) {a, d, len, w}
 
 var em: Node = null
 var _ctl: Array = []               # 활성 Ctl 목록(작음)
@@ -99,6 +100,7 @@ var _yeokgwi_haewon: int = 0
 var _gongsu_once: Dictionary = {}
 var _haengcha_done: bool = false     # 손님 행차(evt_sonnim_haengcha): 런당 1회
 var _sonnim_gauge: float = 0.0       # 행차에서 받은 대접 게이지 → 보스 아레나 손님으로 이월
+var sky: Node = null                 # 검은 청룡 시뮬(enemies/sky_dragon.gd, 기획 2026-12 3단계) — SpawnDirector 가 붙이고 넣어 준다
 var _dragon: Node = null             # M4 흑룡 시뮬(DragonBoss, 자식 노드 "Dragon") — 머리 attach 때 만들고 머리 detach 때 없앤다
 var _geogu_mouth: float = 12.0       # 거구귀 흡입 입 피해(데이터 elites[elite_geogu_gwi].patterns[geogu_inhale].mouth_dmg)
 
@@ -111,8 +113,6 @@ func _ready() -> void:
 		_tele_min = tm
 	Events.trial_start.connect(func(_s: int, _d: StringName) -> void: _kwanmang = true)
 	Events.trial_end.connect(func(_s: int, _d: StringName, _w: StringName) -> void: _kwanmang = false)
-	Events.enemy_killed.connect(_on_any_killed)
-	Events.ring_closed.connect(_on_ring_closed)
 	Events.pickup_collected.connect(_on_pickup)
 	_geogu_mouth = _geogu_mouth_dmg()
 
@@ -169,6 +169,10 @@ func _kd_of(sid: String) -> int:
 			return Kd.GUMIHO
 		"mboss_gangcheori":
 			return Kd.GANG
+		"mboss_bang_gwisin":
+			return Kd.BANG
+		"boss_cheongryong":
+			return Kd.SKY
 		"boss_yeokryeo":
 			return Kd.BOSS_YEOK
 		"mboss_dokkaebi__heosang":
@@ -225,6 +229,12 @@ func attach(i: int, opts: Dictionary) -> void:
 				em.set_flag(i, F_FLYING, true)
 		Kd.BULGA:
 			c.hp_last = em.han_max[i]
+		Kd.BANG:
+			var bai: Dictionary = _bang_ai(c)
+			c.size_s = float(bai.get("scale", 2))
+			c.cd[0] = float(bai.get("first_dash_s", 2.5))     # 등장 뒤 잠깐은 다가오기만 한다(아이들)
+			c.cd[1] = float(bai.get("first_claw_s", 6.0))
+			em.set_visual(i, int(c.size_s), 0)
 		Kd.YEOKGWI:
 			_try_haengcha(c)
 		Kd.DRAGON:
@@ -250,6 +260,8 @@ func attach(i: int, opts: Dictionary) -> void:
 			return            # arrive 패턴 신호 없음(용은 dragon_pattern 만 낸다)
 		Kd.DRAGON_SEG:
 			return
+		Kd.SKY:
+			return            # 시뮬은 sky_dragon.gd(SpawnDirector 가 틱마다 돌린다)
 	_emit_pattern(c, &"arrive", 0.0)
 
 
@@ -359,6 +371,8 @@ func think(i: int, dt: float, pp: Vector2, d: float) -> void:
 			_think_gumiho(c, dt, pp, d)
 		Kd.GANG:
 			_think_gang(c, dt, pp, d)
+		Kd.BANG:
+			_think_bang(c, dt, pp, d)
 		Kd.BOSS_YEOK:
 			_think_boss(c, dt, pp, d)
 		Kd.SAJA:
@@ -370,6 +384,9 @@ func think(i: int, dt: float, pp: Vector2, d: float) -> void:
 				_dragon.call("tick", dt, pp)
 			return
 		Kd.DRAGON_SEG:
+			return
+		Kd.SKY:
+			em.set_move(i, MV_HOLD, 0.0)
 			return
 		_:
 			em.set_move(i, MV_SEEK, em.speed[i])
@@ -473,6 +490,17 @@ func on_tg(key: int, _tg: int, c0: Vector2) -> void:
 			em.add_dust(c0, c.dir)
 		5:   # 대귀 소환점
 			em.spawn(&"mboss_daegwi__sogwi", c0, {"parent": c.handle, "intro_s": 0.3})
+		7:   # 검은 청룡 천둥: 번개가 떨어지는 순간
+			if sky != null and is_instance_valid(sky):
+				sky.call("on_bolt", c0)
+		6:   # !귀신 할퀴기: 막대가 터지는 순간(자국은 막대마다 _bang_claw 가 예약해 둔 값으로 그린다)
+			var gg: Node2D = Game.gyeolgye
+			if gg != null:
+				for b: Dictionary in c.claw:
+					gg.call("slash", b["a"], b["d"], b["len"], b["w"])
+			c.claw.clear()
+			Juice.screen_shake(0.3)
+			Audio.play_sfx(&"sfx_sys_wongwi_rise", &"SFX", -6.0)
 
 
 # ─── 정예 ──────────────────────────────────────────────────────────────
@@ -495,7 +523,7 @@ func _think_eod(c: Ctl, dt: float, pp: Vector2, d: float) -> void:
 		_apply_eod_size(c)
 		var vanish_at: float = 0.4 if small else Data.num("enemies", "elites.0.size_gauge.min_vanish", 0.3)
 		if c.size_s <= vanish_at:
-			em.kill_now(i, K.KIND_HAEWON, &"white")
+			em.kill_now(i, K.KIND_TOECHI, &"shrink")
 			return
 	if c.size_s >= 3.0:
 		c.big_t += dt
@@ -662,7 +690,7 @@ func _think_yeokgwi(c: Ctl, _dt: float, pp: Vector2, d: float) -> void:
 		if c.st == 2:
 			em.set_move(i, MV_HOLD, 0.0)
 			if c.t <= 0.0:
-				em.kill_now(i, K.KIND_HAEWON, &"white")
+				em.kill_now(i, K.KIND_TOECHI, &"feast")
 			return
 		var pm: Variant = Game.pickups
 		var gi: int = int((pm as Object).call("find_special", &"pick_gongmul", p, _u(3.0))) if pm is Object else -1
@@ -1105,6 +1133,141 @@ func _think_gang(c: Ctl, dt: float, pp: Vector2, d: float) -> void:
 
 ## 강철이 AI 손잡이(재설계 M5 Q): enemies.json 강철이 "ai" 사전(flyover_w · breath_w · ring_w · passes_before_hover · hover_sec ·
 ## pass_cd · orbit_u). 없는 키는 부르는 쪽 기본값 = 옛 코드 값.
+# ─── !귀신(기획 2026-12 2단계) ─────────────────────────────────────────
+## 5:00 중간보스. 결계 안에서 싸운다. 체력바 없음 · 큰 몸(scale) · 중간 속도.
+##   아이들(st 0): 무당에게 걸어온다.
+##   돌진(bang_dash): 무당 자리를 본다 → 준비 동작(windup_s, 길 예고) → 그 방향으로 돌진. 닿으면 하트 1칸 + 넉백. 끝나면 잠깐 숨을 고른다.
+##   할퀴기(bang_claw, 원거리): 무당 둘레에 막대 예고(bars 개, 나란히) → tele_s(1초) 뒤 그 막대들을 할퀸다.
+## 값은 enemies.json mboss_bang_gwisin "ai".
+func _bang_ai(c: Ctl) -> Dictionary:
+	var v: Variant = Data.enemy(String(c.sid)).get("ai", {})
+	return v as Dictionary if v is Dictionary else {}
+
+
+func _think_bang(c: Ctl, _dt: float, pp: Vector2, d: float) -> void:
+	var i: int = c.slot
+	var p: Vector2 = _pos(c)
+	var sc: int = int(c.size_s)
+	var ai: Dictionary = _bang_ai(c)
+	var dash: Dictionary = ai.get("dash", {}) as Dictionary
+	var claw: Dictionary = ai.get("claw", {}) as Dictionary
+	if Game.autotest and (Game.game_tick % (15 * K.TICK_HZ)) == 0:
+		print("[enemies] %s mboss %s han=%.0f/%.0f (%.0f%%) d=%.1fu" % [K.fmt_time(Game.time_sec()), String(c.sid), em.han[i], em.han_max[i],
+			100.0 * em.han[i] / maxf(em.han_max[i], 1.0), d / K.UNIT_PX])
+	# 결계 밖으로 나가지 않는다(밀려났으면 벽 안쪽으로)
+	var gg: Node2D = Game.gyeolgye
+	if gg != null and bool(gg.get("on")):
+		var gv: Vector2 = p - (gg.get("center") as Vector2)
+		var glim: float = maxf(16.0, float(gg.get("radius")) - em.radius[i] * 0.5)
+		if gv.length() > glim:
+			p = (gg.get("center") as Vector2) + gv.normalized() * glim
+			em.set_pos(i, p, false)
+	match c.st:
+		0:
+			em.set_move(i, MV_SEEK, em.speed[i])
+			em.set_visual(i, sc, 0)
+			var can_dash: bool = c.cd[0] <= 0.0 and d >= _u(float(dash.get("min_u", 2.5)))
+			var can_claw: bool = c.cd[1] <= 0.0
+			if not can_dash and not can_claw:
+				return
+			var pat: StringName = &"bang_dash"
+			if can_dash and can_claw:
+				pat = _pick(c, [&"bang_dash", &"bang_claw"], PackedFloat32Array([float(dash.get("weight", 1.5)), float(claw.get("weight", 1.0))]))
+			elif can_claw:
+				pat = &"bang_claw"
+			c.pat = pat
+			em.set_move(i, MV_HOLD, 0.0)
+			if pat == &"bang_dash":
+				# 발견 → 준비 동작: 지금 무당 자리로 길을 정하고(이 뒤로는 바꾸지 않는다 — 피할 수 있게) 몸을 낮춘다
+				c.dir = (pp - p).normalized() if d > 1.0 else Vector2.RIGHT
+				var ln: float = _bang_dash_len(c, p, _u(float(dash.get("len_u", 10.0))))
+				c.aim = p + c.dir * ln
+				c.t = float(dash.get("windup_s", 1.0))
+				c.tg = _hz().call("add_tg", Hz.Shape.LINE, p, c.dir, ln + em.radius[i], _u(float(dash.get("width_u", 3.2))), c.t, 0.0, c.handle, Hz.Act.NONE)
+				em.set_visual(i, sc, -3)
+				c.cd[0] = float(dash.get("cd_s", 4.5))
+			else:
+				_bang_claw(c, pp, claw)
+				c.t = float(claw.get("tele_s", 1.0))
+				c.cd[1] = float(claw.get("cd_s", 5.5))
+				c.cd[0] = maxf(c.cd[0], c.t + 0.6)          # 할퀴기 직후 바로 돌진하지 않는다(두 예고가 겹치지 않게)
+			c.st = 1
+			_emit_pattern(c, pat, c.t)
+		1:
+			if c.t > 0.0:
+				return
+			if c.pat == &"bang_dash":
+				var sp: float = _u(float(dash.get("speed_u", 13.0)))
+				em.set_vel_dir(i, c.dir)
+				em.set_move(i, MV_VEL, sp)
+				em.set_visual(i, sc, 0)
+				c.st = 2
+				c.t = maxf(0.1, p.distance_to(c.aim) / maxf(sp, 1.0))
+				c.n = 0
+				Juice.screen_shake(0.2)
+			else:
+				c.st = 3
+				c.t = float(claw.get("recover_s", 0.5))
+		2:
+			# 돌진 중: 몸에 닿으면 하트 1칸 + 넉백(한 번만)
+			if c.n == 0 and d <= em.radius[i] + _u(0.4):
+				c.n = 1
+				var pl: Node2D = Game.player
+				if pl != null:
+					var away: Vector2 = (pp - p).normalized() if d > 1.0 else c.dir
+					pl.call("take_hit", 1.0, c.sid)
+					pl.call("knock_back", (c.dir * 0.6 + away).normalized(), _u(float(dash.get("knock_u", 3.5))))
+					Juice.screen_shake(0.4)
+			if c.t <= 0.0:
+				em.set_move(i, MV_HOLD, 0.0)
+				em.add_dust(p, c.dir)
+				em.add_dust(p, -c.dir)
+				c.st = 3
+				c.t = float(dash.get("recover_s", 1.0))
+		3:
+			if c.t <= 0.0:
+				c.st = 0
+
+
+## 돌진 거리: 결계가 있으면 벽 앞에서 멈춘다(몸 반지름만큼 안쪽).
+func _bang_dash_len(c: Ctl, p: Vector2, want: float) -> float:
+	var gg: Node2D = Game.gyeolgye
+	if gg == null or not bool(gg.get("on")):
+		return want
+	var gc: Vector2 = gg.get("center")
+	var gr: float = maxf(16.0, float(gg.get("radius")) - em.radius[c.slot] * 0.5)
+	# 광선 p + dir·s 와 원(gc, gr)의 먼 쪽 교점
+	var m: Vector2 = p - gc
+	var b: float = m.dot(c.dir)
+	var cc: float = m.length_squared() - gr * gr
+	var disc: float = b * b - cc
+	if disc <= 0.0:
+		return minf(want, _u(3.0))
+	return clampf(-b + sqrt(disc), _u(1.5), want)
+
+
+## 할퀴기 예고: 무당 자리를 가운데 두고 나란한 막대 bars 개(방향은 무작위). tele_s 뒤 막대 안이면 하트 1칸.
+func _bang_claw(c: Ctl, pp: Vector2, claw: Dictionary) -> void:
+	var n: int = maxi(1, int(claw.get("bars", 3)))
+	var ln: float = _u(float(claw.get("len_u", 6.5)))
+	var w: float = _u(float(claw.get("width_u", 0.8)))
+	var gap: float = _u(float(claw.get("gap_u", 1.3)))
+	var tele: float = float(claw.get("tele_s", 1.0))
+	var ang: float = Rng.range_s(&"ai", 0.0, TAU)
+	var dv: Vector2 = Vector2.from_angle(ang)
+	var nrm: Vector2 = Vector2(-dv.y, dv.x)
+	c.claw.clear()
+	for k in n:
+		var off: float = (float(k) - float(n - 1) * 0.5) * gap
+		var a: Vector2 = pp + nrm * off - dv * ln * 0.5
+		var tg: int = _hz().call("add_tg", Hz.Shape.LINE, a, dv, ln, w, tele, 1.0, c.handle, Hz.Act.HIT)
+		if tg >= 0:
+			_hz().call("set_src", tg, c.sid)
+			if k == n - 1:
+				_hz().call("set_callback", tg, c.slot * 16 + 6)
+		c.claw.append({"a": a, "d": dv, "len": ln, "w": w * 1.6})
+
+
 func _gang_ai(c: Ctl) -> Dictionary:
 	var v: Variant = Data.enemy(String(c.sid)).get("ai", null)
 	return v as Dictionary if v is Dictionary else {}
@@ -1127,7 +1290,7 @@ func _boss_init(c: Ctl) -> void:
 	if forced == "han" or forced == "sal":
 		c.form = StringName(forced)
 	var s_mult: float = 1.0 + Data.num("enemies", "scaling.S_salgi.k", 0.002) * Game.salgi
-	_yeokgwi_haewon = int(em.haewon_count_of(&"elite_yeokgwi_ttae"))
+	_yeokgwi_haewon = 0
 	_yeokgwi_toechi = int(em.toechi_count_of(&"elite_yeokgwi_ttae"))
 	if c.form == &"sal":
 		var hm: float = minf(Data.num("enemies", "boss_common.sal.han_fixed", 130000.0) * s_mult, Data.num("enemies", "boss_common.sal.han_cap", 1.0e9))
@@ -1326,7 +1489,7 @@ func _think_boss_han(c: Ctl, dt: float, pp: Vector2, _d: float) -> void:
 				if Vector2(hz.o_x[o], hz.o_y[o]).distance_to(pp) <= float(hz.o_r[o]) + _player_r:
 					touched = true
 			if touched:
-				_untie(c, 1)     # 밟기 = 1구간. 여러 매듭을 고리로 함께 묶으면 n구간·긴 창(_on_ring_closed)
+				_untie(c, 1)     # 밟기 = 1구간
 			else:
 				# 호위 수비(매듭 4~7): 주 매듭 주위 1.5u 를 돈다
 				var kp: Vector2 = Vector2(hz.o_x[c.knots[0]], hz.o_y[c.knots[0]])
@@ -1449,13 +1612,7 @@ func _untie(c: Ctl, nknots: int) -> void:
 	var seg: float = em.han_max[i] / float(maxi(c.seg_n, 1))
 	c.seg_floor = maxf(0.0, seg * float(c.segs_left - n))
 	em.set_flag(i, F_INVULN, false)
-	em.set_flag(i, F_PULLIL, true)          # 사람 얼굴(백 외곽선) + 백 ×3(stat_puri)
-	em.set_stat(i, &"pullil_t", 9999.0)
 	em.freeze(i, 60)
-	for g in c.guards:
-		var gs: int = em.slot_of(g)
-		if gs >= 0:
-			em.enter_pullil_now(gs)
 	c.guards.clear()
 	_emit_pattern(c, &"gopuri_untie", 0.0)
 	if Game.autotest:
@@ -1698,6 +1855,8 @@ func filter_damage(i: int, dmg: float, white: bool, src: int) -> float:
 	var c: Ctl = _ctl_of(i)
 	if c == null:
 		return dmg
+	if c.kd == Kd.SKY:
+		return float(sky.call("filter_damage", i, dmg, white, src)) if (sky != null and is_instance_valid(sky)) else 0.0
 	if c.kd == Kd.DRAGON or c.kd == Kd.DRAGON_SEG:   # M4 흑룡: 체력 하나(머리), 페이즈 경계·HP 0 은 dragon 이 정한다
 		return float(_dragon.call("filter_damage", i, dmg, white, src)) if _dragon != null else 0.0
 	if c.invuln_t > 0.0:
@@ -1733,8 +1892,8 @@ func filter_damage(i: int, dmg: float, white: bool, src: int) -> float:
 				return minf(dmg, maxf(0.0, em.han[i] - c.seg_floor))
 			if c.scatter_t > 0.0 and white:
 				dmg *= 1.5
-	# 페이즈 경계 멈춤(중간보스 0.6/0.35, 보스 살형 0.7/0.35)
-	if c.tier == K.TIER_MBOSS or (c.kd == Kd.BOSS_YEOK and c.form == &"sal"):
+	# 페이즈 경계 멈춤(중간보스 0.6/0.35, 보스 살형 0.7/0.35). !귀신은 페이즈가 없다
+	if (c.tier == K.TIER_MBOSS and c.kd != Kd.BANG) or (c.kd == Kd.BOSS_YEOK and c.form == &"sal"):
 		var hm: float = em.han_max[i]
 		var b1: float = 0.7 if c.kd == Kd.BOSS_YEOK else 0.6
 		var cur: float = em.han[i]
@@ -1770,6 +1929,10 @@ func after_hit(i: int, _dmg: float, _white: bool) -> void:
 	if (c.kd == Kd.DRAGON or c.kd == Kd.DRAGON_SEG) and _dragon != null:
 		_dragon.call("after_hit", i, _dmg, _white)
 		return
+	if c.kd == Kd.SKY:
+		if sky != null and is_instance_valid(sky):
+			sky.call("after_hit", i, _dmg, _white)
+		return
 	if c.kd == Kd.BOSS_YEOK and c.form == &"han" and not c.bound and em.han[i] <= c.seg_floor + 0.5 and c.segs_left <= 1:
 		pass   # 마지막 구간: 한 0 → 마지막 피해 색으로 결말(EnemyManager)
 
@@ -1793,7 +1956,7 @@ func allow_force(i: int, cause: StringName) -> bool:
 				c.size_s -= Data.num("enemies", "elites.0.growth.ring_shrink", 0.2)
 				_apply_eod_size(c)
 				return false
-		Kd.BOSS_YEOK, Kd.SAJA, Kd.SONNIM, Kd.DRAGON, Kd.DRAGON_SEG:
+		Kd.BOSS_YEOK, Kd.SAJA, Kd.SONNIM, Kd.DRAGON, Kd.DRAGON_SEG, Kd.SKY:
 			return false
 	return c.tier != K.TIER_MBOSS or _pullil(c)
 
@@ -1806,33 +1969,12 @@ func on_kill(i: int, kind: StringName) -> void:
 	var hz: Node2D = _hz()
 	match c.kd:
 		Kd.GEOGU:
-			if kind == K.KIND_TOECHI:
-				Game.cur_neok += c.swallowed           # 삼킨 것들: 각자 천도, 넋 +1
+			Game.cur_neok += c.swallowed           # 삼킨 것들: 넋 +1
 		Kd.YEOKGWI:
-			if kind == K.KIND_TOECHI:
-				hz.call("add_zone", Hz.ZKind.YEOKBYEONG, p, _u(1.8), 6.0, 6.0 * _cm(), -1, 0.0)
-			else:
-				hz.call("convert_owner_zones", c.handle, -1)
-		Kd.BULGA:
-			if kind == K.KIND_HAEWON and Game.pickups != null:
-				for k in 2:
-					Game.pickups.call("spawn_special", &"pick_gongmul", p + Vector2(-12.0 + 24.0 * k, 0))
-		Kd.DUEOK:
-			if kind == K.KIND_HAEWON:
-				em.damage_commons(p, _u(6.0), 0.0, 1.0e9, 60)    # 잡귀 기절 1초(피해 없음)
+			hz.call("add_zone", Hz.ZKind.YEOKBYEONG, p, _u(1.8), 6.0, 6.0 * _cm(), -1, 0.0)
 		Kd.DAEGWI:
-			if kind == K.KIND_HAEWON:
-				for kk in em.active_count:
-					var j: int = em.active[kk]
-					if int(em.ai_link[j]) == c.handle and em.is_alive(j):
-						em.force_haewon(j, &"white")
-			else:
-				em.set_minion_smult(c.handle, 1.3)
+			em.set_minion_smult(c.handle, 1.3)
 		Kd.DOKKAEBI:
-			if kind == K.KIND_HAEWON and Game.pickups != null:
-				var tot: float = Data.num("meta_economy", "income.yeopjeon_sources.mboss_dokkaebi_haewon_rain", 400.0)
-				Game.pickups.call("spawn_coins", p, tot, 20, _u(4.0))
-				Game.pickups.call("spawn_box", &"box_gilhyung", p + Vector2(0, 18), Data.num("meta_economy", "income.yeopjeon_sources.box_gilhyung_mboss", 1000.0))
 			for kk in em.active_count:
 				var j2: int = em.active[kk]
 				if em.species_id_of(j2) == &"mboss_dokkaebi__heosang" and em.is_alive(j2):
@@ -1845,40 +1987,6 @@ func on_kill(i: int, kind: StringName) -> void:
 			if _dragon != null:
 				_dragon.call("on_kill", i, kind)
 	_hz().call("cancel_owner", c.handle)
-
-
-## 대귀 한풀이: 소귀 해원마다 최대 한 −1%(상한 −30%).
-func _on_any_killed(_h: int, sp: StringName, _pos: Vector2, kind: StringName, _cause: StringName, _tier: StringName) -> void:
-	if sp == &"mboss_daegwi__sogwi" and kind == K.KIND_HAEWON:
-		for c: Ctl in _ctl:
-			if c.kd == Kd.DAEGWI and c.hanpuri < 30:
-				c.hanpuri += 1
-				var hm: float = em.han_max[c.slot]
-				em.set_han(c.slot, minf(em.han[c.slot], hm * 0.99), hm * 0.99)
-
-
-## 고리 닫힘: 한형 매듭이 고리 안이면 풀림(여러 개 동시 가능), 어둑시니 크기 −0.2.
-func _on_ring_closed(area_tiles: int, _n: int, centroid: Vector2) -> void:
-	var rr: float = sqrt(float(area_tiles) / PI) * K.UNIT_PX
-	var ring: Object = null
-	if Game.run_root != null:
-		var rv: Variant = Game.run_root.get("ring")
-		if rv is Object and (rv as Object).has_method("contains"):
-			ring = rv as Object
-	for c: Ctl in _ctl:
-		if c.kd == Kd.BOSS_YEOK and c.form == &"han" and c.bound and not c.knots.is_empty():
-			var hz: Node2D = _hz()
-			var inside: int = 0
-			for o in c.knots:
-				var kp: Vector2 = Vector2(hz.o_x[o], hz.o_y[o])
-				var hit: bool = bool(ring.call("contains", kp)) if ring != null else kp.distance_to(centroid) <= rr
-				if hit:
-					inside += 1
-			if inside > 0:
-				_untie(c, inside)
-		elif c.kd == Kd.EOD and _pos(c).distance_to(centroid) <= rr:
-			c.size_s -= Data.num("enemies", "elites.0.growth.ring_shrink", 0.2)
-			_apply_eod_size(c)
 
 
 func _on_pickup(kind: StringName, _v: float, _p: Vector2) -> void:

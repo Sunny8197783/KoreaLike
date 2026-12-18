@@ -588,31 +588,6 @@
           "plain_ko": "가끔 범이 울어 둘레 귀신을 밀친다"
         },
         {
-          "id": "pwr_sansin_sangil",
-          "name_ko": "산길 안내",
-          "type": "ptype_haeng",
-          "face": "common",
-          "max_level": 3,
-          "levels": [
-            {
-              "aura_radius_pct": 20,
-              "domu_on_gilbe_pct": 5
-            },
-            {
-              "aura_radius_pct": 35,
-              "domu_on_gilbe_pct": 8
-            },
-            {
-              "aura_radius_pct": 50,
-              "domu_on_gilbe_pct": 12
-            }
-          ],
-          "grade_axis": "aura_radius_pct",
-          "color_rule": "none",
-          "desc_ko": "길베 위 영가 넋두리 오라 반경 증가, 길베 위 무당 도무 증가",
-          "plain_ko": "흰 길 위에서 더 빨리 걷는다"
-        },
-        {
           "id": "pwr_sansin_maengho",
           "name_ko": "맹호출림",
           "type": "ptype_ta",
@@ -636,31 +611,6 @@
           "color_rule": "red",
           "desc_ko": "영수 범 질주: 반경 8 내 밀집 방향 길이 12 폭 1.6",
           "plain_ko": "범이 귀신 떼로 돌진한다"
-        },
-        {
-          "id": "pwr_sansin_sanjigi",
-          "name_ko": "산지기",
-          "type": "ptype_haeng",
-          "face": "gaho",
-          "max_level": 3,
-          "levels": [
-            {
-              "tiger_fear_radius_add": 1.0,
-              "neok_sumyeong_add_s": 3
-            },
-            {
-              "tiger_fear_radius_add": 1.5,
-              "neok_sumyeong_add_s": 5
-            },
-            {
-              "tiger_fear_radius_add": 2.0,
-              "neok_sumyeong_add_s": 7
-            }
-          ],
-          "grade_axis": "neok_sumyeong_add_s",
-          "color_rule": "none",
-          "desc_ko": "영수 호랑이 경악 파동 반경 증가, 넋 수명 추가",
-          "plain_ko": "넋 동무가 더 오래 따른다"
         }
       ],
       "gongsu": {
@@ -992,31 +942,6 @@
           "color_rule": "none",
           "desc_ko": "정예 이상 해결 시 상자 등급 +1 확률, 엽전 또는 넋 +1",
           "plain_ko": "강한 귀신을 잡으면 구슬이 쏟아지기도 한다"
-        },
-        {
-          "id": "pwr_yongwang_mulgil",
-          "name_ko": "물길",
-          "type": "ptype_haeng",
-          "face": "common",
-          "max_level": 3,
-          "levels": [
-            {
-              "domu_on_gilbe_pct": 8,
-              "gilbe_add_s": 0.5
-            },
-            {
-              "domu_on_gilbe_pct": 12,
-              "gilbe_add_s": 0.8
-            },
-            {
-              "domu_on_gilbe_pct": 16,
-              "gilbe_add_s": 1.2
-            }
-          ],
-          "grade_axis": "gilbe_add_s",
-          "color_rule": "none",
-          "desc_ko": "길베 위 도무 증가, 길베 지속 증가",
-          "plain_ko": "흰 길이 오래 남고 그 위에서 빨라진다"
         },
         {
           "id": "pwr_yongwang_haeil",
@@ -1380,31 +1305,6 @@
           "plain_ko": "체력이 바닥나면 한 번 되살아난다"
         },
         {
-          "id": "pwr_chilseong_byeolgil",
-          "name_ko": "별길",
-          "type": "ptype_haeng",
-          "face": "common",
-          "max_level": 3,
-          "levels": [
-            {
-              "stars": 3,
-              "dmg_x_ring_effect2": 0.5
-            },
-            {
-              "stars": 5,
-              "dmg_x_ring_effect2": 0.5
-            },
-            {
-              "stars": 7,
-              "dmg_x_ring_effect2": 0.5
-            }
-          ],
-          "grade_axis": "dmg_x_ring_effect2",
-          "color_rule": "face",
-          "desc_ko": "길닦음 성립 시 고리 둘레 별 낙하(반경 1.0), 피해=효과2×0.5",
-          "plain_ko": "흰 길로 감싸면 별이 떨어진다"
-        },
-        {
           "id": "pwr_chilseong_pagunseong",
           "name_ko": "파군성",
           "type": "ptype_ta",
@@ -1425,28 +1325,6 @@
           "color_rule": "red",
           "desc_ko": "결단 증가, 결단타 시 별 낙하 1(반경 1.2, base_red_max×1.0, 내부쿨 0.5s)",
           "plain_ko": "치명타가 늘고, 치명타 때 별이 떨어진다"
-        },
-        {
-          "id": "pwr_chilseong_myeong_itgi",
-          "name_ko": "명 잇기",
-          "type": "ptype_haeng",
-          "face": "gaho",
-          "max_level": 3,
-          "levels": [
-            {
-              "survive_chance_pct": 10
-            },
-            {
-              "survive_chance_pct": 15
-            },
-            {
-              "survive_chance_pct": 20
-            }
-          ],
-          "grade_axis": "survive_chance_pct",
-          "color_rule": "none",
-          "desc_ko": "대신 맞기 시 영가가 천도하지 않고 수명 +5초(넋 미지급)",
-          "plain_ko": "맞을 때 가끔 받은 피해만큼 회복한다"
         }
       ],
       "gongsu": {
@@ -1791,28 +1669,6 @@
           "plain_ko": "방어가 오르고, 맞은 뒤 더 오래 안 다친다"
         },
         {
-          "id": "pwr_janggun_gunung_haengjin",
-          "name_ko": "군웅 행진",
-          "type": "ptype_haeng",
-          "face": "common",
-          "max_level": 3,
-          "levels": [
-            {
-              "jangdan_per_stack_pct": -2
-            },
-            {
-              "jangdan_per_stack_pct": -3
-            },
-            {
-              "jangdan_per_stack_pct": -4
-            }
-          ],
-          "grade_axis": "jangdan_per_stack_pct",
-          "color_rule": "none",
-          "desc_ko": "영가 8명당 장단 감소, 최대 3중첩, 하한 40%",
-          "plain_ko": "넋 동무가 많을수록 더 자주 친다"
-        },
-        {
           "id": "pwr_janggun_geommu",
           "name_ko": "칼춤",
           "type": "ptype_ta",
@@ -2119,78 +1975,6 @@
       },
       "powers": [
         {
-          "id": "pwr_barigongju_yaksu",
-          "name_ko": "약수",
-          "type": "ptype_su",
-          "face": "common",
-          "max_level": 3,
-          "levels": [
-            {
-              "heal_per_haewon": 0.2,
-              "heal_cap_per_s": 3
-            },
-            {
-              "heal_per_haewon": 0.35,
-              "heal_cap_per_s": 4
-            },
-            {
-              "heal_per_haewon": 0.5,
-              "heal_cap_per_s": 5
-            }
-          ],
-          "grade_axis": "heal_per_haewon",
-          "color_rule": "none",
-          "desc_ko": "해원 1당 정기 회복(초당 상한)",
-          "plain_ko": "풀어 줄 때마다 체력이 조금 찬다"
-        },
-        {
-          "id": "pwr_barigongju_samsaekkot",
-          "name_ko": "삼색꽃",
-          "type": "ptype_hae",
-          "face": "common",
-          "max_level": 3,
-          "levels": [
-            {
-              "mark_chance_pct": 10
-            },
-            {
-              "mark_chance_pct": 15
-            },
-            {
-              "mark_chance_pct": 20
-            }
-          ],
-          "grade_axis": "mark_chance_pct",
-          "color_rule": "white",
-          "desc_ko": "풀릴 기색 진입 시 꽃 표식: 다음 백 피해 1회 ×2.0",
-          "plain_ko": "흰 테두리 귀신에 꽃 — 그 자리에서 크게 풀린다"
-        },
-        {
-          "id": "pwr_barigongju_jeoseunggil",
-          "name_ko": "저승길 안내",
-          "type": "ptype_haeng",
-          "face": "common",
-          "max_level": 3,
-          "levels": [
-            {
-              "radius": 2.0,
-              "dmg_x_aura_per_s": 3
-            },
-            {
-              "radius": 2.5,
-              "dmg_x_aura_per_s": 3
-            },
-            {
-              "radius": 3.0,
-              "dmg_x_aura_per_s": 3
-            }
-          ],
-          "grade_axis": "dmg_x_aura_per_s",
-          "color_rule": "face",
-          "desc_ko": "영가 천도 시 반경 내 피해=오라 초당 피해×3",
-          "plain_ko": "넋 동무가 떠날 때 둘레를 풀어 준다"
-        },
-        {
           "id": "pwr_barigongju_mujangseung",
           "name_ko": "무장승의 지팡이",
           "type": "ptype_hae",
@@ -2211,31 +1995,6 @@
           "color_rule": "none",
           "desc_ko": "바리 위엄 넋 전환 확률 증가(총 상한 50%)",
           "plain_ko": "벤 귀신이 구슬을 더 남긴다"
-        },
-        {
-          "id": "pwr_barigongju_ogu",
-          "name_ko": "오구 행렬",
-          "type": "ptype_haeng",
-          "face": "gaho",
-          "max_level": 3,
-          "levels": [
-            {
-              "neok_sumyeong_add_s": 4,
-              "haengnyeol_add": 2
-            },
-            {
-              "neok_sumyeong_add_s": 7,
-              "haengnyeol_add": 4
-            },
-            {
-              "neok_sumyeong_add_s": 10,
-              "haengnyeol_add": 6
-            }
-          ],
-          "grade_axis": "neok_sumyeong_add_s",
-          "color_rule": "none",
-          "desc_ko": "넋 수명·행렬 상한 증가",
-          "plain_ko": "넋 동무가 더 많이, 더 오래 따른다"
         }
       ],
       "gongsu": {
@@ -2567,31 +2326,6 @@
           "color_rule": "none",
           "desc_ko": "시주 증가",
           "plain_ko": "엽전을 더 받는다"
-        },
-        {
-          "id": "pwr_jeseok_daegam_yeomju",
-          "name_ko": "염주 고리",
-          "type": "ptype_hae",
-          "face": "common",
-          "max_level": 3,
-          "levels": [
-            {
-              "ring_dmg_pct": 20,
-              "ring_cooldown_s": 0.9
-            },
-            {
-              "ring_dmg_pct": 35,
-              "ring_cooldown_s": 0.8
-            },
-            {
-              "ring_dmg_pct": 50,
-              "ring_cooldown_s": 0.7
-            }
-          ],
-          "grade_axis": "ring_dmg_pct",
-          "color_rule": "white",
-          "desc_ko": "길닦음 효과2 피해 증가, 재사용 대기 감소",
-          "plain_ko": "흰 길로 감싸면 안쪽에 큰 피해"
         },
         {
           "id": "pwr_jeseok_daegam_donbaram",

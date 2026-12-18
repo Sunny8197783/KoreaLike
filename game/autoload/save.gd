@@ -51,7 +51,6 @@ func _ready() -> void:
 	Events.enemy_killed.connect(_on_enemy_killed)
 	Events.trial_resolved.connect(_on_trial_resolved)
 	Events.trial_end.connect(_on_trial_end)
-	Events.ring_closed.connect(_on_ring_closed)
 	Events.wongwi_return.connect(_on_wongwi_return)
 	Events.boss_resolved.connect(_on_boss_resolved)
 	Events.settlement_progress.connect(_on_settlement_progress)
@@ -523,6 +522,14 @@ func set_value(path: String, value: Variant) -> void:
 	cur[parts[parts.size() - 1]] = value
 
 
+# ═══ 혼(보스 보상) ═══════════════════════════════════════════════════
+
+## 모은 혼의 수(id 예: "cheongryong" = 청룡의 혼).
+func souls(id: String) -> int:
+	var sd: Variant = profile.get("souls", null)
+	return int((sd as Dictionary).get(id, 0)) if sd is Dictionary else 0
+
+
 # ═══ 지갑 ═════════════════════════════════════════════════════════════
 
 func wallet(cur: StringName) -> int:
@@ -832,10 +839,10 @@ func _on_run_started(char_id: StringName) -> void:
 		return   # 연습 굿판은 런 추적·정산에서 뺀다(design/17 F4) → _run_live=false
 	var uid: String = "r-%06d-%s" % [MetaRules.counter(profile, "cnt_runs") + 1, _new_id().substr(0, 6)]
 	_run = {"uid": uid, "char": String(char_id), "start_ms": Time.get_ticks_msec(),
-		"cheondo_neok": 0, "elite_haewon": 0, "mboss_haewon": 0, "boss_haewon": 0,
+		"cheondo_neok": 0,
 		"elite_toechi": 0, "mboss_toechi": 0, "boss_toechi": 0,
 		"trial_gaho": 0, "trial_wieom": 0, "trial_gaho_half": 0, "trial_wieom_half": 0,
-		"rings": 0, "wongwi": 0, "n_final": -1.0, "geodum_p": 1.0, "boss_knots": 0,
+		"wongwi": 0, "n_final": -1.0, "geodum_p": 1.0, "boss_knots": 0,
 		"uiroe": uiroe_accepted(), "danjang": {},
 		"trial_log": []}                      # 이번 판 신령의 시험 결과 [{deity, face(&"wieom"|&"gaho"|"" = 짐), why}]
 	_sp_haewon.clear()
@@ -876,13 +883,11 @@ func _apply_run_bonuses() -> void:
 	_run["danjang"] = bonus
 
 
-func _on_enemy_killed(_h: int, species: StringName, _p: Vector2, kind: StringName, _cause: StringName, tier: StringName) -> void:
+func _on_enemy_killed(_h: int, species: StringName, _p: Vector2, _kind: StringName, _cause: StringName, tier: StringName) -> void:
 	if not _run_live:
 		return
-	var haewon: bool = kind == K.KIND_HAEWON
-	var d: Dictionary = _sp_haewon if haewon else _sp_toechi
-	d[species] = int(d.get(species, 0)) + 1
-	var pre: String = "_haewon" if haewon else "_toechi"
+	_sp_toechi[species] = int(_sp_toechi.get(species, 0)) + 1
+	var pre: String = "_toechi"
 	match tier:
 		K.TIER_ELITE: _run["elite" + pre] = int(_run["elite" + pre]) + 1
 		K.TIER_MBOSS: _run["mboss" + pre] = int(_run["mboss" + pre]) + 1
@@ -925,11 +930,6 @@ func _record_trials(log: Variant) -> void:
 		if not faces.has("face_" + face):
 			faces.append("face_" + face)
 		set_value("shrines.%s.faces" % d, faces)
-
-
-func _on_ring_closed(_a: int, _n: int, _c: Vector2) -> void:
-	if _run_live:
-		_run["rings"] = int(_run["rings"]) + 1
 
 
 func _on_wongwi_return(_t: int) -> void:
@@ -998,6 +998,13 @@ func _on_run_ended(result: Dictionary) -> void:
 			kind = MetaRules.R_CLEAR_BOW if n >= 0.5 else MetaRules.R_CLEAR_SAL
 		else:
 			kind = MetaRules.R_DEATH
+	# 보상 '청룡의 혼'(기획 2026-12 3단계): 검은 청룡을 쓰러뜨린 판마다 1개. 프로필 souls 에 쌓인다(쓰임새는 나중에).
+	var soul: String = String(result.get("soul", ""))
+	if soul != "":
+		var sd: Dictionary = profile.get("souls", {}) as Dictionary if profile.get("souls") is Dictionary else {}
+		sd[soul] = int(sd.get(soul, 0)) + 1
+		profile["souls"] = sd
+		print("[meta] soul +1 %s total=%d" % [soul, int(sd[soul])])
 	settle_run(kind, result)
 
 
@@ -1040,7 +1047,7 @@ func settle_run(kind: String, result: Dictionary) -> Dictionary:
 	var cacc: Dictionary = {"sayeon": [], "sayeon_ids": [], "byeoksa": [], "inyeon": [], "uiroe": false, "jinogi": false}   # 정산 화면 한지 카드 재료
 	# 결과 화면 진행 막대(design/19 §7): 넘긴 시험 수·큰 귀신·이전 최고 기록(이번 판 넣기 전)
 	var n_trials: int = int(run.get("trial_gaho", 0)) + int(run.get("trial_wieom", 0)) + int(run.get("trial_gaho_half", 0)) + int(run.get("trial_wieom_half", 0))
-	var n_mboss: int = int(run.get("mboss_haewon", 0)) + int(run.get("mboss_toechi", 0))
+	var n_mboss: int = int(run.get("mboss_toechi", 0))
 	var tlog: Array = run.get("trial_log", []) if run.get("trial_log") is Array else []
 	var best_before: int = best_time_s()
 	var sy_pick: Dictionary = _pick_sayeon_line(uid)
@@ -1053,7 +1060,7 @@ func settle_run(kind: String, result: Dictionary) -> Dictionary:
 		cn["cnt_toechi_total"] = int(cn.get("cnt_toechi_total", 0)) + int(run["toechi"])
 		cn["cnt_bingui_wieom_total"] = int(cn.get("cnt_bingui_wieom_total", 0)) + int(run["trial_wieom"])
 		cn["cnt_box_gilhyung_opened"] = int(cn.get("cnt_box_gilhyung_opened", 0)) + int(run["elite_toechi"]) + int(run["mboss_toechi"]) + int(run["boss_toechi"])
-		cn["cnt_gildakkeum"] = int(cn.get("cnt_gildakkeum", 0)) + int(run["rings"])
+		cn["cnt_gildakkeum"] = int(cn.get("cnt_gildakkeum", 0))
 		cn["cnt_wongwi_return"] = int(cn.get("cnt_wongwi_return", 0)) + int(run["wongwi"])
 		_record_trials(tlog)
 		# 넋기록
@@ -1104,7 +1111,7 @@ func settle_run(kind: String, result: Dictionary) -> Dictionary:
 			match key:
 				"danjang_open_after_runs": notices.append("신당 강화가 열렸습니다 — 공덕과 엽전으로 다음 판을 더 강하게")
 				"trial_unlock_open_after_runs": notices.append("신령의 시험이 열렸습니다 — 공덕으로 다른 신령의 시험 문을 열 수 있습니다")
-				"singirok_open_after_runs": notices.append("도감이 열렸습니다 — 풀어 준 넋과 처치한 귀신이 여기 적힙니다")
+				"singirok_open_after_runs": notices.append("도감이 열렸습니다 — 처치한 귀신과 그 사연이 여기 적힙니다")
 				"uiroe_open_after_runs": notices.append("특별 의뢰가 들어왔습니다 — '특별 의뢰'에서 하나 골라 받을 수 있습니다")
 	last_settlement = {"run_uid": uid, "result": kind, "saved": ok, "error": "" if ok else last_error,
 		"G": g, "B": b, "piece_G": piece_g, "tier_B": tier_b, "neok_w": int(calc["neok_w"]), "yeop_w": int(calc["yeop_w"]),
@@ -1146,7 +1153,7 @@ func _build_cards(cacc: Dictionary, opened: Array[String], piece_g: int, tier_b:
 		match key:
 			"danjang_open_after_runs": cards.append({"kind": "open", "seal": "강", "title": "신당 강화", "body": "열렸다 — 공덕·엽전으로 다음 판을 더 강하게", "reward": ""})
 			"trial_unlock_open_after_runs": cards.append({"kind": "open", "seal": "신", "title": "신령의 시험", "body": "열렸다 — 공덕으로 다른 신령의 시험 문을 연다", "reward": ""})
-			"singirok_open_after_runs": cards.append({"kind": "open", "seal": "도", "title": "도감", "body": "열렸다 — 풀어 준 넋의 사연이 여기 적힌다", "reward": ""})
+			"singirok_open_after_runs": cards.append({"kind": "open", "seal": "도", "title": "도감", "body": "열렸다 — 처치한 귀신의 사연이 여기 적힌다", "reward": ""})
 			"uiroe_open_after_runs": cards.append({"kind": "open", "seal": "의", "title": "특별 의뢰", "body": "들어왔다 — 신당에서 사연을 골라 받는다", "reward": ""})
 	if bool(cacc.get("uiroe", false)):
 		cards.append({"kind": "uiroe", "seal": "의", "title": "의뢰를 마쳤다", "body": String(MetaRules.econ("sindang_v1.uiroe_thanks_ko", "재가집이 고개를 숙였다")), "reward": ""})
@@ -1181,7 +1188,7 @@ static func _name_list(names: Array) -> String:
 	return s
 
 
-## 종별 해원·퇴치 누계, 사연 조각(첫 해원·누적 150), 벽사록 단계. 반환 (조각 공덕, 단계 복전).
+## 종별 처치 누계, 사연 조각(첫 처치·누적 150), 벽사록 단계. 반환 (조각 공덕, 단계 복전).
 ## cacc(선택): 정산 화면 카드용으로 사연 조각·벽사 단계가 오른 종 이름을 모은다.
 func _apply_singirok(x2: Dictionary, notices: Array[String], cacc: Dictionary = {}) -> Vector2i:
 	var hr: Dictionary = profile["singirok"]["haewonrok"]
@@ -1190,9 +1197,9 @@ func _apply_singirok(x2: Dictionary, notices: Array[String], cacc: Dictionary = 
 	var tier_reward: int = MetaRules.price(MetaRules.num("singirok.byeoksarok.tier_reward_B", 200.0))
 	var gsum: int = 0
 	var bsum: int = 0
-	for sp: StringName in _sp_haewon:
+	for sp: StringName in _sp_toechi:        # 해원 제거 뒤: 사연 조각도 처치로 모은다(해원록 'haewon' 칸 = 사연 진척 수)
 		var key: String = String(sp)
-		var n: int = int(_sp_haewon[sp]) * (2 if x2.has(key) else 1)
+		var n: int = int(_sp_toechi[sp]) * (2 if x2.has(key) else 1)
 		if not (hr.get(key) is Dictionary):
 			hr[key] = {"pieces": [], "haewon": 0}
 		var e: Dictionary = hr[key]
@@ -1280,8 +1287,8 @@ func settlement_view() -> Dictionary:
 	# from/to/from_n/to_n: 정산 화면 카운트업용 숫자(label/value 는 옛 표시 호환).
 	var nw: int = int(s.get("neok_w", 0))
 	var yw: int = int(s.get("yeop_w", 0))
-	rows.append({"label": "풀어 준 넋 %s → 공덕" % _comma(nw), "value": "+" + _comma(g), "gold": false,
-		"from": "풀어 준 넋", "from_n": nw, "to": "공덕", "to_n": g})
+	rows.append({"label": "거둔 넋 %s → 공덕" % _comma(nw), "value": "+" + _comma(g), "gold": false,
+		"from": "거둔 넋", "from_n": nw, "to": "공덕", "to_n": g})
 	rows.append({"label": "모은 엽전 %s → 엽전" % _comma(yw), "value": "+" + _comma(b), "gold": true,
 		"from": "모은 엽전", "from_n": yw, "to": "엽전", "to_n": b})
 	if pg > 0:
@@ -1428,7 +1435,7 @@ func next_goal() -> Dictionary:
 			"mid": "%s 신령의 시험 이기기 — 막대 하나 채우기" % tr_s,
 			"long": "%s 신령의 시험 이기기 — 싸우거나 모셔서 막대 채우기" % tr_s}
 	# 흑룡을 이미 보냈으면 중간보스는 뒤로 미룬다(재설계 M4 반복 2 심사 4: 흑룡 승리 결과 화면의 다음 목표가 강철이로 되돌아갔다)
-	var mb_goal: Dictionary = {"id": "mboss", "short": "%s %s 이기기" % [mb_s, mbn], "tiny": "%s %s" % [mb_s, mbn], "long": "%s %s 쓰러뜨리거나 풀어 주기" % [mb_s, mbn_eul]}
+	var mb_goal: Dictionary = {"id": "mboss", "short": "%s %s 이기기" % [mb_s, mbn], "tiny": "%s %s" % [mb_s, mbn], "long": "%s %s 쓰러뜨리기" % [mb_s, mbn_eul]}
 	if not bool(d["mboss"]) and not bool(d["boss"]):
 		return mb_goal
 	if not bool(d["hapil"]):
@@ -1436,12 +1443,13 @@ func next_goal() -> Dictionary:
 	if not bool(d["boss"]):
 		# 재설계 M5 O: 스테이지 1 이야기(흑룡을 풀어 보내면 어머니의 넋이 돌아온다)를 목표 글에 — 옛 '마지막에 오는 역려 보내기'
 		# tiny 는 신당 메뉴 '다음: …' 칸(108px)에 들게 중간보스처럼 시각 + 이름만(옛 '10:00 흑룡 보내기'는 '흑룡 보…'로 잘렸다)
-		return {"id": "boss", "short": "%s %s 풀어 보내기" % [bt_s, bn_eul], "tiny": "%s %s" % [bt_s, bn],
-			"long": "%s %s 풀어 보내 어머니의 넋 되찾기" % [bt_s, bn_eul]}
+		return {"id": "boss", "short": "%s %s 쓰러뜨리기" % [bt_s, bn_eul], "tiny": "%s %s" % [bt_s, bn],
+			"long": "%s %s 쓰러뜨려 어머니의 넋 되찾기" % [bt_s, bn_eul]}
 	# 흑룡에게는 한·살 얼굴 형태가 없다(재설계 M4 반복 2) — 얼굴 목표 두 칸을 건너뛴다
-	var dragon: bool = String(DebugTools.arg("boss-id") if DebugTools.arg("boss-id") != "" else Data.get_value("waves_stage1", "boss.id", "")).begins_with("boss_heukryong")
+	var dbid: String = String(DebugTools.arg("boss-id") if DebugTools.arg("boss-id") != "" else Data.get_value("waves_stage1", "boss.id", ""))
+	var dragon: bool = dbid.begins_with("boss_heukryong") or dbid == "boss_cheongryong"
 	if not bool(d["bow"]) and not dragon:
-		return {"id": "bow", "short": "%s 풀어 보내기" % bn_eul, "tiny": "%s 풀어 보내기" % bn, "long": "많이 풀어 주어(절반 넘게) %s 한의 얼굴로 불러 풀어 보내기" % bn_eul}
+		return {"id": "bow", "short": "%s 쓰러뜨리기" % bn_eul, "tiny": "%s 쓰러뜨리기" % bn, "long": "%s 쓰러뜨리기" % bn_eul}
 	if not bool(d["sal"]) and not dragon:
 		return {"id": "sal", "short": "%s 베어 쓰러뜨리기" % bn_eul, "tiny": "%s 베어 보내기" % bn, "long": "많이 처치해(절반 넘게) %s 살의 얼굴로 불러 쓰러뜨리기" % bn_eul}
 	# 무당 인연(가장 가까운 것)
@@ -1485,7 +1493,7 @@ func next_goal() -> Dictionary:
 		return {"id": "trial_open", "short": "새 시험 문 열기", "long": "새 시험 문 열기 — %s %s 남음" % [String(np["cur_ko"]), _comma(int(np["need"]))]}
 	if not np.is_empty():
 		return {"id": "shop", "short": "%s 갖추기" % String(np["name"]), "long": "%s 갖추기 — %s %s 남음" % [String(np["name"]), String(np["cur_ko"]), _comma(int(np["need"]))]}
-	return {"id": "more", "short": "더 많이 풀어 주기", "long": "더 많은 넋을 풀어 도감을 채우기"}
+	return {"id": "more", "short": "더 많이 처치하기", "long": "더 많은 귀신을 처치해 도감을 채우기"}
 
 
 func _cond_text(cid: String) -> String:
@@ -1693,12 +1701,12 @@ func sayeon_card(species: String) -> Dictionary:
 		"neokduri": String((nd as Array)[0]) if nd is Array and not (nd as Array).is_empty() else "", "has_entry": not e.is_empty()}
 
 
-## 정산 직전(이번 판 종별 해원 집계가 살아 있을 때): 가장 많이 풀어 준 종의 넋두리 한 줄. 화면용 — 게임 난수 아님(uid 해시).
+## 정산 직전(이번 판 종별 처치 집계가 살아 있을 때): 가장 많이 처치한 종의 넋두리 한 줄. 화면용 — 게임 난수 아님(uid 해시).
 func _pick_sayeon_line(uid: String) -> Dictionary:
 	var best_sp: String = ""
 	var best_n: int = 0
-	for sp: StringName in _sp_haewon:
-		var n: int = int(_sp_haewon[sp])
+	for sp: StringName in _sp_toechi:
+		var n: int = int(_sp_toechi[sp])
 		if n > best_n and not _sayeon_entry(String(sp)).is_empty():
 			best_n = n
 			best_sp = String(sp)

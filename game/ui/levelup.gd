@@ -112,16 +112,9 @@ func open_with(cands: Array[Dictionary]) -> void:
 	_open_with(cands, Game.weapons as WeaponManager)
 
 
-func _open_with(cands: Array[Dictionary], wm: WeaponManager) -> void:
+func _open_with(cands: Array[Dictionary], _wm: WeaponManager) -> void:
 	_choices.clear()
 	var rng: RandomNumberGenerator = Rng.stream(&"jeomji")
-	# 온보딩 구제(onboarding_hints.hint_need_white): 4분 동안 해원 0 이고 흰 무구가 없으면 흰 카드 1장 보장
-	if Game.stage_sec() >= 240.0 and Game.kills_haewon == 0 and not _owns_white(wm):
-		for k in cands.size():
-			if UiKit.weapon_color(String(cands[k].get("id", ""))) == "white":
-				_choices.append(cands[k])
-				cands.remove_at(k)
-				break
 	while _choices.size() < 3 and not cands.is_empty():
 		var k2: int = rng.randi_range(0, cands.size() - 1)
 		_choices.append(cands[k2])
@@ -152,16 +145,6 @@ func _open_with(cands: Array[Dictionary], wm: WeaponManager) -> void:
 	Audio.play_sfx(&"sfx_ui_jeomji_open", &"UI")
 	if Game.autotest:
 		_auto_left = 0.6
-
-
-func _owns_white(wm: WeaponManager) -> bool:
-	if wm == null:
-		return false
-	for i in wm.slot_count():
-		var w: WeaponBase = wm.weapon_at(i)
-		if w != null and w.is_white():
-			return true
-	return false
 
 
 const HELD_ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down", &"confirm", &"choice_1", &"choice_2", &"choice_3"]
@@ -227,7 +210,7 @@ func _weapon_card(c: Dictionary, id: String, lv: int) -> Dictionary:
 	var def: Dictionary = Data.weapon(id)
 	var white: bool = String(def.get("color", c.get("color", "red"))) == "white"
 	var d: Dictionary = {"id": id, "white": white, "lv": lv}
-	d["band"] = "흰 무기 · 풀기" if white else "붉은 무기 · 베기"
+	d["band"] = "무기"
 	d["name"] = String(def.get("name_ko", c.get("title", id)))
 	d["badge"] = "NEW" if lv <= 1 else "Lv %d→%d" % [lv - 1, lv]
 	var lvls: Array = def.get("levels", []) if def.get("levels", []) is Array else []
@@ -261,7 +244,7 @@ func _weapon_card(c: Dictionary, id: String, lv: int) -> Dictionary:
 			pass                          # 더 열 상자가 없다(흑룡 앞 정리 뒤) — 지키지 못할 진화 약속을 적지 않는다
 		elif lv >= 8 and has_p:
 			# 5:30 앞의 강한 귀신 상자는 강화만 준다(box_rules) — 상자와 같은 규칙(hud.box_evolves)으로 말한다
-			evo.append("이제 상자를 열면 진화!" if _box_evolves_now() else "진화 준비 끝\n강철이 상자에서 진화")
+			evo.append("이제 상자를 열면 진화!" if _box_evolves_now() else "진화 준비 끝\n!귀신 상자에서 진화")
 		elif has_p:
 			evo.append("진화 짝 %s 있음 · Lv8에 진화" % pname)
 		else:

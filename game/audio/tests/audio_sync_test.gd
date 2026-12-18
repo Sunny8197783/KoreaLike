@@ -107,7 +107,6 @@ func _process(_dt: float) -> void:
 			_next = t + 10.0
 		7:
 			_flood_left = 180
-			Events.ring_closed.emit(60, 14, Vector2.ZERO)
 			Game.sinmyeong = 0.8
 			_next = t + 6.0
 		8:

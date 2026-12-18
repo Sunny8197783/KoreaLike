@@ -83,27 +83,24 @@ for (i, st, sg, fg, tk, hold, cards, drag) in EA:
     elif st == "show" and i != "card" and cards:
         err.append("lesson %s shown over a level card" % i)
     # 굿판 시계는 해 보기(걷기·흰 길)에서만 멈춘다
-    if hold and i not in ("move", "ring"):
+    if hold and i not in ("move",):
         err.append("stage clock held during lesson %s (%s)" % (i, st))
 if cur is not None and not any("[lesson] abort" in x for x in A):
     pass  # 판이 끝날 때 열려 있던 수업(quit) — 허용
-need_order = ["move", "orb", "card", "ring", "chest", "swarm"]
+need_order = ["move", "orb", "card"]   # 기획 2026-12: 상자 귀신(chest) · 귀신 떼(swarm)는 데이터로 꺼 두었다 — 켜면 다시 넣는다
 for i in need_order:
     if i not in shown:
         err.append("run A: lesson %s never shown (shown: %s)" % (i, ",".join(shown)))
 if shown and shown[0] != "move":
     err.append("run A: first lesson is %s, not move" % shown[0])
 pos = {i: shown.index(i) for i in shown}
-for a, b in (("move", "orb"), ("orb", "ring"), ("ring", "chest"), ("chest", "swarm")):
+for a, b in (("move", "orb"), ("orb", "chest"), ("chest", "swarm")):
     if a in pos and b in pos and pos[a] > pos[b]:
         err.append("run A: order %s before %s" % (b, a))
 st_of = {i: sg for (i, st, sg, *_r) in EA if st == "start"}
-if "ring" in st_of and st_of["ring"] < 46.0:
-    err.append("run A: ring lesson before the 0:45 mother line (%.1f)" % st_of["ring"])
 if "swarm" in st_of and not (114.0 <= st_of["swarm"] <= 120.0):
     err.append("run A: swarm lesson not between warning and swarm (%.1f)" % st_of["swarm"])
-if not any(re.match(r"^\[lesson\] ring ok freed=\d+", x) for x in A):
-    err.append("run A: ring practice did not succeed")
+# (해원 제거: 흰 길 해 보기 수업 검사 삭제)
 # 수업 사이: 앞 수업 끝 ~ 다음 시작이 데이터 간격보다 짧지 않다(카드 수업은 레벨업 화면 안이라 따로 멈추지 않아 빼고, 위험 수업은 각자 gap)
 gaps = {e["id"]: float(e.get("gap_sec", W["lessons"].get("min_gap_sec", 4.0))) for e in W["lessons"]["list"]}
 # 같은 틱에 줄에 선 것은 한 멈춤에 쪽을 넘겨 보인다(앞 수업 end 와 같은 틱의 start = 같은 멈춤) — 간격을 보지 않는다
@@ -129,8 +126,8 @@ if not any("[autotest]" in x for x in C):
     err.append("run C did not run")
 for e in err:
     print("ERROR: lessons " + e)
-print("[lessons_check] shown=%s ring=%s second=%d guide_off=%d" % (",".join(shown),
-    "ok" if any("ring ok" in x for x in A) else "no", len([1 for x in EB if x[1] == "start"]), len([1 for x in C if x.startswith("[lesson]")])))
+print("[lessons_check] shown=%s second=%d guide_off=%d" % (",".join(shown),
+    len([1 for x in EB if x[1] == "start"]), len([1 for x in C if x.startswith("[lesson]")])))
 if not err:
     print("lessons_check OK")
 sys.exit(1 if err else 0)

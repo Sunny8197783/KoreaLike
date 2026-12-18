@@ -79,7 +79,6 @@ const EVO_FF_GAP: int = 30
 var _evo_ff_last: int = -100000
 var stat_evo_ff: int = 0
 var _m_last_start: int = -100000
-var _ring_tick: int = -100000
 var stat_m_granted: int = 0
 var stat_m_denied: int = 0
 var _m_kinds: Dictionary = {}            # kind -> 허락 수(로그)
@@ -139,12 +138,6 @@ func _ready() -> void:
 	markers.draw.connect(_draw_markers)
 	Events.levelup_chosen.connect(_on_levelup_chosen)
 	Events.enemy_killed.connect(_on_enemy_killed)
-	Events.ring_closed.connect(_on_ring_closed_fx)
-
-
-func _on_ring_closed_fx(_area: int, haewon_count: int, _c: Vector2) -> void:
-	if haewon_count > 0:
-		_ring_tick = Game.game_tick
 
 
 ## 큰 순간 한 칸 요청(렌더 전용 — 시뮬·판정·난수 무관). prio 1(넋전 번쩍)은 prio ≥2 순간이 떠 있으면 거절.
@@ -172,10 +165,8 @@ func moment_grant(prio: int, dur: int, kind: StringName = &"") -> bool:
 	return true
 
 
-## 빙의 중·고리 해원 직후 0.6초(그 순간의 주인공은 고리·강림)면 true.
+## 빙의 중(그 순간의 주인공은 강림)이면 true.
 func _moment_hushed() -> bool:
-	if Game.game_tick - _ring_tick < int(0.6 * K.TICK_HZ):
-		return true
 	var fb: Node = Game.run_root.get("feedback") as Node if Game.run_root != null else null
 	return fb != null and Game.time_sec() < float(fb.get("_hapil_until"))
 

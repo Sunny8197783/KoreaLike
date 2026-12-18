@@ -13,7 +13,7 @@ const VIEW := preload("res://ui/lesson/lesson_view.gd")
 const MARKS := preload("res://ui/lesson/lesson_marks.gd")
 const HZ := preload("res://enemies/enemy_hazards.gd")
 
-enum St { IDLE, PREP, LEAD, SHOW, DO, CHEER }
+enum St { IDLE, LEAD, SHOW, DO }
 enum Q { WAIT, PENDING, DONE, GONE }
 
 const U: float = 32.0
@@ -24,17 +24,14 @@ const VIEW_DN: float = 4.2 * U
 const POLL_TICKS: int = 12                       # 바닥에 놓인 것·체력은 0.2초마다 본다
 const THREAT_SEC: float = 1.1                    # 이 안에 무당에게 떨어질 공격이 있으면 열지 않는다
 const HP_LOW: float = 0.35
-const STEPS: int = 12                            # 한 바퀴를 나눈 칸(흰 길 해 보기에서 걸은 자리 표시)
 
 ## 수업을 본 사람에게 다음 판에 다시 내지 않을 예전 힌트(ui.hints_seen.<id>)
 const OLD_HINTS: Dictionary = {
-	"move": ["move"], "orb": ["orbs"], "white": ["pullil", "white_grant"], "soul": ["first_haewon"],
-	"ring": ["ring", "ring_ready", "ring_done"], "card": ["jeomji"], "trial": ["trial_warn"],
+	"move": ["move"], "orb": ["orbs"], "card": ["jeomji"], "trial": ["trial_warn"],
 }
 ## 수업이 대신 말하는 글 칸(위 가운데) 글 id
 const DROP_SLOT: Dictionary = {
 	"chest": "chest_ghost", "elite": "elite", "midboss": "midboss", "swarm": "evt_ttemolli", "siege": "evt_ewossagi",
-	"white": "evt_pullil_demo", "ring": "ring_guide",
 }
 
 
@@ -45,7 +42,7 @@ class Lesson extends RefCounted:
 	var alt: String
 	var keys: String
 	var keys_touch: String
-	var act: StringName          # 해 보기(&"walk" | &"ring" | &"")
+	var act: StringName          # 해 보기(&"walk" | &"")
 	var prio: int
 	var delay: float
 	var max_wait: float
@@ -83,7 +80,6 @@ var _out_scale: float = 0.4
 var _out_sec: float = 0.3
 var _lock: float = 0.6
 var _invuln: float = 0.75
-var _cfg_ring: Dictionary = {}
 var _walk_u: float = 2.0
 var _walk_max: float = 8.0
 # 어머니 말(이야기 줄)이 들리는 동안. 줄 자체는 프레임으로 돌아 읽을 수 없다(결정론) — 같은 데이터로 때를 센다
@@ -107,23 +103,10 @@ var _r: float = 30.0
 var _lean: bool = true                           # 카메라가 그쪽으로 기우나
 var _q: PackedInt32Array = PackedInt32Array()
 # 해 보기
-var practice: StringName = &""                   # 지금 해 보는 것(&"walk" | &"ring" | &"") — 봇·길잡이가 읽는다
-var ring_c: Vector2 = Vector2.ZERO
-var ring_r: float = 2.2 * U
+var practice: StringName = &""                   # 지금 해 보는 것(&"walk" | &"") — 봇·길잡이가 읽는다
 var _do_t: float = 0.0
 var _do_from: Vector2 = Vector2.ZERO
 var _hold_on: bool = false
-var _ghosts: PackedInt32Array = PackedInt32Array()
-var _ghost_contact: PackedFloat32Array = PackedFloat32Array()
-var _norec: PackedInt32Array = PackedInt32Array()      # 잠시 재배치를 끈 귀신(끝나면 되돌린다)
-var _ring_on: bool = false
-var _ring_hit: int = 0
-var _ring_helped: bool = false
-var _saved_knot: bool = false
-var _saved_trail: float = 4.0
-var _set_trail: float = 0.0
-var _steps_on: int = 0                           # 걸은 칸(비트)
-var _cheer_t: float = 0.0
 var _card_open: bool = false
 
 
@@ -188,8 +171,6 @@ func _setup(p_run: Run, todo: Dictionary) -> void:
 	_v_margin = _cf("voice_margin_sec", 0.8)
 	_walk_u = _cf("walk.need_u", 2.0)
 	_walk_max = _cf("walk.max_sec", 8.0)
-	var rc: Variant = Data.get_value("waves_stage1", "lessons.ring", {})
-	_cfg_ring = (rc as Dictionary) if rc is Dictionary else {}
 	var move_lock: float = _cf("move_key_lock_sec", 1.5)
 	for id: String in todo:
 		var d: Dictionary = todo[id]
@@ -222,8 +203,6 @@ func _setup(p_run: Run, todo: Dictionary) -> void:
 	marks.name = "LessonMarks"
 	run.world.add_child(marks)
 	Events.enemy_killed.connect(_on_killed)
-	Events.pullil_entered.connect(_on_pullil)
-	Events.ring_closed.connect(_on_ring_closed)
 	Events.wave_event.connect(_on_wave_event)
 	Events.wave_warn.connect(_on_wave_warn)
 	Events.sinmyeong_oreum.connect(_on_oreum)
@@ -252,15 +231,7 @@ func _cf(path: String, def: float) -> float:
 	return Data.num("waves_stage1", "lessons." + path, def)
 
 
-func _rf(key: String, def: float) -> float:
-	return float(_cfg_ring.get(key, def))
-
-
-func _rs(key: String) -> String:
-	return String(_cfg_ring.get(key, ""))
-
-
-## 판을 떠나거나 고장이 나도 멈춤·시계 세움·흰 길 도움이 남지 않게.
+## 판을 떠나거나 고장이 나도 멈춤·시계 세움이 남지 않게.
 func _exit_tree() -> void:
 	_release_all()
 
@@ -268,8 +239,6 @@ func _exit_tree() -> void:
 func _release_all() -> void:
 	Game.pop_pause(&"lesson")
 	_stage_hold(false)
-	if _ring_on:
-		_ring_restore()
 	if run != null and is_instance_valid(run) and run.camera != null and is_instance_valid(run.camera):
 		_camera(false)
 
@@ -413,8 +382,6 @@ func _fits(l: Lesson, now: float) -> bool:
 		var a: Lesson = _by.get(l.after, null)
 		if a != null and a.state != Q.DONE and a.state != Q.GONE and now < l.t0 + 8.0:
 			return false                  # 앞 수업을 먼저(오래 안 나오면 기다리지 않는다)
-	if l.act == &"ring" and not _ring_room():
-		return false
 	return not _hit_soon(run.player.global_position)
 
 
@@ -449,12 +416,6 @@ func _begin(l: Lesson) -> void:
 	_pending -= 1
 	l.state = Q.DONE
 	_drop_slot(l.id)
-	if l.act == &"ring":
-		_st = St.PREP
-		_do_t = 0.0
-		_ring_begin()
-		_note(l, &"start")
-		return
 	_lead()
 	_note(l, &"start")
 
@@ -471,12 +432,11 @@ func _lead() -> void:
 
 func _open() -> void:
 	Game.end_slowmo(Game.SLOWMO_TIER_LESSON)
-	if _cur.act != &"ring" and _aim(_cur):
+	if _aim(_cur):
 		_light()                          # 슬로모션 동안 조금 움직였다 — 빛을 다시 맞춘다
 	_st = St.SHOW
 	Game.push_pause(&"lesson")
-	if _cur.act != &"ring":
-		_mark_seen(_cur)                  # 흰 길은 해냈거나 스스로 넘겼을 때만 본 것으로 친다
+	_mark_seen(_cur)
 	var text: String = _text_of(_cur)
 	var keys: String = TouchUi.pick(_cur.keys, _cur.keys_touch)
 	view.call(&"open", _cur.id, _cur.title, text, keys, _cur.act != &"", _lock, _cur.move_lock)
@@ -502,9 +462,6 @@ func _resume(skip: bool) -> void:
 		_finish()
 		return
 	if skip:
-		if _cur.act == &"ring":
-			_mark_seen(_cur)
-			_ring_restore()
 		_stage_hold(false)
 		_finish()
 		return
@@ -513,11 +470,7 @@ func _resume(skip: bool) -> void:
 	_do_from = run.player.global_position
 	practice = _cur.act
 	_stage_hold(true)
-	if practice == &"walk":
-		marks.call(&"walk_on")
-	else:
-		marks.call(&"ring_go")
-		view.call(&"prompt", _cur.title, _cur.text, true)
+	marks.call(&"walk_on")
 	_note(_cur, &"do")
 
 
@@ -592,71 +545,21 @@ func sim_step(dt: float) -> void:
 		St.IDLE:
 			if Game.game_tick % POLL_TICKS == 0:
 				_poll()
-		St.PREP:
-			_do_t += dt
-			_ring_keep()
-			if _do_t >= _rf("prep_sec", 0.8) and not Game.is_hitstop() and not Game.is_slowmo():
-				_lead()
-		St.LEAD:
-			if _ring_on:
-				_ring_keep()
 		St.DO:
 			_do_t += dt
 			if _blocked_hard():
 				_do_end(false, false)
-			elif practice == &"walk":
-				if run.player.global_position.distance_to(_do_from) >= _walk_u * U:
-					_do_end(true, false)
-				elif _do_t >= _walk_max:
-					_do_end(false, false)
-			else:
-				_ring_step()
-		St.CHEER:
-			_cheer_t -= dt
-			if _cheer_t <= 0.0 or _blocked_hard():
-				_finish()
+			elif run.player.global_position.distance_to(_do_from) >= _walk_u * U:
+				_do_end(true, false)
+			elif _do_t >= _walk_max:
+				_do_end(false, false)
 
 
-func _do_end(ok: bool, skip: bool) -> void:
+func _do_end(ok: bool, _skip: bool) -> void:
 	_stage_hold(false)
-	if practice == &"walk":
-		if ok:
-			view.call(&"good")
-		_finish()
-		return
-	_ring_restore()
-	marks.call(&"ring_done", ok)
-	view.call(&"prompt_off")
-	var l: Lesson = _cur
 	if ok:
-		_mark_seen(l)
-		Game.request_slowmo(_rf("cheer_slow", 0.35), _rf("cheer_sec", 0.9), Game.SLOWMO_TIER_LESSON)
-		# 구슬이 한데 모이는 것은 한 번에 bulk_bonus_min_haewon(3) 마리 넘게 풀었을 때뿐 — 적게 풀었으면 참인 말로
-		var bulk: bool = _ring_hit >= int(Data.num("combat_core", "ring.bulk_bonus_min_haewon", 3))
-		view.call(&"toast", _by_text(&"ring", "done_title_ko" if bulk else "done_title_small_ko"), _by_text(&"ring", "done_text_ko" if bulk else "done_text_small_ko"), _rf("toast_sec", 3.0), true)
-		practice = &""
-		_st = St.CHEER                    # 잠깐 카드를 붙들어 축하를 볼 틈을 준다
-		_cheer_t = _rf("cheer_hold_sec", 1.6)
-		if _log:
-			print("[lesson] ring ok freed=%d t=%.1f" % [_ring_hit, _do_t])
-		return
-	if skip:
-		_mark_seen(l)
-	else:
-		l.state = Q.GONE                  # 이번 판은 예전 흰 길 안내(1:30~)가 이어받고, 수업은 다음 판에 다시
-		if not _blocked_hard():
-			view.call(&"toast", _rs("fail_title_ko"), _rs("fail_text_ko"), _rf("toast_sec", 3.0), false)
-		if _log:
-			print("[lesson] ring gave_up t=%.1f" % _do_t)
+		view.call(&"good")
 	_finish()
-
-
-func _by_text(id: StringName, key: String) -> String:
-	var raw: Variant = Data.get_value("waves_stage1", "lessons.list", [])
-	for e: Variant in (raw as Array):
-		if StringName(String((e as Dictionary).get("id", ""))) == id:
-			return String((e as Dictionary).get(key, ""))
-	return ""
 
 
 func _stage_hold(on: bool) -> void:
@@ -687,20 +590,8 @@ func _arm(id: StringName, handle: int = -1) -> void:
 	l.handle = handle
 
 
-func _on_killed(_h: int, _sp: StringName, _p: Vector2, kind: StringName, _c: StringName, _t: StringName) -> void:
+func _on_killed(_h: int, _sp: StringName, _p: Vector2, _kind: StringName, _c: StringName, _t: StringName) -> void:
 	_arm(&"orb")
-	if kind == K.KIND_HAEWON:
-		_arm(&"soul")
-
-
-func _on_pullil(_h: int, _sp: StringName, _p: Vector2) -> void:
-	if not _ring_on:
-		_arm(&"white")
-
-
-func _on_ring_closed(_a: int, n: int, _c: Vector2) -> void:
-	if _st == St.DO and practice == &"ring":
-		_ring_hit = maxi(_ring_hit, n)
 
 
 func _on_wave_event(id: StringName, p: Dictionary) -> void:
@@ -715,12 +606,6 @@ func _on_wave_event(id: StringName, p: Dictionary) -> void:
 			_arm(&"chest" if id == &"chest_ghost" else &"elite", h)
 		&"midboss":
 			_arm(&"midboss", int(p.get("handle", -1)))
-		&"evt_pullil_demo":
-			if covers(&"white"):
-				_drop_slot.call_deferred(&"white")
-		&"ring_guide_dotted_circle":
-			if covers(&"ring"):
-				_drop_slot.call_deferred(&"ring")
 		&"evt_ttemolli", &"evt_ewossagi":
 			_hot_until = maxf(_hot_until, Game.time_sec() + 2.5)
 
@@ -785,7 +670,7 @@ func _poll() -> void:
 				l.t0 = now + l.delay if l.delay > 0.3 else now
 				l.t1 = 1e9
 				l.armed = Game.game_tick
-	if Game.hp > 0.0 and Game.hp <= Game.hp_max * HP_LOW:
+	if Game.hp > 0.0 and Game.hp <= Game.hp_max * HP_LOW and not Game.sky_on:      # 하늘 보스전에는 귀신 무리가 없다
 		_arm(&"danger")
 	_poll_pickup(&"box", PickupManager.Pk.BOX_GIL, PickupManager.Pk.BOX_NEOK)
 	_poll_pickup(&"heal", PickupManager.Pk.GONGMUL, -1)
@@ -889,16 +774,6 @@ func _aim(l: Lesson) -> bool:
 			return true
 		&"orb":
 			return _aim_orb(pp)
-		&"white":
-			if not _has_white():
-				return false
-			return _aim_pullil(pp)
-		&"soul":
-			return _aim_soul()
-		&"ring":
-			_pos = ring_c
-			_r = ring_r + 26.0
-			return true
 		&"chest", &"elite", &"midboss":
 			return _aim_enemy(l.handle)
 		&"box":
@@ -957,33 +832,6 @@ func _aim_orb(pp: Vector2) -> bool:
 				_pos = p
 	_r = 22.0
 	return best < INF
-
-
-func _aim_pullil(pp: Vector2) -> bool:
-	var em: EnemyManager = run.enemies
-	var n: int = em.query_circle(pp, 8.0 * U, _q)
-	var best: float = INF
-	for k in n:
-		var i: int = _q[k]
-		if (em.flags[i] & EnemyManager.F_PULLIL) == 0 or (em.flags[i] & EnemyManager.F_ELITE_PLUS) != 0:
-			continue
-		var p: Vector2 = em.pos_of(i)
-		var d: float = p.distance_squared_to(pp)
-		if d < best and _seen_at(p):
-			best = d
-			_pos = p + Vector2(0, -14)
-	return best < INF
-
-
-func _aim_soul() -> bool:
-	var yt: YeonggaTrain = run.yeongga
-	for k in yt.count:
-		var p: Vector2 = yt.member_pos(k)
-		if _seen_at(p):
-			_pos = p + Vector2(0, -10)
-			_r = 28.0
-			return true
-	return false
 
 
 func _aim_enemy(h: int) -> bool:
@@ -1049,24 +897,10 @@ func _aim_dragon(pp: Vector2) -> bool:
 	return true
 
 
-func _has_white() -> bool:
-	for i in run.weapons.slot_count():
-		var w: WeaponBase = run.weapons.weapon_at(i)
-		if w != null and w.is_white():
-			return true
-	return false
-
-
 func _text_of(l: Lesson) -> String:
 	if l.alt == "":
 		return l.text
 	match l.id:
-		&"white":
-			for i in run.weapons.slot_count():
-				var w: WeaponBase = run.weapons.weapon_at(i)
-				if w != null and w.is_white():
-					return l.text if String(w.id).begins_with("wpn_bangul") else l.alt
-			return l.alt
 		&"midboss":
 			# 강철이 상자가 이번에 정말 진화로 이어질 때만 그렇게 말한다(hud.box_evolves 와 같은 규칙)
 			return l.text if run.hud.has_method(&"box_evolves") and bool(run.hud.call(&"box_evolves", 2)) else l.alt
@@ -1168,143 +1002,6 @@ func _drop_slot(id: StringName) -> void:
 		return
 	if pr.has_method(&"drop_msg"):
 		pr.call(&"drop_msg", key)
-	if id == &"ring" and pr.get(&"_guide") is Dictionary:
-		pr.set(&"_guide", {})              # 0:46 점선 원: 수업의 금빛 원과 둘이 되지 않게
-
-
-# ─── 흰 길 해 보기 ────────────────────────────────────────────────────────
-
-## 강한 귀신·강철이가 없고 둘레를 비울 수 있을 때만.
-func _ring_room() -> bool:
-	var em: EnemyManager = run.enemies
-	if em.free_count < 8:
-		return false
-	for k in em.active_count:
-		var i: int = em.active[k]
-		if (em.flags[i] & EnemyManager.F_ELITE_PLUS) != 0 and (em.flags[i] & EnemyManager.F_DYING) == 0:
-			return false
-	return true
-
-
-func _ring_begin() -> void:
-	var em: EnemyManager = run.enemies
-	_stage_hold(true)
-	_ring_on = true
-	_ring_hit = 0
-	_ring_helped = false
-	_steps_on = 0
-	# 다른 귀신은 무대 밖으로(끝나면 다시 온다)
-	_norec.clear()
-	for k in em.active_count:
-		var i: int = em.active[k]
-		if (em.flags[i] & (EnemyManager.F_NO_RECYCLE | EnemyManager.F_DYING | EnemyManager.F_NONHOSTILE)) == 0:
-			_norec.append(em.handle_of(i))
-	var sec: float = _rf("give_up_sec", 45.0) + 4.0
-	em.flee_all(sec, _rf("clear_speed_u", 6.0) * U, _rf("clear_r_u", 9.0) * U)
-	# 무당이 보던 쪽(좌우)으로 — 원이 화면 위아래로 잘리지 않게 가로로만 둔다
-	var pp: Vector2 = run.player.global_position
-	var side: float = -1.0 if run.player.last_move_dir.x < 0.0 else 1.0
-	ring_r = _rf("guide_r_u", 2.2) * U
-	ring_c = pp + Vector2(side * _rf("dist_u", 3.6) * U, 0.0)
-	_ghosts.clear()
-	_ghost_contact.clear()
-	var n: int = int(_rf("count", 4.0))
-	for k in n:
-		var a: float = TAU * float(k) / float(n) + 0.4
-		var p: Vector2 = ring_c + Vector2.from_angle(a) * _rf("cluster_r_u", 0.62) * U
-		var h: int = em.spawn(StringName(_rs("species")), p, {"no_variant": true, "no_recycle": true, "intro_s": 0.35})
-		var s: int = em.slot_of(h) if h >= 0 else -1
-		if s < 0:
-			continue
-		_ghosts.append(h)
-		_ghost_contact.append(em.contact[s])
-		em.enter_pullil_now(s)
-		# 가만히 서서 기다린다: 닿아도 아프지 않고, 무기에는 풀리지 않고(감싸야만 풀린다), 자동 조준도 끌지 않는다
-		em.set_stat(s, &"smult", 0.0)
-		em.set_stat(s, &"contact", 0.0)
-		em.set_flag(s, EnemyManager.F_INVULN | EnemyManager.F_AUTO_TARGET_EXEMPT, true)
-	# 처음이라 넉넉하게: 흰 길이 오래 남고 매듭이 넓게 잡힌다
-	_saved_knot = run.ring.auto_knot
-	run.ring.auto_knot = true
-	_saved_trail = Game.stat(&"stat_gilbe", 4.0)
-	_set_trail = maxf(_saved_trail, _rf("trail_sec", 6.5))
-	Game.stats[&"stat_gilbe"] = _set_trail
-	_pos = ring_c
-	_r = ring_r + 26.0
-	_lean = true
-	marks.call(&"ring_on", ring_c, ring_r)
-
-
-## 흰 테두리가 풀려 사라지지 않게 시간을 채우고, 어쩌다 가까이 온 귀신은 다시 물린다.
-func _ring_keep() -> void:
-	var em: EnemyManager = run.enemies
-	for h: int in _ghosts:
-		var s: int = em.slot_of(h)
-		if s >= 0 and em.is_alive(s):
-			em.set_stat(s, &"pullil_t", 6.0)
-
-
-func _ring_step() -> void:
-	_ring_keep()
-	var v: Vector2 = run.player.global_position - ring_c
-	var d: float = v.length()
-	if d > 0.8 * U and d < 5.0 * U:
-		_steps_on |= 1 << (int(floorf(fposmod(v.angle(), TAU) / TAU * float(STEPS))) % STEPS)
-	marks.set(&"steps", _steps_on)
-	if _ring_hit > 0:
-		_do_end(true, false)
-		return
-	var left: int = 0
-	for h: int in _ghosts:
-		var s: int = run.enemies.slot_of(h)
-		if s >= 0 and run.enemies.is_alive(s):
-			left += 1
-	if left == 0:
-		_do_end(false, false)             # 둘러쌀 귀신이 사라졌다(있을 수 없는 일이지만 갇히지 않게)
-		return
-	if not _ring_helped and _do_t >= _rf("hint_sec", 25.0):
-		_ring_helped = true
-		_steps_on = 0
-		marks.call(&"ring_strong")
-		view.call(&"prompt", _rs("help_title_ko"), _rs("help_text_ko"), true)
-		if _log:
-			print("[lesson] ring hint t=%.1f" % _do_t)
-	elif _do_t >= _rf("give_up_sec", 45.0):
-		_do_end(false, false)
-
-
-func _ring_restore() -> void:
-	if not _ring_on:
-		return
-	_ring_on = false
-	if run == null or not is_instance_valid(run):
-		return
-	run.ring.auto_knot = _saved_knot
-	if is_equal_approx(Game.stat(&"stat_gilbe", 4.0), _set_trail):
-		Game.stats[&"stat_gilbe"] = _saved_trail
-	var em: EnemyManager = run.enemies
-	if em == null or not is_instance_valid(em):
-		return
-	for k in _ghosts.size():
-		var s: int = em.slot_of(_ghosts[k])
-		if s < 0 or not em.is_alive(s):
-			continue
-		# 남은 귀신은 보통 귀신으로(흰 테두리는 몇 초 더 — 흰 무기로도 풀 수 있게)
-		em.set_stat(s, &"smult", 1.0)
-		em.set_stat(s, &"contact", _ghost_contact[k])
-		em.set_flag(s, EnemyManager.F_INVULN | EnemyManager.F_AUTO_TARGET_EXEMPT | EnemyManager.F_NO_RECYCLE, false)
-	_ghosts.clear()
-	# 물러나 있던 귀신의 '달아남'을 끝낸다. flee_all 은 모두에게 재배치 끔을 거므로, 원래 끔이 아니던 것(그사이 나온 귀신 포함)은 되돌린다
-	for k in em.active_count:
-		var i: int = em.active[k]
-		if (em.flags[i] & EnemyManager.F_NO_RECYCLE) == 0:
-			_norec.append(em.handle_of(i))
-	em.flee_all(0.1, 1.0, 1.0)
-	for h: int in _norec:
-		var s2: int = em.slot_of(h)
-		if s2 >= 0:
-			em.set_flag(s2, EnemyManager.F_NO_RECYCLE, false)
-	_norec.clear()
 
 
 # ─── 본 것 · 기록 ─────────────────────────────────────────────────────────

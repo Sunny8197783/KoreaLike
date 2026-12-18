@@ -30,10 +30,8 @@ signal player_died()
 
 # ─── enemies ───────────────────────────────────────────────────────────
 signal enemy_spawned(handle: int, species: StringName, tier: StringName)
-## kind: &"toechi" | &"haewon". cause: &"han_pa" | &"gyeoldan" | &"elite_last" | &"white" | &"ring" | &"saja" | &"debug"
+## kind: 언제나 &"toechi"(해원 제거). cause: &"han_pa" | &"elite_last" | &"saja" | &"debug" | 무구·특수 원인
 signal enemy_killed(handle: int, species: StringName, pos: Vector2, kind: StringName, cause: StringName, tier: StringName)
-signal pullil_entered(handle: int, species: StringName, pos: Vector2)
-signal maetim_returned(handle: int, species: StringName, pos: Vector2)
 signal elite_spawned(handle: int, species: StringName)
 signal boss_spawned(handle: int, species: StringName, form: StringName)
 signal xp_collected(amount: float)
@@ -58,9 +56,7 @@ signal boss_incoming(species: StringName)
 ## 이벤트 예고(텔레그래프): in_sec 뒤 event_id 가 시작된다. params: title_ko, hint_ko, 기하(dir/center/gaps…)
 signal wave_warn(event_id: StringName, in_sec: float, params: Dictionary)
 signal ambient_changed(ambient: float, fade_sec: float)           # waves_stage1.lighting[] (0..1, 1=밝음)
-## 뒷전 대해원: 묶은 공물상 수, 넋 보너스 배율(1.0/1.5/2.0), 고리 중심
-signal daehaewon(bound: int, bonus_mult: float, centroid: Vector2, haewon_count: int)
-## 보스 해결: kind &"haewon"|&"toechi", n_final = 넋 비율 N ± 0.10
+## 보스 해결: kind &"toechi", n_final = 넋 비율 N(해원 제거 뒤 늘 0.5)
 signal boss_resolved(handle: int, kind: StringName, n_final: float)
 ## 정산 시작: route &"saja_bow"(넋 우세) | &"sal_geodum"(살 우세) | &"timeout"(23:00 보스 미해결)
 signal settlement_started(route: StringName, params: Dictionary)
@@ -68,11 +64,7 @@ signal settlement_progress(route: StringName, done: int, total: int, progress: f
 ## 정산 완료 → core(run.gd)가 Game.end_run(result.victory, result) 후 결과 화면. result: victory, ending, boss_form, n_ratio, n_final …
 signal stage_finished(result: Dictionary)
 
-# ─── haewon ────────────────────────────────────────────────────────────
-signal yeongga_joined(count: int, species: StringName)
-signal yeongga_cheondo(count: int, reason: StringName)
-signal gilbe_ready(closable: bool)                       # 고리 닫힘 후보 생김(가이드 표시용)
-signal ring_closed(area_tiles: int, haewon_count: int, centroid: Vector2)
+# ─── 살기·신명(옛 haewon) ──────────────────────────────────────────────────────────
 signal salgi_changed(value: float, delta: float)
 signal wongwi_return(threshold: int)
 signal sinmyeong_changed(value: float)                   # 0..1

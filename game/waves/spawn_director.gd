@@ -29,6 +29,9 @@ extends Node
 const Formations := preload("res://waves/wave_formations.gd")
 const HzScript := preload("res://enemies/enemy_hazards.gd")
 const PresenterScript := preload("res://waves/wave_presenter.gd")
+const SkyStageScript := preload("res://run/sky_stage.gd")        # 하늘 무대(기획 2026-12 3단계)
+const SkyDragonScript := preload("res://enemies/sky_dragon.gd")  # 검은 청룡 시뮬
+const GyeolgyeScript := preload("res://run/gyeolgye.gd")   # 결계(!귀신, 기획 2026-12 2단계)
 
 enum Phase { RUN, PRE_CLEAR, SILENCE, BOSS, RESOLVED, SETTLE, DONE }
 enum TrialSt { NONE, WARN, ACTIVE, POST }
@@ -107,6 +110,11 @@ var _mb_species: StringName = &""
 var _mb_ang: float = 0.0
 var _mb_post_until: float = -1.0
 var _mb_post_mult: float = 0.7
+var sky_stage: SkyStageScript = null         # 하늘 무대 그림(자식). 10:00 에 켠다
+var sky_dragon: SkyDragonScript = null       # 검은 청룡(EnemyManager "Bigs/Dragon"). 보스전 동안만
+var _sky_id: StringName = &"boss_cheongryong"
+var _sky_won: bool = false
+var gyeolgye: GyeolgyeScript = null          # 결계 노드(자식). 5:00 !귀신과 함께 열리고 쓰러뜨리면 닫힌다
 
 # ── 작두 강림(18:35)
 var jakdu_active: bool = false
@@ -156,7 +164,6 @@ var _saja_done_at: float = -1.0              # 개체 저승사자가 정산 완
 var _result: Dictionary = {}
 
 # ── 넋 비율 N(캐논 3.2.6a): 가중 해원 / (가중 해원 + 가중 퇴치)
-var _nw_haewon: float = 0.0
 var _nw_toechi: float = 0.0
 var _toechi_by_sp: Dictionary = {}
 
@@ -178,10 +185,6 @@ var _assist_mult: float = 1.0
 var _assist_ramp_until: float = 0.0          # until_sec 이후 이 시각까지 _assist_mult → 1.0 선형 회복(첫 판 끝 절벽 방지)
 var _first_run: bool = false
 # 단계별 해금(design/19 §3, 처음 두 판 = 보조 판): 흰 무기(방울)를 받기 전엔 흰 테두리(풀릴 기색)를 내지 않고, 새 힘 고르기는 0:40 부터
-var _pullil_after_white: bool = false
-var _pullil_hold: bool = false               # 지금 기색 문턱을 꺼 두었나
-var _pullil_saved: float = 0.35
-var _pullil_fallback_sec: float = 240.0      # 흰 무기를 끝내 못 받아도 이 시각엔 되돌린다
 var _jeomji_gate_until: float = -1.0
 var _giun_hint_t: float = -1.0               # 이 시각 이후 hint_requested(&"giun") 한 번(ui 길잡이가 중복을 거른다)
 
@@ -232,16 +235,22 @@ func _ready() -> void:
 		_q_set(DebugTools.arg("q-set"))
 	_init_assist()
 	_load()
+	gyeolgye = GyeolgyeScript.new()
+	gyeolgye.name = "Gyeolgye"
+	add_child(gyeolgye)
+	Game.gyeolgye = gyeolgye
+	sky_stage = SkyStageScript.new()
+	sky_stage.name = "SkyStage"
+	add_child(sky_stage)
+	Game.sky_stage = sky_stage
 	if OS.is_debug_build():
 		_lint_banned_words()
 	Events.geori_changed.connect(_on_geori)
-	Events.weapon_added.connect(_on_weapon_added_unlock)
 	Events.trial_warn.connect(func(_s: int, _d: StringName, _in: float) -> void: _set_trial(TrialSt.WARN))
 	Events.trial_start.connect(func(_s: int, _d: StringName) -> void: _set_trial(TrialSt.ACTIVE))
 	Events.trial_end.connect(func(_s: int, _d: StringName, _w: StringName) -> void: _set_trial(TrialSt.POST))
 	Events.trial_phase_changed.connect(_on_trial_phase)
 	Events.enemy_killed.connect(_on_enemy_killed)
-	Events.ring_closed.connect(_on_ring_closed)
 	Events.beat.connect(_on_beat)
 	Events.settlement_progress.connect(_on_settlement_progress)
 	Events.dragon_died.connect(_on_dragon_died)
@@ -518,52 +527,20 @@ func _init_assist() -> void:
 	_assist_until = float(A.get("until_sec", 180.0)) if on else 0.0
 	_assist_mult = float(A.get("spawn_budget_mult", 0.8)) if on else 1.0
 	_assist_ramp_until = maxf(_assist_until, float(A.get("ramp_until_sec", 0.0))) if on else 0.0
-	_pullil_after_white = on and bool(A.get("pullil_after_white", false))
-	_pullil_fallback_sec = float(A.get("pullil_fallback_sec", 240.0))
 	_jeomji_gate_until = float(A.get("jeomji_gate_until_sec", -1.0)) if on else -1.0
 	# 기운 안내: 첫 판은 기운 바가 열린 뒤(10:52), 이후 판은 120초(onboarding hint_giun)
 	_giun_hint_t = Data.num("waves_stage1", "giun_hint.first_run_sec", 652.0) if _first_run 		else Data.num("waves_stage1", "giun_hint.later_sec", 120.0)
 
 
-## 단계별 해금 시작(design/19 §3): 기색 문턱 끔(흰 무기 받을 때까지) · 새 힘 고르기 문 닫기(0:40 까지). 연습 굿판은 손대지 않는다.
+## 단계별 해금 시작(design/19 §3): 새 힘 고르기 문 닫기(0:40 까지). 연습 굿판은 손대지 않는다.
 func _assist_unlock_begin(t: float) -> void:
 	if Game.tutorial_mode:
 		_jeomji_gate_until = -1.0
 		return
-	if _pullil_after_white and not _owns_white() and t < _pullil_fallback_sec:
-		_pullil_saved = Game.pullil_threshold
-		Game.pullil_threshold = 0.0001      # 사실상 끔(0 이나 음수는 한을 문턱으로 깎는 곳에서 0 아래로 내린다)
-		_pullil_hold = true
-		_log("pullil hold until white")
 	if _jeomji_gate_until > t:
 		_set_jeomji_gate(false)
 	else:
 		_jeomji_gate_until = -1.0
-
-
-func _owns_white() -> bool:
-	var wm: WeaponManager = Game.weapons as WeaponManager
-	if wm == null:
-		return false
-	for i in wm.slot_count():
-		var w: WeaponBase = wm.weapon_at(i)
-		if w != null and w.is_white():
-			return true
-	return false
-
-
-func _on_weapon_added_unlock(id: StringName, _slot: int) -> void:
-	if _pullil_hold and UiKit.weapon_color(String(id)) == "white":
-		_pullil_release("white")
-
-
-func _pullil_release(why: String) -> void:
-	if not _pullil_hold:
-		return
-	_pullil_hold = false
-	if Game.pullil_threshold <= 0.001:
-		Game.pullil_threshold = _pullil_saved
-	_log("pullil release (%s) t=%.1f" % [why, Game.stage_sec()])
 
 
 func _set_jeomji_gate(open: bool) -> void:
@@ -680,6 +657,7 @@ func _on_enemy_killed(h: int, sp: StringName, _pos: Vector2, kind: StringName, _
 	if not _chest.is_empty():
 		_chest_killed(h, _pos, kind)
 	if h == _mb_h and _mb_h >= 0 and _mb_state == 2:
+		_close_gyeolgye()
 		_mb_state = 3
 		_mb_end_t = Game.stage_sec()
 		_log("midboss resolved %s kind=%s in %.1fs" % [String(sp), String(kind), Game.stage_sec() - _mb_time])
@@ -699,22 +677,18 @@ func _on_enemy_killed(h: int, sp: StringName, _pos: Vector2, kind: StringName, _
 			w = 20.0
 	if w <= 0.0:
 		return
-	if kind == K.KIND_HAEWON:
-		_nw_haewon += w
-	else:
-		_nw_toechi += w
-		_toechi_by_sp[sp] = int(_toechi_by_sp.get(sp, 0)) + 1
+	_nw_toechi += w
+	_toechi_by_sp[sp] = int(_toechi_by_sp.get(sp, 0)) + 1
 
 
-## 캐논 3.2.6a sys_neok_ratio. 분모 0 이면 0.5. EnemyManager.n_ratio()(07 정본)가 있으면 그것을 쓴다.
+## 넋 비율: 해원이 없어 늘 중립 0.5(보스 형태·정산 경로가 한쪽으로 쏠리지 않게). 디버그 --waves-n 만 바꾼다.
 func neok_ratio() -> float:
 	if _dbg_n >= 0.0:
 		return _dbg_n
 	var em: EnemyManager = Game.enemies as EnemyManager
 	if em != null and em.has_method("n_ratio"):
 		return float(em.call("n_ratio"))
-	var s: float = _nw_haewon + _nw_toechi
-	return 0.5 if s <= 0.0 else _nw_haewon / s
+	return 0.5
 
 
 # ─── 자동 테스트 기록(M3-I 밀도·생존 맞춤용, 시뮬 상태를 바꾸지 않는다) ───────────
@@ -764,6 +738,11 @@ func _at_step(t: float, dt: float, em: EnemyManager) -> void:
 		top.append("%s:%.0f" % [String(keys[j]).trim_prefix("enm_"), float(_at_dmg[keys[j]])])
 	print("[waves] %s scr avg=%.0f min=%d max=%d world=%d | dmg=%.0f hits=%d hp_min=%s top=[%s]" % [K.fmt_time(t), avg, mn if mn < 99999 else 0, mx,
 		em.active_count, tot, _at_hits, ("%.0f" % _at_hp_min) if _at_hp_min < 1e8 else "-", ",".join(top)])
+	var hist: Dictionary = {}                                 # 종별 살아 있는 수(자동 시험 로그 전용)
+	for k in em.active_count:
+		var sn: String = String(em.sp_ids[em.species[em.active[k]]]).trim_prefix("enm_")
+		hist[sn] = int(hist.get(sn, 0)) + 1
+	print("[waves] %s alive %s target=%d" % [K.fmt_time(t), str(hist), int(float(_cur_min_alive) * stage_density * window_mult)])
 	_at_scr.clear()
 	_at_dmg.clear()
 	_at_hits = 0
@@ -787,8 +766,6 @@ func sim_step(dt: float) -> void:
 				"no_wongwi_return": assist_no_wongwi})
 			_log("first_run_assist on until=%.0f ramp=%.0f mult=%.2f" % [_assist_until, _assist_ramp_until, _assist_mult])
 			_assist_unlock_begin(t)
-	if _pullil_hold and t >= _pullil_fallback_sec:
-		_pullil_release("fallback")
 	if _jeomji_gate_until >= 0.0 and t >= _jeomji_gate_until:
 		_jeomji_gate_until = -1.0
 		_set_jeomji_gate(true)
@@ -846,6 +823,9 @@ func sim_step(dt: float) -> void:
 			if t >= boss_time + _silence_sec:
 				_spawn_boss(em)
 		Phase.BOSS:
+			if sky_dragon != null:
+				_sky_step(dt, em)                       # 검은 청룡(하늘 무대): 귀신 공급·굿청 없음
+				return
 			var dr: DragonBoss = DragonBoss.active() if boss_species == _dragon_id else null
 			if dr != null:
 				# 흑룡: 굿청 반지름·가운데는 용이 정한다(싸움 전 0). 소환은 페이즈별 최소 수(등장·전환·P2 는 0).
@@ -870,12 +850,7 @@ func sim_step(dt: float) -> void:
 			elif _dbg_resolve != &"" and _phase_t >= _dbg_resolve_after and boss_h >= 0 and em.slot_of(boss_h) >= 0:
 				var bs: int = em.slot_of(boss_h)
 				_dbg_resolve_after = 1e9
-				if _dbg_resolve == K.KIND_HAEWON:
-					em.force_haewon(bs, &"debug")
-					if em.is_alive(bs) and em.has_method("kill_now"):
-						em.call("kill_now", bs, K.KIND_HAEWON, &"debug")
-				else:
-					em.force_toechi(bs, &"debug")
+				em.force_toechi(bs, &"debug")
 			elif boss_h >= 0 and em.slot_of(boss_h) < 0 and boss_kind == &"":
 				boss_kind = K.KIND_TOECHI  # 신호를 놓친 경우(외부 clear 등)
 				_resolve_boss()
@@ -1134,10 +1109,6 @@ func _run_events(t: float, em: EnemyManager) -> void:
 			if t < at - warn:
 				break
 			var id: StringName = e["id"]
-			if String(e["cond"]) == "no_haewon_yet" and Game.kills_haewon > 0:
-				e["st"] = 2
-				_log("skip %s (haewon %d)" % [id, Game.kills_haewon])
-				continue
 			if _is_major(id):
 				var nt: float = _hero_delay(at)
 				if nt != at:
@@ -1210,8 +1181,6 @@ func _event_geometry(id: StringName, params: Dictionary) -> Dictionary:
 			return {"kind": &"column", "dirs": dirs2, "starts": starts2,
 				"widths": PackedFloat32Array([4.0 * K.UNIT_PX]),
 				"speeds": PackedFloat32Array([float(params.get("speed", 1.8)) * K.UNIT_PX]), "cross_px": _shown_cross(dist * 2.0, dist)}
-		&"evt_pullil_demo":
-			return {"kind": &"arc", "ang": fwd.angle()}
 		&"evt_sangcharim":
 			return {"kind": &"none"}
 	return {"kind": &"none"}
@@ -1237,8 +1206,6 @@ func _fire_event(e: Dictionary, em: EnemyManager) -> void:
 	out["origin"] = pp
 	var spawned: int = 0
 	match id:
-		&"evt_pullil_demo":
-			spawned = _evt_pullil_demo(params, em)
 		&"evt_ttemolli":
 			spawned = _evt_ttemolli(params, geo, pp, em)
 		&"evt_ewossagi":
@@ -1271,16 +1238,6 @@ func _spawn_list(em: EnemyManager, species: Array, pts: PackedVector2Array, opts
 		if em.spawn(ids[k % ns], pts[k], opts) >= 0:
 			n += 1
 	return n
-
-
-## 풀릴 기색 시범(온보딩): 플레이어 앞 호(arc).
-func _evt_pullil_demo(params: Dictionary, em: EnemyManager) -> int:
-	var sp: String = String(params.get("species", "enm_dalgyal_gwisin"))
-	var n: int = int(params.get("count", 6))
-	var dist: float = float(params.get("distance", 7.0)) * K.UNIT_PX
-	var pts: PackedVector2Array = Formations.arc(Game.player.global_position, _fwd().angle(),
-		deg_to_rad(_rtf("pullil_demo.arc_deg", 90.0)), dist, n)
-	return _spawn_list(em, [sp], pts, {"han_ratio": float(params.get("han_ratio", 1.0)), "event": true})
 
 
 ## 떼몰이(5.4.1): 진행 방향 직교로 화면을 가로지르는 떼. 수명 = 횡단 거리/속도 + 2초.
@@ -1446,17 +1403,25 @@ func _run_midboss(t: float, em: EnemyManager) -> void:
 		1:
 			if t >= _mb_time:
 				var pp: Vector2 = Game.player.global_position
-				_mb_h = em.spawn(_mb_species, pp + Vector2.from_angle(_mb_ang) * _rtf("midboss.spawn_dist_u", 9.0) * K.UNIT_PX,
-					{"no_recycle": true, "han_mult": _mb_han_mult})
+				var mpos: Vector2 = pp + Vector2.from_angle(_mb_ang) * _rtf("midboss.spawn_dist_u", 9.0) * K.UNIT_PX
+				if bool(Data.get_value("waves_stage1", "midboss.barrier.enabled", false)):
+					mpos = _open_gyeolgye(pp)
+				_mb_h = em.spawn(_mb_species, mpos, {"no_recycle": true, "han_mult": _mb_han_mult})
 				_mb_state = 2 if _mb_h >= 0 else 3
+				if _mb_h < 0:
+					_close_gyeolgye()
 				Events.midboss_incoming.emit(_mb_species)
 				var cues: Variant = Data.get_value("waves_stage1", "midboss.bgm_cue", {})
 				if cues is Dictionary and (cues as Dictionary).has(String(_mb_species)):
 					Events.music_cue.emit(StringName(String(cues[String(_mb_species)])))
-				Events.wave_event.emit(&"midboss", {"species": _mb_species, "handle": _mb_h, "limit_sec": _mb_limit})
+				Events.wave_event.emit(&"midboss", {"species": _mb_species, "handle": _mb_h, "limit_sec": _mb_limit,
+					"no_bar": bool(Data.get_value("waves_stage1", "midboss.hide_bar", false))})
 				_log("midboss %s h=%d" % [_mb_species, _mb_h])
 		2:
+			if gyeolgye != null:
+				gyeolgye.step(K.TICK_DT)
 			if em.slot_of(_mb_h) < 0:
+				_close_gyeolgye()
 				_mb_state = 3
 				_mb_end_t = t
 				_mb_post_until = t + Data.num("waves_stage1", "midboss.post_breather_sec", 20.0)
@@ -1466,11 +1431,47 @@ func _run_midboss(t: float, em: EnemyManager) -> void:
 				# 진화 보장(growth_guard.midboss_exit_box): 아직 진화가 하나도 없으면 물러가며 상자는 두고 간다 — 첫 진화 길이 8:00 까지 끊기지 않게.
 				_midboss_exit_box(em)
 				_vanish(em, em.slot_of(_mb_h))
+				_close_gyeolgye()
 				_mb_state = 3
 				_mb_end_t = t
 				Events.wave_event.emit(&"midboss_exit", {"species": _mb_species, "line_key": String(Data.get_value("waves_stage1", "midboss.unresolved.line_key", ""))})
 				_restore_geori_music()
 				_log("midboss unresolved exit")
+
+
+func _exit_tree() -> void:
+	if Game.gyeolgye == gyeolgye:
+		Game.gyeolgye = null
+	if Game.sky_stage == sky_stage:
+		Game.sky_stage = null
+
+
+## 결계를 연다(기획 2026-12 2단계) → !귀신이 설 자리를 돌려준다.
+## 가운데 = 무당 자리(벽 가까이면 처음 결계가 맵 안에 들어오게 안쪽으로). 처음 반지름은 무당이 반드시 안에 있도록 잡는다.
+func _open_gyeolgye(pp: Vector2) -> Vector2:
+	var u: float = K.UNIT_PX
+	var r0: float = Data.num("waves_stage1", "midboss.barrier.start_u", 10.0) * u
+	var rmin: float = Data.num("waves_stage1", "midboss.barrier.min_u", 5.5) * u
+	var c: Vector2 = Game.clamp_to_map(pp, r0)           # 처음 결계가 맵 안에 다 들어오게(벽 가까이면 안쪽으로 옮긴다)
+	r0 = maxf(r0, pp.distance_to(c) + 2.0 * u)           # 그래서 무당이 가운데에서 멀면 그만큼 크게 연다
+	if gyeolgye != null:
+		gyeolgye.open(c, r0, rmin, Data.num("waves_stage1", "midboss.barrier.shrink_u_per_s", 0.06) * u, Data.num("waves_stage1", "midboss.barrier.delay_s", 3.0),
+			Data.num("waves_stage1", "midboss.barrier.knock_u", 1.2) * u)
+	_log("gyeolgye open c=(%.0f,%.0f) r=%.1fu min=%.1fu" % [c.x, c.y, r0 / u, rmin / u])
+	# !귀신: 무당에게서 spawn_dist_u 떨어진 결계 안. 무당이 가운데에서 벗어나 있으면 가운데 쪽, 아니면 예고한 방향
+	var dist: float = _rtf("midboss.spawn_dist_u", 9.0) * u
+	var dv: Vector2 = (c - pp).normalized() if pp.distance_to(c) > 2.0 * u else Vector2.from_angle(_mb_ang)
+	var q: Vector2 = pp + dv * dist
+	var lim: float = maxf(u, r0 - 3.0 * u)
+	if q.distance_to(c) > lim:
+		q = c + (q - c).normalized() * lim
+	return Game.clamp_to_map(q, 2.0 * u)
+
+
+func _close_gyeolgye() -> void:
+	if gyeolgye != null and gyeolgye.on:
+		gyeolgye.close()
+		_log("gyeolgye closed")
 
 
 ## 중간보스가 제한 시간까지 버티고 물러갈 때: 진화가 하나도 없는 사람에게만 상자(sub 2)를 남긴다. 엽전 정산은 정예 상자 값.
@@ -1539,10 +1540,7 @@ func _chest_killed(h: int, pos: Vector2, kind: StringName) -> void:
 		var pk: PickupManager = Game.pickups as PickupManager
 		if pk == null:
 			return
-		if kind == K.KIND_HAEWON:
-			pk.spawn_box(&"box_neokham", pos + Vector2(0, 6), Data.num("meta_economy", "income.neok_sources.box_neokham_elite", 60.0), sub)
-		else:
-			pk.spawn_box(&"box_gilhyung", pos + Vector2(0, 6), Data.num("meta_economy", "income.yeopjeon_sources.box_gilhyung_elite", 330.0), sub)
+		pk.spawn_box(&"box_gilhyung", pos + Vector2(0, 6), Data.num("meta_economy", "income.yeopjeon_sources.box_gilhyung_elite", 330.0), sub)
 		Events.wave_event.emit(&"chest_ghost_drop", {"pos": pos, "kind": kind})
 		_log("chest_ghost box (%s)" % kind)
 		return
@@ -1878,62 +1876,19 @@ func _run_dwitjeon(_t: float, dt: float, em: EnemyManager) -> void:
 			em.queue_hit(s, em.han_max[s] * drain, K.DmgColor.WHITE)
 
 
-## 고리 닫힘(틱 5) → 고리 안 공물상 ≥ bind_min 이면 대해원. 고리 모양 대신 등가 원(면적 → 반경)으로 판정한다.
-## TODO(haewon): ring_closed 에 다각형(또는 RingClosure.contains(p))을 주면 정확한 포함 판정으로 바꾼다.
-func _on_ring_closed(area_tiles: int, _n: int, centroid: Vector2) -> void:
-	if not dw_active:
-		return
-	var D: String = "waves_stage1"
-	if dw_count >= int(Data.num(D, "geori_dwitjeon_rules.daehaewon_max", 4)):
-		return
-	var em: EnemyManager = Game.enemies as EnemyManager
-	if em == null:
-		return
-	var r_eq: float = sqrt(float(area_tiles) / PI) * K.UNIT_PX + _rtf("dwitjeon.bind_slack_u", 0.6) * K.UNIT_PX
-	var bound: int = 0
-	for i in dw_pos.size():
-		if dw_serv[i] > 0 and dw_pos[i].distance_to(centroid) <= r_eq:
-			bound += 1
-	if bound < int(Data.num(D, "geori_dwitjeon_rules.bind_min", 3)):
-		return
-	var cnt: int = 0
-	var n: int = em.query_circle(centroid, r_eq, _buf, BUF_N)
-	for k in n:
-		var s: int = _buf[k]
-		var tier: StringName = em.tier_of(s)
-		if em.is_alive(s) and (tier == K.TIER_COMMON or tier == K.TIER_MINION):
-			em.force_haewon(s, &"ring")
-			cnt += 1
-	n = em.query_circle(Game.player.global_position, _rtf("dwitjeon.screen_radius_u", 12.0) * K.UNIT_PX, _buf, BUF_N)
-	for k in n:
-		var s2: int = _buf[k]
-		if em.is_alive(s2) and (em.flags[s2] & EnemyManager.F_PULLIL) != 0 and em.tier_of(s2) != K.TIER_BOSS:
-			em.force_haewon(s2, &"ring")
-			cnt += 1
-	var bound_idx: PackedInt32Array = PackedInt32Array()
-	for i in dw_pos.size():
-		if dw_serv[i] > 0 and dw_pos[i].distance_to(centroid) <= r_eq:
-			dw_serv[i] -= 1
-			bound_idx.append(i)
-	var bonus: float = 1.0
-	var bt: Variant = Data.get_value(D, "geori_dwitjeon_rules.bonus", {})
-	if bt is Dictionary:
-		for key: Variant in (bt as Dictionary).keys():
-			if bound >= int(String(key)):
-				bonus = maxf(bonus, float(bt[key]))
-	dw_count += 1
-	Events.daehaewon.emit(bound, bonus, centroid, cnt)
-	Events.wave_event.emit(&"daehaewon", {"bound": bound, "bonus": bonus, "centroid": centroid, "haewon": cnt,
-		"tables": bound_idx, "index": dw_count, "radius_px": r_eq})
-	_log("daehaewon bound=%d haewon=%d bonus=%.1f (%d)" % [bound, cnt, bonus, dw_count])
-
-
 # ─── 퇴송 → 정적 → 보스 ────────────────────────────────────────────────
 
 ## 19:58 보스전 화면 정리: 풀릴 기색 = 해원, 나머지 = 퇴송(연기처럼 물러남, 원혼 구슬 50%, 살 없음).
 func _pre_clear(em: EnemyManager) -> void:
 	phase = Phase.PRE_CLEAR
 	_phase_t = 0.0
+	if _mb_state == 2:                       # !귀신을 못 잡은 채 용의 시간이 왔다: 결계를 풀고 물러간다
+		_vanish(em, em.slot_of(_mb_h))
+		_mb_state = 3
+		_mb_end_t = Game.stage_sec()
+		_restore_geori_music()
+		_log("midboss left before the boss")
+	_close_gyeolgye()
 	var swept: Vector2i = sweep_crowd(em, Data.num("waves_stage1", "boss.pre_clear_rule.toesong_orb_ratio", 0.5))
 	var n_h: int = swept.x
 	var n_t: int = swept.y
@@ -1967,7 +1922,7 @@ func trial_may_begin(em: EnemyManager) -> bool:
 	return true
 
 
-## 신령의 시험이 열릴 때 아직 서 있는 강한 귀신·상자 귀신·강철이: 풀어 준 것으로 치고 상자를 남긴다(조용히 사라지지 않는다).
+## 신령의 시험이 열릴 때 아직 서 있는 강한 귀신·상자 귀신·강철이: 상자를 남기고 물러난다(조용히 사라지지 않는다).
 ## 상자는 무대 안(무당에게서 max_r 안)에 떨어진다 — 화면 밖에 두고 잃지 않게.
 func _sweep_payout(em: EnemyManager, s: int, pp: Vector2, max_r: float) -> void:
 	var h: int = em.handle_of(s)
@@ -1976,10 +1931,7 @@ func _sweep_payout(em: EnemyManager, s: int, pp: Vector2, max_r: float) -> void:
 		var q: Vector2 = pp + rel.limit_length(max_r)
 		em.px[s] = q.x
 		em.py[s] = q.y
-	em.force_haewon(s, &"trial")
-	if not em.is_alive(s):
-		return
-	# 힘으로 풀 수 없는 큰 적(강철이): 상자만 두고 물러난다
+	# 강한 귀신은 상자만 두고 물러난다
 	var pk: PickupManager = Game.pickups as PickupManager
 	if pk != null:
 		pk.spawn_box(&"box_neokham", em.pos_of(s), Data.num("meta_economy", "income.neok_sources.box_neokham_elite", 60.0), 2 if h == _mb_h else 0)
@@ -1991,7 +1943,7 @@ func _sweep_payout(em: EnemyManager, s: int, pp: Vector2, max_r: float) -> void:
 		_log("midboss left for the trial (box)")
 
 
-## 둘레 귀신을 걷는다(용 앞 정리 · 신령의 시험): 풀릴 기색 = 풀어 줌, 나머지 = 물러남(구슬 xp × ratio). 반환 (풀어 준 수, 물러난 수).
+## 둘레 귀신을 걷는다(용 앞 정리 · 신령의 시험): 물러남(구슬 xp × ratio). 반환 (상자를 남긴 강한 귀신 수, 물러난 수).
 ## payout_r > 0(신령의 시험): 강한 귀신은 사라지지 않고 상자를 남긴다(_sweep_payout, 무당에게서 payout_r 안).
 func sweep_crowd(em: EnemyManager, ratio: float, payout_r: float = 0.0) -> Vector2i:
 	var pp: Vector2 = Game.player.global_position
@@ -2012,10 +1964,6 @@ func sweep_crowd(em: EnemyManager, ratio: float, payout_r: float = 0.0) -> Vecto
 			continue
 		if payout_r > 0.0 and (em.flags[s] & EnemyManager.F_ELITE_PLUS) != 0:
 			_sweep_payout(em, s, pp, payout_r)
-			n_h += 1
-			continue
-		if (em.flags[s] & EnemyManager.F_PULLIL) != 0:
-			em.force_haewon(s, &"ring")
 			n_h += 1
 			continue
 		var pos: Vector2 = em.pos_of(s)
@@ -2044,7 +1992,11 @@ func _begin_silence() -> void:
 	n_at_boss = neok_ratio()
 	boss_form = _decide_form(n_at_boss)
 	arena_center = Game.player.global_position
+	if arena_r > 0.0:
+		arena_center = Game.clamp_to_map(arena_center, arena_r + K.UNIT_PX)   # 굿청이 맵 벽을 넘지 않게
 	Audio.stop_music()
+	if boss_species == _sky_id and sky_stage != null:
+		sky_stage.fade_out(maxf(0.3, _silence_sec))        # 하늘로: 흰 빛이 화면을 덮는다
 	Events.wave_event.emit(&"boss_silence", {"sec": _silence_sec, "form": boss_form, "n": n_at_boss, "arena_center": arena_center, "arena_r": arena_r})
 	# 정적 세기(연출 전용): screen_fx 가 desat·vignette 를 읽는다(데이터 boss.silence_desat · silence_vignette, 없으면 screen_fx 기본값)
 	var sp: Dictionary = {"time_sec": Game.stage_sec(), "sec": _silence_sec, "arena_center": arena_center, "arena_r": arena_r}
@@ -2068,6 +2020,9 @@ func _decide_form(n: float) -> StringName:
 
 
 func _spawn_boss(em: EnemyManager) -> void:
+	if boss_species == _sky_id:
+		_spawn_sky_boss(em)
+		return
 	phase = Phase.BOSS
 	_phase_t = 0.0
 	var pos: Vector2 = Game.player.global_position + _fwd() * Data.num("waves_stage1", "boss.spawn_dist_u", 8.0) * K.UNIT_PX
@@ -2195,7 +2150,7 @@ func _on_dragon_seq_done() -> void:
 		print("[dragon] %s sequence done bt=%.2f by=cine" % [K.fmt_time(Game.stage_sec()), _dragon_seq_bt])
 
 
-## RESOLVED 에서 매 틱: 박 시계가 death.total_beats 에 닿으면(연출 신호와 무관, 결정론) → 머리 해원 처치 → 해결 → (정산 건너뜀) 마침.
+## RESOLVED 에서 매 틱: 박 시계가 death.total_beats 에 닿으면(연출 신호와 무관, 결정론) → 머리 처치 → 해결 → (정산 건너뜀) 마침.
 func _dragon_wait() -> void:
 	var dr: DragonBoss = DragonBoss.active()
 	var bt: float = dr.death_t() if dr != null else _dragon_total
@@ -2205,7 +2160,7 @@ func _dragon_wait() -> void:
 	if Game.autotest:
 		print("[dragon] %s finish bt=%.2f by=beats cine=%s" % [K.fmt_time(Game.stage_sec()), bt,
 			("%.2f" % _dragon_seq_bt) if _dragon_seq_done else "-"])
-	boss_kind = K.KIND_HAEWON
+	boss_kind = K.KIND_TOECHI
 	if dr != null:
 		dr.finish_kill()
 	_resolve_boss()
@@ -2214,12 +2169,94 @@ func _dragon_wait() -> void:
 		_finish(true)
 
 
+# ─── 검은 청룡(기획 2026-12 3단계) ─────────────────────────────────────
+
+## 10:00: 하늘 무대로 옮긴다. 무대 = 화면 크기(구름 위), 시점은 맵 고정, 귀신은 나오지 않는다. 보스 체력바는 처음부터.
+func _spawn_sky_boss(em: EnemyManager) -> void:
+	phase = Phase.BOSS
+	_phase_t = 0.0
+	_release_arena()
+	_close_gyeolgye()
+	var u: float = K.UNIT_PX
+	var cam: GameCamera = Game.camera as GameCamera
+	var half: Vector2 = cam.view_half() if cam != null else Vector2(400.0, 225.0)
+	var c: Vector2 = Vector2(Data.num("waves_stage1", "boss.sky.center_x_u", 0.0), Data.num("waves_stage1", "boss.sky.center_y_u", -300.0)) * u
+	var rect: Rect2 = Rect2(c - half, half * 2.0)
+	# 땅의 것은 두고 간다
+	em.clear_all()
+	if em.hazards != null:
+		em.hazards.call("clear_all")
+	var pk: PickupManager = Game.pickups as PickupManager
+	if pk != null:
+		pk.clear_all()
+	Game.sky_on = true
+	Game.sky_rect = rect
+	var p: Player = Game.player as Player
+	if p != null:
+		p.global_position = c + Vector2(0.0, half.y * 0.5)
+		p.vel = Vector2.ZERO
+		p.knock = Vector2.ZERO
+		p.store_prev()
+	if cam != null:
+		cam.lock_pos = c
+		cam.lock_on = true
+	arena_center = c
+	arena_r = 0.0
+	if sky_stage != null:
+		sky_stage.begin(rect, 0.8)
+	boss_form = &"sal"
+	boss_h = em.spawn(boss_species, c + Vector2(half.x * 1.4, -half.y * 1.7), {"no_recycle": true})
+	var s: int = em.slot_of(boss_h)
+	if s < 0:
+		boss_kind = K.KIND_TOECHI
+		_resolve_boss()
+		return
+	sky_dragon = SkyDragonScript.new()
+	em.get_node(^"Bigs").add_child(sky_dragon)
+	em.bigs.set("sky", sky_dragon)
+	sky_dragon.setup(em, s, boss_h, rect, sky_stage)
+	Events.music_cue.emit(StringName(String(Data.get_value("waves_stage1", "boss.sky.music_cue", "mus_boss_yeokryeo_sal"))))
+	Events.wave_event.emit(&"boss", {"species": boss_species, "form": boss_form, "handle": boss_h, "arena_center": c, "arena_r": 0.0,
+		"entrance_sec": 3.0, "dragon": false, "sky": true})
+	_log("sky boss %s h=%d rect=%s" % [boss_species, boss_h, str(rect)])
+
+
+func _sky_step(dt: float, em: EnemyManager) -> void:
+	var p: Node2D = Game.player
+	if p == null or sky_dragon == null:
+		return
+	sky_dragon.tick(dt, p.global_position)
+	if _dbg_resolve != &"" and _phase_t >= _dbg_resolve_after:
+		_dbg_resolve_after = 1e9
+		sky_dragon.debug_kill()
+	if sky_dragon.done:
+		_sky_finish(em)
+
+
+## 처치 이야기가 끝났다: 머리 슬롯 처치(기록·넋) → 정산 없이 판 마침(ending = cheongryong, 보상 '청룡의 혼').
+func _sky_finish(em: EnemyManager) -> void:
+	var sd: SkyDragonScript = sky_dragon
+	sky_dragon = null
+	em.bigs.set("sky", null)
+	if sd != null:
+		sd.queue_free()
+	_sky_won = true
+	var s: int = em.slot_of(boss_h)
+	if s >= 0:
+		em.kill_now(s, K.KIND_TOECHI, &"sky")      # → _on_enemy_killed → _resolve_boss(국면 RESOLVED)
+	if phase == Phase.BOSS:
+		boss_kind = K.KIND_TOECHI
+		_resolve_boss()
+	route = &"cheongryong"
+	_finish(true)
+
+
 func _resolve_boss() -> void:
 	phase = Phase.RESOLVED
 	_phase_t = 0.0
 	_release_arena()
 	var nr: float = neok_ratio()
-	n_final = clampf(nr + (0.10 if boss_kind == K.KIND_HAEWON else -0.10), 0.0, 1.0)
+	n_final = nr
 	Events.boss_resolved.emit(boss_h, boss_kind, n_final)
 	Events.wave_event.emit(&"boss_resolved", {"kind": boss_kind, "n": nr, "n_final": n_final})
 	_log("boss resolved kind=%s N=%.3f N_final=%.3f in %.1fs" % [boss_kind, nr, n_final, Game.stage_sec() - boss_time])
@@ -2388,6 +2425,8 @@ func _finish(victory: bool) -> void:
 		"daehaewon": dw_count, "lumps_done": lumps_done, "wongwi_done": wongwi_done,
 		"jakdu_pulses": jakdu_pulses,
 	}
+	if _sky_won and victory:
+		_result["soul"] = "cheongryong"           # 보상: 청룡의 혼(autoload/save.gd 가 프로필 souls 에 더한다)
 	Events.stage_finished.emit(_result)
 	_log("stage_finished %s" % str(_result))
 	_bridge_run_end.call_deferred(victory)

@@ -98,16 +98,7 @@ func _build_text() -> void:
 	_head = "쉼  %s  ·  %s  ·  %s" % [K.fmt_time(Game.stage_sec()), gname, stage]
 	if Game.tutorial_mode:
 		_head = "쉼  ·  연습 굿판  ·  %s" % gname
-	var yg: int = 0
-	var r: Run = Game.run_root as Run
-	if r != null and r.yeongga != null:
-		yg = r.yeongga.count
-	var rings: int = 0
-	var hud: Node = r.hud if r != null else null
-	if hud != null and hud.get("ledger") != null:
-		rings = int((hud.get("ledger") as Node).get("rings"))
-	_stats = "○ 풀어 줌 %d   ◆ 처치 %d   넋 동무 %d   신명 %d%%   한꺼번에 풀림 %d   Lv %d" % [
-		Game.kills_haewon, Game.kills_toechi, yg, int(Game.sinmyeong * 100.0), rings, Game.level]
+	_stats = "◆ 처치 %d   신명 %d%%   Lv %d" % [Game.kills_toechi, int(Game.sinmyeong * 100.0), Game.level]
 	if Game.tutorial_mode:
 		_stats = "연습 굿판 — 기록은 남지 않습니다"   # 연습은 RunLedger 에 남기지 않아 숫자가 늘 0 으로 보인다
 

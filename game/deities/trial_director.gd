@@ -244,12 +244,9 @@ func _ready() -> void:
 	Events.enemy_killed.connect(_on_enemy_killed)
 	Events.enemy_hit.connect(_on_enemy_hit)
 	Events.weapon_fired.connect(_on_weapon_fired)
-	Events.ring_closed.connect(_on_ring_closed)
 	Events.player_damaged.connect(_on_player_damaged)
-	Events.yeongga_cheondo.connect(func(_c: int, _r: StringName) -> void: (powers as Object).call("on_cheondo"))
 	Events.debug_trial_now.connect(start_now)
 	Events.boss_spawned.connect(_on_boss_spawned)
-	Events.pullil_entered.connect(func(h: int, _sp: StringName, pos: Vector2) -> void: (powers as Object).call("on_pullil", h, pos))
 
 
 func _exit_tree() -> void:
@@ -646,7 +643,7 @@ func _st_enter_omen() -> void:
 
 ## 굿판 시계를 멈추고 귀신을 걷은 뒤 신령의 무대를 연다.
 func _st_enter_arena(pp: Vector2) -> void:
-	anchor = pp
+	anchor = Game.clamp_to_map(pp, arena_r + K.UNIT_PX)   # 무대가 맵 벽을 넘지 않게(벽 가까이면 안쪽으로)
 	arena_deity = st_deity
 	arena_on = true
 	Game.stage_hold_begin(&"trial")
@@ -660,8 +657,8 @@ func _st_enter_arena(pp: Vector2) -> void:
 			pl.hit.heal(floor_hp - Game.hp)
 	var swept: Vector2i = _st_sweep()
 	Events.trial_arena.emit(true, st_deity, anchor, arena_r)
-	_log("stage_trial arena deity=%s haewon=%d toesong=%d stage=%.1f waited=%.1f hp=%d(%d)/%d friends=%d" % [st_deity, swept.x, swept.y, Game.stage_sec(),
-		Game.stage_sec() - _st_wait_t0 - float(_st.get("omen_sec", 3.0)), int(Game.hp), int(hp0), int(Game.hp_max), _st_friends()])
+	_log("stage_trial arena deity=%s boxed=%d toesong=%d stage=%.1f waited=%.1f hp=%d(%d)/%d" % [st_deity, swept.x, swept.y, Game.stage_sec(),
+		Game.stage_sec() - _st_wait_t0 - float(_st.get("omen_sec", 3.0)), int(Game.hp), int(hp0), int(Game.hp_max)])
 	_enter_clear()
 
 
@@ -746,11 +743,6 @@ func _st_aim() -> void:
 		wm.boss_bias = _st_bias
 	else:
 		wm.boss_pt = Vector2.INF
-
-
-func _st_friends() -> int:
-	var yg: YeonggaTrain = Game.run_root.get("yeongga") as YeonggaTrain if Game.run_root != null else null
-	return yg.count if yg != null else 0
 
 
 ## 쓰러질 피해(신령·귀신·장판 모두) → 그 자리에서 시험만 진다. 목숨·부활은 쓰지 않는다. 반환 = 남길 체력.
@@ -1331,11 +1323,6 @@ func _shockwave(pp: Vector2) -> void:
 		var dm: float = float(powers.call("base_max", false)) * float(sw.get("wieom_dmg_x_base_red", 5))
 		powers.call("strike_circle", pp, r, dm, K.DmgColor.RED, kb, 200)
 	else:
-		var cnt: int = em.query_circle(pp, r, _q, _q.size())
-		for k in cnt:
-			var s: int = _q[k]
-			if em.is_alive(s) and (em.flags[s] & EnemyManager.F_PULLIL) != 0:
-				em.force_haewon(s, &"white")
 		var dw: float = float(powers.call("base_max", true)) * float(sw.get("gaho_dmg_x_base_white", 3))
 		powers.call("strike_circle", pp, r, dw, K.DmgColor.WHITE, kb, 200)
 	Juice.kick(Vector2.DOWN, 2)
@@ -1476,33 +1463,14 @@ func _on_enemy_hit(_h: int, _sp: StringName, pos: Vector2, dmg: float, color: in
 
 func _on_enemy_killed(_h: int, sp: StringName, pos: Vector2, kind: StringName, _c: StringName, tier: StringName) -> void:
 	powers.call("on_enemy_killed", kind, pos, tier)
-	if kind == K.KIND_HAEWON and tier != K.TIER_COMMON and tier != K.TIER_MINION and not possessed.is_empty():
-		_say(_speaker(), &"gs_elite_haewon", 3)
 	if ph != Ph.TRIAL:
 		return
 	var g: float = float(task.call("on_enemy_killed", sp, pos, kind))
 	task_pct += g * gauge_mult * (0.5 if leaving else 1.0)
 	if pos.distance_to(anchor) <= ground_r:
 		var elite: bool = tier != K.TIER_COMMON and tier != K.TIER_MINION
-		if kind == K.KIND_TOECHI:
-			var add: float = float(side_feed.get("elite_toechi_wieom_pct", 3)) if elite else float(side_feed.get("toechi_wieom_pct", 0.3))
-			side_w = minf(float(side_feed.get("wieom_cap_pct", 10)), side_w + add)
-		else:
-			var addg: float = float(side_feed.get("elite_haewon_gaho_pct", 4)) if elite else float(side_feed.get("haewon_gaho_pct", 0.5))
-			side_g = minf(float(side_feed.get("gaho_cap_pct", 15)), side_g + addg)
-
-
-func _on_ring_closed(area: int, _hc: int, centroid: Vector2) -> void:
-	powers.call("on_ring_closed", centroid, area)
-	if area > 0 and not possessed.is_empty() and ph != Ph.TRIAL:
-		_say(_speaker(), &"gs_gildakkeum", 3)
-	if ph != Ph.TRIAL:
-		return
-	var g: float = float(task.call("on_ring_closed", area, centroid))
-	if g > 0.0:
-		task_pct += g * gauge_mult
-	elif centroid.distance_to(anchor) <= ground_r and area > 0:
-		side_g = minf(float(side_feed.get("gaho_cap_pct", 15)), side_g + float(side_feed.get("gildakkeum_gaho_pct", 2)))
+		var add: float = float(side_feed.get("elite_toechi_wieom_pct", 3)) if elite else float(side_feed.get("toechi_wieom_pct", 0.3))
+		side_w = minf(float(side_feed.get("wieom_cap_pct", 10)), side_w + add)
 
 
 func _on_player_damaged(amt: float, source: StringName, _hp: float, _hpm: float) -> void:
@@ -1557,12 +1525,6 @@ func _hapil_beat(pp: Vector2) -> void:
 	shock_pos = pp
 	shock_r = 7.0 * K.UNIT_PX
 	powers.call("strike_circle", pp, shock_r, float(powers.call("base_max", false)) * 4.0, K.DmgColor.RED, 4.0, 240)
-	var em: EnemyManager = Game.enemies as EnemyManager
-	if em != null:
-		var cnt: int = em.query_circle(pp, shock_r, _q, _q.size())
-		for k in cnt:
-			if em.is_alive(_q[k]) and (em.flags[_q[k]] & EnemyManager.F_PULLIL) != 0:
-				em.force_haewon(_q[k], &"white")
 	if Game.vfx != null:
 		for i in hapil_ids.size():
 			(Game.vfx as VfxPlayer).play(StringName("vfx_bingui_pillar_" + Defs.vfx_key(hapil_ids[i])), pp + hapil_pos[i], 0.0, 1.0, {"additive": true, "z": 1})   # z 3→1: 정예 층(무당 z2 아래, design/18 §1.3)

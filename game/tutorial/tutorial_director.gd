@@ -30,12 +30,11 @@ var _steps: Array[StringName] = []
 const GATE_HOLD_S: float = 2.5
 var _gate_reopen_at: float = -1.0
 
-const STEP_IDS: Array[StringName] = [&"move", &"beat", &"cut", &"ring", &"white", &"yeongga", &"jeomji", &"trial", &"sal", &"settle"]
+const STEP_IDS: Array[StringName] = [&"move", &"beat", &"jeomji", &"trial", &"sal", &"settle"]
 const Copy = preload("res://tutorial/tutorial_copy.gd")
 const MarksScript = preload("res://tutorial/tutorial_marks.gd")
 const HUD_PATH: String = "res://ui/tutorial_hud.gd"
 const U: float = 32.0
-const HAN_GISEAK: float = 18.0          # 신칼 Lv1(14) 1타에 풀릴 기색(≤35%), 다음 타부터 매듭 잠금(F11)
 const STEP_TIMEOUT: float = 120.0       # --tutorial-autotest: 넘기면 push_error 후 강제 완료
 const SP_GAEK: StringName = &"enm_gaekgwi"
 const SP_DAL: StringName = &"enm_dalgyal_gwisin"
@@ -43,10 +42,6 @@ const SP_DAL: StringName = &"enm_dalgyal_gwisin"
 const HELP_T: Dictionary = {
 	&"move": {1: 8.0},
 	&"beat": {1: 15.0, 2: 30.0, 3: 60.0, 4: 120.0},
-	&"cut": {1: 15.0, 2: 30.0, 3: 60.0, 4: 120.0},
-	&"ring": {1: 12.0, 2: 30.0, 3: 60.0, 4: 120.0},
-	&"white": {1: 15.0, 2: 30.0, 3: 60.0, 4: 120.0},
-	&"yeongga": {1: 10.0, 3: 30.0},
 	&"jeomji": {1: 15.0, 2: 30.0, 4: 120.0},
 	&"trial": {},
 	&"sal": {1: 12.0, 3: 35.0},
@@ -55,7 +50,6 @@ const HELP_T: Dictionary = {
 
 var from_step: StringName = &""
 var step_id: StringName = &""            # TutorialBot·HUD 가 읽는다
-var ring_center: Vector2 = Vector2.ZERO  # TutorialBot 이 읽는다(고리 단계 무리 중심)
 
 var run: Run = null
 var em: EnemyManager = null
@@ -86,7 +80,6 @@ var _ack_wait_real: float = -1.0
 var _quit_wait_real: float = -1.0
 var _exit_wait_real: float = -1.0
 var _exit_next: StringName = &"title"
-var _orig_auto_knot: bool = false
 var _han_logged: int = 0
 var _q: PackedInt32Array = PackedInt32Array()
 var _skip_req: bool = false
@@ -97,8 +90,8 @@ var _screen0: float = 0.0
 var _shot_dir: String = ""               # --tutorial-shots=<절대 경로>(디버그, non-headless): 단계 대표 프레임만 PNG 로
 var _shots: Array = []                   # [[screen_t, name]]
 ## 단계마다 사람이 목표 줄을 읽을 최소 게임 시각(완료 조건이 바로 차도 이만큼은 머문다).
-## move: 시작 연출('연습 굿판' 1.2초) 뒤 목표 줄이 1.8초는 보이게. white: 앞 단계의 기색 귀신이 방울에 바로 풀려도.
-const MIN_STEP_S: Dictionary = {&"move": 3.0, &"white": 4.0}
+## move: 시작 연출('연습 굿판' 1.2초) 뒤 목표 줄이 1.8초는 보이게.
+const MIN_STEP_S: Dictionary = {&"move": 3.0}
 
 
 func _ready() -> void:
@@ -133,9 +126,6 @@ func _ready() -> void:
 		push_warning("[tutorial] 모르는 단계 id '%s' → move" % from_step)
 		from_step = &"move"
 	Events.enemy_killed.connect(_on_enemy_killed)
-	Events.pullil_entered.connect(_on_pullil_entered)
-	Events.enemy_hit.connect(_on_enemy_hit)
-	Events.ring_closed.connect(_on_ring_closed)
 	Events.level_up.connect(_on_level_up)
 	Events.levelup_chosen.connect(_on_levelup_chosen)
 	Events.trial_phase_changed.connect(_on_trial_phase)
@@ -143,8 +133,6 @@ func _ready() -> void:
 	Events.trial_gauge_changed.connect(_on_trial_gauge)
 	Events.wongwi_return.connect(_on_wongwi_return)
 	Events.enemy_spawned.connect(_on_enemy_spawned)
-	Events.yeongga_cheondo.connect(_on_cheondo)
-	Events.yeongga_joined.connect(_on_yeongga_joined)
 	Events.tutorial_ack.connect(_on_ack)
 	Events.tutorial_skip_step_requested.connect(skip_step)
 	Events.tutorial_exit_requested.connect(_on_exit_requested)
@@ -160,7 +148,6 @@ func _begin() -> void:
 	if em == null or pm == null or wm == null:
 		push_error("[tutorial] 런 서비스가 준비되지 않았다")
 		return
-	wm.drop_schedule(&"wpn_bangul")        # 방울은 '흰 무구' 단계에서 내린다
 	marks = MarksScript.new()
 	marks.name = "TutorialMarks"
 	run.world.add_child(marks)
@@ -177,8 +164,6 @@ func _begin() -> void:
 		run.player.set_bot(b)
 	# --tutorial-step 준비(§5.5)
 	var fi: int = _steps.find(from_step)
-	if fi >= _steps.find(&"yeongga"):
-		_give_bangul(false)
 	if fi > _steps.find(&"jeomji"):      # 점지 단계 뒤(옛 'trial' 자리부터)
 		run.jeomji_gate = true
 	_begun = true
@@ -238,9 +223,7 @@ func _start_step(i: int) -> void:
 	_complete_delay = 0.4
 	_c = {}
 	_screen0 = _screen_t
-	# 앞 단계를 건너뛰었어도 뒤 단계가 성립하게: 방울(흰 무구 단계 뒤)·점지 게이트(점지 단계 뒤)
-	if i > _steps.find(&"white"):
-		_give_bangul(false)
+	# 앞 단계를 건너뛰었어도 뒤 단계가 성립하게: 점지 게이트(점지 단계 뒤)
 	if i > _steps.find(&"jeomji"):
 		# 단계 이름표(약 1.65초)가 떠 있는 동안은 점지 창이 덮지 않게 잠시 닫았다가 연다
 		run.jeomji_gate = false
@@ -272,8 +255,6 @@ func _advance() -> void:
 func _cleanup_step() -> void:
 	if marks != null:
 		marks.call("clear_all")
-	if step_id == &"ring" and run != null:
-		run.ring.auto_knot = _orig_auto_knot
 
 
 func _lines(goal: String, sub: String) -> void:
@@ -293,10 +274,7 @@ func _tag(text: String, hanja: String, pos: Vector2) -> void:
 func _fmt(s: String) -> String:
 	if s.find("{") < 0:
 		return s
-	var gd: float = Data.num("combat_core", "gilbe.duration_base", 4.0)
-	if run != null and run.gilbe != null:
-		gd = run.gilbe.duration()
-	return s.format({"gilbe": "%d" % int(roundf(gd)), "sumyeong": "%d" % int(roundf(Game.stat(&"stat_neok_sumyeong", 30.0)))})
+	return s.format({"sumyeong": "%d" % int(roundf(Game.stat(&"stat_neok_sumyeong", 30.0)))})
 
 
 func _met_now(delay: float = 0.4) -> void:
@@ -588,11 +566,6 @@ func _spawn_list(sp: StringName, pts: PackedVector2Array, han: float = -1.0) -> 
 		_spawn(sp, p, han)
 
 
-func _force_pullil() -> void:
-	if em != null:
-		em.debug_force_pullil()
-
-
 func _alive_count(need_flag: int = 0, without_flag: int = 0) -> int:
 	var n: int = 0
 	for a in em.active_count:
@@ -647,33 +620,9 @@ func _set_arrow(p: Vector2) -> void:
 	marks.set("arrows", PackedVector2Array([p]) if p != Vector2.INF else PackedVector2Array())
 
 
-func _give_bangul(show: bool) -> void:
-	# guide.gd 가 시작 흰 무구 지급 때 같은 뜻의 레인('몸주 신령이 방울을 내리셨다 — …')을 이미 띄우면
-	# 여기서 또 띄우지 않는다(두 줄이 5초 넘게 겹쳐 단계 이름표 한자와 부딪쳤다 — 리뷰 11-25).
-	var guide_lane: bool = false
-	if wm.level_of(&"wpn_bangul") <= 0:
-		var g: Object = run.hud.get("guide") if run.hud != null else null
-		if g != null and bool(g.get("guide_on")) and Game.time_sec() > 1.0:
-			var seen: Variant = g.get("_seen")
-			guide_lane = not (seen is Dictionary and (seen as Dictionary).has("white_grant"))
-		wm.add_or_level(&"wpn_bangul")
-	if show:
-		if not guide_lane and run.hud != null and run.hud.has_method("push_lane"):
-			run.hud.call("push_lane", "내 신령이 방울을 내렸다", true, 2.5)
-		Audio.play_sfx(&"sfx_ui_unlock", &"UI")
-
-
-func _bangul_r() -> float:
-	for i in wm.slot_count():
-		var w: WeaponBase = wm.weapon_at(i)
-		if w != null and w.id == &"wpn_bangul":
-			return w.s("area", 2.5) * Game.stat(&"stat_doryang", 1.0) * U
-	return 2.5 * Game.stat(&"stat_doryang", 1.0) * U
-
-
 # ─── 신호 처리(표시만) ─────────────────────────────────────────────────────
 
-func _on_enemy_killed(handle: int, _sp: StringName, pos: Vector2, kind: StringName, cause: StringName, _tier: StringName) -> void:
+func _on_enemy_killed(handle: int, _sp: StringName, pos: Vector2, kind: StringName, _cause: StringName, _tier: StringName) -> void:
 	if _idx < 0 or _met:
 		return
 	match step_id:
@@ -684,12 +633,6 @@ func _on_enemy_killed(handle: int, _sp: StringName, pos: Vector2, kind: StringNa
 					_tag("처치", "퇴치", pos)
 					_c["second_at"] = Game.time_sec() + 0.5
 				_progress(int(_c["kills"]), int(_c.get("need", 5)))
-		&"white":
-			if kind == &"haewon" and cause == &"white":
-				_c["white"] = int(_c.get("white", 0)) + 1
-				if int(_c["white"]) == 1:
-					_tag("풀어 줌", "해원", pos)
-				_progress(int(_c["white"]), int(_c.get("need", 4)))
 		&"sal":
 			if not bool(_c.get("b", false)):
 				if kind == &"toechi":
@@ -702,38 +645,7 @@ func _on_enemy_killed(handle: int, _sp: StringName, pos: Vector2, kind: StringNa
 				if wg.has(handle):
 					wg.erase(handle)
 					_c["wg_done"] = int(_c.get("wg_done", 0)) + 1
-					_tag("처치" if kind == &"toechi" else "풀어 줌", "퇴치" if kind == &"toechi" else "해원", pos)
-
-
-func _on_pullil_entered(_h: int, _sp: StringName, pos: Vector2) -> void:
-	if step_id != &"cut" or _met:
-		return
-	_c["pullil"] = int(_c.get("pullil", 0)) + 1
-	if int(_c["pullil"]) == 1:
-		_tag("흰 테두리", "", pos)
-	_progress(int(_c["pullil"]), int(_c.get("need_p", 3)))
-
-
-func _on_enemy_hit(_h: int, _sp: StringName, pos: Vector2, _d: float, _col: int, _crit: bool, knot_locked: bool) -> void:
-	if step_id != &"cut" or _met or not knot_locked:
-		return
-	_c["locks"] = int(_c.get("locks", 0)) + 1
-	if int(_c["locks"]) == 1:
-		_tag("칼로는 못 끊음", "", pos)
-
-
-func _on_ring_closed(area: int, n: int, centroid: Vector2) -> void:
-	if step_id != &"ring" or _met:
-		return
-	_c["rings"] = int(_c.get("rings", 0)) + 1
-	print("[tutorial] ring area=%d haewon=%d" % [area, n])
-	var ok: bool = n >= 3 or (_help >= 3 and (n >= 1 or area >= 9))
-	if n > 0:
-		_tag("한꺼번에 풀림 ×%d" % n, "", centroid)
-	if ok:
-		_met_now(1.0)       # 고리 연출(만다라·'덩')이 끝난 뒤 이름표
-	elif marks != null:
-		marks.set("cp_lit", PackedByteArray([0, 0, 0, 0]))
+					_tag("처치", "퇴치", pos)
 
 
 func _on_level_up(_lv: int) -> void:
@@ -808,24 +720,6 @@ func _on_enemy_spawned(h: int, _sp: StringName, _tier: StringName) -> void:
 		_tag("성난 귀신", "원귀", em.pos_of(s))
 
 
-func _on_cheondo(_count: int, reason: StringName) -> void:
-	if step_id != &"yeongga" or reason != &"lifetime" or bool(_c.get("cheondo_tag", false)):
-		return
-	_c["cheondo_tag"] = true
-	var yt: YeonggaTrain = run.yeongga
-	var p: Vector2 = _ppos()
-	if yt != null and yt.count > 0:
-		p = Vector2(yt.m_x[yt.count - 1], yt.m_y[yt.count - 1])
-	_tag("떠남", "천도", p)
-
-
-func _on_yeongga_joined(count: int, _sp: StringName) -> void:
-	if step_id == &"yeongga" and count >= 2 and not bool(_c.get("bracket", false)):
-		_c["bracket"] = true
-		if marks != null:
-			marks.set("bracket_left", 1.5)
-
-
 func _on_ack(sid: StringName) -> void:
 	if sid == &"settle" and step_id == &"settle" and not _met:
 		_ack_wait_real = -1.0
@@ -887,178 +781,7 @@ func _help_beat(lv: int) -> void:
 		_progress(int(_c["kills"]), 3)
 
 
-# ─── 3 cut ───────────────────────────────────────────────────────────────
-
-func _enter_cut() -> void:
-	_c["pullil"] = 0
-	_c["locks"] = 0
-	_c["need_p"] = 3
-	_c["need_l"] = 2
-	_spawn_list(SP_DAL, _arc(_ppos(), _fwd(), 90.0, 6.0, 5), HAN_GISEAK)
-	_progress(0, 3)
-
-
-func _tick_cut(_dt: float) -> void:
-	if int(_c["pullil"]) >= int(_c["need_p"]) and int(_c["locks"]) >= int(_c["need_l"]):
-		_met_now()
-		return
-	# 보충: 깎을 귀신(기색 아님)이 없고 기색 수가 모자라면
-	if int(_c["pullil"]) < int(_c["need_p"]) and _alive_count(0, EnemyManager.F_PULLIL) == 0:
-		_spawn_list(SP_DAL, _arc(_ppos(), _fwd(), 60.0, 3.5, 3), HAN_GISEAK)
-	if _help >= 1:
-		var t: Vector2 = _nearest_enemy(0, EnemyManager.F_PULLIL)
-		_set_arrow(t if t != Vector2.INF else _nearest_enemy())
-
-
-func _help_cut(lv: int) -> void:
-	if lv == 2:
-		_spawn_list(SP_DAL, _arc(_ppos(), _fwd(), 60.0, 3.5, 3), HAN_GISEAK)
-	elif lv == 3:
-		_c["need_p"] = 2
-		_c["need_l"] = 1
-		_progress(int(_c["pullil"]), 2)
-
-
-# ─── 4 ring ──────────────────────────────────────────────────────────────
-
-func _enter_ring() -> void:
-	_orig_auto_knot = run.ring.auto_knot
-	run.ring.auto_knot = true
-	var f: Vector2 = _fwd()
-	_tag("흰 길", "", _ppos() - f * 1.0 * U)
-	ring_center = _ppos() + f * 5.0 * U
-	_spawn_ring_crowd(6)
-	_later(0.6, &"_force_pullil")
-	_c["maint_t"] = Game.time_sec() + 1.5
-	_c["rings"] = 0
-
-
-func _spawn_ring_crowd(n: int) -> void:
-	_spawn(SP_DAL, ring_center, HAN_GISEAK)
-	var m: int = n - 1
-	for k in m:
-		_spawn(SP_DAL, ring_center + Vector2.from_angle(TAU * float(k) / float(maxi(1, m))) * 0.8 * U, HAN_GISEAK)
-
-
-func _tick_ring(dt: float) -> void:
-	var now: float = Game.time_sec()
-	# 무리 중심은 기색 귀신 무게중심을 천천히 따라간다(귀신이 무당 쪽으로 기어 오므로)
-	var sum: Vector2 = Vector2.ZERO
-	var cnt: int = 0
-	var n: int = em.query_circle(ring_center, 5.0 * U, _q)
-	for k in n:
-		var i: int = _q[k]
-		if (em.flags[i] & EnemyManager.F_PULLIL) != 0:
-			sum += em.pos_of(i)
-			cnt += 1
-	if cnt > 0:
-		ring_center = ring_center.lerp(sum / float(cnt), clampf(0.8 * dt, 0.0, 1.0))
-	if now >= float(_c["maint_t"]):
-		_c["maint_t"] = now + 0.5
-		if cnt < 3:
-			_spawn_ring_crowd(3)
-			_later(0.6, &"_force_pullil")
-	if marks != null and _help >= 1:
-		var r: float = 2.2 * U
-		marks.set("circle_c", ring_center)
-		marks.set("circle_r", r)
-		var cps: PackedVector2Array = PackedVector2Array()
-		var lit: PackedByteArray = marks.get("cp_lit")
-		if lit.size() != 4:
-			lit = PackedByteArray([0, 0, 0, 0])
-		var pp: Vector2 = _ppos()
-		for k in 4:
-			var cp: Vector2 = ring_center + Vector2.from_angle(TAU * float(k) / 4.0 - PI / 2.0) * r
-			cps.append(cp)
-			if lit[k] == 0 and pp.distance_to(cp) <= 0.7 * U:
-				lit[k] = 1
-				Audio.play_sfx(&"sfx_ui_nav", &"UI", -6.0)
-		marks.set("checkpoints", cps)
-		marks.set("cp_lit", lit)
-
-
-func _help_ring(lv: int) -> void:
-	if marks == null:
-		return
-	if lv == 1:
-		marks.set("circle_on", true)
-		marks.set("cp_lit", PackedByteArray([0, 0, 0, 0]))
-	elif lv == 2:
-		marks.set("demo_on", true)
-		marks.set("demo_period", 3.8)
-
-
-# ─── 5 white ─────────────────────────────────────────────────────────────
-
-func _enter_white() -> void:
-	_give_bangul(true)
-	_c["white"] = 0
-	_c["need"] = 4
-	_spawn_list(SP_DAL, _arc(_ppos(), _fwd(), 90.0, 6.0, 6), HAN_GISEAK)
-	_progress(0, 4)
-
-
-func _tick_white(_dt: float) -> void:
-	if int(_c["white"]) >= int(_c["need"]):
-		_met_now()
-		return
-	if _alive_count() == 0 and not _c.has("refill_wait"):
-		_c["refill_wait"] = true
-		_spawn_list(SP_DAL, _arc(_ppos(), _fwd(), 60.0, 2.0, 3), HAN_GISEAK)
-		_later(0.6, &"_white_refilled")
-	if _help >= 1 and marks != null:
-		marks.set("player_circle_r", _bangul_r())
-		var t: Vector2 = _nearest_enemy(EnemyManager.F_PULLIL)
-		_set_arrow(t if t != Vector2.INF else _nearest_enemy())
-
-
-func _white_refilled() -> void:
-	_force_pullil()
-	_c.erase("refill_wait")
-
-
-func _help_white(lv: int) -> void:
-	if lv == 2:
-		_spawn_list(SP_DAL, _arc(_ppos(), _fwd(), 60.0, 2.0, 3), HAN_GISEAK)
-		_later(0.6, &"_force_pullil")
-	elif lv == 3:
-		_c["need"] = 2
-		_progress(int(_c["white"]), 2)
-
-
-# ─── 6 yeongga ───────────────────────────────────────────────────────────
-
-func _enter_yeongga() -> void:
-	if run.yeongga.count < 3:
-		_feed_yeongga()
-	elif marks != null:
-		_c["bracket"] = true
-		marks.set("bracket_left", 1.5)
-
-
-func _feed_yeongga() -> void:
-	_spawn_list(SP_DAL, _ring_pts(_ppos(), 1.5, 4, 0), HAN_GISEAK)
-	_later(0.6, &"_force_pullil")
-
-
-func _tick_yeongga(_dt: float) -> void:
-	var yt: YeonggaTrain = run.yeongga
-	if marks != null and float(marks.get("bracket_left")) > 0.0 and yt.count >= 1:
-		var pts: PackedVector2Array = PackedVector2Array([_ppos()])
-		for k in yt.count:
-			pts.append(Vector2(yt.m_x[k], yt.m_y[k]))
-		marks.set("bracket_pts", pts)
-	var need_n: bool = _help >= 3 or yt.count >= 3
-	if step_elapsed() >= 6.0 and need_n:
-		_met_now()
-
-
-func _help_yeongga(lv: int) -> void:
-	if lv == 1:
-		_feed_yeongga()
-
-
-# ─── 7 jeomji ────────────────────────────────────────────────────────────
+# ─── 3 jeomji ────────────────────────────────────────────────────────────
 
 func _enter_jeomji() -> void:
 	_c["opened"] = false
@@ -1109,16 +832,13 @@ func _open_teach() -> void:
 		_met_now()
 
 
-## 가르치기 카드 3장: ◆ 붉은 새 무구(월도 우선) · ○ 흰 새 무구(부채 우선) · 백지술(신칼의 짝). 빈 자리는 roll_offers.
+## 가르치기 카드 3장: 새 무구(월도 우선) · 백지술(신칼의 짝). 빈 자리는 roll_offers.
 func _teach_cards() -> Array[Dictionary]:
 	var pool: Array[Dictionary] = wm.get_offer_pool()
 	var out: Array[Dictionary] = []
 	var red: Dictionary = _pick(pool, "weapon", &"wpn_woldo", "red")
 	if not red.is_empty():
 		out.append(red)
-	var white: Dictionary = _pick(pool, "weapon", &"wpn_buchae", "white")
-	if not white.is_empty():
-		out.append(white)
 	for c: Dictionary in pool:
 		if String(c.get("kind", "")) == "passive" and StringName(String(c.get("id", ""))) == &"psv_baekjisul":
 			out.append(c)
@@ -1154,7 +874,7 @@ func _help_jeomji(lv: int) -> void:
 		pm.pull_all()
 
 
-# ─── 8 trial ─────────────────────────────────────────────────────────────
+# ─── 4 trial ─────────────────────────────────────────────────────────────
 
 func _enter_trial() -> void:
 	for a in range(em.active_count - 1, -1, -1):
@@ -1192,7 +912,7 @@ func _tick_trial(_dt: float) -> void:
 				Events.tutorial_help.emit(&"trial", 1, String(alt[k]))
 
 
-# ─── 9 sal ───────────────────────────────────────────────────────────────
+# ─── 5 sal ───────────────────────────────────────────────────────────────
 
 func _enter_sal() -> void:
 	if run.hud != null:
@@ -1281,7 +1001,7 @@ func _help_sal(lv: int) -> void:
 		_met_now()
 
 
-# ─── 10 settle ───────────────────────────────────────────────────────────
+# ─── 6 settle ───────────────────────────────────────────────────────────
 
 func _enter_settle() -> void:
 	Events.tutorial_card.emit(&"settle", Copy.settle_card())
